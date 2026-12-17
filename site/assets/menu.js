@@ -22,12 +22,14 @@
     function paint() {
       btn.querySelector(".sr-only").textContent = CJ.t(btn.getAttribute("aria-expanded") === "true" ? "nav.menu.close" : "nav.menu");
       var cur = CJ.lang();
+      var paper = cur === "ko" ? ["ko/", "백서"] : cur === "ja" ? ["ja/", "ホワイトペーパー"] : ["", "Whitepaper"];
       panel.innerHTML =
         '<nav class="cj-menu-links" aria-label="' + esc(CJ.t("nav.main")) + '">' +
           '<a href="' + root + '"' + (o.current === "home" ? ' aria-current="page"' : "") + "><span>" + esc(CJ.t("nav.homeShort")) + "</span></a>" +
           PAGES.concat(CJ.masterOn && CJ.masterOn() ? [["admin", "admin/", "nav.admin"]] : []).map(function (p) {
             return '<a href="' + root + p[1] + '"' + (o.current === p[0] ? ' aria-current="page"' : "") + "><span>" + esc(CJ.t(p[2])) + "</span></a>";
           }).join("") +
+        '<a href="' + root + 'whitepaper/' + paper[0] + '"><span>' + paper[1] + '</span></a>' +
         "</nav>" +
         '<p class="cj-menu-k">' + esc(CJ.t("nav.lang")) + "</p>" +
         '<div class="cj-menu-lang" role="group" aria-label="' + esc(CJ.t("nav.lang")) + '">' +
@@ -36,6 +38,8 @@
     }
     function place() {
       var r = header ? header.getBoundingClientRect() : { bottom: 64 }; panel.style.top = Math.max(8, Math.round(r.bottom) + 8) + "px";
+      panel.style.maxHeight = "calc(100% - " + panel.style.top + " - 16px - env(safe-area-inset-bottom, 0px))";
+      panel.style.overflowY = "auto";
       // Wide screens: line the panel's right edge up with the button. Phones keep the CSS gutters.
       panel.style.right = window.innerWidth >= 900 ? Math.max(12, Math.round(window.innerWidth - btn.getBoundingClientRect().right)) + "px" : "";
     }
