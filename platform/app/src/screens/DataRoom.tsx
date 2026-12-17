@@ -114,7 +114,7 @@ export default function DataRoom({ inApp }: { inApp: boolean }) {
     setMoreBusy(true);
     try { const r = await api.getDataRoom(next); setMore((m) => [...m, ...r.days]); setCursor(r.nextCursor); } catch { /* the button stays for another try */ } finally { setMoreBusy(false); }
   };
-  const back = inApp ? '/results' : '/';
+  const back = inApp ? '/insights' : '/';
   const bar = '<header class="gate-bar"><a class="mast-back" href="' + back + '" aria-label="' + esc(t('hd.back')) + '" data-back>' + icon('back', 22) + '</a><span class="mast-home">' + plate() + '</span></header><div class="oxford" aria-hidden="true"></div>';
   const showMore = !loading && !failed && !!q.data && (q.data.days.length + more.length) > 0 && !!next;
   return (

@@ -1,3 +1,5 @@
+import { crowdLine } from '../ui/crowd';
+import { useOnLeave } from '../lib/useOnLeave';
 // H3 Day done: an extra edition (platform/design-variants/paper/done.html, MOTION.md section 2). It opens the moment the
 // fifth pick is made. While that pick can still be undone, Undo sits in a pick bar pinned above the tab bar with its fuse,
 // the press runs and the headline is set letter by letter; a tap on the headline area or the primary action means "finish
@@ -6,15 +8,15 @@
 // in, the dateline turns to "Next set in" and the points in the masthead count up. A tap after that skips to the settled page.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useMe, useToday, useWallet } from '../api';
+import { useMe, useToday, useWallet, useConfig } from '../api';
 import { t } from '../i18n';
 import { esc, reduceMotion } from '../lib/fmt';
 import { btn, count as countCell, datelineInner, day5, pick, qbtn, rstamp, skel } from '../ui/h';
-import { Html, Shell, Icon, latest } from '../ui/kit';
+import { LastChoice, Html, Shell, Icon, latest } from '../ui/kit';
 import { qOf } from '../ui/qcard';
 import { usePreset } from '../state/app';
 import { live, toast } from '../state/ui';
-import { outbox, hasOutbox, kick, useOutbox } from '../chain/outbox/runner';
+import { outbox, hasOutbox, kick, refreshOutbox, useOutbox } from '../chain/outbox/runner';
 import { UNDO_MS } from '../chain/outbox/policy';
 import { DESIGN } from '../api/mock';
 import { CONFIG } from '../config';
@@ -47,7 +49,9 @@ export default function Done() {
   const st = st0 === 'moment' && wasPaidAtOpen ? '' : st0;
   const preset = st === 'saving' || st === 'results' || st === 'zero' || st === 'welcome' || st === 'offline';
   const wel = st === 'welcome' || !!td?.welcomePaid;
-  const W = DESIGN.invite.welcome;
+  const params = useConfig().data?.params;
+  const W = params?.welcomePoints ?? DESIGN.invite.welcome;
+  const reward = params?.completionPoints ?? 100;
   const animate = !preset && momentReq && !wasPaidAtOpen;
   // the Undo of the fifth pick, carried over from the deck: what is left of its window
   const undoQ = sp.get('q') || '';
@@ -71,7 +75,7 @@ export default function Done() {
   const picks = (td?.markets || []).map((m) => {
     const it = dayItems.find((i) => i.marketId === m.marketId);
     const c = m.choice.chain || it?.choice || sample[m.slot];
-    return { q: qOf(m), dir: (c === 1 ? 'l' : 'r') as 'l' | 'r' };
+    return { m, q: qOf(m), dir: (c === 1 ? 'l' : 'r') as 'l' | 'r' };
   });
   // today's answers are set only after the day ends: every pick waits ("results" shows the hit points of an earlier day on their way)
   const waiting = 5;
@@ -90,16 +94,16 @@ export default function Done() {
     return () => clearTimeout(tm);
   }, []); // eslint-disable-line
   // leaving inside the window sends the held pick at once (it can no longer be undone)
-  useEffect(() => () => { if (modeRef.current === 'undo' && hasOutbox()) void outbox().flush().then(() => kick()); }, []);
+  useOnLeave(() => { if (modeRef.current === 'undo' && hasOutbox()) void outbox().flush().then(() => kick()); });
   // the points are credited with the fifth pick: only then does anything say "paid"
   useEffect(() => {
     if (!animate || phase !== 'paid' || mode === 'paid' || mode === 'settled') return;
     if (mode === 'undo') return;
     setMode('paid');
     try { (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive && navigator.vibrate?.([12, 40, 18]); } catch { /* */ }
-    live(t('toast.paid', { n: 100 }));
+    live(t('toast.paid', { n: reward }));
     // the figure stood here in outline; it fills in (CSS), it never shows another amount
-    if (figRef.current) figRef.current.innerHTML = num(100);
+    if (figRef.current) figRef.current.innerHTML = num(reward);
     at(640, () => {
       if (modeRef.current === 'settled') return;
       const s = document.querySelector('#seal .rstamp') as HTMLElement | null;
@@ -118,7 +122,7 @@ export default function Done() {
     if (modeRef.current === 'settled') return;
     timers.current.forEach(clearTimeout);
     const fig = figRef.current as (HTMLElement & { _roll?: number }) | null;
-    if (fig) { if (fig._roll) cancelAnimationFrame(fig._roll); fig.innerHTML = num(100); }
+    if (fig) { if (fig._roll) cancelAnimationFrame(fig._roll); fig.innerHTML = num(reward); }
     flipDateline(false);
     setMode('settled');
     heroRef.current?.getAnimations?.({ subtree: true }).forEach((a) => { try { a.finish(); } catch { /* */ } });
@@ -136,7 +140,14 @@ export default function Done() {
     if (modeRef.current !== 'undo') return;
     timers.current.forEach(clearTimeout);
     modeRef.current = 'saving';   // the unmount must not send it
-    if (hasOutbox()) { const it = await outbox().undo(); if (it) live(t('h.undone', { n: it.slot + 1 })); }
+    if (hasOutbox()) {
+      const it = await outbox().undo();
+      if (!it) { setMode('saving'); return; }
+      // Home builds the deck on mount. Wait for the deleted pick to leave
+      // the UI store as well as IndexedDB before navigating back.
+      await refreshOutbox();
+      live(t('h.undone', { n: it.slot + 1 }));
+    }
     nav('/', { replace: true });
   };
   // a tap or a key: during the Undo window only the headline area or the primary action ends it early; after the points are paid it skips the show
@@ -169,10 +180,10 @@ export default function Done() {
   const row = shownPhase === 'undo'
     ? '<p class="done-st" id="reward"><span>' + t('h.end.in', { n: '<b id="fin-n">' + Math.max(1, Math.ceil(undoLeft / 1000)) + '</b>' }) + '</span></p>'
     : shownPhase === 'saving' ? '<p class="done-st" id="reward"><span class="spin"></span>' + t('d.saving.st') + '</p>'
-      : '<span class="seal" id="seal" aria-hidden="true">' + rstamp('hit', t('pp.paid')) + '</span>' + (wel ? '<p class="done-st" id="reward">' + t('d.wel.st', { n: 100 + W }) + '</p>' : '<p class="sr-only" id="reward">' + t('d.paid.st') + '</p>');
+      : '<span class="seal" id="seal" aria-hidden="true">' + rstamp('hit', t('pp.paid')) + '</span>' + (wel ? '<p class="done-st" id="reward">' + t('d.wel.st', { n: reward + W }) + '</p>' : '<p class="sr-only" id="reward">' + t('toast.paid',{n:reward}) + '</p>');
   const segs = shownPhase === 'paid' ? ['done', 'done', 'done', 'done', 'done'] : ['done', 'done', 'done', 'done', 'pend'];
   const heroCls = 'done-hero' + (animate ? ' is-moment' : '') + (shownPhase !== 'paid' ? ' is-saving' : '') + (animate && shownPhase === 'paid' ? ' is-paid' : '') + (mode === 'settled' && animate ? ' is-settled' : '');
-  const [figInit] = useState(() => num(100));
+  const [figInit] = useState(() => num(reward));
   const hero = (
     <section className={heroCls} id="hero" ref={heroRef}>
       <div className="extra" id="extra"><span className="extra-run" aria-hidden="true" /><p className="extra-ink"><b>{t('pp.extra')}</b></p></div>
@@ -186,11 +197,12 @@ export default function Done() {
     </section>
   );
   // while the last pick can be undone the primary action is "Finish now"; then it gives its place to the way on
-  const body = '<div id="done-act">' + (mode === 'undo' ? btn(t('pp.finishnow'), { kind: 'primary', block: true, id: 'fin-btn' }) : btn(t('d.rank'), { kind: 'primary', block: true, href: '/ranking', iconEnd: 'right', id: 'rank-btn' })) + '</div>' +
+  const body = '<div id="done-act">' + (mode === 'undo' ? btn(t('pp.finishnow'), { kind: 'primary', block: true, id: 'fin-btn' }) : btn(t('d.rank'), { kind: 'primary', block: true, href: '/ranking', id: 'rank-btn' })) + '</div>' +
+    (shownPhase === 'paid' ? '<div class="done-more"><a href="/missions">'+t('tab.missions')+'</a><a href="/share?from=done">'+t('daily.past')+'</a></div>' : '') +
     (wel ? '<p class="done-welnote">' + t('d.wel.note', { name: '<b translate="no">' + esc(td?.inviterName || meQ.data?.referrer?.name || (CONFIG.mockApi ? DESIGN.invite.by : '')) + '</b>', w: W }) + '</p>' : '') +
     '<section class="sec sec-rule"><div class="sh"><h2>' + t('d.picks') + '</h2><a class="linkish" href="/results">' + t('d.results') + '</a></div>' +
     (waiting ? '<p class="done-wait-n">' + t('d.waitn', { n: waiting }) + qbtn('hits', t('h.ai.h')) + '</p>' : '') +
-    '<ul class="list">' + picks.map((p) => '<li class="pick"><span class="pick-q">' + esc(p.q.title) + '</span><span class="pick-c">' + pick(p.dir, esc(p.q[p.dir])) + '</span></li>').join('') + '</ul></section>';
+    '<ul class="list">' + picks.map((p) => '<li class="pick"><span class="pick-q">' + esc(p.q.title) + crowdLine(p.m) + '</span><span class="pick-c">' + pick(p.dir, esc(p.q[p.dir])) + '</span></li>').join('') + '</ul></section>';
   // the dateline: while the last pick is saved it still reads "Closes in" (this edition is on the press); once paid it turns to the next set.
   // It counts down to the real time of today's set (the source Home uses); until that is known it holds a placeholder, so no made up
   // countdown can reach zero and send the player home.
@@ -210,7 +222,7 @@ export default function Done() {
   const lq = lastQ ? qOf(lastQ) : null, ldir: 'l' | 'r' | null = heldLast ? (heldLast.choice === 1 ? 'l' : 'r') : null;
   const undoBar = mode === 'undo' ? (
     <div className="pin pin--undo" id="undo-bar">
-      <span className="pickbar-msg"><Icon name="check" size={16} /><span dangerouslySetInnerHTML={{ __html: lq && ldir ? t('h.sync', { n: lq.n, choice: pick(ldir, esc(lq[ldir])) }) : t('h.qn.sr', { n: lq ? lq.n : 5 }) }} /></span>
+      <LastChoice n={lq?.n ?? 5} dir={ldir} answer={lq && ldir ? lq[ldir] : undefined} />
       <button type="button" className="undo" id="undo-last" aria-label={t('h.undo.aria', { n: lq ? lq.n : 5, choice: lq && ldir ? lq[ldir] : '' })} onClick={() => void undoLast()}>
         <span className="fuse fuse--fill" aria-hidden="true"><i style={{ ['--gone' as string]: '-' + (UNDO_MS - undoMs) + 'ms' }} /></span>
         <Icon name="undo" size={18} /><span>{t('h.undo')}</span><kbd aria-hidden="true">Z</kbd>

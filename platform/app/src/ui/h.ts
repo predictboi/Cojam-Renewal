@@ -73,7 +73,7 @@ export const help = (q: string, a: string, open?: boolean) => '<details class="h
 /** "Updated 6s ago": a live line, shown only where a balance could not be refreshed */
 export const stamp = (n = 4) => '<span class="upd"><span data-stamp="' + n + '">' + t('common.updated', { n }) + '</span></span>';
 /** the nameplate: the Cojam mark and the paper's name. It is a logo, the same in every language. */
-export const plate = (big?: boolean) => '<span class="plate' + (big ? ' plate--big' : '') + '" translate="no"><img src="/assets/cojam-mark.svg" alt="" width="' + (big ? 40 : 28) + '" height="' + (big ? 40 : 28) + '"><span>Cojam Daily</span></span>';
+export const plate = (big?: boolean) => '<span class="plate' + (big ? ' plate--big' : '') + '" translate="no"><img src="/assets/cojam-mark.svg" alt="" width="' + (big ? 40 : 28) + '" height="' + (big ? 40 : 28) + '"><span>COJAM</span></span>';
 export const logo = plate;
 /** numbered steps with the icon of the control to look for */
 export const steps = (items: [string, string?][]) => '<ol class="steps">' + items.map((s, i) => '<li><b class="steps-n">' + (i + 1) + '</b><span>' + s[0] + '</span>' + (s[1] ? icon(s[1], 22) : '') + '</li>').join('') + '</ol>';

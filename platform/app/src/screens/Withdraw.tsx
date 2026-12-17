@@ -4,7 +4,7 @@
 // a capital letter must pass the EIP-55 checksum.
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getAddress, isAddress, type Address } from 'viem';
+import { getAddress, isAddress, zeroAddress, type Address } from 'viem';
 import { useConfig, useWallet } from '../api';
 import { t } from '../i18n';
 import { esc, F, parseAmount } from '../lib/fmt';
@@ -40,6 +40,7 @@ export default function Withdraw() {
   if (!v) e1 = touched ? 'x.e.empty' : '';
   else if (!/^0x[0-9a-fA-F]{40}$/.test(v)) e1 = 'x.e.bad';
   else if (!isAddress(v, { strict: true })) e1 = 'pp.x.sum';   // EIP-55: any capital letter means the checksum must be right
+  else if (v.toLowerCase() === zeroAddress) e1 = 'x.e.zero';
   else if (me && v.toLowerCase() === me.toLowerCase()) e1 = 'x.e.own';
   else if (contracts.includes(v.toLowerCase())) e1 = 'x.e.contract';
   const p = parseAmount(amt), a = p.value || 0;
@@ -52,14 +53,15 @@ export default function Withdraw() {
   const noKaia = !loading && kaia < fee;
   const valid = !!v && !e1 && !e2 && !p.empty && !noKaia && !blocked;
 
-  const txCfg = (dest: string, n: number, raw: string): TxCfg => {
+  const txCfg = (dest: string, n: number): TxCfg => {
     const A = F.dec(n);
     return {
       key: 'withdraw', label: t('x.chip', { a: A }),
       review: { title: t('x.rv.h', { a: A }), rows: [[t('x.rv.to'), '<span class="addr-v" translate="no">' + F.groups(dest) + '</span>'], [t('x.amount'), F.ct(n), true], [t('x.fee'), t('x.fee.v', { f: fee })]], check: t('x.rv.check'), confirm: t('x.rv.h', { a: A }) },
       // a finished withdrawal shows where it went and what is left
       success: { stamp: 'pp.st.sent', title: t('x.ok', { a: A }), rows: [[t('x.rv.to'), '<span class="addr-v" translate="no">' + F.groups(dest) + '</span>'], [t('pp.balance'), F.ct(Math.round((bal - n) * 1e4) / 1e4)]] },
-      exec: (pr) => actions.transferCt(getAddress(dest) as Address, raw, pr),
+      // Send the same validated quantity shown in review, including full-width input.
+      exec: (pr) => actions.transferCt(getAddress(dest) as Address, String(n), pr),
       onSuccess: () => { setAmt(''); setTo(''); setTouched(false); },
       onDone: () => { if (!st) nav('/wallet'); },
     };
@@ -67,7 +69,7 @@ export default function Withdraw() {
   useEffect(() => {
     const show = ({ review: 'review', signing: 'signing', sending: 'sending', success: 'success', failed: 'failed' } as const)[st as 'review'];
     if (!q.data) return;   // the review and success rows need the balance
-    if (show) showTx(show, txCfg(GOOD, 250, '250'));
+    if (show) showTx(show, txCfg(GOOD, 250));
     return () => { if (show) useTx.setState({ pending: false }); };
   }, [st, !!q.data]);
 
@@ -75,7 +77,7 @@ export default function Withdraw() {
     setTouched(true);
     let s = '';
     try { s = await navigator.clipboard.readText(); } catch { /* */ }
-    setTo((s || (/[?&]state=/.test(location.search) ? GOOD : '')).trim());
+    setTo(s.trim());
   };
   useEffect(() => { const h = (e: MouseEvent) => { const f = (e.target as Element).closest?.('[data-fix]'); if (f) setAmt(F.dec(+f.getAttribute('data-fix')!)); }; document.addEventListener('click', h); return () => document.removeEventListener('click', h); }, []);
   // the field cannot show 42 characters: a valid address is repeated in full, grouped as on the wallet, so it can be checked by eye
@@ -87,7 +89,7 @@ export default function Withdraw() {
   const label = e1 ? t('pp.x.fix') : noKaia ? t('x.fix.kaia') : e2 ? amtWhy : !p.empty && a ? (v ? t('x.btn', { a: F.dec(a) }) : t('x.e.empty').replace(/\.$/, '')) : t('x.btn.empty');
   const pin = (
     <div className="pin pin--act">
-      <button type="button" className={'btn btn-primary btn-block' + (busy ? ' is-busy' : '')} id="go" disabled={(!valid && !toDeposit) || !!busy} onClick={() => { if (toDeposit) { nav('/deposit'); return; } if (valid) void runTx(txCfg(v, a, amt)); }}>
+      <button type="button" className={'btn btn-primary btn-block' + (busy ? ' is-busy' : '')} id="go" disabled={(!valid && !toDeposit) || !!busy} onClick={() => { if (toDeposit) { nav('/deposit'); return; } if (valid) void runTx(txCfg(v, a)); }}>
         {busy ? <><span className="spin" /><span>{busy}</span></> : <span>{label}</span>}
       </button>
       {/* too little KAIA: the reason sits with the one way out, in view at every height */}

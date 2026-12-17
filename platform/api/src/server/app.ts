@@ -1,3 +1,7 @@
+import { registerBriefingRoutes } from "../routes/briefing.ts";
+import { registerOracleRoutes } from "../routes/oracle.ts";
+import { registerFriendRoutes } from "../routes/friends.ts";
+import { registerMissionRoutes } from "../routes/missions.ts";
 // Fastify app factory. main.ts builds real deps; tests build stubs and call buildApp(deps).
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import cors from "@fastify/cors";
@@ -73,6 +77,10 @@ export async function buildApp(deps: Deps, opts: { logger?: boolean | object } =
   registerPlayRoutes(app, kit);
   registerWalletRoutes(app, kit);
   registerInviteRoutes(app, kit);
+  registerBriefingRoutes(app, kit);
+  registerOracleRoutes(app, kit);
+  registerFriendRoutes(app, kit);
+  registerMissionRoutes(app, kit);
   registerTxRoutes(app, kit);
   registerAdminRoutes(app, kit);
   registerDataRoutes(app, kit);

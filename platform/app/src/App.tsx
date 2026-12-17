@@ -1,3 +1,11 @@
+import { QA_ROUND } from './api/mock/qaRound';
+import { QaPlay, QaStyles, stagingCopy } from './api/mock/QaStage';
+import Insights from "./screens/Insights";
+import Missions from "./screens/Missions";
+import Oracle from "./screens/Oracle";
+import Share from "./screens/Share";
+import Friends from "./screens/Friends";
+import Rewards from "./screens/Rewards";
 // Routes, the install Gate (DEV-PLAN 9.4), sign in and setup guards, and the full screen system states.
 import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
@@ -41,6 +49,7 @@ import System from './screens/System';
 import Legal from './screens/Legal';
 import DataRoom from './screens/DataRoom';
 
+if (QA_ROUND) stagingCopy();
 const SA_KEY = 'cjp.standalone';
 export function isStandalone(): boolean {
   const sa = matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
@@ -114,7 +123,7 @@ export function App() {
   const online = useNet((s) => s.online);
   const loc = useLocation();
   useEffect(() => { if (cfg.data) setChainConfig(cfg.data); }, [cfg.data]);
-  const sa = isStandalone();
+  const sa = QA_ROUND || isStandalone();
   const gateRoute = /^\/gate/.test(loc.pathname);
 
   let content: ReactNode;
@@ -139,24 +148,31 @@ export function App() {
       <Route path="/privacy" element={<Legal kind="privacy" />} />
       <Route path="/data" element={<DataRoom inApp />} />
       <Route path="/system/:kind" element={<System />} />
-      <Route path="/" element={<Guard><HomeCards /></Guard>} />
-      <Route path="/list" element={<Guard><HomeList /></Guard>} />
-      <Route path="/done" element={<Guard><Done /></Guard>} />
+      <Route path="/" element={<Guard>{QA_ROUND ? <QaPlay><HomeCards /></QaPlay> : <HomeCards />}</Guard>} />
+      <Route path="/list" element={<Guard>{QA_ROUND ? <QaPlay><HomeList /></QaPlay> : <HomeList />}</Guard>} />
+      <Route path="/done" element={<Guard>{QA_ROUND ? <QaPlay><Done /></QaPlay> : <Done />}</Guard>} />
       <Route path="/results" element={<Guard><Results /></Guard>} />
       <Route path="/ranking" element={<Guard><Ranking /></Guard>} />
       <Route path="/staking" element={<Guard><Staking /></Guard>} />
       <Route path="/stakes" element={<Guard><Stakes /></Guard>} />
       <Route path="/wallet" element={<Guard><Wallet /></Guard>} />
       <Route path="/convert" element={<Guard><Convert /></Guard>} />
-      <Route path="/deposit" element={<Guard><Deposit /></Guard>} />
+      <Route path="/deposit" element={<Guard>{QA_ROUND ? <Navigate to="/wallet" replace/> : <Deposit />}</Guard>} />
       <Route path="/withdraw" element={<Guard><Withdraw /></Guard>} />
       <Route path="/profile" element={<Guard><Profile /></Guard>} />
+      <Route path="/rewards" element={<Guard><Rewards /></Guard>} />
+      <Route path="/insights" element={<Guard><Insights /></Guard>} />
+      <Route path="/missions" element={<Guard><Missions /></Guard>} />
+      <Route path="/oracle" element={<Guard><Oracle /></Guard>} />
+      <Route path="/share" element={<Guard><Share /></Guard>} />
+      <Route path="/friends" element={<Guard><Friends /></Guard>} />
       <Route path="/invite" element={<Guard><Invite /></Guard>} />
       <Route path="*" element={<System kind="notfound" />} />
     </Routes>
   );
   return (
     <>
+      {QA_ROUND && <QaStyles />}
       <Wiring />
       {content}
       <Toasts />

@@ -2,6 +2,7 @@
 // platform/design/assets/mock.js by scripts/gen-mock.mjs), shaped by the same ?state= presets the prototype uses.
 // A small "chain" lives in sessionStorage (picks made today, the completion reward, stakes, conversions), so a walk
 // through the app behaves like the prototype: picks made on Home show on Done, a stake shows on My stakes.
+import { QA_ROUND, CACHE_ID, ROUND_DAY, getRound, qaToday, qaHits, qaResults, qaData } from './qaRound';
 import { presetOf } from '../../lib/preset';
 import { ApiError } from '../errors';
 import type { Api } from '../client';
@@ -28,7 +29,7 @@ const now = () => Date.now();
 const ago = (d: number) => now() - d * DAY;
 const ahead = (d: number) => now() + d * DAY;
 const dayStart = (t = now()) => Math.floor(t / DAY) * DAY;
-const dayId = () => Math.floor(now() / DAY);
+const dayId = () => QA_ROUND ? ROUND_DAY : Math.floor(now() / DAY);
 const nextOpen = () => dayStart() + DAY;
 function nextMonday() { const n = new Date(); const dow = n.getUTCDay(); const add = (8 - dow) % 7 || 7; return Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + add, 0, 0, 0); }
 
@@ -38,17 +39,24 @@ const text = (id: string): Localized<QText> => ({ en: QS[id].en, ko: QS[id].ko, 
 
 /* ---------- the mock chain (sessionStorage, one daily set) ---------- */
 export interface MockChain {
-  day: number; picks: Record<string, 1 | 2>; paid: boolean; stakes: { amount: number; days: number; rate: number; start: number }[];
+  past?: Record<string,boolean>; carry?: number; day: number; picks: Record<string, 1 | 2>; paid: boolean; stakes: { amount: number; days: number; rate: number; start: number }[];
   closed: string[]; convertedPts: number; ctDelta: number; name: string | null; inviter: string | null; registered: boolean; playKey: { key: Address; expiresAt: number } | null;
 }
-const KEY = 'cjm.chain';
+const KEY = QA_ROUND ? CACHE_ID+'.player' : 'cjm.chain';
+const storage = () => QA_ROUND ? localStorage : sessionStorage;
 export function mockChain(): MockChain {
   let d: MockChain | null = null;
-  try { d = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch { /* */ }
-  if (!d || d.day !== dayId()) d = { day: dayId(), picks: {}, paid: false, stakes: d?.stakes || [], closed: d?.closed || [], convertedPts: d?.convertedPts || 0, ctDelta: d?.ctDelta || 0, name: d?.name ?? M.user.name, inviter: d?.inviter ?? null, registered: d?.registered ?? true, playKey: d?.playKey ?? null };
+  try { d = JSON.parse(storage().getItem(KEY) || 'null'); } catch { /* */ }
+  if (!d || d.day !== dayId()) {
+    const past = { ...d?.past };
+    if(d) past[d.day] = d.paid;
+    for(const key in past) if(Number(key)<dayId()-6) delete past[key];
+    d = { past, carry:(d?.carry || 0)+(d?.paid?100:0), day: dayId(), picks: {}, paid: false, stakes: d?.stakes || [], closed: d?.closed || [], convertedPts: d?.convertedPts || 0, ctDelta: d?.ctDelta || 0, name: d?.name ?? M.user.name, inviter: d?.inviter ?? null, registered: d?.registered ?? true, playKey: d?.playKey ?? null };
+    saveChain(d);
+  }
   return d;
 }
-export function saveChain(d: MockChain) { try { sessionStorage.setItem(KEY, JSON.stringify(d)); } catch { /* */ } }
+export function saveChain(d: MockChain) { try { storage().setItem(KEY, JSON.stringify(d)); } catch { /* */ } }
 export function resetDay() { const d = mockChain(); d.picks = {}; d.paid = false; saveChain(d); }
 
 const where = () => ({ path: location.pathname, st: presetOf(location.search) });
@@ -62,7 +70,8 @@ const marketId = (slot: number) => String(dayId() * 5 + slot);
 function cfg(): AppConfig {
   const st = where().st;
   return {
-    network: 'kairos', chainId: 1001, rpcUrl: 'https://public-en-kairos.node.kaia.io', explorer: 'https://kaiascan.io',
+    ...(QA_ROUND ? {network:'local' as const,chainId:31337,rpcUrl:'/qa-disabled',explorer:'/qa-disabled'} :
+      {network: 'kairos' as const, chainId: 1001, rpcUrl: 'https://public-en-kairos.node.kaia.io', explorer: 'https://kaiascan.io'}),
     contracts: { ct: M.token as Address, predict: '0x5064CD6b484d3A1B9a2f3A27c364370ffAa39f58', staking: '0x7879f0a137eae8e45eb670e9ac7bb08c5dfadb84' },
     params: {
       completionPoints: 100, hitPoints: 50, pointsPerCT: 1000, minConvertPoints: 1000, maxConvertCtPerUserPerDay: 50, referralBps: M.invite.rate * 100,
@@ -84,7 +93,7 @@ function me(): Me {
     wallet: M.user.address as Address, email: M.user.email, name: c.name, language: 'en', onboarded: true, registration: 'registered',
     frozen: frozen(), signedUpAt: new Date(code ? now() - 3.2 * 3600000 : ago(20)).toISOString(),
     referrer: st === 'code-linked' ? { name: 'dalgona' } : c.inviter ? { name: c.inviter } : code ? null : null,
-    stats: { weekRank: st === 'unranked' || st === 'hold' ? null : M.around[2].rank, weekPoints: M.around[2].pts, points: points(), newAnswers: 2 },
+    stats: { weekRank: st === 'unranked' || st === 'hold' ? null : M.around[2].rank, weekPoints: M.around[2].pts, points: points(), newAnswers: QA_ROUND ? qaResults(c.picks,c.paid).days[0]?.rows.filter(r=>!!r.answer).length||0 : 2 },
   };
 }
 function points() {
@@ -93,20 +102,22 @@ function points() {
   if (st === 'new' && /wallet/.test(location.pathname)) return 450;
   if (st === 'short' && /convert/.test(location.pathname)) return 450;
   if (st === 'cap' && /convert/.test(location.pathname)) return 62250;
-  return M.user.points + (c.paid ? 100 : 0) - c.convertedPts;
+  return M.user.points + (QA_ROUND ? 50*qaHits(c.picks) : 0) + (c.carry||0) + (c.paid ? 100 : 0) - c.convertedPts;
 }
 
 function today(): Today {
   const st = guard(/^\/(list)?$|^\/done/), c = mockChain();
+  if (QA_ROUND) return qaToday(c.picks,c.paid);
   const presetAnswered: Record<string, number[]> = { partial: [1, 2], syncing: [1], slow: [1], failed: [1, 3], offline: [1, 2], reconnect: [1], reconnectfail: [1] };
   const isList = /^\/list/.test(location.pathname);
   const listPreset = isList && st !== 'fresh' && st !== 'partial0' && st !== 'hold' && st !== '' ? [1] : [];
   const fixed = st ? (isList ? listPreset : presetAnswered[st] || []) : null;
   const markets: Market[] = M.set.map((id, slot) => {
+    const live = devQuestionsForDay(dayId()).today[slot];
     const q = QS[id];
     const mid = marketId(slot);
     const chain = fixed ? (fixed.includes(slot + 1) ? 2 : 0) : c.picks[mid] || 0;
-    return { marketId: mid, slot, n: slot + 1, category: q.cat as Market['category'], imageUrl: st === 'noimage' && slot === 0 ? null : q.img || null, closesAt: nextOpen(), text: text(id), choice: { chain: chain as 0 | 1 | 2 } };
+    return { marketId: mid, slot, n: slot + 1, category: q.cat as Market['category'], imageUrl: st === 'noimage' && slot === 0 ? null : q.img || null, closesAt: nextOpen(), text: live.text, ...(chain ? {split:TODAY_SPLIT[id]} : {}), choice: { chain: chain as 0 | 1 | 2 } };
   });
   return {
     dayId: dayId(), opensAt: dayStart(), nextOpenAt: nextOpen(),
@@ -125,7 +136,7 @@ function wallet(): WalletInfo {
   return {
     address: M.user.address as Address, ct: Math.round(ct * 1e4) / 1e4, kaia, points: points(),
     staked: zero ? 0 : M.user.staked + c.stakes.reduce((a, s) => a + s.amount, 0), openStakes: st === 'max20' ? 20 : M.stakes.length + c.stakes.length,
-    pendingHit: { points: M.user.pendingHit, landsAt: todayAt(21, 40) },
+    pendingHit: QA_ROUND ? null : { points: M.user.pendingHit, landsAt: todayAt(21, 40) },
     convert: { pointsPerCT: 1000, min: 1000, capLeftCt: st === 'cap' ? 0 : 50, capPerDayCt: 50, globalCapLeft: st === 'capglobal' ? 0 : 20000, firstConvertAt: st === 'wait' || (st === 'short' && /convert/.test(path)) ? ahead(3.4) : null, paused: st === 'paused' && /convert/.test(path) },
     inviteWeek: zero || st === 'new' ? 0 : M.invite.week,
   };
@@ -168,6 +179,7 @@ function ranking(week: 'current' | 'last' | number): Ranking {
 }
 
 function results(): Results {
+  if (QA_ROUND) { const c=mockChain(); return qaResults(c.picks,c.paid); }
   const st = guard(/^\/results/);
   type MR = { q: string; c: Dir | null; out: string; at?: string; exp?: string };
   type MD = { day: number; done: boolean; total: number; pending?: number; answered?: number; rows: MR[] };
@@ -176,10 +188,15 @@ function results(): Results {
   if (st === 'noset') days = [{ day: 0, done: true, total: 100, rows: days[0].rows.map((r) => ({ ...r, out: 'wait', exp: r.exp || '16:00' })) }];
   const hm = (s?: string) => { if (!s) return undefined; const [h, m] = s.split(':').map(Number); return todayAt(h, m); };
   // A day's answers fall on the next date (the one its titles name); one read before 09:00 KST falls a date later still.
-  const exp = (s: string | undefined, day: number) => { const t = hm(s); return t === undefined ? undefined : t + (1 - day + (Number(s!.split(':')[0]) < 9 ? 1 : 0)) * DAY; };
+  const exp = (s: string | undefined, day: number) => {
+    if (!s) return undefined;
+    const [h, m] = s.split(':').map(Number);
+    // A mock day starts at 09:00 KST, even when the device clock has passed midnight.
+    return nextOpen() - day * DAY + ((h + 15) % 24 * 60 + m) * 60_000;
+  };
   const inv = M.invite.days as unknown as Record<string, { pts: number; n: number }>;
   const out: ResultDay[] = (st === 'empty' ? [] : days).map((g) => ({
-    dayId: dayId() - g.day, date: ago(g.day), answered: g.answered ?? 5, completed: g.done, points: g.total, pendingPoints: g.pending || 0,
+    dayId: dayId() - g.day, date: dayStart()-g.day*DAY, answered: g.answered ?? 5, completed: g.done, points: g.total, pendingPoints: g.pending || 0,
     inviteBonus: st === 'noset' || !inv[g.day] ? undefined : { points: inv[g.day].pts, friends: inv[g.day].n },
     rows: g.rows.map((r): ResultRow => {
       const q = QS[r.q], rules = (M.pastRules as unknown as Record<string, string[]>)[r.q];
@@ -189,6 +206,29 @@ function results(): Results {
       return { marketId: r.q, category: q.cat as Market['category'], text: tx, choice: r.c, outcome: r.out as ResultRow['outcome'], expectedAt: exp(r.exp, g.day), landsAt: hm(r.at), setAt: ago(g.day), answer: r.out === 'miss' ? (r.c === 'r' ? 'l' : 'r') : r.c || undefined, ...(split ? { split } : {}) };
     }),
   }));
+  if (!st) {
+    const idx = out.findIndex(d => d.dayId === dayId());
+    if (idx >= 0) {
+      const chain = mockChain(), day = out[idx];
+      day.rows = day.rows.flatMap((row, i) => {
+        const c = chain.picks[marketId(i)];
+        return !c ? [] : [{ ...row, text: devQuestionsForDay(dayId()).today[i].text, choice:c===1?'l':'r',
+          split: TODAY_SPLIT[M.set[i]], expectedAt:nextOpen()+devQuestionsForDay(dayId()).today[i].resolveAfterMin*60_000, answer:undefined, outcome:'wait' as const }];
+      });
+      day.answered = day.rows.length;
+      day.completed = chain.paid;
+      day.points = chain.paid ? 100 : 0;
+      if (!day.answered) out.splice(idx,1);
+    }
+  }
+  if(location.pathname==='/rewards') {
+    const chain=mockChain();
+    for(const [id,done] of Object.entries(chain.past||{})){
+      const existing=out.find(d=>d.dayId===Number(id));
+      if(existing) existing.completed=done;
+      else out.push({dayId:Number(id),date:Number(id)*DAY,answered:done?5:0,completed:done,points:done?100:0,pendingPoints:0,rows:[]});
+    }
+  }
   return { summary: { week: { points: M.week.pts, hits: M.week.hits, answered: M.week.answered }, all: { points: M.all.pts, hitRate: M.all.rate }, pending: { points: M.user.pendingHit, landsAt: todayAt(21, 40) } }, days: out, nextCursor: st === 'empty' ? null : 'more' };
 }
 const moreDay: ResultDay = (() => {
@@ -199,7 +239,7 @@ const moreDay: ResultDay = (() => {
 function invite(): InviteInfo {
   const st = guard(/^\/invite/), V = M.invite;
   return {
-    code: V.code, link: V.link, linkShort: V.linkShort, referralBps: V.rate * 100, welcomePoints: V.welcome,
+    code: V.code, link: QA_ROUND ? location.origin+'/i/'+V.code : V.link, linkShort: QA_ROUND ? location.host+'/i/'+V.code : V.linkShort, referralBps: V.rate * 100, welcomePoints: V.welcome,
     stats: { joined: st === 'empty' ? 0 : V.joined, firstDay: 3, bonusTotal: st === 'empty' ? 0 : V.total, bonusWeek: st === 'empty' ? 0 : V.week },
     friends: st === 'empty' ? [] : V.friends.map((f) => ({ name: f.name, state: f.st as 'joined' | 'first', points: f.pts })),
   };
@@ -257,6 +297,7 @@ function dataRoom(page: 0 | 1): DataRoom {
 /* which query is the screen's main read, for the loading and error presets */
 const MAIN: Record<string, RegExp> = { data: /^\/data/, today: /^\/(list)?$/, results: /^\/results/, ranking: /^\/ranking/, positions: /^\/stakes/, invite: /^\/invite/, wallet: /^\/(staking|convert|withdraw|deposit)$/ };
 function gate<T>(name: string, v: () => T, ms?: number): Promise<T> {
+  if (QA_ROUND && ['today','results','data','wallet','me'].includes(name)) return getRound().then(()=>wait(v(),ms));
   const w = where();
   if (w.st === 'loading' && (MAIN[name]?.test(w.path) || name === 'wallet' && w.path !== '/profile')) return never();
   if (w.st === 'error' && MAIN[name]?.test(w.path)) return new Promise((_, rej) => setTimeout(() => rej(new ApiError('NETWORK', 'mock error')), 120));
@@ -293,7 +334,7 @@ export const mockApi: Api & { moreResults(): ResultDay; inviteKnown: Record<stri
     const c = mockChain(); c.inviter = known[code]; saveChain(c);
     return { status: 'linked', inviterName: known[code] };
   },
-  results: (cursor) => cursor ? wait({ summary: results().summary, days: [{ ...moreDay, dayId: dayId() - 3, date: ago(3) }], nextCursor: null }, 300) : gate('results', results),
+  results: (cursor) => cursor && !QA_ROUND ? wait({ summary: results().summary, days: [{ ...moreDay, dayId: dayId() - 3, date: ago(3) }], nextCursor: null }, 300) : gate('results', results),
   ranking: (week) => gate('ranking', () => ranking(week)),
   wallet: () => gate('wallet', wallet),
   stakingQuote: async (amount, lock) => {
@@ -304,7 +345,7 @@ export const mockApi: Api & { moreResults(): ResultDay; inviteKnown: Record<stri
   positions: () => gate('positions', positions),
   sponsor: async () => wait({ txHash: '0x' + Math.random().toString(16).slice(2).padEnd(64, '0').slice(0, 64), action: 'mock' }, 350),
   tx: async (hash) => ({ hash, status: 'mined' }),
-  getDataRoom: (cursor) => (cursor ? wait(dataRoom(1), 300) : gate('data', () => dataRoom(0), 220)),
+  getDataRoom: (cursor) => QA_ROUND ? gate('data',qaData) : (cursor ? wait(dataRoom(1), 300) : gate('data', () => dataRoom(0), 220)),
   moreResults: () => moreDay,
   inviteKnown: M.invite.known as Record<string, string>,
   selfCode: M.invite.self,

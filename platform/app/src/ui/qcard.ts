@@ -4,7 +4,8 @@
 import { currentLang, t } from '../i18n';
 import { esc } from '../lib/fmt';
 import type { Market, QText } from '../api/types';
-import { halftone, icon } from './h';
+import { icon } from './h';
+import {scene} from './scene';
 
 export interface Q { id: string; n: number; img: string | null; cat: string; title: string; l: string; r: string; rule: string; settle: string }
 export function qOf(m: Pick<Market, 'marketId' | 'n' | 'imageUrl' | 'category' | 'text'>): Q {
@@ -21,16 +22,17 @@ export function qcard(q: Q, o: { disabled?: boolean; static?: boolean; failed?: 
   const wordy = Math.max(q.l.length, q.r.length) > (cjk ? 6 : 10);
   const choice = (d: 'l' | 'r') =>
     '<button type="button" class="choice" data-dir="' + d + '"' + (o.disabled ? ' aria-disabled="true"' : '') + (o.static ? ' tabindex="-1"' : '') + ' aria-label="' + esc(t('h.pick.aria', { choice: q[d], q: q.title })) + '">' +
-    (d === 'l' ? icon('left', 18) : '') + '<span>' + esc(q[d]) + '</span>' + (d === 'r' ? icon('right', 18) : '') + '</button>';
+    '<span>' + esc(q[d]) + '</span>' + '</button>';
   const meta = '<span class="qmeta-t"><span>' + t('h.answer', { rule: esc(q.rule) }) + '</span><span>' + t('h.ai', { time: esc(q.settle) }) + '</span></span>';
   return '<article class="qcard" data-q="' + q.n + '" data-id="' + esc(q.id) + '" data-pos="' + (o.pos || 0) + '" role="group" aria-label="' + esc(t('h.qn.sr', { n: q.n }) + ': ' + q.title) + '">' +
     '<div class="qcard-top"><span class="qkick">' + t('cat.' + q.cat) + '</span><span class="qno" aria-hidden="true">' + t('pp.no', { n: q.n }) + '</span></div>' +
-    '<div class="qimg' + (img ? '' : ' qimg--none') + '">' + halftone(img, q.cat, 800, 1000) + '</div>' +
+    '' +
     '<span class="qtint" aria-hidden="true"></span>' +
     '<span class="qstamp qstamp--l" aria-hidden="true">' + esc(q.l) + '</span><span class="qstamp qstamp--r" aria-hidden="true">' + esc(q.r) + '</span>' +
     '<div class="qcard-body"><h2' + (xlong ? ' class="is-xlong"' : long ? ' class="is-long"' : '') + '>' + esc(q.title) + '</h2>' +
+    (o.final ? scene(q.cat, img, q.title) : '') +
     (o.failed ? '<p class="qcard-note">' + icon('warn', 16) + t('h.notsaved') + '</p>' : '') +
-    (o.static ? '<div class="qmeta">' + meta + '</div>' : '<button type="button" class="qmeta" data-ai-info="' + esc(q.id) + '" aria-haspopup="dialog">' + meta + '<span class="qmeta-go">' + t('pp.rule') + icon('chev', 16) + '</span></button>') +
+    (o.static ? '<div class="qmeta">' + meta + '</div>' : '<button type="button" class="qmeta" data-ai-info="' + esc(q.id) + '" aria-haspopup="dialog">' + meta + '<span class="qmeta-go">' + icon('shield', 16) + t('pp.rule') + '</span></button>') +
     '<div class="choices' + (wordy ? ' is-wordy' : '') + '">' + choice('l') + choice('r') + '</div>' +
     (o.final ? '<p class="qcard-final">' + t('h.final') + '</p>' : '') +
     '</div></article>';

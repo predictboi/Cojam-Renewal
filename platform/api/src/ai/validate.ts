@@ -186,9 +186,25 @@ export function bannedInText(text: string): string[] {
   return [...new Set(BANNED.filter((b) => b.re.test(text)).map((b) => b.topic))];
 }
 
+export const PRESIDENTIAL = /\bpresidential election\b/i;
+export const FOMC = /\b(?:FOMC|Federal Reserve|Fed|federal funds)\b/i;
+
 export function bannedTopics(d: Draft): string[] {
   const hay = [d.en.title, d.en.rule, d.criteria, ...d.entities].join(' \n ');
-  return [...new Set(BANNED.filter((b) => b.re.test(hay)).map((b) => b.topic))];
+  const topics = new Set(bannedInText(hay));
+  // Keep all other bans in force, including the ban on mirrored political markets.
+  if (PRESIDENTIAL.test(d.en.title) && /대선|대통령\s*선거/.test(d.ko.title) && /大統領選/.test(d.ja.title)
+    && d.kind === 'discrete' && d.category === 'Culture' && !d.outsideSlug
+    && /\bcertified final results?\b/i.test(d.criteria)
+    && /\b(?:election|electoral|elections|commission|ministry|tribunal|authority)\b/i.test(d.primarySource.name)
+    && !/\b(?:opinion polls?|exit polls?|projections?|preliminary|endorse\w*|approval rating|parliament|senate|referendum|prime minister)\b/i.test(hay)) {
+    topics.delete('elections and politics');
+  }
+  if (FOMC.test(hay) && (d.category !== 'Markets' || d.kind !== 'discrete' ||
+      registrableDomain(d.primarySource.url) !== 'federalreserve.gov' || !/\bupper bound\b/i.test(d.criteria))) {
+    topics.add('Fed decision needs the official FOMC target range upper bound');
+  }
+  return [...topics];
 }
 
 const TWO_LEVEL_SUFFIXES = new Set(['co.kr', 'or.kr', 'go.kr', 'ne.kr', 're.kr', 'co.jp', 'or.jp', 'ne.jp', 'go.jp', 'ac.jp', 'co.uk', 'org.uk', 'com.au', 'com.sg']);

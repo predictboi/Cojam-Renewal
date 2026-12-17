@@ -1,0 +1,106 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import i18n, { useLang } from '../../i18n';
+import { Shell } from '../../ui/kit';
+import { CLOSE, OPEN, RESOLVE, getRound, outcome, evidence, split } from './qaRound';
+
+export function stagingCopy() {
+  const copy:Record<string,string[]>={
+    'h.ai':['{time} 이후 판정','Checked after {time}','{time}以降に判定'],
+    'h.ai.h':['판정 방법','How the price is checked','判定方法'],
+    'h.ai.1':['12월 18일 낮 12시 16분 51초에 참여를 마감해요.','Entries close at 12:16:51 KST on Dec 18.','12月18日12時16分51秒に締め切ります。'],
+    'h.ai.2':['마감 뒤 시작하는 바이낸스 현물 12시 17분 1분봉의 종가를 확인해요.','We use the close of the Binance spot candle starting at 12:17 KST.','Binance現物市場の12時17分の1分足の終値を使います。'],
+    'h.ai.3':['종가가 기준가보다 높아야 ‘예’예요. 같거나 낮으면 ‘아니요’예요.','Only a close above the threshold counts as Yes. A tie counts as No.','基準値を上回れば「超える」、同じか下回れば「超えない」です。'],
+    'd.next':['마감까지','Closes in','締切まで'],
+    'h.fin.b':['결과는 마감 후에 확인할 수 있어요.','Check back after the round closes.','締切後に結果を確認できます。'],
+    'dr.says':['테스트 지갑 {share} {side}','Test wallets · {share} {side}','テストウォレット {share} {side}'],
+    'dr.says.even':['테스트 지갑 50% : 50%','Test wallets · 50% : 50%','テストウォレット 50% : 50%'],
+    'dr.empty.h':['마감 후 테스트 지갑의 선택을 공개해요.','Test wallet picks appear after closing.','締切後にテストウォレットの集計を公開します。'],
+  };
+  for(const [key,values] of Object.entries(copy)) ['ko','en','ja'].forEach((lang,i)=>i18n.addResource(lang,'t',key,values[i]));
+}
+
+export function QaStyles() {
+  return <style>{`
+    .app>main::before{content:'TEST  ·  Demo balances only. Do not send funds.';display:block;flex:none;background:#d6ff3d;color:#0b1530;font-size:12px;line-height:16px;text-align:center;font-weight:750;padding:4px 8px}
+    :lang(ko) .app>main::before{content:'테스트 전용 · 실제 자산을 보내지 마세요'}
+    :lang(ja) .app>main::before{content:'テスト専用 · 実際の資産は送金しないでください'}
+    .qa-close .pg{display:grid;gap:16px;padding-bottom:24px}
+    .qa-clock{padding:16px;background:var(--ink);color:white;border-radius:16px;display:grid;gap:8px}
+    .qa-clock h1{font-size:22px;line-height:1.3;font-weight:850;color:white}
+    .qa-clock p{color:#dce8ff;font-size:14px;line-height:1.5}
+    .qa-clock strong{font-size:14px;color:var(--lime)}
+    .qa-grid{display:grid;gap:8px}
+    .qa-price{border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:8px;background:white}
+    .qa-price h2,.qa-price p{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .qa-price h2{font-size:18px;font-weight:850}
+    .qa-price h2 b{font-size:13px;color:var(--accent);background:var(--accent-tint);padding:4px 8px;border-radius:16px}
+    .qa-price p{font-size:14px;color:var(--ink-2)}
+    .qa-price p strong{color:var(--ink);font-variant-numeric:tabular-nums}
+    .qa-price a{min-height:48px;display:flex;align-items:center;color:var(--accent);font-weight:700}
+    .qa-close .btn{display:flex;justify-content:center;align-items:center;min-height:48px;text-decoration:none}
+    .app.sc-results .history-next{display:none}
+    .app.sc-results .battle-link{margin-left:auto}
+    .app .wrow--addr, .app .prow-addr, .app #dep, .app .mcontract, .app .help:has(.mcontract),
+    #root a[href^="/qa-disabled"], #root a[href*="kaiascan.io"], #root [data-copy^="0x"], #root a[href^="https://cojam.app"]{display:none!important}
+    .app .acts:has(#dep){grid-template-columns:1fr}
+  `}</style>;
+}
+
+const phase=()=>Date.now()<OPEN?'early':Date.now()<CLOSE?'open':Date.now()<RESOLVE?'pending':'post';
+
+// This path has no next round. Show all five results after close even if the visitor made no picks.
+export function QaPlay({children}:{children:ReactNode}) {
+  const [status,change]=useState(phase);
+  const client=useQueryClient();
+  const {lang}=useLang();
+  const tr=(ko:string,en:string,ja:string)=>lang==='ko'?ko:lang==='ja'?ja:en;
+  const round=useQuery({queryKey:['qaRound'],queryFn:getRound,enabled:status!=='open',
+    refetchInterval:q=>status==='post' && !q.state.data?.every(m=>outcome(m))?15000:false,
+    networkMode:'always',retry:1});
+  useEffect(()=>{
+    const next=status==='early'?OPEN:status==='open'?CLOSE:status==='pending'?RESOLVE:0;
+    const refresh=()=>change(phase());
+    const timer=next?setTimeout(refresh, Math.max(0,next-Date.now())+1):undefined;
+    window.addEventListener('focus',refresh);
+    document.addEventListener('visibilitychange',refresh);
+    if(status==='post' || status==='pending') {
+      for(const key of ['qaRound','today','wallet','results','data']) void client.invalidateQueries({queryKey:[key]});
+    }
+    return ()=>{clearTimeout(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};
+  },[status,client]);
+  useEffect(()=>{
+    if(!round.data?.some(q=>outcome(q))) return;
+    for(const key of ['wallet','results','data','me']) void client.invalidateQueries({queryKey:[key]});
+  },[round.data,client]);
+  if(status==='open') return <>{children}</>;
+  const count=round.data?.filter(q=>outcome(q)).length || 0;
+  const title=status==='early'?tr('오픈 전입니다','Not open yet','受付開始前です'):tr('예측을 마감했어요','Round closed','受付を終了しました');
+  return <Shell tab="home" cls="qa-close" badges={{home:0}} docTitle={title}>
+    <section className="qa-clock">
+      <strong>12/18 · 06:16:51 – 12:16:51 KST</strong>
+      <h1>{title}</h1>
+      <p>{tr('바이낸스 현물 12시 17분 1분봉 종가가 기준가보다 높으면 ‘예’입니다. 같으면 ‘아니요’입니다.',
+        'Yes if the Binance spot 12:17 KST one-minute candle closes above the threshold. A tie counts as No.',
+        'Binance現物市場の12時17分の1分足の終値が基準値を上回れば「超える」です。同値は「超えない」です。')}</p>
+      <strong role="status">{count}/5 · {count===5?tr('판정 완료','Resolved','判定完了'):tr('낮 12시 18분부터 가격 확인','Checking prices from 12:18 KST','12時18分以降に判定')}</strong>
+    </section>
+    <Link className="btn btn-primary" to="/results">{tr('내 예측 결과','My results','自分の結果')}</Link>
+    {round.isError && <button className="btn" onClick={()=>void round.refetch()}>{tr('가격 다시 불러오기','Retry','再読み込み')}</button>}
+    <div className="qa-grid">{round.data?.map(q=>{
+      const price=(v:number)=>v.toLocaleString('en-US',{maximumFractionDigits:10})+' USDT';
+      const answer=outcome(q);
+      const votes=split(q);
+      return <section key={q.symbol} className="qa-price">
+        <h2>{q.symbol}/USDT <b>{answer?q.text[lang][answer===1?'left':'right']:tr('판정 대기','Pending','判定待ち')}</b></h2>
+        <p>{tr('기준가','Threshold','基準値')}<strong>{price(q.threshold)}</strong></p>
+        <p>{tr('종가','Close','終値')}<strong>{answer?price(q.price!):'—'}</strong></p>
+        {status!=='early' && votes.rightShare!==null && <p>{tr('테스트 지갑','Test wallets','テストウォレット')} {votes.players}
+          <strong>{q.text[lang].right} {votes.rightShare}%</strong></p>}
+        {answer && <a href={evidence(q.symbol)} target="_blank" rel="noreferrer">{tr('바이낸스 원본 확인','Binance candle data','Binanceのデータ')} ↗</a>}
+      </section>;
+    })}</div>
+    <Link className="btn" to="/data">{tr('테스트 지갑 응답 분포','Test wallet breakdown','テストウォレットの集計')}</Link>
+  </Shell>;
+}

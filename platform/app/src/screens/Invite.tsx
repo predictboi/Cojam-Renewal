@@ -1,12 +1,14 @@
 // I1 Invite friends (platform/design-variants/paper/invite.html): the offer is the headline ("10%" in the slab), worked once
-// as two figures divided by a rule; then the code, the link, the action, and the results. How it works and the rules are behind "?".
+// as two figures divided by a rule; then the code, the action, and the results. How it works and the rules are behind "?".
 import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useInvite } from '../api';
-import { t } from '../i18n';
+import { qrSvg } from '../lib/qr';
+import { useConfig, useInvite } from '../api';
+import { t, useLang } from '../i18n';
+import '../friends/friends.css';
 import { esc, F } from '../lib/fmt';
 import { btn, code, empty, hold, icon, note, qbtn, skel, tag } from '../ui/h';
-import { Html, Shell } from '../ui/kit';
+import { Btn, Html, Shell } from '../ui/kit';
 import { useHold, useOffline, usePreset } from '../state/app';
 import { live, toast } from '../state/ui';
 import { DESIGN } from '../api/mock';
@@ -20,23 +22,29 @@ export default function Invite() {
   const held = useHold() || st === 'hold';
   const loading = st === 'loading' || q.isPending;
   const V = q.data;
+  const ko = useLang().lang === 'ko';
+  const active = V ? Math.min(V.stats.joined, V.stats.firstDay) : 0;
+  const target = [5, 10, 30].find(n => n > active) ?? 30;
   const rate = V ? V.referralBps / 100 : DESIGN.invite.rate, welcome = V?.welcomePoints ?? DESIGN.invite.welcome;
-  const back = sp.get('from') === 'wallet' ? '/wallet' : '/profile';
-  const day = 350, cut = Math.round((day * rate) / 100);
+  const back = ({missions:'/missions',friends:'/friends',wallet:'/wallet',rewards:'/rewards',done:'/done'} as Record<string,string>)[sp.get('from')||''] || '/profile';
+  const p=useConfig().data?.params;
+  const day=(p?.completionPoints??100)+5*(p?.hitPoints??50), cut=Math.floor((p?.completionPoints??100)*rate/100)+5*Math.floor((p?.hitPoints??50)*rate/100);
   useEffect(() => { if (st === 'shared') toast(t('inv.shared')); }, [st]);
 
   const hero = '<section class="sec inv-hero"><h1><span class="inv-pct" aria-hidden="true">' + rate + '<small>%</small></span><span class="inv-line">' + t('inv.hero.line', { r: rate }) + qbtn('invite', t('inv.title')) + '</span></h1>' +
-    '<div class="inv-ex" role="img" aria-label="' + esc(t('inv.ex.sr', { a: day, b: cut })) + '"><div><span>' + t('inv.ex.friend') + '</span><b>+' + F.pts(day) + '</b></div>' + icon('right', 18) + '<div><span>' + t('inv.ex.you') + '</span><b>+' + F.pts(cut) + '</b></div></div>' +
+    '<p class="example-caption">'+t('earn.example')+'</p><div class="inv-ex" role="img" aria-label="' + esc(t('inv.ex.sr', { a: day, b: cut })) + '"><div><span>' + t('inv.ex.friend') + '</span><b>+' + F.pts(day) + '</b></div>' + icon('right', 18) + '<div><span>' + t('inv.ex.you') + '</span><b>+' + F.pts(cut) + '</b></div></div>' +
     '<p class="fact" id="inv-gets"><span>' + t('inv.friend', { w: '<b>' + welcome + '</b>' }).replace(/\+<b>(\d+)<\/b>P/, '<b>+$1P</b>') + '</span></p></section>';
   const M = CONFIG.mockApi; // the design's sample code shows only in mock mode while the read is loading
-  const c = V?.code || (M ? DESIGN.invite.code : ''), link = V?.link || (M ? DESIGN.invite.link : ''), linkShort = V?.linkShort || (M ? DESIGN.invite.linkShort : '');
-  const codeSec = held
+  const c = V?.code || (M ? DESIGN.invite.code : ''), link = V?.link || (M ? DESIGN.invite.link : '');
+  const qr=/^https:\/\/[!-~]+$/.test(link) ? qrSvg(link) : '';
+  const codeSec = loading || !c || !link ? (loading?'<section class="sec" aria-busy="true">'+skel('100%','144px')+'</section>':held?hold(t('hold.invite')):note('error',t('inv.error'),btn(t('common.retry'),{attrs:'data-reload'}))) : held
     ? '<section class="sec inv-code" aria-labelledby="code-h"><h2 class="lbl" id="code-h">' + t('inv.code.h') + '</h2>' + hold(t('hold.invite')) + '</section>'
     : '<section class="sec inv-code" aria-labelledby="code-h"><h2 class="lbl" id="code-h">' + t('inv.code.h') + '</h2>' + code(c, { id: 'code', done: st === 'copied' }) +
-      '<p class="inv-link" translate="no">' + esc(linkShort) + '</p>' +
-      (offline ? '<p class="hold-why" id="inv-off">' + icon('offline', 16) + '<span>' + t('inv.offline') + '</span></p>' : '') +
       '<div class="inv-acts">' + btn(t('inv.share'), { kind: 'primary', block: true, icon: 'share', id: 'share' }) +
-      btn(t('inv.copylink'), { block: true, icon: 'copy', id: 'copylink', attrs: 'data-copy="' + esc(link) + '" data-done="' + esc(t('inv.linkcopied')) + '"' }) + '</div></section>';
+      btn(t('inv.copylink'), { block: true, icon: 'copy', id: 'copylink', attrs: 'data-copy="' + esc(link) + '" data-done="' + esc(t('inv.linkcopied')) + '"' }) + '</div>' +
+      (qr ? '<details class="invite-qr"><summary>'+t('earn.qr')+'</summary><div>'+qr+'</div></details>' : '') +
+      (offline ? '<p class="hold-why" id="inv-off">' + icon('offline', 16) + '<span>' + t('inv.offline') + '</span></p>' : '') +
+      '</section>';
   let results: string;
   if (loading) results = '<section class="sec" aria-busy="true">' + skel('120px', '20px') + '<div class="tri">' + [1, 2, 3].map(() => '<div class="tri-c">' + skel('64px', '24px') + skel('72px', '12px') + '</div>').join('') + '</div>' +
     [1, 2, 3].map(() => '<div class="inv-friend">' + skel('110px', '16px') + skel('70px', '22px') + skel('56px', '16px') + '</div>').join('') + '<p class="sr-only" role="status">' + t('common.loading') + '</p></section>';
@@ -50,18 +58,29 @@ export default function Invite() {
       '<b' + (f.points ? '' : ' class="is-zero"') + '>' + (f.points ? '+' + F.pts(f.points) : '0P') + '</b></li>').join('') + '</ul></section>';
 
   const busy = useRef(false);
-  const onClick = (e: React.MouseEvent) => {
+  const onClick = async (e: React.MouseEvent) => {
     const share = (e.target as Element).closest('#share') as HTMLButtonElement | null; if (!share) return;
     const data = { title: 'Cojam', text: t('inv.share.text', { code: c, w: welcome }), url: link };
-    if (navigator.share && !offline) { navigator.share(data).then(() => toast(t('inv.shared'))).catch(() => {}); return; }
-    try { void navigator.clipboard?.writeText(link).catch(() => {}); } catch { /* */ }
     if (busy.current) return; busy.current = true;
+    if (navigator.share && !offline) {
+      try { await navigator.share(data); toast(t('inv.shared'));busy.current=false;return; }
+      catch(e){if((e as Error).name==='AbortError'){busy.current=false;return;}}
+    }
+    try { await navigator.clipboard.writeText(link); } catch { busy.current=false;toast(t('earn.copy'));return; }
     const lab = share.querySelector('span')!; const old = lab.textContent; lab.textContent = t('inv.linkcopied'); share.classList.add('is-done'); live(t('inv.linkcopied'));
     setTimeout(() => { lab.textContent = old; share.classList.remove('is-done'); busy.current = false; }, 2000);
   };
   return (
-    <Shell back={back} title={t('inv.title')} pts={loading ? 'loading' : ''}>
-      <Html as="div" style={{ display: 'contents' }} html={hero + codeSec + results} onClick={onClick} />
+    <Shell cls="is-invite" back={back} title={t('inv.title')} pts={loading ? 'loading' : ''}>
+      <Html as="div" style={{ display: 'contents' }} html={(loading ? '<section class="sec earn-load" aria-busy="true">'+skel('60%','56px')+skel('100%','88px')+'</section>' : V ? hero : '') + codeSec + (loading || V ? results : '')} onClick={onClick} />
+      {!loading && V && !held && !q.isError && st !== 'error' && <aside className="fc-stack fc-mark fc-rule">
+        <h2>{ko ? '첫날 예측을 마친 친구' : 'Friends who finished their first day'}</h2>
+        <strong>{ko ? active + '명' : active}{active < target && ' / ' + target + (ko ? '명' : '')}</strong>
+        <progress max={target} value={Math.min(active, target)} aria-label={ko ? '첫날 완료 목표' : 'First-day goal'} />
+        <p>{active < target ? (ko ? '친구 ' + (target - active) + '명이 더 완료하면 이번 목표를 달성해요.' :
+          (target - active) + ' more to reach your goal.') : (ko ? '친구 30명과 함께 목표를 달성했어요!' : 'You reached your goal of 30 friends!')}</p>
+        {back !== '/friends' && <Btn block to="/friends">{ko ? '친구와 주간 챌린지 시작하기' : 'Start a weekly challenge'}</Btn>}
+      </aside>}
     </Shell>
   );
 }

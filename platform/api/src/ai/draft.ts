@@ -13,7 +13,7 @@ import type { Logger } from '../worker/log.ts';
 import { contentHash } from './contentHash.ts';
 import { DRAFT_SYSTEM, PROMPT_VERSIONS, VALIDATE_SYSTEM, draftOutsideUser, draftUser, validateUser, type OutsidePromptMarket } from './prompts.ts';
 import { AiOutputError, runLogged, type AiProvider } from './provider.ts';
-import { CHECKLIST, draftSetJson, draftSetZ, draftZ, normCategory, outsideDraftSetJson, validationJson, validationZ, type Category, type Draft } from './schemas.ts';
+import { failedChecks, draftSetJson, draftSetZ, draftZ, normCategory, outsideDraftSetJson, validationJson, validationZ, type Category, type Draft } from './schemas.ts';
 import { fitsWith, selectFive, type Candidate } from './select.ts';
 import { categoryMix, checkDraft, checkOutsideLink, parseIsoWithOffset, type RecentQuestion } from './validate.ts';
 import { effectiveTiming, storedTiming } from './timing.ts';
@@ -88,7 +88,7 @@ async function aiValidate(deps: AiDeps, dayId: number, d: Draft, outside?: Outsi
       },
       (x) => validationZ.parse(x),
     );
-    const failed = CHECKLIST.filter((id) => !output.checks.some((c) => c.id === id && c.pass));
+    const failed = failedChecks(output);
     const result = { ...output, aiRunId: runId };
     if (output.verdict !== 'accept' || failed.length) return { ok: false, reason: `validator: ${failed.join(', ') || output.summary}`, result };
     return { ok: true, quality: Math.max(0, Math.min(1, output.qualityScore)), result };

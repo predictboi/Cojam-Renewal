@@ -1,5 +1,7 @@
 // One stroke icon family on a 24 grid (port of IC in platform/design-variants/paper/assets/app.js).
 export const IC: Record<string, string> = {
+  chartRing: '<path d="M10 3a9 9 0 1 0 11 11H10z"/><path d="M14 3v7h7a9 9 0 0 0-7-7z"/>',
+  chartRingOn: '<g fill="currentColor"><path d="M10 3a9 9 0 1 0 11 11H10z"/><path d="M14 3v7h7a9 9 0 0 0-7-7z"/></g>',
   cards: '<rect x="5" y="7" width="14" height="13" rx="3"/><path d="M8 3.5h8"/>',
   list: '<path d="M4 6.5l1.6 1.6L8.4 5"/><path d="M4 12.5l1.6 1.6 2.8-3.1"/><path d="M4 18.5l1.6 1.6 2.8-3.1"/><path d="M12 7h8M12 13h8M12 19h8"/>',
   podium: '<path d="M9 20V9h6v11"/><path d="M3 20v-6h6"/><path d="M15 12h6v8"/><path d="M2 20h20"/>',
@@ -47,6 +49,6 @@ export const IC: Record<string, string> = {
   lockOn: '<rect x="5" y="11" width="14" height="9" rx="2.500" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><path d="M12 14.500v2" stroke="var(--paper)"/>',
   walletOn: '<path d="M4 7.500A2.500 2.500 0 0 1 6.500 5H17v3"/><rect x="4" y="8" width="16" height="11" rx="2.500" fill="currentColor"/><path d="M15.500 13.500h1.500" stroke="var(--paper)"/>',
   pause: '<circle cx="12" cy="12" r="8.500"/><path d="M10 9v6M14 9v6"/>',
-  undo: '<path d="M9 7L4.500 11.500 9 16"/><path d="M4.500 11.500H14a5 5 0 0 1 0 10h-2"/>',
+  undo: '<path d="M9 5 4 10l5 5"/><path d="M4 10h11.5a4.5 4.5 0 0 1 0 9H11"/>',
   spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.500 2.500M15.500 15.500L18 18M18 6l-2.500 2.500M8.500 15.500L6 18"/>'
 };

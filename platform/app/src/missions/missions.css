@@ -1,0 +1,39 @@
+.app.is-missions .pg{gap:24px;grid-template-columns:minmax(0,1fr)}
+.is-missions .ms-check,.is-missions .ms-tasks,.is-missions .ms-loading{display:grid;gap:8px;min-width:0}
+.is-missions .ms-check{padding:16px;border-radius:24px;border:2px solid var(--ink);background:var(--paper-2);box-shadow:0 4px var(--ink)}
+.is-missions .ms-top,.is-missions .ms-row{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.is-missions .ms-top h2{font-size:clamp(18px,5vw,24px);font-weight:850;letter-spacing:-.035em;line-height:1.2}
+.is-missions .ms-top div{text-align:right;flex-shrink:0;font-size:12px;font-weight:700}
+.is-missions .ms-top strong{display:block;font-size:20px;color:var(--accent);font-variant-numeric:tabular-nums}
+.is-missions .ms-check ol{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:8px 0;gap:8px;list-style:none;margin:0}
+.is-missions .ms-check li{display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:700;font-size:12px}
+.is-missions .ms-check li b{border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;aspect-ratio:1;width:min(100%,36px);font-size:16px;line-height:1}
+.is-missions .ms-check [aria-current]{color:var(--accent)}
+.is-missions .ms-check [aria-current] b{border:2px solid currentColor}
+.is-missions .ms-check .done b{background:var(--lime);border:2px solid var(--ink);color:var(--ink)}
+.is-missions .pg p{font-size:13px;color:var(--ink-2);line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+.is-missions .ms-finished{text-align:center;padding:8px;color:var(--accent)}
+.is-missions .ms-tasks nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.is-missions .ms-tasks button,.is-missions .ms-action{min-height:48px;min-width:48px;padding:0 8px;border-radius:999px;font-size:14px;font-weight:750;line-height:1.2;border:1px solid var(--line);display:grid;place-items:center;text-decoration:none;color:var(--ink);transition:transform .18s,background-color .2s}
+.is-missions .ms-tasks button[aria-pressed=true]{background:var(--lime);border:2px solid var(--ink)}
+.is-missions .ms-tasks button:active,.is-missions .ms-action:active{transform:scale(.96)}
+.is-missions .ms-row{min-height:80px;padding:16px 0;border-bottom:1px solid var(--line)}
+.is-missions .ms-row h3{font-size:16px;font-weight:750;letter-spacing:-.02em;line-height:1.35;word-break:keep-all}
+.is-missions .ms-row span{font-size:14px;font-weight:800;color:var(--accent)}
+.is-missions .ms-row small{margin-left:8px;font-size:13px;color:var(--ink-2)}
+.is-missions .ms-row .ms-action{background:var(--accent);color:white;min-width:80px;flex-shrink:0;border:none}
+.is-missions .ms-row .secondary{background:none;color:var(--accent);border:1px solid var(--accent)}
+.is-missions .ms-row .ms-action:disabled{opacity:.6}
+.is-missions .ms-paid{font-size:13px;color:var(--ink-2);flex-shrink:0}
+.is-missions .ms-meter{height:8px;width:72px;flex-shrink:0;overflow:hidden;background:var(--line);border-radius:8px}
+.is-missions .ms-meter i{display:block;height:100%;background:var(--accent);transform-origin:left;transition:transform .28s ease}
+.is-missions .ms-loading i{min-height:80px;border-radius:16px}
+.is-missions .ms-loading i:first-child{min-height:248px;border-radius:24px;margin-bottom:16px}
+@keyframes ms-appear{from{opacity:.2;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+  .is-missions :is(.ms-list,.ms-paid,.ms-top strong){animation:ms-appear .24s cubic-bezier(.2,.7,.2,1)}
+}
+@media(prefers-reduced-motion:reduce){
+  .is-missions .ms-tasks *{transition:none!important}
+  .is-missions .ms-tasks :is(button, .ms-action):active{transform:none}
+}

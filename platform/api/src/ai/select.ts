@@ -7,7 +7,7 @@
 
 import { dayEnd, MAX_LONG_PER_DAY, SHORT_ANSWER_WINDOW_SECONDS } from '../../../shared/src/time.ts';
 import type { Category } from './schemas.ts';
-import { jaccard, marketsAllowedOnDay, titleTokens } from './validate.ts';
+import { jaccard, marketsAllowedOnDay, PRESIDENTIAL, titleTokens } from './validate.ts';
 
 export interface Candidate {
   id: number; // market_drafts.id
@@ -47,6 +47,7 @@ export function bandsOf(times: number[]): number {
 }
 
 function fits(chosen: Candidate[], c: Candidate, dayId: number, maxLong: number): boolean {
+  if (PRESIDENTIAL.test(c.titleEn) && chosen.some(x => PRESIDENTIAL.test(x.titleEn))) return false;
   if (isLong(c, dayId)) {
     // Long questions settle on their own dates: they count against maxLong, not against the bands of the next day.
     if (chosen.filter((x) => isLong(x, dayId)).length >= maxLong) return false;

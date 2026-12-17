@@ -77,6 +77,7 @@ export interface Market {
   closesAt: number;                     // unix ms
   resolvesAt?: number;                  // unix ms: when the answer is expected
   text: Localized<QText>;
+  split?: DataSplit;
   choice: { chain: 0 | 1 | 2 };         // 1 = left (choice A), 2 = right (choice B)
 }
 export interface Today {

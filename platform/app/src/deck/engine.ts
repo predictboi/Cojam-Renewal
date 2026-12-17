@@ -41,29 +41,34 @@ export function createDeck(root: HTMLElement, o: DeckOpts = {}): DeckApi {
     root.classList.toggle('is-empty', !cards.length);
     fit();
   }
-  /* the picture needs 64 px to read (a strip); with less it is dropped (never a sliver). The card keeps the deck's height: the
-     question block is centred and the headline set one size up when that still fits. Still too short: the deck grows. */
   function fit() {
-    root.style.minHeight = '';
-    const c = live()[0]; if (!c) return;
+
+    const c = live()[0]; if (!c) { root.style.minHeight = ""; return; }
     // measured with transitions off: under reduced motion every property still transitions for a moment, and a read in the
     // same frame would see the size of the class just removed
     c.classList.add('is-measuring'); requestAnimationFrame(() => c.classList.remove('is-measuring'));
     c.classList.remove('is-tight', 'is-up', 'is-snug');
-    let need = 0;
-    const measure = () => { const body = $('.qcard-body', c), top = $('.qcard-top', c); need = (top ? top.offsetHeight : 0) + (body ? body.offsetHeight : 0) + 4; return root.clientHeight - need - 12; };
-    let room = measure();
-    // From 600 px of height the card always has its picture, as a band of at least 72 px: the card closes up first (a smaller
-    // headline, tighter gaps, the second source sentence moves to Rules); if that is not enough the deck grows and the page scrolls.
-    if (window.innerHeight >= 600) {
-      if (room < 72) { c.classList.add('is-snug'); room = measure(); }
-      if (room < 72) root.style.minHeight = need + 12 + 72 + 'px';
-      return;
-    }
-    if (room < 64) { c.classList.add('is-tight'); if (room > 20) { c.classList.add('is-up'); if (c.scrollHeight > c.clientHeight + 1) c.classList.remove('is-up'); } }
-    if (root.clientHeight < need) root.style.minHeight = need + 'px';
+    // Measure the plan's text-only front card at its natural height. The pinned action
+    // bar must never obscure a long title, including after a fold or rotation.
+    const body = $('.qcard-body', c), top = $('.qcard-top', c);
+    if (!body || !top) return;
+    body.style.flex = 'none';
+    const need = top.offsetHeight + parseFloat(getComputedStyle(top).marginTop) + body.scrollHeight + 6;
+    body.style.removeProperty('flex');
+    // Reserve the intrinsic height even if the viewport still has space during the resize event.
+    root.style.minHeight = Math.ceil(need) + 'px';
   }
-  const onResize = () => fit();
+  let refitFrame = 0;
+  const onResize = () => {
+    fit();
+    cancelAnimationFrame(refitFrame);
+    refitFrame = requestAnimationFrame(fit);
+  };
+  const watcher = new ResizeObserver(() => {
+    const c = live()[0];
+    if (c && c.scrollHeight > c.clientHeight + 1) onResize();
+  });
+  watcher.observe(root);
   window.addEventListener('resize', onResize);
   // the faces are self hosted subsets that load on first use: measure again whenever a face arrives
   const onFonts = () => { if (root.isConnected) fit(); };
@@ -87,8 +92,8 @@ export function createDeck(root: HTMLElement, o: DeckOpts = {}): DeckApi {
   /* the sheet lifts off the stack while it is held: a flat shadow of ink follows it */
   const lift = document.createElement('div'); lift.className = 'deck-lift'; lift.setAttribute('aria-hidden', 'true'); root.appendChild(lift);
   function setLift(tf: string) { root.classList.toggle('is-lift', !!tf); lift.style.transform = tf || ''; }
-  function feedback(card: Card, dx: number, dy: number) {
-    const w = card.offsetWidth, k = Math.max(-1, Math.min(1, dx / w));
+  function feedback(card: Card, dx: number, dy: number, w: number) {
+    const k = Math.max(-1, Math.min(1, dx / w));
     const rot = reduce ? '' : ' rotate(' + (k * 7 * (card._low ? -1 : 1)).toFixed(2) + 'deg)', pos = 'translate(' + dx + 'px,' + (dy * 0.18).toFixed(1) + 'px)';
     card.style.transform = pos + rot + (reduce ? '' : ' scale(1.012)');
     if (!reduce) setLift('translate(' + (dx + 5) + 'px,' + (dy * 0.18 + 9).toFixed(1) + 'px)' + rot);
@@ -140,12 +145,13 @@ export function createDeck(root: HTMLElement, o: DeckOpts = {}): DeckApi {
     guardUntil = tapUntil = Date.now() + 250; queued = null; clearTimeout(qTimer);
     root.focus({ preventScroll: true });
   }
-  let drag: { card: Card; x: number; y: number; id: number; lock: boolean; armed: boolean; pts: { x: number; t: number }[] } | null = null, swallow = 0;
+  let dragFrame = 0, pendingX = 0, pendingY = 0;
+  let drag: { card: Card; width: number; x: number; y: number; id: number; lock: boolean; armed: boolean; pts: { x: number; t: number }[] } | null = null, swallow = 0;
   const down = (e: PointerEvent) => {
     const card = (e.target as Element).closest('.qcard[data-pos="0"]') as Card | null;
-    if (!card || card.classList.contains('is-out') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (drag || !e.isPrimary || !card || card.classList.contains('is-out') || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const cr = card.getBoundingClientRect(); card._low = e.clientY > cr.top + cr.height * 0.6;
-    drag = { card, x: e.clientX, y: e.clientY, id: e.pointerId, lock: false, armed: false, pts: [{ x: e.clientX, t: e.timeStamp }] };
+    drag = { card, width:Math.max(1,card.offsetWidth), x: e.clientX, y: e.clientY, id: e.pointerId, lock: false, armed: false, pts: [{ x: e.clientX, t: e.timeStamp }] };
   };
   const move = (e: PointerEvent) => {
     if (!drag || e.pointerId !== drag.id) return;
@@ -157,14 +163,24 @@ export function createDeck(root: HTMLElement, o: DeckOpts = {}): DeckApi {
     }
     e.preventDefault();
     drag.pts.push({ x: e.clientX, t: e.timeStamp }); if (drag.pts.length > 8) drag.pts.shift();
-    const k = feedback(drag.card, dx, dy), armed = Math.abs(k) >= ARM && Math.abs(dx) > SLOPE * Math.abs(dy);
+    // Keep all samples for fling velocity, but update the composited transform once per frame.
+    pendingX = dx; pendingY = dy;
+    if (!dragFrame) dragFrame = requestAnimationFrame(() => {
+      dragFrame = 0;
+      if (drag?.lock) feedback(drag.card, pendingX, pendingY, drag.width);
+    });
+    const k = dx / drag.width, armed = Math.abs(k) >= ARM && Math.abs(dx) > SLOPE * Math.abs(dy);
     if (armed !== drag.armed) { drag.armed = armed; if (armed) buzz(5); }   // a light tick when the release would commit
   };
   const end = (e: PointerEvent) => {
     if (!drag || e.pointerId !== drag.id) return;
     const d = drag; drag = null; if (!d.lock) return;
+    if (dragFrame) {
+      cancelAnimationFrame(dragFrame); dragFrame = 0;
+      feedback(d.card, pendingX, pendingY, d.width);
+    }
     swallow = Date.now();
-    const dx = e.clientX - d.x, dy = e.clientY - d.y, w = d.card.offsetWidth, ax = Math.abs(dx), sign = dx > 0 ? 1 : -1;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y, w = d.width, ax = Math.abs(dx), sign = dx > 0 ? 1 : -1;
     // release speed: the samples of the last 100 ms only, signed; the peak between two samples counts (a flick that slows in its last frame is still a flick)
     const pts = d.pts.filter((p) => e.timeStamp - p.t <= 100), a = pts[0], b = pts[pts.length - 1];
     let v = a && b.t > a.t ? Math.max(0, (sign * (b.x - a.x)) / (b.t - a.t)) : 0;
@@ -198,9 +214,11 @@ export function createDeck(root: HTMLElement, o: DeckOpts = {}): DeckApi {
   return {
     layout, live, restore, fit,
     destroy() {
+      cancelAnimationFrame(dragFrame);
       root.removeEventListener('pointerdown', down); root.removeEventListener('pointermove', move);
       root.removeEventListener('pointerup', end); root.removeEventListener('pointercancel', end);
       root.removeEventListener('click', click); document.removeEventListener('keydown', key); window.removeEventListener('resize', onResize); document.fonts?.removeEventListener?.('loadingdone', onFonts); refits.forEach(clearTimeout); clearTimeout(qTimer);
+      watcher.disconnect(); cancelAnimationFrame(refitFrame);
       lift.remove();
     },
   };

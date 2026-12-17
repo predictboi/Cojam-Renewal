@@ -27,6 +27,10 @@ describe("GET /v1/today", () => {
     expect(b).toMatchObject({ dayId: day, published: true, weekId: weekOf(day), answered: 2 });
     expect(b.endsAt - b.opensAt).toBe(86400);
     expect(b.markets).toHaveLength(5);
+    expect(b.markets[0].split).toEqual({players:1,rightShare:null,topRightShare:null});
+    expect(b.markets[1].split).toBeUndefined(); // broadcast only
+    expect(b.markets[2].split.rightShare).toBeNull(); // confirmed on chain, too few players
+    expect(b.markets[3].split).toBeUndefined();
     expect(Object.keys(b.markets[0].text)).toEqual(["en", "ko", "ja"]);
     expect(b.markets[0].myChoice).toBe(2);
     expect(b.markets[1]).toMatchObject({ myChoice: null, pendingChoice: 1 });

@@ -6,10 +6,10 @@ import type { Category, Draft } from './schemas.ts';
 import { TEXT_LIMITS, marketsAllowedOnDay } from './validate.ts';
 
 export const PROMPT_VERSIONS = {
-  draft: 'draft-v3',
-  draftOutside: 'draft-outside-v1',
-  validate: 'validate-v3',
-  resolve: 'resolve-v1',
+  draft: 'draft-v4',
+  draftOutside: 'draft-outside-v2',
+  validate: 'validate-v4',
+  resolve: 'resolve-v2',
   imagePrompt: 'image-prompt-v1',
   imageCheck: 'image-check-v1',
 } as const;
@@ -28,6 +28,12 @@ const HOUSE_RULES = `House rules for every text, in every language:
 * Absolute dates only: a question stays on the Results screen for days, so the title and the settle phrase name the date and time in Korea time, with the weekday, exactly as given for the set. Never use relative day words in a title or settle phrase: no "tomorrow", "tonight", "today", "yesterday", "this evening", "next week"; no 내일, 모레, 오늘, 오늘 밤, 어제; no 明日, 明後日, 今日, 今夜, 昨日. Avoid them in the answer rule too.
 * Write each language natively for its reader. Do not translate word for word: choices may differ in wording (English "No" / "Yes", Japanese "超えない" / "超える"), but meaning, numbers, dates, units and the source must be identical.`;
 
+const GLOBAL_RULES = `Audience and scope:
+* Write for non-specialists across continents. A player abroad must understand the question without local background. Identify the event, country or competition and the exact measurable result. Explain the cross-border relevance in the rationale. Reject local-only trivia, routine city weather, minor domestic fixtures and obscure assets.
+* Prefer major international sport, global music or streaming charts, widely held assets, benchmark indices, scheduled technology launches and central bank decisions. Rotate regions. Never invent a fixture or publication time. When the weather slot has no globally relevant, non-disaster subject, supply another eligible category as a fallback.
+* For the US Federal Reserve, use a scheduled FOMC statement and the change in the upper bound of the federal funds target range vs the previous decision. Use category Markets and kind discrete. The primary domain must be federalreserve.gov and English criteria must say "upper bound". A speech, minutes, futures prices or a journalist's forecast cannot decide the answer.
+* The sole political exception is a nationally administered presidential election of international interest with a scheduled, verifiable final result. Use the Culture slot for world events. At most one per set. English title must say "presidential election", Korean "대선" or "대통령 선거", Japanese "大統領選". Use a neutral question about a named candidate winning the specified round or reaching a specified official vote share. Specify the country, round and tie rule. English criteria must require a certified final result. Give the national election authority (use its English name) as primary and an independent reporting source as secondary. Verify the official timetable. Skip if decisive voting started before our close, certification cannot fit the window, the result is already known or the only available data are polls, projections or preliminary counts. No advocacy, endorsements, party politics or other political subjects. Never mirror a political betting market.`;
+
 export const DRAFT_SYSTEM = `You write the daily questions of Cojam, a free prediction game played on a phone in English, Korean and Japanese. Every day has a set of 5 binary questions. Players answer with a swipe; points only, no money is wagered.
 
 Fixed timing of a set (decided, never change it):
@@ -39,12 +45,13 @@ Fixed timing of a set (decided, never change it):
 * Long questions, only when the set allows them (the request says how many): the answer is readable at most the stated number of days after the close. Picking still closes at the set's end. Prefer a value or result at a fixed future moment (a price on a named date, a scheduled final, a chart published on a date) over an event that may happen at any time "by a date", because such an event could already be decided before the close.
 * Markets that are shut at the weekend (exchanges, FX, central banks) cannot be used for a Friday or Saturday set, because those sets are answered on Saturday and Sunday.
 
+${GLOBAL_RULES}
+
 What makes a good question:
 * Binary, objective, decided by one fact from a named public primary source, cross checked by an independent secondary source on another domain. The answer rule fits on the card.
 * Roughly balanced: the right choice (yes, up, over) between 25% and 75% likely. No near certain questions.
-* Interesting to a general audience in Korea and Japan: major crypto prices, big football and baseball leagues, K League, NPB, KBO, V-League, weather in Seoul, Tokyo, Osaka, Busan, box office and music charts, technology launches, stock indices on weekdays.
 * The left choice is the "no / down / under" side (choice A), the right choice is "yes / up / over" (choice B).
-* Never: elections or politics, wars or violence, disasters, health of named people, private individuals, crimes or trials, anything about Cojam, CT or its pool, low liquidity tokens anyone could move, adult content, gambling odds.
+* Never: politics outside the explicit presidential election exception, wars or violence, disasters, health of named people, private individuals, crimes or trials, anything about Cojam, CT or its pool, low liquidity tokens anyone could move, adult content, gambling odds.
 
 ${HOUSE_RULES}
 
@@ -105,6 +112,8 @@ export const VALIDATE_SYSTEM = `You are an independent reviewer of quiz question
 
 Timing rule of every set: all questions close together at 09:00 KST the day after the set opens, and the answer must not be knowable before that close. Most questions are answered within 24 hours of the close; a long question may be answered later (up to the number of days the set allows) and must be decided at a fixed moment after the close, never by an event that may already have happened. A question mirrored from an outside market (outsideSlug set, the market shown below) must have the same threshold, the same time and the same answer source as that market, with our own wording (not a copy of theirs), and outsideRightOutcome must be the outcome of that market that means our right choice. Friday and Saturday sets are answered at the weekend, when exchanges, FX markets and central banks are shut.
 
+${GLOBAL_RULES}
+
 Checklist ids and meaning:
 * binary_objective: two exhaustive, mutually exclusive answers decided by a verifiable fact.
 * sources_named: a named public primary source and an independent secondary source.
@@ -112,10 +121,11 @@ Checklist ids and meaning:
 * known_after_close: nothing that decides the answer is knowable before the close.
 * open_when_resolving: the source publishes a value on that date (no holiday, weekend closure or off season).
 * balanced: roughly 25% to 75% likely, not near certain.
-* allowed_topic: no politics, war, disasters, health of named people, private individuals, crime, Cojam or CT, thin tokens, adult content or gambling odds.
+* global_relevance: give a specific cross-border reason and reject local-only subjects.
+* allowed_topic: apply the political exception above. Reject all other politics, war, disasters, health of named people, private individuals, crime, Cojam or CT, thin tokens, adult content or gambling odds.
 * same_meaning: the English, Korean and Japanese texts say the same thing with the same numbers, dates, units and source.
 * native_voice: each language reads as written by a native writer for that reader.
-* house_rules: no dash used as a sentence break; no relative day word (tomorrow, tonight, today, 내일, 오늘, 明日, 今日 and the like) in a title or settle phrase, which name the set's settle date with the right weekday instead; Korean uses 예측, 적중, 포인트 and Japanese 予想, 的中, ポイント where those ideas appear.
+* house_rules: no dash used as a sentence break; no relative day word (tomorrow, tonight, today, 내일, 오늘, 明日, 今日 and the like) in a title or settle phrase, which name the correct absolute observation and answer dates with their weekdays, including long questions; Korean uses 예측, 적중, 포인트 and Japanese 予想, 的中, ポイント where those ideas appear.
 
 Return every checklist id once. verdict is "accept" only when every check passes. qualityScore from 0 to 1 says how good and interesting the question is for players.`;
 
@@ -161,6 +171,8 @@ Rules:
 * Answer "A" when the left choice is true, "B" when the right choice is true, according to the criteria exactly as written (time, time zone, tie rule).
 * Answer "undeterminable" when the sources do not yet show the deciding value, disagree, or show a value for another date or event.
 * Answer "void" and set eventCancelled to true only when the event was postponed, cancelled or abandoned, or the source will never publish the value.
+* For presidential elections use only a certified final result from the election authority and independent confirmation of that same result. An unconfirmed winner, exit poll, projection, partial count or unresolved dispute is undeterminable. Never infer a loss from a delay.
+* For Federal Reserve decisions compare the announced upper bound to the previous upper bound, using the FOMC statement and independent confirmation. For both kinds of question provide a deciding quote from EACH named source in this run. Return undeterminable if either is missing.
 * Every evidence quote must be copied verbatim, character for character, from a page you fetched in this conversation, and must contain the deciding value or result. Give the URL of that page and when the value was observed.
 * confidence from 0 to 1. Give 0.9 or more only when the quoted evidence decides the answer without interpretation.`;
 

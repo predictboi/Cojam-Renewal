@@ -188,6 +188,8 @@ export interface TodayMarket {
   myChoice: Choice | null;
   /** A sponsored predict accepted by the node but not mined/indexed yet. */
   pendingChoice: Choice | null;
+  /** Only revealed to this player after the choice is confirmed. */
+  split?: DataSplit;
 }
 export interface TodayResponse {
   dayId: number;

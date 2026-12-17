@@ -173,7 +173,7 @@ export class FakeProvider implements AiProvider {
       const title = String(meta.title ?? '');
       const quality = 0.5 + ((title.length * 7) % 40) / 100;
       return {
-        checks: ['binary_objective', 'sources_named', 'criteria_exact', 'known_after_close', 'open_when_resolving', 'balanced', 'allowed_topic', 'same_meaning', 'native_voice', 'house_rules'].map((id) => ({ id, pass: true, note: 'ok' })),
+        checks: ['binary_objective', 'sources_named', 'criteria_exact', 'known_after_close', 'open_when_resolving', 'balanced', 'global_relevance', 'allowed_topic', 'same_meaning', 'native_voice', 'house_rules'].map((id) => ({ id, pass: true, note: 'ok' })),
         verdict: 'accept',
         qualityScore: quality,
         summary: 'fake validation',

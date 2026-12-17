@@ -1,0 +1,43 @@
+/* Shared v1.5 control geometry. Preserve the 48px hit area in landscape. */
+.app :is(.seg,.period,.mtabs){gap:8px}
+.app :is(.rowlink,.wrow,.inv-row,.rs-inv,.help summary,.field-box input,.undo,.rrow){min-height:48px}
+.app .sc-results .ph-top,.app.sc-results .ph-top{justify-content:space-between}
+.app :is(.battle-link,.verify15){display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;min-width:48px;font-weight:750;font-size:14px}
+.app .battle-link{text-decoration:none;padding:0 16px;border:2px solid var(--ink);background:var(--lime);color:var(--ink);border-radius:999px;white-space:nowrap}
+.app .verify15{align-self:start;color:var(--accent)}
+.app .crowd15{width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--ink);background:none;border:0;padding:0 8px;cursor:pointer;border-radius:16px}
+.crowd15>b{display:grid;place-items:center;width:24px;height:24px;background:var(--ink);color:white;border-radius:50%;font-size:13px}
+.crowd15-label{display:block;color:var(--ink-2);font-size:13px;font-weight:550;line-height:1.5;margin-top:8px}
+.crowd15-label strong{color:var(--accent);font-weight:850}
+.crowd15 .crowd15-label{font-size:14px;margin:0}
+.crowd15-mine{color:var(--accent);font-weight:750;margin-top:8px}
+.crowd15-group{margin:24px 0}
+.crowd15-group h3{font-size:15px}
+.crowd15-meter{height:16px;border-radius:16px;background:var(--sky);overflow:hidden;margin:8px 0}
+.crowd15-meter i{display:block;height:100%;background:var(--accent);transform-origin:left}
+.crowd15-values{display:flex;gap:8px;justify-content:space-between;font-size:14px}
+.crowd15-values span:last-child{text-align:right}
+@media (prefers-reduced-motion:no-preference){
+  .app{--ease15:cubic-bezier(.21,.76,.19,1)}
+  .app main[data-in]{animation-duration:240ms;animation-timing-function:var(--ease15)}
+  .app main[data-in="fwd"]{animation-name:turn15}
+  .app main[data-in="back"]{animation-name:back15}
+  .app main[data-in="same"]{animation:none}
+  .app .tb a[aria-current]::before{left:0;right:0;clip-path:inset(0 22% round 0 0 8px 8px);animation:rail15 280ms var(--ease15) backwards}
+  .app .tb a[aria-current] .tb-ic{animation:settle15 260ms var(--ease15)}
+  .app :is(.battle-link,.ms-action,.crowd15,.seg-btn,.btn,.choice,.period button){transition:transform 180ms var(--ease15),background-color 180ms,color 180ms}
+  .app :is(.battle-link,.ms-action,.crowd15,.seg-btn,.period button):active{transform:scale(.97)}
+  .app .crowd15{animation:reveal15 240ms var(--ease15)}
+  .crowd15-meter i{animation:fill15 440ms cubic-bezier(.21,.76,.19,1)}
+  .deck .qcard.is-drag,.deck .qcard.is-out{will-change:transform,opacity}
+}
+@keyframes turn15{from{transform:translate3d(16px,0,0);opacity:.86}}
+@keyframes back15{from{transform:translate3d(-16px,0,0);opacity:.86}}
+@keyframes rail15{from{transform:translate3d(calc(var(--travel,0) * (100% + 8px)),0,0)}}
+@keyframes settle15{from{transform:scale(.9)}60%{transform:scale(1.06)}}
+@keyframes reveal15{from{opacity:0;transform:translateY(8px)}}
+@keyframes fill15{from{transform:scaleX(0)}}
+.sc-results .history-next{font-size:14px;line-height:1.4;font-weight:650;min-width:0}
+.sc-results .history-next .cd{display:flex;flex-wrap:wrap;column-gap:8px;color:white}
+.sc-results .history-next .cd b{font-variant-numeric:tabular-nums;color:var(--lime)}
+@media(max-width:360px){.app.sc-results .battle-link{padding:0 8px;font-size:13px}}

@@ -40,7 +40,7 @@ run('AI pipeline on Postgres', () => {
       const title = String(req.meta?.title);
       const reject = title.includes('Ethereum');
       return {
-        checks: ['binary_objective', 'sources_named', 'criteria_exact', 'known_after_close', 'open_when_resolving', 'balanced', 'allowed_topic', 'same_meaning', 'native_voice', 'house_rules'].map((id) => ({ id, pass: !(reject && id === 'native_voice'), note: '' })),
+        checks: ['binary_objective', 'sources_named', 'criteria_exact', 'known_after_close', 'open_when_resolving', 'balanced', 'global_relevance', 'allowed_topic', 'same_meaning', 'native_voice', 'house_rules'].map((id) => ({ id, pass: !(reject && id === 'native_voice'), note: '' })),
         verdict: reject ? 'reject' : 'accept',
         qualityScore: 0.8,
         summary: reject ? 'Korean reads as a translation' : 'ok',
@@ -79,7 +79,7 @@ run('AI pipeline on Postgres', () => {
     expect(out.missingSlots).toEqual([0, 1, 2, 3, 4]);
     const runs = await t.db.selectFrom('ai_runs').selectAll().execute();
     expect(runs).toHaveLength(1);
-    expect(runs[0]).toMatchObject({ job: 'draft', stop_reason: 'refusal', prompt_version: 'draft-v3' });
+    expect(runs[0]).toMatchObject({ job: 'draft', stop_reason: 'refusal', prompt_version: 'draft-v4' });
     expect(runs[0].error).toMatch(/refusal \(cyber\)/);
     fake.on('draft', () => ({ candidates: [{ title: 'missing fields' }] }));
     await draftDay(deps, THU);

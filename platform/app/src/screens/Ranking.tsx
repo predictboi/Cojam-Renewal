@@ -30,6 +30,10 @@ export default function Ranking() {
   /* who counts for a prize (3 days played in the week, joined more than 7 days ago): an unranked player is told what is still missing */
   const unranked = !!d && w === 'this' && d.me.rank === null && !held;
   const meQ = useMe();
+  const profile = meQ.data;
+  const ownRow = d?.top.find(r => r.me) ?? d?.around.find(r => r.me);
+  const ownName = profile?.name?.trim() || (profile?.wallet ? F.short(profile.wallet) : ownRow?.name?.trim());
+  const displayName = ownName && /^0x[0-9a-f]{40}$/i.test(ownName) ? F.short(ownName) : ownName;
   const res = useResults(unranked);
   const elig = (): string => {
     const joined = meQ.data ? Date.parse(meQ.data.signedUpAt) : NaN;
@@ -48,7 +52,7 @@ export default function Ranking() {
   function row(r: RankRow & { gap?: number }) {
     const lead = r.prize !== undefined && r.rank <= 3;
     return '<li style="--i:' + rowN++ + '" class="krow' + (lead ? ' krow--lead' : '') + (lead && r.rank === 1 ? ' krow--first' : '') + (r.me ? ' is-me' : '') + '" data-rank="' + r.rank + '"><span class="krow-rank">' + rankNo(r.rank) + '</span>' +
-      '<p class="krow-name">' + rankName(r.name) + (r.me ? tag(t('k.you'), 'ink') : '') + '</p><p class="krow-pts">' + F.pts(r.points) + '</p>' +
+      '<p class="krow-name">' + rankName(r.me && displayName ? displayName : r.name) + (r.me ? tag(t('k.you'), 'ink') : '') + '</p><p class="krow-pts">' + F.pts(r.points) + '</p>' +
       (r.prize === undefined ? '' : '<p class="krow-prize"><span data-prize="' + r.prize + '">' + F.prize(r.prize) + '</span><small>CT</small></p>') +
       (r.gap === undefined ? '' : '<p class="krow-gap krow-gap--one">' + (r.me ? '' : gap(r.gap)) + '</p>') + '</li>';
   }
@@ -145,19 +149,28 @@ export default function Ranking() {
 
   let pin: React.ReactNode = null;
   if (!loading && d && !q.isError && st !== 'error') {
-    const bar = (rank: number, title: string, sub: string, pts: number, label: string) =>
-      <button type="button" className="pin" id="pin" aria-label={t('k.around.open')} onClick={toAround}><span className="pin-rank"><span className="sr-only">{t('k.rank.sr', { n: rank })}</span><span aria-hidden="true">{rank}</span></span><span className="pin-main"><b>{title}</b><span>{sub}</span></span><span className="pin-pts">{F.pts(pts)}<small>{label}</small></span></button>;
-    if (held) pin = <aside className="pin pin--wide" id="pin" aria-label={t('k.you')}><span className="pin-main"><b>{t('k.you')}</b><span>{t('hold.rank.pin')}</span></span><span className="pin-pts">{F.pts(d.me.points)}<small>{t(w === 'last' ? 'k.lastweek' : 'r.week')}</small></span></aside>;
-    else if (w === 'last') pin = bar(d.me.rank || 0, t('k.you'), t('k.final.h'), d.me.points, t('k.lastweek'));
-    else if (d.me.rank === null) pin = <aside className="pin pin--wide" id="pin" aria-label={t('k.you')}><div className="pin-main"><b>{t('k.none.h')}</b><span id="pin-elig">{elig()}</span></div><Html as="span" style={{ display: 'contents' }} html={btn(t('k.play'), { sm: true, href: '/', cls: 'btn-onink' })} /></aside>;
-    else if (d.me.rank <= 10) pin = bar(d.me.rank, t('k.in'), t('k.prize', { c: F.prize(d.me.prize || 0) }), d.me.points, t('r.week'));
-    else pin = bar(d.me.rank, t('k.you'), t('k.gap', { gap: F.int(d.me.gap || 0) }), d.me.points, t('r.week'));
+    const identity = <b className="rank-identity">
+      {displayName ? <bdi translate="no">{displayName}</bdi> : <span className="skel" aria-hidden="true" />}
+      <span className="rank-you">{t('k.you')}</span>
+    </b>;
+    const bar = (rank: number, sub: string, pts: number, label: string) =>
+      <button type="button" className="pin" id="pin" onClick={toAround}>
+        <span className="sr-only">{t('k.around.open')}</span>
+        <span className="pin-rank"><span className="sr-only">{t('k.rank.sr', { n: rank })}</span><span aria-hidden="true">{rank}</span></span>
+        <span className="pin-main">{identity}<span>{sub}</span></span>
+        <span className="pin-pts">{F.pts(pts)}<small>{label}</small></span>
+      </button>;
+    if (held) pin = <aside className="pin pin--wide" id="pin" aria-label={t('k.you')}><span className="pin-main">{identity}<span>{t('hold.rank.pin')}</span></span><span className="pin-pts">{F.pts(d.me.points)}<small>{t(w === 'last' ? 'k.lastweek' : 'r.week')}</small></span></aside>;
+    else if (w === 'last') pin = bar(d.me.rank || 0, t('k.final.h'), d.me.points, t('k.lastweek'));
+    else if (d.me.rank === null) pin = <aside className="pin pin--wide" id="pin" aria-label={t('k.you')}><div className="pin-main">{identity}<span id="pin-elig">{t('k.none.h')} · {elig()}</span></div><Html as="span" style={{ display: 'contents' }} html={btn(t('k.play'), { sm: true, href: '/', cls: 'btn-onink' })} /></aside>;
+    else if (d.me.rank <= 10) pin = bar(d.me.rank, t('k.prize', { c: F.prize(d.me.prize || 0) }), d.me.points, t('r.week'));
+    else pin = bar(d.me.rank, t('k.gap', { gap: F.int(d.me.gap || 0) }), d.me.points, t('r.week'));
   }
   const onClick = (e: React.MouseEvent) => { if ((e.target as Element).closest('#how') && d) howSheet(d); };
   const ends = cur.data?.endsAt;
   const live = ends ? '<span>' + t('k.ends') + '</span> <b data-cd="' + Math.round((ends - Date.now()) / 1000) + '" data-cd-end="' + ends + '" data-cd-fmt="dh"></b>' : '';
   return (
-    <Shell tab="rank" cls="sc-rank" docTitle={t('k.title')} live={live} head={<Html className="ph-top" html={'<h1>' + t('k.title') + '</h1>'} />} pin={pin}>
+    <Shell tab="rank" cls="sc-rank" docTitle={t('k.title')} live={live} head={<Html className="ph-top" html={'<h1>' + t('k.title') + '</h1><a class="battle-link" href="/friends">'+ t('battle.title') +'</a>'} />} pin={pin}>
       {st === 'error' || q.isError ? <Html as="div" style={{ display: 'contents' }} html={errorNote()} /> : (
         <>
           <Seg<'current' | 'last'> label={t('k.week')} value={week} onChange={setWeek} items={[{ label: t('r.week'), value: 'current' }, { label: t('k.lastweek'), value: 'last' }]} />

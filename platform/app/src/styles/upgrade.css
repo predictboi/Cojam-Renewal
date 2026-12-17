@@ -1,0 +1,149 @@
+/* Daily: one reading edge, 8/16/24 spacing, 16 inside 24, pills for single actions. */
+:root,:root:lang(ja){--target:48px;--r-ctl:16px;--sibling:8px;--block:24px;--ink-2:#43516d}
+.app :is(.btn,.qbtn,.choice,.code-block,.mast-back,.pts,.me,.mtabs a,.linkish,.seg-btn,.period button,.sheet-close,.qmeta,.btn-icon,.plate){min-height:48px;min-width:48px}
+.app .mast .plate{min-height:0}
+.app .mast :is(.me,.pts,.mast-back){min-height:48px}
+.app .mast .me-in{height:32px;width:32px}
+.app .mast .pts-in{height:32px}
+.app .mast .plate,.pts-in{padding-right:16px}
+.app .mast .plate{padding-left:4px;gap:8px}
+.app main>.dateline{padding-block:0 8px}
+.app:is(.is-home,.is-list) main>.ph>.ph-top{display:flex;gap:8px;padding:8px var(--gutter) 16px;justify-content:space-between;align-items:center}
+.app .ph-top h1{line-height:1.2}
+.app .ph-top p{margin-top:8px;font-size:13px}
+.rewards-link{display:flex;align-items:center;justify-content:center;color:white;font-size:14px;border-radius:999px;min-height:48px;white-space:nowrap;text-decoration:none;gap:8px;font-weight:750}
+.rewards-link::before{content:'P';display:grid;place-items:center;background:var(--lime);color:var(--ink);width:24px;height:24px;border-radius:50%;font-weight:900;border:2px solid var(--ink);box-shadow:0 2px var(--ink)}
+.app .daily-switch{margin:16px var(--gutter) 0}
+.app .daily-switch .mtabs{gap:8px;border:none;background:none;padding:0}
+.app .daily-switch .mtabs a{min-height:48px;border:1px solid var(--line);margin:0;padding:0 8px;color:var(--ink-2);font-size:14px}
+.app .daily-switch .mtabs a[aria-current]{background:var(--lime);color:var(--ink);border:2px solid}
+.app .ph .ph-line{margin:16px var(--gutter) 0;gap:8px;align-items:center}
+.app.is-list .ph-line{display:none}
+.ph-line .day5{gap:8px}
+.ph-line .day5 i{height:8px;transition:background-color .2s ease}
+.app.is-home .pg,.app.is-list .pg{padding-top:16px}
+.app.is-home .deck{margin-bottom:16px}
+.app.is-home .qcard .qcard-top{justify-content:space-between;min-height:16px;margin:16px 16px 0}
+.app.is-home .qcard :is(.qkick,.qno){background:none;color:var(--accent);border:none;padding:0;font-size:13px;font-weight:800}
+.app.is-home .qcard .qno{color:var(--ink-2);font-weight:600}
+.app.is-home .qcard .qcard-body{padding:8px 16px 16px;gap:8px}
+.app.is-home .qcard .qcard-body h2{line-height:1.32;letter-spacing:-.035em;text-wrap:pretty}
+.daily-scene{background:#e6f4ff;border-radius:16px;overflow:hidden;flex:1 1 0;min-height:0;max-height:184px;display:grid;place-items:center;pointer-events:none;position:relative}
+.daily-scene svg{position:absolute;height:100%;max-width:100%;width:100%}
+.daily-scene:has(.cloud){background:#cbeaff}
+.app.is-home .qcard .qmeta,.app.is-list .trow .qmeta{min-height:48px;align-items:center;padding:0;gap:8px}
+.app.is-home .qmeta-go{color:var(--accent);display:inline-flex;gap:4px;align-items:center;white-space:nowrap}
+.app.is-home .qmeta-t{gap:4px;line-height:1.35}
+.app.is-home .qmeta-t span{white-space:normal;overflow:visible;display:block}
+.app.is-home .qcard .choices{gap:8px;margin-top:auto}
+.app.is-home .qcard .choice,.app.is-list .trow .choice{min-height:56px;justify-content:center;padding:8px;border-radius:16px}
+.app .qcard-final{white-space:normal;font-size:13px;text-wrap:balance}
+.app .term{gap:8px}
+.app.is-list .term .trow{border-radius:16px;padding:16px;gap:8px}
+.app.is-list .trow .trow-body,.app.is-list .trow .trow-qw{gap:8px}
+.app .tb{gap:8px;padding-inline:8px}
+.app .tb a{min-height:48px}
+.app .tb .tb-ic{transition:transform .16s ease}
+.app .btn,.rewards-link,.app .choice{transition:transform .14s ease,background-color .15s ease}
+.app :is(.choice,.btn,.rewards-link,.mtabs a):active{transform:scale(.97)}
+.app .skel{border-radius:8px;background:linear-gradient(105deg,#e6edf8 25%,#f7faff 42%,#e6edf8 59%);background-size:250% 100%;animation:loading-light 1.45s ease-in-out infinite}
+.app .skel.daily-scene,.app .choices .skel{border-radius:16px}
+.deck[aria-busy=true]{min-height:288px}
+@keyframes loading-light{from{background-position:100% 0}to{background-position:-100% 0}}
+@keyframes cloud-cross{from{transform:translateX(-5px)}to{transform:translateX(5px)}}
+.daily-scene .cloud{animation:cloud-cross 5s ease-in-out alternate 2}
+.app .sheet{border-radius:24px 24px 0 0}
+.invite-qr{margin-top:8px}
+.invite-qr summary{display:flex;align-items:center;justify-content:center;min-height:48px;font-weight:700;color:var(--accent);cursor:pointer}
+.invite-qr summary::after{content:'+';margin-left:8px}
+.invite-qr[open] summary::after{content:'−'}
+.invite-qr div{padding:24px;width:min(240px,100%);margin:0 auto;background:white}
+.invite-qr svg{display:block;width:100%}
+.inv-hero .example-caption{font-weight:700;font-size:13px;margin-top:16px;color:var(--ink-2)}
+.app .inv-acts,.done-more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.done-more{margin-top:8px}
+.done-more a{display:flex;align-items:center;justify-content:center;text-align:center;color:var(--accent);font-weight:750;font-size:14px;min-height:48px;text-decoration:none}
+.earn,.earn section,.earn-load{display:grid;gap:8px;min-width:0}
+.earn{padding:8px 0 24px}
+.earn section{border-top:1px solid var(--line);padding-top:24px;margin-top:16px}
+.earn h1{font-size:26px;line-height:1.3}
+.earn h2{font-size:20px}
+.earn p{font-size:14px;line-height:1.55;color:var(--ink-2);word-break:keep-all}
+.earn p strong{font-size:22px;color:var(--accent)}
+.earn .btn{width:100%;margin-top:8px;white-space:normal;text-align:center}
+.earn-line{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px}
+.earn-line strong{font-size:20px}
+.earn progress{display:block;appearance:none;border:0;height:12px;border-radius:16px;overflow:hidden;width:100%;background:var(--paper-2);margin-bottom:8px}
+.earn progress::-webkit-progress-bar{background:var(--paper-2)}
+.earn progress::-webkit-progress-value{background:var(--accent);border-radius:16px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));list-style:none;gap:8px;padding:0;margin:8px 0;text-align:center}
+.week li{display:grid;gap:8px;justify-items:center;font-size:12px}
+.week b{display:grid;place-items:center;aspect-ratio:1;width:min(40px,100%);border-radius:100%;background:var(--paper-2)}
+.week .complete b{background:var(--lime);font-size:18px}
+.week [aria-current] b{box-shadow:inset 0 0 0 2px var(--ink)}
+.earn-load i{height:64px}
+@media(max-height:800px){
+ .app .daily-switch,.app .ph .ph-line{margin-top:8px}
+ .app.is-home .pg{padding-top:8px}
+ .app.is-home .qcard .qcard-body h2{font-size:22px}
+ .app:is(.is-home,.is-list) main>.ph>.ph-top{padding-block:0 8px}
+ .app.is-home .qcard .choice{min-height:48px}
+}
+@media(max-height:730px){
+ .app.is-home .ph .ph-line{display:flex;gap:8px}
+ .app.is-home .ph .ph-line .day5{flex:1}
+ .app.is-home .qcard .qcard-top{margin-top:8px}
+ .app.is-home .qcard .qcard-body h2{font-size:20px}
+ .app.is-home .qcard .daily-scene{display:none}
+ .app.is-home .qcard .qcard-body{padding-bottom:8px}
+}
+@media(max-width:359px){
+ .app .tb{padding-inline:0}
+ .app .inv-acts{grid-template-columns:1fr}
+ .app .qcard-final{font-size:12px}
+ .app.is-home .qmeta-go svg{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+ .app *,.app *::before,.app *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+ .app .skel{animation:none!important}
+}
+.app .daily-switch .mtabs a[aria-current]{box-shadow:none}
+.app .mast-end,.app .mast--sub .mast-in{gap:8px}
+.app .mast-in .pts,.app .mast-in .me{padding:0}
+.app .mast-in .me{justify-content:center}
+.app .mast-end{margin-right:0}
+.app .mast-in .me-in{height:40px;width:40px}
+.app .mast-in .pts-in{height:40px;padding-inline:16px}
+.app .tag,.app .tb .badge,.app .pick-chip{border-radius:8px}
+.app .is-open .qmeta-go{gap:4px;display:flex;align-items:center}
+.app .is-open .choices{gap:8px}
+.app .is-open .qmeta-t span{white-space:normal}
+.app .inv-hero .fact{line-height:1.55}
+.app .inv-acts .btn{min-height:48px;padding:8px;font-size:14px}
+.app .is-home .qmeta-go,.app .qmeta-go{white-space:nowrap}
+.app .undo,.app .sheet-close,.app .btn-sm{min-height:48px}
+.app .tb a:focus-visible,.app a:focus-visible,.app button:focus-visible{outline:3px solid #1664f5;outline-offset:2px}
+.app .mast :focus-visible,.app .ph-top :focus-visible{outline-color:var(--lime)}
+@media(max-width:360px){.app .mast-in .pts-in{padding-inline:8px}.app .mast-in .me-in{width:32px;height:32px}.app .mast-in .mast-title{font-size:16px}}
+/* Keep the choice controls in reach on short displays. */
+.app .tb-n,.app .tb-dot,.app .sheet-grip::before{border-radius:999px}
+.app .txsteps .n,.sheet .txsteps .n,.app .rstamp{border-radius:8px}
+.sheet-root .sheet{border-radius:24px 24px 0 0;gap:16px}
+.sheet-root .sheet-acts{gap:8px}
+.app .is-open .choice:active{transform:scale(.97)}
+.app .is-open .qmeta-go{color:var(--accent)}
+.app.is-home .deck{container-type:inline-size}
+.app.is-home .qcard .daily-scene{container-type:size;display:block}
+@container (height < 56px){.daily-scene svg{display:none}}
+.app.is-home .qcard .daily-scene:not(.skel){background:transparent}
+.daily-scene svg{background:#e6f4ff;left:0;top:0}
+.daily-scene svg:has(.cloud){background:#cbeaff}
+@media(max-height:640px){
+ .app.is-home .deck{margin-bottom:16px}
+ .app.is-home .qcard .daily-scene{display:none}
+ .app .pickbar{padding-block:0}
+}
+.app.is-done main>.dateline{margin-inline:var(--gutter);padding:16px;border-radius:16px}
+.app .is-open .qmeta-t{gap:4px}
+.earn .week [aria-current] span{white-space:nowrap}
+.app .reward-tip{line-height:1.5}

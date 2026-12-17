@@ -4,11 +4,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { CONFIG } from '../config';
+import { markVisit } from '../missions/visit';
 import { useResults, useToday } from '../api';
 import { api } from '../api';
 import { currentLang, t } from '../i18n';
 import { esc, F, reduceMotion } from '../lib/fmt';
-import { btn, count as countCell, empty, errorNote, icon, pick, qbtn, skel, aiSheetHtml } from '../ui/h';
+import { btn, count as countCell, empty, errorNote, icon, pick, skel, aiSheetHtml } from '../ui/h';
 import { Html, Shell, Seg } from '../ui/kit';
 import { usePreset } from '../state/app';
 import { sheet } from '../state/ui';
@@ -33,6 +34,12 @@ export default function Results() {
   useEffect(() => { setMore([]); setCursorDone(false); }, [q.dataUpdatedAt]);
   // opening Results clears the tab badge (PATCH /v1/me resultsSeen), once per visit
   const qc = useQueryClient();
+  const visited = useRef(false);
+  useEffect(() => {
+    if (visited.current || loading || q.isError || !q.data || st === 'error') return;
+    visited.current = true;
+    void markVisit('results');
+  }, [loading,q.isError,q.data,st]);
   const seen = useRef(false);
   useEffect(() => {
     if (seen.current || st || CONFIG.mockApi || !q.data) return;
@@ -58,7 +65,7 @@ export default function Results() {
   function side(r: ResultRow): string {
     let chip: string, pts: string;
     switch (r.outcome) {
-      case 'wait': chip = '<span class="rchip rchip--wait">' + mark('wait') + t('pp.answerat', { time: r.expectedAt ? F.dayTime(r.expectedAt) : '' }) + '</span>'; pts = ''; break;
+      case 'wait': return ''; // The expected time belongs with the question, not in the score column.
       case 'hit': chip = stamp('hit', t('r.o.hit')); pts = '<span class="rs-pts">+50P</span>'; break;
       case 'pend': chip = stamp('hit', t('r.o.hit')); pts = '<span class="rs-pts">+50P<small>' + t('r.at', { time: r.landsAt ? F.time(r.landsAt) : '' }) + '</small></span>'; break;
       case 'corr': chip = stamp('corr', t('r.o.corr')); pts = '<span class="rs-pts">+50P</span>'; break;
@@ -91,7 +98,10 @@ export default function Results() {
       says = '<span class="rs-split">' + saysText(v, w, t, (n) => '<span class="nw">' + n + '%</span>') + '</span>';
       m += '<span><b>' + t('dr.x.players') + ':</b> <span class="tnum">' + F.int(r.split.players) + '</span></span>' + (tv && v.kind !== 'counting' ? '<span><b>' + t('dr.x.top') + ':</b> ' + shareText(tv, w, t, (n) => '<span class="nw">' + n + '%</span>') + '</span>' : '');
     }
-    const inner = '<span class="rs-main"><span class="rrow-q">' + esc(tx.title) + '</span><span class="rs-meta">' + (r.choice ? '<span>' + pick(r.choice, esc(r.choice === 'l' ? tx.left : tx.right)) + '</span>' : '<span>' + t('cat.' + r.category) + '</span>') + '</span>' + says + '</span>' + side(r);
+    if (r.choice && gi < (q.data?.days.length ?? 0)) m += '<a class="verify15" href="/oracle?market=' + encodeURIComponent(r.marketId) + '&amp;day=' + (days[gi]?.dayId || 0) + '">' + t('daily.verify') + icon('chev',16) + '</a>';
+    const timing = r.outcome === 'wait' ? '<span class="result-time">' + icon('clock',16) +
+      (r.expectedAt ? t('pp.answerat',{ time: esc(F.weekday(r.expectedAt)+' '+F.time(r.expectedAt)) }) : t('r.o.wait')) + '</span>' : '';
+    const inner = '<span class="rs-main"><span class="rrow-q">' + esc(tx.title) + '</span>' + timing + '<span class="rs-meta">' + (r.choice ? '<span>' + pick(r.choice, esc(r.choice === 'l' ? tx.left : tx.right)) + '</span>' : '<span>' + t('cat.' + r.category) + '</span>') + '</span>' + says + '</span>' + side(r);
     const li = '<li data-out="' + (r.outcome === 'wait' ? 'wait' : 'set') + '">';
     if (!m) return li + '<div class="rrow">' + inner + '</div></li>';
     return li + '<button type="button" class="rrow" aria-expanded="false" aria-controls="' + id + '">' + inner + icon('down', 18, 'rrow-ch') + '</button>' +
@@ -101,7 +111,7 @@ export default function Results() {
     // by day id (a day opens 09:00 KST = 00:00 UTC, dayId = unix / 86400), not by elapsed hours
     const ago = g.dayId ? Math.floor(Date.now() / 86400000) - g.dayId : Math.round((Date.now() - g.date) / 86400000);
     // every day names its date; today and yesterday also say so in words
-    const label = ago === 0 || ago === 1 ? t(ago === 0 ? 'common.today' : 'common.yesterday') + ' <small class="rs-date">' + F.weekday(g.date) + '</small>' : F.weekday(g.date);
+    const label = ago === 0 || ago === 1 ? t(ago === 0 ? 'common.today' : 'common.yesterday') + '<small class="rs-date">' + F.weekday(g.date) + '</small>' : F.weekday(g.date);
     const n: Record<string, number> = { hit: 0, miss: 0, wait: 0, off: 0 }; g.rows.forEach((r) => n[MARK[r.outcome]]++);
     return '<section class="sec rs-day" data-group><div class="rs-dayh"><div class="rs-dayh-t"><h2>' + label + '</h2><span class="rmarks" role="img" aria-label="' + esc(t('r.marks.sr', { h: n.hit, m: n.miss, w: n.wait })) + '">' + g.rows.map((r) => mark(MARK[r.outcome])).join('') + '</span></div>' +
       (g.completed ? '' : '<p class="rs-dayh-sub">' + t('r.g.part', { k: g.answered }) + '</p>') + '<p class="rs-count' + (g.points ? '' : ' is-zero') + '" data-roll="' + g.points + '">+' + F.pts(g.points) + '</p></div>' +
@@ -169,8 +179,8 @@ export default function Results() {
   }
   const next = today.data?.nextOpenAt;
   return (
-    <Shell tab="results" cls="sc-results" docTitle={t('r.title')} live={next ? countCell('d.next', next) : ''}
-      head={<Html className="ph-top ph-top--q" html={'<h1>' + t('r.title') + '</h1>' + qbtn('results', t('h.ai.h'))} />} pts={!st ? 'hits' : loading ? 'loading' : ''} badges={{ results: 0 }}>
+    <Shell tab="insights" back="/insights" title={t('daily.history')} cls="sc-results" docTitle={t('daily.history')}
+      head={<Html className="ph-top ph-top--q" html={'<div class="history-next">' + (next ? countCell('d.next',next) : '') + '</div><a class="battle-link" href="/share?from=results">'+t('daily.share')+'</a>'} />} pts={!st ? 'hits' : loading ? 'loading' : ''} badges={{ results: 0 }}>
       {body}
     </Shell>
   );

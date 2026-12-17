@@ -1,8 +1,8 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type ResolvedConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 
 /* The service worker precaches the app shell only: index.html, the entry chunk and everything it imports statically,
    its CSS, the icons and the category images. Privy (a dynamic import with ~250 optional chunks) is not precached: its
@@ -18,11 +18,13 @@ function shellFiles(outDir: string): Set<string> {
   Object.keys(m).filter((k) => m[k].isEntry).forEach(walk);
   return keep;
 }
-const OUT = fileURLToPath(new URL('./dist', import.meta.url));
+// A multi-environment build can override --outDir. Read its manifest, never a stale dist.
+let outputDir: string;
 
 export default defineConfig({
   plugins: [
     react(),
+    { name: 'cojam-precache-dir', configResolved(config: ResolvedConfig) { outputDir = resolve(config.root, config.build.outDir); } },
     VitePWA({
       // DEV-PLAN 2.3: the player accepts an update ("Update ready"); API and chain responses are never cached.
       registerType: 'prompt',
@@ -35,10 +37,10 @@ export default defineConfig({
         start_url: '/?source=pwa',
         scope: '/',
         display: 'standalone',
-        orientation: 'portrait',
+        orientation: 'any',
         lang: 'en',
-        background_color: '#F4EFE4',
-        theme_color: '#F4EFE4',
+        background_color: '#FDFDFF',
+        theme_color: '#124CC4',
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
@@ -50,7 +52,7 @@ export default defineConfig({
         globIgnores: ['**/.vite/**'],
         // keep the shell: entry chunk and its static imports (and every non JS file the patterns matched)
         manifestTransforms: [async (entries) => {
-          const shell = shellFiles(OUT);
+          const shell = shellFiles(outputDir);
           return { manifest: entries.filter((e) => !/^assets\/.*\.(js|css)$/.test(e.url) || shell.has(e.url)), warnings: [] };
         }],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,

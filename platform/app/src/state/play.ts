@@ -76,7 +76,10 @@ export function startPlay(c: AppConfig) {
   let minedCount = 0;
   useOutbox.subscribe((s) => {
     const n = s.items.filter((i) => i.state === 'mined' || i.state === 'done_elsewhere').length;
-    if (n !== minedCount) { minedCount = n; void queryClient.invalidateQueries({ queryKey: ['today'] }); void queryClient.invalidateQueries({ queryKey: ['wallet'] }); }
+    if (n !== minedCount) {
+      minedCount = n;
+      for (const key of ['missions', 'results', 'today', 'wallet']) void queryClient.invalidateQueries({ queryKey: [key] });
+    }
   });
   // silent renewal when fewer than 7 days remain (one Privy signature, no UI unless it fails)
   if (!CONFIG.mockApi) void (async () => {

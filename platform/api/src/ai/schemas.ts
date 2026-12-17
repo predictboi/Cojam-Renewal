@@ -149,7 +149,8 @@ export const CHECKLIST = [
   'known_after_close', // nothing that decides the answer is knowable before the day closes (09:00 KST next day)
   'open_when_resolving', // the source publishes on that date (no market holiday, no weekend closure, no off season)
   'balanced', // roughly 25% to 75% likely, not near certain
-  'allowed_topic', // no politics, war, disasters, health of named people, private individuals, crime, CT or Cojam, thin tokens, adult content, gambling odds
+  'global_relevance', // concrete cross-border interest
+  'allowed_topic', // no general politics, war, disasters, health of named people, private individuals, crime, CT or Cojam, thin tokens, adult content, gambling odds
   'same_meaning', // EN, KO and JA say the same thing with the same numbers, dates, units and source
   'native_voice', // each language reads as written by a native writer, no word for word translation
   'house_rules', // no dash as a sentence break, the fixed terms of each language
@@ -163,6 +164,14 @@ export const validationZ = z.object({
   summary: z.string(),
 });
 export type Validation = z.infer<typeof validationZ>;
+
+/** Reject incomplete and contradictory reviews in the worker and the standalone test. */
+export function failedChecks(v: Validation): CheckId[] {
+  return CHECKLIST.filter(id => {
+    const matches = v.checks.filter(check => check.id === id);
+    return matches.length !== 1 || !matches[0].pass;
+  });
+}
 
 export const validationJson = {
   type: 'object',

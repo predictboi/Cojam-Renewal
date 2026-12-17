@@ -1,13 +1,15 @@
+import { crowdLine, crowdDetails } from '../ui/crowd';
+import { useOnLeave } from '../lib/useOnLeave';
 // H1 Home, card view: the front page (platform/design-variants/paper/home.html). Each pick is held 3 seconds with Undo in
 // the pick bar pinned above the tab bar, then signed by the play key and sent in the background (the outbox). The next card
 // shows at once. The fifth pick opens day done at once; the Undo of that pick lives there for what is left of its window.
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useToday } from '../api';
+import { useToday, useConfig } from '../api';
 import { t, useLang } from '../i18n';
 import { esc, reduceMotion } from '../lib/fmt';
 import { btn, closes, count as countCell, day5, empty, errorNote, icon, pick, skel, banner } from '../ui/h';
-import { Html, Shell, Icon } from '../ui/kit';
+import { LastChoice, Html, Shell, Icon } from '../ui/kit';
 import { qcard, qOf, viewSwitch, type Q } from '../ui/qcard';
 import { createDeck, type DeckApi, type Dir } from '../deck/engine';
 import { useHold, useOffline, usePreset } from '../state/app';
@@ -68,15 +70,19 @@ export function useSlots(today: Today | undefined, st: string, confirmed: number
 }
 
 /** the head: the page title with the view switch, then the five boxes (the count is kept for screen readers) */
-export function HomeHead({ view, count, segs, loading }: { view: 'card' | 'term'; count: number; segs: string[]; loading?: boolean }) {
+export function HomeHead({ view, count, segs, loading, live }: { live: string; view: 'card' | 'term'; count: number; segs: string[]; loading?: boolean }) {
+  const reward = useConfig().data?.params.completionPoints;
+  const progress = count === 5 ? t('daily.complete') : reward == null || loading ? t('daily.progress') :
+    t('earn.summary', { n: reward }).replace(/(\+\d+P)/, '<b>$1</b>');
   return (
     <>
-      <Html className="ph-top" html={'<h1>' + t('h.title') + '</h1>' + viewSwitch(view)} />
-      <Html className="ph-line" html={'<span class="sr-only"><span id="cnt">' + (loading ? 0 : count) + '</span>/5</span>' + day5(loading ? ['', '', '', '', ''] : [0, 1, 2, 3, 4].map((i) => segs[i] || ''), { id: 'day5' })} />
+      <Html className="ph-top" html={'<h1>' + t('h.title') + '</h1><div class="home-clock">' + live + '</div>'} />
+      <Html className="daily-switch" html={viewSwitch(view)} />
+      <Html className="ph-line" html={'<strong>' + progress + '</strong><span class="daily-count"><span id="cnt">' + (loading ? 0 : count) + '</span>/5</span>' + day5(loading ? ['', '', '', '', ''] : [0, 1, 2, 3, 4].map((i) => segs[i] || ''), { id: 'day5' })} />
     </>
   );
 }
-/** the dateline's live fact on home: the time until the set closes, or, once the day is done, until the next set.
+/** the timer beside the home title: the time until the set closes, or, once the day is done, until the next set.
     Only the real time from today's set is ever counted down: until it is known the cell holds a placeholder (or nothing on an error). */
 export function homeLive(o: { loading?: boolean; none?: boolean; fin?: boolean; endsAt?: number }): string {
   if (o.none) return '';
@@ -95,7 +101,7 @@ export function playBannerHtml(state: string, slow: number): string {
 export const holdPanel = () => empty({ icon: 'pause', title: t('hold.home.h'), body: t('hold.home.b'), action: '<a class="hold-more" id="hold-more" href="/system/blocked">' + t('hold.more') + icon('chev', 16) + '</a>' });
 export const otherDevicePanel = () => empty({ icon: 'phone', title: t('h.other.h'), body: t('h.other.b'), action: btn(t('h.other.btn'), { kind: 'primary', attrs: 'data-play-here' }) });
 export const loadingDeck = () => '<div class="deck" aria-busy="true"><div class="qcard" data-pos="0"><div class="qcard-top">' + skel('64px', '12px') + skel('72px', '12px') + '</div><div class="qimg"></div><div class="qcard-body">' + skel('92%', '24px') + skel('60%', '24px') +
-  skel('100%', '40px') + '<div class="choices">' + skel('100%', '54px') + skel('100%', '54px') + '</div></div></div></div><p class="sr-only" role="status">' + t('common.loading') + '</p>';
+  '<div class="daily-scene skel"></div>'+skel('100%', '48px') + '<div class="choices">' + skel('100%', '54px') + skel('100%', '54px') + '</div>'+skel('72%','16px')+'</div></div></div><p class="sr-only" role="status">' + t('common.loading') + '</p>';
 export const emptySet = (endsAt: number) => empty({ icon: 'clock', title: t('h.empty.h'), body: t('h.empty.b', { time: t('time.kst9') }), extra: '<p class="fig" data-dg data-cd="' + Math.round((endsAt - Date.now()) / 1000) + '" data-cd-end="' + endsAt + '"></p>' });
 export const closedSet = (href: string) => empty({ icon: 'refresh', title: t('h.closed'), action: btn(t('h.closed.btn'), { kind: 'primary', href }) });
 /* the wait before the day is sent is a printer's rule used up from the right, the same fuse as on the pick bar */
@@ -145,6 +151,7 @@ export default function HomeCards() {
   }, [deckKey, today.dataUpdatedAt > 0]); // eslint-disable-line
   const [fin] = useState(() => !st && count === 5 && held.length === 0);
   const finRef = useRef(fin);
+  if (count < 5) finRef.current = false;
   if (today.data && !finRef.current && !st && count === 5 && held.length === 0 && deckCards.length === 0) finRef.current = true;
 
   const deckRef = useRef<HTMLDivElement>(null);
@@ -211,12 +218,15 @@ export default function HomeCards() {
   }, [deckKey, !!today.data]); // eslint-disable-line
 
   // leaving Home inside an undo window sends the held picks at once (4.3.1); coming back says "Pick saved"
+  useOnLeave(() => {
+    if (!finishing.current && hasOutbox()) void outbox().flush().then((n) => { noteLeft(n); kick(); });
+  });
   useEffect(() => {
     const flush = () => { if (!hasOutbox() || finishing.current) return; void outbox().flush().then((n) => { noteLeft(n); kick(); }); };
     const vis = () => { if (document.visibilityState === 'hidden') flush(); };
     window.addEventListener('pagehide', flush);
     document.addEventListener('visibilitychange', vis);
-    return () => { window.removeEventListener('pagehide', flush); document.removeEventListener('visibilitychange', vis); flush(); };
+    return () => { window.removeEventListener('pagehide', flush); document.removeEventListener('visibilitychange', vis); };
   }, []);
 
   const undo = async () => {
@@ -279,8 +289,7 @@ export default function HomeCards() {
   const none = st === 'empty' || st === 'closed' || st === 'hold' || otherDevice || hold || today.data?.state === 'empty' || today.data?.state === 'closed';
   return (
     <Shell tab="home" cls={'is-home' + (offline ? ' is-offline' : '')} docTitle={t('h.title')} badges={{ home: 5 - count && !hold ? 'dot' : 0 }}
-      live={homeLive({ loading, none, fin: finRef.current && deckCards.length === 0, endsAt })}
-      head={<HomeHead view="card" count={count} segs={segs} loading={loading} />}
+      head={<HomeHead live={homeLive({ loading, none, fin: finRef.current && deckCards.length === 0, endsAt })} view="card" count={count} segs={segs} loading={loading} />}
       pin={hasDeck ? <PickBar held={held} items={dayItems} slots={slots} count={count} offline={offline} onUndo={undo} focusUndo={focusUndo} sendingPreset={st === 'syncing' ? (confirmed.includes(3) ? 0 : 3) : st === 'slow' ? 2 : 0} /> : undefined}>
       <div style={{ display: 'contents' }} onClick={onClick}>{body}</div>
     </Shell>
@@ -355,13 +364,14 @@ function PickBar({ held, items, slots, count, offline, onUndo, focusUndo, sendin
   useEffect(() => { if (p && focusUndo.current) { focusUndo.current = false; undoRef.current?.focus({ preventScroll: true }); } }, [p?.id]);
   const canHover = useMemo(() => matchMedia('(hover: hover) and (pointer: fine)').matches, []);
 
+  const confirmed = (recent && slots[recent.slot]?.m.split ? slots[recent.slot] : [...slots].reverse().find(s => s.m.split && s.seg === 'done'));
   let content: React.ReactNode = null;
   if (p && hideUndo !== p.id) {
     const gone = UNDO_MS - Math.max(0, Math.min(UNDO_MS, (paused.current?.left ?? (p.sendAfter - Date.now()))));
     const s = slots[p.slot]; const dir: Dir = p.choice === 1 ? 'l' : 'r';
     content = (
       <>
-        <span className="pickbar-msg" id="pick-msg"><Icon name="check" size={16} /><span dangerouslySetInnerHTML={{ __html: label(p) }} /></span>
+        <LastChoice n={p.slot + 1} dir={dir} answer={s?.q[dir]} />
         <button type="button" className="undo" id="undo" ref={undoRef} aria-label={t('h.undo.aria', { n: p.slot + 1, choice: s ? s.q[dir] : '' })} onClick={onUndo} onFocus={onFocus} onBlur={onBlur}>
           <span className="fuse fuse--fill" aria-hidden="true"><i key={p.id + ':' + p.sendAfter} style={{ ['--gone' as string]: '-' + gone + 'ms', animationPlayState: isPaused ? 'paused' : undefined }} /></span>
           <Icon name="undo" size={18} /><span>{t('h.undo')}</span><kbd aria-hidden="true">Z</kbd>
@@ -373,6 +383,8 @@ function PickBar({ held, items, slots, count, offline, onUndo, focusUndo, sendin
     content = <span className="pickbar-msg is-quiet" role="status"><span className="spin" /><span dangerouslySetInnerHTML={{ __html: t('common.saving') + ' ' + t('h.sync', { n: sendingPreset, choice: pick('r', esc(s?.q.r || '')) }) }} /></span>;
   } else if (recent && v === 'saving') {
     content = <span className="pickbar-msg is-quiet" role="status"><span className="spin" /><span dangerouslySetInnerHTML={{ __html: t('common.saving') + ' ' + label(recent) }} /></span>;
+  } else if (confirmed && !offline && !p && (!recent || v === 'saved')) {
+    content = <button key={confirmed.m.marketId} className="crowd15" type="button" aria-haspopup="dialog" onClick={() => crowdDetails(confirmed.m)}><b>{confirmed.q.n}</b><span role="status" dangerouslySetInnerHTML={{__html:crowdLine(confirmed.m)}}/><Icon name="chev" size={16}/></button>;
   } else if (recent && v === 'saved' && faded !== recent.id + ':saved') {
     content = <span className={'pickbar-msg is-quiet' + (out ? ' is-out' : '')} role="status"><Icon name="check" size={16} /><span dangerouslySetInnerHTML={{ __html: t('h.saved') + ' ' + label(recent) }} /></span>;
   } else if (!offline) {

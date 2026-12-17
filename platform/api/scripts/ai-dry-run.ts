@@ -14,8 +14,8 @@ import { AnthropicProvider } from '../src/ai/anthropic.ts';
 import { FakeProvider } from '../src/ai/fake.ts';
 import { DRAFT_SYSTEM, PROMPT_VERSIONS, RESOLVE_SYSTEM, VALIDATE_SYSTEM, draftUser, resolveUser, validateUser, type ResolvePromptMarket } from '../src/ai/prompts.ts';
 import type { AiProvider, AiRequest, AiResponse } from '../src/ai/provider.ts';
-import { decide, verifyQuotes, type RunSummary } from '../src/ai/resolve.ts';
-import { draftSetJson, draftSetZ, resolutionJson, resolutionZ, validationJson, validationZ, type Draft } from '../src/ai/schemas.ts';
+import { decide, verifiedForDecision, verifyQuotes, type RunSummary } from '../src/ai/resolve.ts';
+import { failedChecks, draftSetJson, draftSetZ, resolutionJson, resolutionZ, validationJson, validationZ, type Draft } from '../src/ai/schemas.ts';
 import { selectFive } from '../src/ai/select.ts';
 import { categoryMix, checkDraft, hostOf, parseIsoWithOffset } from '../src/ai/validate.ts';
 
@@ -25,6 +25,10 @@ const opt = (name: string) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 
+if (args.includes('--require-live') && !process.env.ANTHROPIC_API_KEY?.trim()) {
+  console.error('Live Claude test stopped: ANTHROPIC_API_KEY is missing. No mock or external call was made.');
+  process.exit(2);
+}
 const provider: AiProvider = process.env.ANTHROPIC_API_KEY ? new AnthropicProvider({ apiKey: process.env.ANTHROPIC_API_KEY, model: process.env.AI_MODEL ?? 'claude-opus-5-5' }) : new FakeProvider();
 let totalCost = 0;
 
@@ -38,8 +42,8 @@ async function call(req: AiRequest): Promise<AiResponse> {
 }
 
 async function dryDraft() {
-  const dayId = opt('day') ? dayIdFromKstDate(opt('day')!) : dayIdOf(Date.now() / 1000) + 2;
-  const count = Number(opt('count') ?? 12);
+  const dayId = opt('day') ? dayIdFromKstDate(opt('day')!) : dayIdOf(Math.floor(Date.now() / 1000)) + 2;
+  const count = Number(opt('count') ?? process.env.DRAFT_CANDIDATES ?? 12);
   const validateN = Number(opt('validate') ?? count);
   console.log(`Provider: ${provider.name} (${provider.model}). Day ${dayId} (${dayLabelKst(dayId)} KST set).`);
   const mix = categoryMix(dayId);
@@ -51,7 +55,7 @@ async function dryDraft() {
     return;
   }
   const accepted: { id: number; d: Draft; quality: number }[] = [];
-  for (const [i, d] of parsed.data.candidates.entries()) {
+  for (const [i, d] of parsed.data.candidates.slice(0, count).entries()) {
     const code = checkDraft(d, { dayId, minResolveGapSec: 3600 });
     console.log(`\n#${i + 1} [${d.category}/${d.kind}] ${d.en.title}\n   KO ${d.ko.title} | ${d.ko.left} / ${d.ko.right}\n   JA ${d.ja.title} | ${d.ja.left} / ${d.ja.right}\n   observes ${d.observesAt}, resolves ${d.resolvesAt}, p=${d.probabilityRight}\n   sources ${d.primarySource.url} + ${d.secondarySource.url}`);
     if (!code.ok) {
@@ -65,8 +69,8 @@ async function dryDraft() {
       console.log('   validation output did not match the schema');
       continue;
     }
-    const failed = vp.data.checks.filter((c) => !c.pass);
-    console.log(`   VALIDATOR ${vp.data.verdict} q=${vp.data.qualityScore}${failed.length ? ` failed: ${failed.map((c) => `${c.id} (${c.note})`).join(', ')}` : ''}`);
+    const failed = failedChecks(vp.data);
+    console.log(`   VALIDATOR ${vp.data.verdict} q=${vp.data.qualityScore}${failed.length ? ` failed: ${failed.join(', ')}` : ''}`);
     if (vp.data.verdict === 'accept' && failed.length === 0) accepted.push({ id: i + 1, d, quality: vp.data.qualityScore });
   }
   const chosen = selectFive(
@@ -89,10 +93,10 @@ async function dryResolve(file: string) {
       continue;
     }
     const docs = verifyQuotes(r.data.evidence, res.fetched);
-    console.log(`  run ${run}: ${r.data.outcome} conf=${r.data.confidence} quotes verified ${docs.filter(Boolean).length}/${r.data.evidence.length}: ${r.data.reasoningSummary}`);
-    runs.push({ outcome: r.data.outcome, confidence: r.data.confidence, verifiedQuotes: docs.filter(Boolean).length, eventCancelled: r.data.eventCancelled });
+    console.log(`  run ${run}: ${r.data.outcome} conf=${r.data.confidence} quotes verified ${verifiedForDecision(m, docs)}/${r.data.evidence.length}: ${r.data.reasoningSummary}`);
+    runs.push({ outcome: r.data.outcome, confidence: r.data.confidence, verifiedQuotes: verifiedForDecision(m, docs), eventCancelled: r.data.eventCancelled });
   }
-  console.log('Decision:', decide(runs, undefined, Math.floor(Date.now() / 1000), m.dayId));
+  console.log('Decision:', decide(runs, undefined, Math.floor(Date.now() / 1000), m.dayId, m.resolvesAt));
 }
 
 const resolveFile = opt('resolve');

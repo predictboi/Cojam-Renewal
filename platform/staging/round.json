@@ -1,0 +1,57 @@
+{
+  "openedAt": "2026-12-17T21:16:51Z",
+  "closesAt": "2026-12-18T03:16:51Z",
+  "resolvesAt": "2026-12-18T03:18:00Z",
+  "source": "Binance",
+  "quote": "USDT",
+  "markets": [
+    {
+      "symbol": "BTC",
+      "threshold": 46044.56,
+      "price": null,
+      "votes": [
+        14,
+        16
+      ]
+    },
+    {
+      "symbol": "ETH",
+      "threshold": 1491.5,
+      "price": null,
+      "votes": [
+        13,
+        17
+      ]
+    },
+    {
+      "symbol": "SOL",
+      "threshold": 58.0,
+      "price": null,
+      "votes": [
+        20,
+        10
+      ]
+    },
+    {
+      "symbol": "XRP",
+      "threshold": 0.7849,
+      "price": null,
+      "votes": [
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "DOGE",
+      "threshold": 0.04735,
+      "price": null,
+      "votes": [
+        20,
+        10
+      ]
+    }
+  ],
+  "ballotHash": "1392f5ec57c90d3b4a6e763aaa544b66dcaa9d538558d1a11ee446ee0f0b5576",
+  "stagingOnly": true,
+  "sourceMode": "fixed-threshold-test"
+}

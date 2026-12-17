@@ -158,7 +158,7 @@ run('questions from Polymarket on Postgres', () => {
     expect(aside.status).toBe('cancelled');
     expect(await t.db.selectFrom('audit_log').select('action').where('action', '=', 'question.replaced_by_outside').executeTakeFirst()).toBeTruthy();
     const call = ai.calls.find((c) => c.job === 'draft_outside')!;
-    expect(call.promptVersion).toBe('draft-outside-v1');
+    expect(call.promptVersion).toBe('draft-outside-v2');
     expect(call.user).toContain('bitcoin-above-150k-on-december-4');
   });
 

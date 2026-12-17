@@ -1,0 +1,30 @@
+.cs15,.cs15-load{display:grid;gap:16px;min-width:0;grid-template-columns:minmax(0,1fr);word-break:keep-all;overflow-wrap:anywhere}
+.cs15-load .skel{height:48px;border-radius:16px}
+.cs15-load .skel:nth-child(2){height:min(80vw,38svh);border-radius:24px}
+.cs15-day,.cs15-invite,.cs15-export{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cs15-day{justify-content:space-between}
+.cs15-day select{min-height:48px;padding-inline:16px;background:var(--sheet);border:var(--edge);color:var(--ink);font:inherit;font-weight:700;border-radius:16px;cursor:pointer}
+.cs15-preview{display:grid;justify-items:center;gap:8px;margin:0}
+.cs15-preview canvas{display:block;width:min(100%,360px,max(224px,38svh));aspect-ratio:1;height:auto;border-radius:24px;background:#124cc4;box-shadow:0 4px 0 var(--ink)}
+.cs15-preview[data-format="story"] canvas{width:min(100%,216px,max(160px,21.375svh));aspect-ratio:9/16;border-radius:16px}
+.cs15-preview figcaption{margin-top:8px;text-align:center;font-size:14px;font-weight:700}
+.cs15-settings{display:grid;gap:8px}
+.cs15-settings .seg{border-radius:16px;overflow:hidden}
+.cs15-settings .seg-btn{min-height:48px}
+.cs15-invite{cursor:pointer;min-height:48px;font-size:14px;font-weight:700}
+
+.cs15-invite strong{margin-left:auto;color:var(--accent)}
+.cs15-settings p,.cs15 [role=status]{font-size:13px;line-height:1.5;color:var(--ink-2)}
+.cs15-export .btn{flex:1 0 auto;padding-inline:8px;font-size:14px;min-height:48px;border-radius:999px}
+.cs15 [role=status]:empty{display:none}
+@media(prefers-reduced-motion:no-preference){
+  .cs15-preview canvas{animation:cs15-develop .26s cubic-bezier(.2,.8,.3,1) both}
+  @keyframes cs15-develop{from{opacity:.45;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+}
+.cs15-invite input{appearance:none;display:grid;place-items:center;width:48px;height:48px;cursor:pointer;margin:0 -8px 0 -12px}
+.cs15-invite input::before,.cs15-invite input::after{grid-area:1/1;content:"";display:block}
+.cs15-invite input::before{box-sizing:border-box;width:24px;height:24px;border:2px solid var(--ink);border-radius:8px;background:var(--sheet)}
+.cs15-invite input:checked::before{background:var(--lime)}
+.cs15-invite input:checked::after{width:12px;height:7px;border:solid var(--ink);border-width:0 0 3px 3px;transform:translateY(-1px) rotate(-45deg)}
+@media(prefers-reduced-motion:no-preference){.cs15-invite input::before{transition:background-color .16s ease}}
+@media(forced-colors:active){.cs15-invite input{appearance:auto}}

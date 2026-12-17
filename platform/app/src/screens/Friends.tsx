@@ -1,0 +1,148 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
+import { useMe, useResults, useToday } from '../api';
+import { CONFIG } from '../config';
+import { useLang } from '../i18n';
+import { F } from '../lib/fmt';
+import { useHold, useOffline, usePreset } from '../state/app';
+import { toast } from '../state/ui';
+import { Btn, Shell } from '../ui/kit';
+import { challenge, sampleCode, type Action } from '../friends/challenge';
+import '../friends/friends.css';
+
+const clean = (text: string) => text.toUpperCase().replace(/[^A-F0-9]/g, '').slice(0, 10);
+
+export default function Friends() {
+  const { lang, t } = useLang();
+  const tr = (ko: string, en: string) => lang === 'ko' ? ko : en;
+  const [params] = useSearchParams();
+  const [code, setCode] = useState(clean(params.get('code') || ''));
+  const [leaving, setLeaving] = useState(false);
+  const preset = usePreset();
+  const offline = useOffline();
+  const held = useHold() || preset === 'hold';
+  const me = useMe();
+  const today = useToday();
+  const results = useResults(CONFIG.mockApi);
+  const wallet = me.data?.wallet || '';
+  const week = Math.floor(((today.data?.dayId ?? Math.floor(Date.now() / 86400000)) + 3) / 7);
+  const client = useQueryClient();
+  const queryKey = ['friend-challenge', wallet, week];
+  const room = useQuery({
+    queryKey, queryFn: () => challenge(wallet, week, results.data),
+    enabled: !!wallet && !held && (!CONFIG.mockApi || !!results.data),
+    refetchInterval: 30_000, staleTime: 0,
+  });
+  const update = useMutation({
+    mutationFn: (action: Action) => challenge(wallet, week, results.data, action),
+    onMutate: () => client.cancelQueries({ queryKey }),
+    onSuccess: (next) => {
+      client.setQueryData(queryKey, next);
+      setLeaving(false);
+      setCode('');
+      toast(next.code ? tr('챌린지에 참여했어요.', 'You’re in!') : tr('챌린지에서 나왔어요.', 'You left the challenge.'));
+    },
+    onError: () => { void room.refetch(); },
+  });
+  const errors: Record<string, string> = {
+    INVITE_UNKNOWN: tr('코드가 틀렸거나 챌린지가 끝났어요.', 'Check the code. The challenge may have ended.'),
+    INVITE_LIMIT: tr('이미 12명이 참여하고 있어요.', 'This challenge is full.'),
+    INVITE_ALREADY_LINKED: tr('이미 참여 중이에요.', 'You’re already in a challenge.'),
+    RATE_LIMITED_USER: tr('요청이 많아요. 잠시 후 다시 시도해 주세요.', 'Too many requests. Try again later.'),
+  };
+  const error = update.isError && <p role="alert">{errors[(update.error as { code?: string }).code || ''] ||
+    tr('변경하지 못했어요. 다시 시도해 주세요.', 'Couldn’t save the change. Please try again.')}</p>;
+  const busy = offline || update.isPending || !wallet;
+  const members = room.data?.members || [];
+  const own = members.find(m => m.me);
+  const active = room.data?.code;
+  const gap = members.length && own ? members[0].points - own.points : 0;
+  const title = tr('친구 챌린지', 'Friend challenge');
+  const canShare = typeof navigator.share === 'function';
+  const share = async () => {
+    if (!active) return;
+    if (canShare) {
+      try {
+        await navigator.share({ title, text: tr('이번 주 예측 실력을 겨뤄 봐요! 챌린지 코드 ', 'Join my weekly prediction challenge with code ') + active });
+        return;
+      } catch (e) { if ((e as Error).name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(active); toast(tr('코드를 복사했어요.', 'Code copied.')); }
+    catch { toast(tr('코드를 길게 눌러 복사해 주세요.', 'Press and hold the code to copy it.')); }
+  };
+  const failed = me.isError || room.isError && !room.data || results.isError || preset === 'error';
+  return <Shell cls="is-friends" back={params.get('from') === 'missions' ? '/missions' : '/ranking'} title={t('battle.title')}>
+    {held ? <section className="fc-stack"><p>{t('hold.invite')}</p>
+      <Btn disabled={busy} onClick={() => update.mutate({ action: 'leave' })}>{tr('챌린지 참여 철회', 'Withdraw from challenge')}</Btn>{error}</section>
+    : failed || (offline && !room.data) ? <section className="fc-stack">
+      <p>{tr('순위를 불러오지 못했어요.', 'Couldn’t load the standings.')}</p>
+      <Btn disabled={offline} onClick={() => { void me.refetch(); if (CONFIG.mockApi) void results.refetch(); if (wallet) void room.refetch(); }}>{t('common.retry')}</Btn>
+    </section>
+    : !room.data || preset === 'loading' ? <section className="fc-stack" role="status" aria-busy="true">
+      <span className="sr-only">{t('common.loading')}</span><div className="skel" style={{height:160}}/><div className="skel" style={{height:48}}/>
+    </section> : <>
+      <section className="fc-intro">
+        <div className="fc-stack">
+          <h1>{!active ? tr('이번 주, 누가 더 잘 맞힐까요?', 'Who’s ahead this week?') :
+            members.length < 2 ? tr('친구를 기다리고 있어요', 'Waiting for friends') :
+            gap ? tr('1위까지 ' + F.pts(gap), F.pts(gap) + ' behind first') : tr('지금 1위예요!', 'You’re in first place!')}</h1>
+          <p>{tr('월요일 오전 9시마다 새로 시작해요.', 'Resets Mondays at 00:00 UTC.')}</p>
+        </div>
+        <svg aria-hidden="true" width="88" height="88" viewBox="0 0 88 88" stroke="currentColor" strokeWidth="3" strokeLinejoin="round">
+          <path d="M13 12h62v10q0 22-31 22T13 22z" fill="white"/>
+          <path d="M24 6h40v19q0 19-16 23v13l12 5v7H28v-7l12-5V48Q24 44 24 25z" fill="var(--lime)"/>
+          <path d="m44 14 3 7 8 1-6 6 2 8-7-4-7 4 2-8-6-6 8-1z" fill="var(--ink)" strokeWidth="1"/>
+          <rect x="21" y="70" width="46" height="11" rx="4" fill="var(--accent)"/>
+        </svg>
+      </section>
+      {!active ? <>
+        <section className="fc-stack">
+          <p>{tr('최대 12명이 주간 포인트로 겨뤄요. 참여하면 이번 주 포인트와 적중 수, 완료 일수만 다른 참가자에게 익명으로 공개돼요.',
+            'Up to 12 players compete on weekly points. Join to share your points, hits and days completed anonymously with the group.')}</p>
+          <Btn block kind="primary" disabled={busy} onClick={() => update.mutate({ action: 'create' })}>{tr('챌린지 만들기', 'Create challenge')}</Btn>
+        </section>
+        <form className="fc-stack" onSubmit={e => { e.preventDefault(); if (!busy && code.length === 10) update.mutate({ action: 'join', code }); }}>
+          <label htmlFor="fc-code">{tr('친구에게 받은 챌린지 코드', 'Challenge code from a friend')}</label>
+          <div className="fc-pair">
+            <input id="fc-code" type="text" autoComplete="off" spellCheck={false} placeholder={tr('코드 10자리', '10 characters')} value={code}
+              onChange={e => { setCode(clean(e.target.value)); if (update.isError) update.reset(); }} />
+            <button type="submit" className="btn" disabled={busy || code.length !== 10}>{tr('참여하기', 'Join')}</button>
+          </div>
+          {error}
+          {CONFIG.mockApi && <button type="button" className="fc-text" onClick={() => { update.reset(); setCode(sampleCode); }}>{tr('체험용 코드 입력', 'Fill in demo code')}</button>}
+        </form>
+      </> : <>
+        <section className="fc-stack">
+          <h2>{tr('이번 주 순위', 'This week’s standings')}</h2>
+          {CONFIG.mockApi && <p>{tr('이 브라우저에서만 이용할 수 있는 체험용 챌린지예요.', 'Demo challenge, available in this browser only.')}</p>}
+          <ol className="fc-board">
+            {members.map(m => <li key={m.slot} className={m.me ? 'fc-own' : undefined}>
+              <b>{members.findIndex(other => other.points === m.points) + 1}</b>
+              <div><strong>{m.me ? tr('나', 'Me') : tr('친구', 'Friend')} #{m.slot}</strong>
+                <small>{tr('적중 ' + m.hits + '개 · ' + m.days + '일 완료', m.hits + (m.hits === 1 ? ' hit · ' : ' hits · ') + m.days + (m.days === 1 ? ' day' : ' days'))}</small>
+              </div><b>{F.pts(m.points)}</b>
+            </li>)}
+          </ol>
+        </section>
+        <section className="fc-stack">
+          <h2>{tr('챌린지 코드', 'Challenge code')}</h2>
+          <div className="fc-pair"><code>{active}</code><Btn disabled={busy} icon={canShare ? 'share' : 'copy'} onClick={share}>{canShare ? tr('공유', 'Share') : tr('복사', 'Copy')}</Btn></div>
+          <p>{tr('코드를 받은 사람은 누구나 참여할 수 있어요.', 'Anyone with the code can join.')}</p>
+          {leaving ? <>
+            <p>{tr('나가면 내 순위가 사라져요. 포인트는 그대로 유지돼요.', 'Leaving removes you from the standings. You keep your points.')}</p>
+            <div className="fc-pair">
+              <Btn block disabled={busy} onClick={() => setLeaving(false)}>{tr('취소', 'Cancel')}</Btn>
+              <Btn block disabled={busy} kind="danger" onClick={() => update.mutate({ action: 'leave' })}>{tr('나가기', 'Leave')}</Btn>
+            </div>
+          </> : <button type="button" className="fc-text" disabled={busy} onClick={() => setLeaving(true)}>{tr('챌린지 나가기', 'Leave challenge')}</button>}
+          {error}
+        </section>
+      </>}
+      <aside className="fc-stack fc-rule">
+        <p>{tr('처음 오는 친구에게는 가입 초대 링크를 보내세요. 챌린지 코드와 별개예요.', 'For new players, use a referral link. It’s separate from the challenge code.')}</p>
+        <Btn block to="/invite?from=friends">{tr('친구 초대하고 포인트 받기', 'Invite friends and earn points')}</Btn>
+      </aside>
+    </>}
+  </Shell>;
+}

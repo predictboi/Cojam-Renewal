@@ -109,14 +109,16 @@ export async function redeemInvite(
     }
     if (registeredAt === null || nowMs / 1000 >= registeredAt + INVITE_WINDOW_SECONDS) throw new ApiError("INVITE_TOO_LATE");
   }
-  // Two way link: the inviter was invited by this player.
-  const reverse = await db.selectFrom("referrals").select("invitee").where("invitee", "=", inviterWallet).where("inviter", "=", wallet).executeTakeFirst();
-  if (reverse) throw new ApiError("INVITE_LIMIT", "A two way link is not allowed");
-
   const today = currentDayId(nowMs);
   const cap = kit.deps.config.env.INVITE_LINKS_PER_INVITER_PER_DAY;
   const inviterName = publicName(inviter, inviterWallet);
   await db.transaction().execute(async (trx) => {
+    // The two directions have different invitee keys. Serialize this unordered pair so
+    // concurrent requests cannot both pass the reverse check and poison a worker batch.
+    const pair = [wallet, inviterWallet].sort().join(":");
+    await sql`SELECT pg_advisory_xact_lock(hashtextextended(${"invite:" + pair}, 0))`.execute(trx);
+    const reverse = await trx.selectFrom("referrals").select("invitee").where("invitee", "=", inviterWallet).where("inviter", "=", wallet).executeTakeFirst();
+    if (reverse) throw new ApiError("INVITE_LIMIT", "A two way link is not allowed");
     const bumped = await sql<{ links_today: number }>`
       UPDATE invites SET links_today = CASE WHEN links_day = ${today} THEN links_today + 1 ELSE 1 END, links_day = ${today}
       WHERE code = ${code} AND (links_day IS DISTINCT FROM ${today} OR links_today < ${cap})

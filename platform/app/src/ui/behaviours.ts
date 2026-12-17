@@ -192,12 +192,12 @@ export function installBehaviours() {
     window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
   });
 
-  document.addEventListener('click', (e) => {
+  document.addEventListener('click', async (e) => {
     const target = e.target as Element;
     const c = target.closest?.('[data-copy]') as (HTMLElement & { _old?: string | null }) | null;
     if (c) {
       const text = c.getAttribute('data-copy')!;
-      try { void navigator.clipboard?.writeText(text).catch(() => {}); } catch { /* */ }
+      try { await navigator.clipboard.writeText(text); } catch { toast(t('earn.copy'));return; }
       if (c.hasAttribute('data-toast')) toast(c.getAttribute('data-toast')!);
       const dn = c.getAttribute('data-done'), lab = $('span', c);
       if (dn && lab && !c._old) {

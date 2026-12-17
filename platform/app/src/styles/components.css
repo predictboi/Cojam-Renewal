@@ -595,7 +595,6 @@ button.pin:focus-visible { outline-color: var(--on-ink); outline-offset: -4px; }
 .inv-ex div:last-child { padding-left: var(--s-12); border-left: var(--rule); }
 .inv-ex span { color: var(--ink-2); font-size: var(--fs-13); }
 .inv-ex b { font-family: var(--font-display); font-weight: var(--fw-fig); font-size: var(--fs-26); line-height: 1.1; }
-.inv-link { color: var(--ink-2); font-family: var(--font-data); font-size: var(--fs-13); overflow-wrap: anywhere; }
 .inv-acts { display: grid; gap: var(--s-8); }
 .btn.is-done { background: var(--paper-2); }
 .btn-primary.is-done { background: var(--accent-press); }

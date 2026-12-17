@@ -50,6 +50,17 @@ describe('play and money reads', () => {
     expect(d.inviterName).toBe('da****a');
     expect(d.markets[0].resolvesAt).toBe(200_000);
   });
+  it('today: only a confirmed pick unlocks its crowd split', () => {
+    const split = { players: 43, rightShare: 72, topRightShare: null };
+    const markets = ([null, 2] as const).map((myChoice, slot) => ({
+      marketId: 5 + slot, slot, category: 'crypto', text: { en: T, ko: T, ja: T }, imageUrl: null,
+      thumbUrl: null, closesAt: 100, resolvesAt: 200, myChoice, pendingChoice: myChoice ? null : 2 as const, split,
+    }));
+    const d = A.today({ dayId: 1, opensAt: 1, endsAt: 2, nextOpensAt: 2, weekId: 0, published: true, answered: 1,
+      completed: false, completion: null, inviterName: null, markets });
+    expect(d.markets[0].split).toBeUndefined();
+    expect(d.markets[1].split).toEqual(split);
+  });
   it('results: expected time per row and the friends behind the invite bonus', () => {
     const r = A.results({ summary: { week: { weekId: 0, points: 0, hits: 0, answered: 0, daysPlayed: 0 }, allTime: { points: 0, hits: 0, settled: 0, hitRate: null }, pendingPoints: 0 }, nextCursor: null,
       days: [{ dayId: 1, weekId: 0, answered: 1, completed: false, completionPoints: 0, hits: 0, hitPointsCredited: 0, hitPointsPending: 0, welcomePoints: 0, inviteBonus: 30, inviteFriends: 3,

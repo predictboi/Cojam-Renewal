@@ -46,7 +46,7 @@ function deviceId(): string | null {
   } catch { return null; }
 }
 
-async function call<T>(method: string, path: string, body?: unknown, auth = true): Promise<T> {
+export async function call<T>(method: string, path: string, body?: unknown, auth = true): Promise<T> {
   const headers: Record<string, string> = { accept: 'application/json', 'x-app-version': CONFIG.appVersion };
   const dev = deviceId(); if (dev) headers['x-device-id'] = dev;
   if (body !== undefined) headers['content-type'] = 'application/json';

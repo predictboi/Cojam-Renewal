@@ -3,10 +3,10 @@
 // migrated with every file in src/db/migrations.
 //
 // Postgres: TEST_PG_URL (default postgres://cojam:cojam@localhost:5432/postgres, the role the API
-// tests use). Hardhat: `npx hardhat node` started from contracts/ on a free port.
+// tests use). Hardhat: `hardhat node` started from contracts/ on a free port.
 
 import { spawn, type ChildProcess } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,7 +29,9 @@ import { chainFor } from '../../../src/worker/chain.ts';
 import type { WDb, WorkerDatabase } from '../../../src/worker/db.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const CONTRACTS = path.resolve(here, '../../../../../contracts');
+// Standalone staging bundles keep contracts beside api instead of above platform.
+const sibling = path.resolve(here, '../../../../contracts');
+const CONTRACTS = existsSync(path.join(sibling, 'hardhat.config.js')) ? sibling : path.resolve(here, '../../../../../contracts');
 
 export const HH_KEYS: Hex[] = [
   '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80',
@@ -47,18 +49,25 @@ export interface Node {
 }
 
 export async function startHardhat(port = 18545 + Math.floor(Math.random() * 1000)): Promise<Node> {
-  const proc: ChildProcess = spawn('npx', ['hardhat', 'node', '--hostname', '127.0.0.1', '--port', String(port)], { cwd: CONTRACTS, stdio: ['ignore', 'pipe', 'pipe'] });
+  const proc: ChildProcess = spawn(process.execPath, [path.join(CONTRACTS, 'node_modules/hardhat/internal/cli/bootstrap.js'), 'node', '--hostname', '127.0.0.1', '--port', String(port)], { cwd: CONTRACTS, stdio: ['ignore', 'pipe', 'pipe'] });
   await new Promise<void>((resolve, reject) => {
-    const t = setTimeout(() => reject(new Error('hardhat node did not start in 60 s')), 60_000);
+    const t = setTimeout(() => {
+      proc.kill('SIGTERM');
+      reject(new Error('hardhat node did not start in 60 s'));
+    }, 60_000);
+    proc.once('error', (err) => { clearTimeout(t); reject(err); });
     let buf = '';
+    proc.stderr!.resume();
     proc.stdout!.on('data', (d) => {
+      if (buf === 'ready') return;
       buf += String(d);
       if (buf.includes('Started HTTP')) {
+        buf = 'ready';
         clearTimeout(t);
         resolve();
       }
     });
-    proc.on('exit', (c) => reject(new Error(`hardhat node exited ${c}: ${buf.slice(-500)}`)));
+    proc.on('exit', (c) => { clearTimeout(t); reject(new Error(`hardhat node exited ${c}`)); });
   });
   return { url: `http://127.0.0.1:${port}`, stop: () => proc.kill('SIGTERM') };
 }

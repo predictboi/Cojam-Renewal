@@ -1,0 +1,29 @@
+.app.is-friends .pg,.app .fc-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-content:start}
+.app.is-friends .pg{gap:24px}
+.fc-intro,.fc-pair{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.fc-intro{background:var(--accent-tint);border:var(--edge);padding:16px;border-radius:24px}
+.fc-intro svg{flex:none;width:clamp(64px,18vw,88px);height:auto}
+.fc-intro h1{font:850 clamp(22px,6.6vw,28px)/1.2 var(--font-text);letter-spacing:-.03em;text-wrap:balance}
+.app .fc-stack h2,.app .fc-stack label{font:800 18px/1.35 var(--font-text)}
+.app .fc-stack p{font-size:15px;color:var(--ink-2);line-height:1.5;text-wrap:pretty}
+.app .fc-stack p[role="alert"]{color:var(--down)}
+.fc-pair input,.fc-pair code{min-width:0;flex:1;font:700 16px/1.35 var(--font-text);font-variant-numeric:tabular-nums;color:var(--ink)}
+.fc-pair input{border-radius:16px;border:1px solid var(--ink-3);padding:8px 16px;min-height:48px;background:var(--sheet)}
+.fc-pair code{font-size:clamp(16px,5vw,22px);user-select:all;letter-spacing:.04em}
+.fc-pair .btn{padding-inline:16px;min-height:48px}
+.fc-text{appearance:none;border:0;padding:0;background:none;font:inherit;cursor:pointer;display:block;justify-self:start;text-align:start;min-height:48px;min-width:48px;color:var(--accent);font-weight:700}
+.fc-board{display:grid;gap:8px;padding:0;list-style:none}
+.fc-board li{display:grid;align-items:center;grid-template-columns:24px 1fr auto;padding:8px 16px;gap:8px;border-radius:16px;background:var(--paper-2);font-variant-numeric:tabular-nums}
+.fc-board .fc-own{background:var(--lime);box-shadow:inset 0 0 0 2px var(--ink)}
+.fc-board small{display:block;color:var(--ink-2);font-size:13px}
+.fc-rule{border-top:var(--rule);padding-top:24px}
+.fc-mark progress{height:8px;appearance:none;border:none;background:var(--paper-2);border-radius:8px;overflow:hidden;width:100%;accent-color:var(--accent)}
+.fc-mark progress::-webkit-progress-bar{background:var(--paper-2)}
+.fc-mark progress::-webkit-progress-value{background:var(--accent);border-radius:8px}
+@media(prefers-reduced-motion:no-preference){
+ .fc-board li{animation:fc-in .24s cubic-bezier(.2,.8,.3,1)}
+ .fc-pair input{transition:border-color .18s}
+ .fc-intro svg{animation:fc-win .42s cubic-bezier(.22,.84,.3,1.2)}
+ @keyframes fc-in{from{opacity:.3;transform:translateY(4px)}}
+ @keyframes fc-win{from{transform:rotate(-8deg) scale(.9)}}
+}

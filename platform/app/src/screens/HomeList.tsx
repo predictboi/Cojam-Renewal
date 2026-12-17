@@ -1,3 +1,5 @@
+import { crowdLine } from '../ui/crowd';
+import { useOnLeave } from '../lib/useOnLeave';
 // H2 Home, list view (platform/design-variants/paper/home-list.html): the five questions as an index of numbered stories,
 // the open one set on a fresh sheet between a heavy and a thin rule.
 // Same outbox as the card view: a pick is held 3 seconds with Undo, then sent.
@@ -56,11 +58,14 @@ export default function HomeList() {
   useEffect(() => {
     const n = takeLeft(); if (n) toast(n > 1 ? t('h.left.savedn', { n }) : t('h.left.saved'));
   }, []);
+  useOnLeave(() => {
+    if (!finishing.current && hasOutbox()) void outbox().flush().then((n) => { noteLeft(n); kick(); });
+  });
   useEffect(() => {
     const flush = () => { if (!hasOutbox()) return; void outbox().flush().then((n) => { noteLeft(n); kick(); }); };
     const vis = () => { if (document.visibilityState === 'hidden') flush(); };
     window.addEventListener('pagehide', flush); document.addEventListener('visibilitychange', vis);
-    return () => { window.removeEventListener('pagehide', flush); document.removeEventListener('visibilitychange', vis); if (!finishing.current) flush(); };
+    return () => { window.removeEventListener('pagehide', flush); document.removeEventListener('visibilitychange', vis); };
   }, []);
   // the hold window ticks the "Finishing in 3" line
   const [, tick] = useState(0);
@@ -91,18 +96,18 @@ export default function HomeList() {
       const saving = s.seg === 'pend' && !isHeld;
       // a sent answer says plainly that it is final
       return '<li class="trow is-done">' + num + '<div><p class="trow-q">' + esc(q.title) + '</p><div class="trow-foot"><span class="trow-state">' +
-        (saving ? '<span class="spin"></span><span class="sr-only">' + t('common.saving') + '</span>' : undo ? '' : icon('check', 16)) + t('h.t.chose', { choice: pick(dir, esc(q[dir])) }) + '</span>' + (undo || (!saving ? tag(t('pp.final'), '', 'lock') : '')) + '</div></div>' + thumb(q.img, q.cat) + '</li>';
+        (saving ? '<span class="spin"></span><span class="sr-only">' + t('common.saving') + '</span>' : undo ? '' : icon('check', 16)) + t('h.t.chose', { choice: pick(dir, esc(q[dir])) }) + '</span>' + (undo || (!saving ? tag(t('pp.final'), '', 'lock') : '')) + '</div>' + crowdLine(s.m) + '</div>' + thumb(q.img, q.cat) + '</li>';
     }
     if (n === cur) {
       return '<li class="trow is-open' + (failed ? ' is-fail' : '') + '">' + num + '<div><div class="trow-qw"><span class="trow-kick">' + t('cat.' + q.cat) + '</span><h2 class="trow-q" tabindex="-1" id="open-q">' + esc(q.title) + '</h2></div>' +
         (failed ? '<div class="trow-foot"><span class="trow-state">' + icon('warn', 16) + t('h.t.notsaved') + '</span></div>' : '') + '</div>' + thumb(q.img, q.cat) +
-        '<div class="trow-body"><button type="button" class="qmeta" data-ai-info="' + esc(q.id) + '" aria-haspopup="dialog"><span class="qmeta-t"><span>' + t('h.answer', { rule: esc(q.rule) }) + '</span><span>' + t('h.ai', { time: esc(q.settle) }) + '</span></span><span class="qmeta-go">' + t('pp.rule') + icon('chev', 16) + '</span></button>' +
-        '<div class="choices">' + (['l', 'r'] as const).map((d) => '<button type="button" class="choice" data-pick="' + n + '" data-dir="' + d + '"' + (offline ? ' aria-disabled="true"' : '') + ' aria-label="' + esc(t('h.pick.aria', { choice: q[d], q: q.title })) + '">' + (d === 'l' ? icon('left', 18) : '') + '<span>' + esc(q[d]) + '</span>' + (d === 'r' ? icon('right', 18) : '') + '</button>').join('') + '</div>' +
+        '<div class="trow-body"><button type="button" class="qmeta" data-ai-info="' + esc(q.id) + '" aria-haspopup="dialog"><span class="qmeta-t"><span>' + t('h.answer', { rule: esc(q.rule) }) + '</span><span>' + t('h.ai', { time: esc(q.settle) }) + '</span></span><span class="qmeta-go">' + icon('shield', 16) + t('pp.rule') + '</span></button>' +
+        '<div class="choices">' + (['l', 'r'] as const).map((d) => '<button type="button" class="choice" data-pick="' + n + '" data-dir="' + d + '"' + (offline ? ' aria-disabled="true"' : '') + ' aria-label="' + esc(t('h.pick.aria', { choice: q[d], q: q.title })) + '">' + '<span>' + esc(q[d]) + '</span>' + '</button>').join('') + '</div>' +
         '<p class="qcard-final">' + (offline ? t('h.offline') : t('h.final')) + '</p></div></li>';
     }
     return '<li class="trow' + (failed ? ' is-fail' : '') + '">' + num + '<div><div class="trow-qw"><span class="trow-kick">' + t('cat.' + q.cat) + '</span><p class="trow-q">' + esc(q.title) + '</p></div><div class="trow-foot">' +
       (failed ? '<span class="trow-state">' + icon('warn', 16) + t('h.t.notsaved') + '</span>' : '') +
-      btn(failed ? t('h.t.again') : t('h.t.pick'), { sm: true, attrs: 'data-open="' + n + '"' }) + '</div></div>' + thumb(q.img, q.cat) + '</li>';
+      btn(failed ? t('h.t.again') : t('h.t.pick'), { sm: true, attrs: 'data-open="' + n + '"' }) + '</div>' + '</div>' + thumb(q.img, q.cat) + '</li>';
   }
 
   // under the list once all five are picked: "Finishing in 3" with "Finish now", then "Saving", on a finished day the link
@@ -156,8 +161,7 @@ export default function HomeList() {
   const showList = !loading && !today.isError && today.data?.state === 'open' && !hold && st !== 'otherdevice' && st !== 'error';
   return (
     <Shell tab="home" cls="is-list" docTitle={t('h.title')} badges={{ home: fin || hold ? 0 : 'dot' }}
-      live={homeLive({ loading, none, fin: fin && mode === 'fin', endsAt })}
-      head={<HomeHead view="term" count={count} segs={rows.map((r) => r.seg)} loading={loading} />}>
+      head={<HomeHead live={homeLive({ loading, none, fin: fin && mode === 'fin', endsAt })} view="term" count={count} segs={rows.map((r) => r.seg)} loading={loading} />}>
       <div style={{ display: 'contents' }} onClick={onClick}>
         {showList ? (
           <>

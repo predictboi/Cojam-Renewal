@@ -24,7 +24,7 @@ import type { Logger } from '../worker/log.ts';
 import { PROMPT_VERSIONS, RESOLVE_SYSTEM, resolveUser, type ResolvePromptMarket } from './prompts.ts';
 import { runLogged, type AiProvider, type FetchedDoc } from './provider.ts';
 import { resolutionJson, resolutionZ, type Resolution } from './schemas.ts';
-import { hostOf } from './validate.ts';
+import { FOMC, PRESIDENTIAL, hostOf, registrableDomain } from './validate.ts';
 
 export const MIN_CONFIDENCE = 0.9;
 /** A market without an answer is voided this long after its own resolvesAt (48 h deadline minus 8 h of margin). */
@@ -105,6 +105,16 @@ export function verifyQuotes(evidence: Resolution['evidence'], fetched: FetchedD
   });
 }
 
+/** For high-impact events, two copies of the same source cannot decide a result. */
+export function verifiedForDecision(pm: ResolvePromptMarket, docs: (FetchedDoc | null)[]): number {
+  const found = docs.filter((doc): doc is FetchedDoc => doc !== null);
+  if (!PRESIDENTIAL.test(pm.en.title) && !FOMC.test([pm.en.title, pm.en.rule, pm.criteria].join(' ')) &&
+      registrableDomain(pm.primary.url) !== 'federalreserve.gov') return found.length;
+  const targets = [pm.primary.url, pm.secondary.url];
+  if (new Set(targets.map(registrableDomain)).size !== 2 || targets.some(url => !registrableDomain(url))) return 0;
+  return targets.every(url => found.some(d => hostOf(d.url) === hostOf(url) && d.url.startsWith('https://'))) ? found.length : 0;
+}
+
 export interface ResolveDeps {
   db: WDb;
   provider: AiProvider;
@@ -163,7 +173,7 @@ export async function runResolution(deps: ResolveDeps, pm: ResolvePromptMarket, 
   }
   const docs = resolution ? verifyQuotes(resolution.evidence, fetched) : [];
   if (resolution) {
-    const verified = docs.filter(Boolean).length;
+    const verified = verifiedForDecision(pm, docs);
     summary = {
       outcome: verified > 0 ? resolution.outcome : resolution.outcome === 'void' ? 'void' : 'undeterminable',
       confidence: Math.max(0, Math.min(1, resolution.confidence)),
@@ -178,7 +188,7 @@ export async function runResolution(deps: ResolveDeps, pm: ResolvePromptMarket, 
       run: String(run) as '1' | '2' | '3',
       outcome: summary.outcome,
       confidence: summary.confidence.toFixed(4),
-      reasoning: resolution ? `${resolution.reasoningSummary}${summary.verifiedQuotes === 0 && resolution.evidence.length ? ' [quotes not found in fetched text]' : ''}`.slice(0, 4000) : 'run failed',
+      reasoning: resolution ? `${resolution.reasoningSummary}${summary.verifiedQuotes === 0 && resolution.evidence.length ? ' [required quotes not found on all necessary sources]' : ''}`.slice(0, 4000) : 'run failed',
       ai_run_id: runId,
     })
     .returning('id')

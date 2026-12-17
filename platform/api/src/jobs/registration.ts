@@ -85,6 +85,9 @@ async function registerBatch(ctx: JobContext, out: RegistrationResult): Promise<
   });
   for (const { r, w, ref, me, inv } of states) {
     if (me.registered) {
+      await ctx.db.updateTable('users')
+        .set({ registration: 'registered', registered_at: new Date(me.registeredAt * 1000), frozen: me.frozen, updated_at: now })
+        .where('wallet', '=', w).where('registration', '=', 'pending').execute();
       await ctx.db.updateTable('registration_requests').set({ status: 'mined', error: 'already registered on chain', updated_at: now }).where('id', '=', r.id).execute();
       continue;
     }
@@ -118,12 +121,20 @@ async function registerBatch(ctx: JobContext, out: RegistrationResult): Promise<
         .where('id', '=', ids[i])
         .execute();
     }
-    await ctx.db
-      .updateTable('users')
-      .set({ registration: 'registered', registered_tx: res.hash, updated_at: new Date() })
-      .where('wallet', 'in', wallets)
-      .where('registration', '=', 'pending')
-      .execute();
+    // The invite window starts at the block timestamp. Expose status and time together,
+    // even when the indexer has not run yet. A failed block lookup must never requeue
+    // a mined transaction: the indexer and /session can still finish pending accounts.
+    const block = await ctx.client.getBlock({ blockHash: res.receipt.blockHash }).catch(() => null);
+    if (block) {
+      await ctx.db
+        .updateTable('users')
+        .set({ registration: 'registered', registered_tx: res.hash, registered_at: new Date(Number(block.timestamp) * 1000), updated_at: new Date() })
+        .where('wallet', 'in', wallets)
+        .where('registration', '=', 'pending')
+        .execute();
+    } else {
+      ctx.log.warn('registration: waiting for indexer to recover block timestamp', { tx: res.hash });
+    }
     out.registered.push(...wallets);
     ctx.log.info('registration: players registered', { count: wallets.length, tx: res.hash });
   } catch (e) {

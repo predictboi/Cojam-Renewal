@@ -1,0 +1,8 @@
+__pycache__/
+evidence/
+*.log
+*.tmp
+*.incoming
+outcomes.json
+evm/*.json
+evm/*/

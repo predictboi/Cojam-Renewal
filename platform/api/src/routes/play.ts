@@ -107,6 +107,7 @@ export function registerPlayRoutes(app: FastifyInstance, kit: RouteKit): void {
     const completionRow = credits.find((c) => c.kind === "completion");
     const ref = await deps.db.selectFrom("referrals").select("inviter").where("invitee", "=", wallet).executeTakeFirst();
     const inviter = ref ? await deps.db.selectFrom("users").select(["display_name", "wallet"]).where("wallet", "=", ref.inviter).executeTakeFirst() : undefined;
+    const visibleSplits = await splitsFor(deps.db, markets.filter(m => chosen.has(m.market_id)), nowMs);
     const answered = Math.max(ud?.answered ?? 0, chosen.size);
     const completed = Boolean(ud?.completed) || (ids.length === 5 && chosen.size === 5);
 
@@ -126,6 +127,7 @@ export function registerPlayRoutes(app: FastifyInstance, kit: RouteKit): void {
         closesAt: toUnix(m.closes_at)!,
         resolvesAt: toUnix(m.resolves_at)!,
         myChoice: chosen.get(m.market_id) ?? null,
+        ...(visibleSplits.has(m.market_id) ? { split: visibleSplits.get(m.market_id) } : {}),
         pendingChoice: chosen.has(m.market_id) ? null : (pendingMap.get(m.market_id) ?? null),
       })),
       answered,

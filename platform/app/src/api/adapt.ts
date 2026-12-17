@@ -79,6 +79,7 @@ export function today(r: W.TodayResponse): Today {
   const now = Date.now();
   const markets: Market[] = r.markets.map((m) => ({
     marketId: String(m.marketId), slot: m.slot, n: m.slot + 1, category: m.category as Market['category'], imageUrl: m.imageUrl, closesAt: ms(m.closesAt), resolvesAt: ms(m.resolvesAt) || undefined, text: m.text,
+    ...(m.myChoice && m.split ? { split: m.split } : {}),
     choice: { chain: (m.myChoice || m.pendingChoice || 0) as 0 | 1 | 2 },
   }));
   return {

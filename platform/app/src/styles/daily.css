@@ -1,0 +1,148 @@
+/* Cojam Daily — layout and palette based on the original planning document. */
+:root, :root:lang(ja){
+ --paper:#fdfdff;--sheet:#fff;--paper-2:#eef2f9;--stage:#e8eef9;
+ --ink:#0b1530;--ink-2:#45516d;--ink-3:#7988aa;--line:#cbd6ee;
+ --on-ink:#fff;--on-ink-2:#d9e4fb;--accent:#124cc4;--accent-tint:#e3f3ff;
+ --lime:#d6ff3d;--sky:#97dbff;--pick-l:#eef2f9;--pick-r:var(--sky);
+ --pick-l-hot:#dbe5f8;--pick-r-hot:#75ceff;--on-pick:var(--ink);
+ --font-display:var(--font-text);--r-ctl:15px;--edge:2px solid var(--ink);
+ --app-w:520px;--rule:1px solid var(--line);--rule-heavy:2px solid var(--ink);
+ --grid:linear-gradient(90deg,#ffffff15 1px,transparent 1px),linear-gradient(#ffffff15 1px,transparent 1px);
+}
+body{background:var(--stage);letter-spacing:-.012em}
+.mast,.app main>.dateline,.app main>.ph>.ph-top{
+ background-color:var(--accent);background-image:var(--grid);background-size:54px 48px;color:white;
+}
+.mast{padding-top:env(safe-area-inset-top)}
+.mast .plate{background:white;padding:4px 13px 4px 4px;border-radius:44px;gap:6px;font-size:17px}
+.pts-in,.me-in,.me[aria-current] .me-in{border:1px solid #ffffff77;background:#ffffff23;color:white;border-radius:40px}
+.pts-in{padding:0 13px;height:34px}
+.pts-tag,.mast-back,.mast-title{color:white}
+.oxford{display:none}
+.app main>.dateline{margin:0;padding:2px var(--gutter) 9px;border:0;font-size:12px}
+.app main>.dateline>span{color:white;border-color:#ffffff66}
+.app main>.dateline b{color:white}
+.app main>.dateline>span:nth-child(2){display:none}
+.app main>.dateline .dateline-live{margin-left:auto}
+.app main>.ph{padding:0}
+.app main>.ph>.ph-top{padding:6px var(--gutter) 15px}
+.app main>.ph>.ph-top h1{color:white;font-size:23px;font-weight:850;letter-spacing:-.035em;white-space:normal}
+.app .ph-top .qbtn{color:white}
+.app .ph-top .qbtn svg{color:inherit}
+:is(.is-home,.is-list) .ph-top{display:grid;gap:4px;justify-content:start}
+.ph-top p{font-size:14px;color:#e7edff;line-height:1.3}
+.daily-switch{margin:14px var(--gutter) 0}
+.mtabs,.period,.seg{display:flex;border:var(--edge);border-radius:50px;padding:3px;background:white;gap:2px;overflow:visible}
+.mtabs a,.period button,.seg .seg-btn{flex:1;min-width:0;display:flex;justify-content:center;align-items:center;border:0;border-radius:42px;background:white;font-weight:650;color:var(--ink-2);text-align:center;line-height:1.25;padding:4px;font-size:14px}
+.mtabs a:after,.mtabs a:before{display:none}
+.mtabs a[aria-current],.period button[aria-pressed=true],.seg .seg-btn:is([aria-current],[aria-pressed=true]){background:var(--lime);color:var(--ink);box-shadow:inset 0 0 0 1.3px var(--ink);border-color:transparent;font-weight:850}
+.period button{flex-direction:column}
+.period button[aria-pressed=true] .per-d{color:var(--ink)}
+.ph .ph-line{display:grid;grid-template-columns:1fr auto;gap:6px;margin:13px var(--gutter) 6px;font-size:14px}
+.daily-count{font-size:18px;font-weight:900}
+.ph-line .day5{width:100%;grid-column:1/-1;grid-auto-columns:1fr;gap:6px}
+.ph-line .day5 i{width:100%;height:9px;border:1px solid #bccee8;border-radius:12px;overflow:hidden}
+.ph-line .day5 i.is-done{background:var(--sky);border-color:#66b6e4}
+.ph-line .day5 i:not([class]):not(i:not([class]) ~ i){background:var(--lime);border:2px solid var(--ink)}
+.ph-line .day5 b{display:none}
+.is-list .ph-line{display:none}
+.app.is-home .deck{margin-bottom:12px}
+.app.is-home .qcard,.gate-demo .qcard{border-radius:24px;overflow:hidden;background:white;border:var(--edge)}
+.app.is-home .qcard[data-pos="1"],.app.is-home .qcard[data-pos="2"]{background:#e8effb}
+.app.is-home .qcard .qimg,.app.is-home .qcard .qimg.qimg--none,.gate-demo .qimg{display:none}
+.app.is-home .qcard .qcard-top{justify-content:flex-start;gap:8px;min-height:34px;border:0;padding:0;margin:16px 18px 0}
+.qcard .qkick,.qcard .qno,.trow-kick{border-radius:24px;padding:4px 10px;background:var(--sky);font-weight:800;font-size:13px;line-height:1.25;letter-spacing:0}
+.qcard .qno{background:white;border:1px dashed var(--ink-2);color:var(--ink-2)}
+.app.is-home .qcard .qcard-body{display:flex;flex-direction:column;padding:10px 18px 17px;flex:1;gap:8px;min-height:0}
+.app.is-home .qcard .qcard-body h2{font-size:clamp(21px,6.45vw,27px);line-height:1.35;letter-spacing:-.035em;margin:0;word-break:keep-all}
+.app.is-home .qcard .qcard-body h2.is-xlong{font-size:20px}
+.app.is-home .qcard .choices{margin-top:auto;gap:10px}
+.qcard .choice,.trow .choice{border:var(--edge);border-radius:16px;font-weight:850}
+.app.is-home .qcard .qmeta{border:0;margin:0;align-items:flex-start;min-height:44px}
+.qmeta-go{text-decoration:none}
+.pickbar{background:var(--paper);border:0;color:var(--ink-2)}
+.btn{border-radius:50px;font-weight:800}
+.btn-primary:not(:disabled){background:var(--lime);color:var(--ink);border:var(--edge)}
+.btn-primary:not(:disabled):is(:hover,:active){background:#bff021;color:var(--ink)}
+.tb{border-top:1px solid var(--line);background:white}
+.tb a[aria-current]{color:var(--accent)}
+.tb a[aria-current]::before{background:var(--accent);border-radius:0 0 5px 5px}
+.is-list .term{display:grid;gap:10px;border:0}
+.is-list .term .trow{border:1px solid #becde8;border-radius:17px;margin:0;padding:13px;grid-template-columns:24px minmax(0,1fr);gap:6px;background:white}
+.is-list .term .trow.is-open{border:var(--edge)}
+.is-list .term .trow.is-done{background:var(--paper-2);border-color:transparent}
+.is-list .trow .ht,.is-list .trow .thumb{display:none}
+.is-list .trow-n{font-size:17px;line-height:1.3}
+.is-list .trow-qw{gap:6px;justify-items:start}
+.is-list .trow .trow-q{font-size:17px;line-height:1.35;order:-1}
+.trow-kick{background:#e1eaf9;font-size:12px;padding:3px 9px}
+.is-list .trow .btn-sm{background:var(--lime);border:1px solid var(--ink);padding:4px 14px;color:var(--ink)}
+.pool{background:var(--ink);color:white;border-radius:18px;padding:15px}
+.pool :is(.lbl,.muted,.sub,.pool-when,.linkish,.qbtn){color:#d7e3ff}
+.pool .fig,.pool .fig small{color:var(--lime)}
+.klist .krow{border:1px solid var(--line);border-radius:14px;padding:11px 10px;margin:6px 0;background:white}
+.klist .krow--lead{background:#e3f3ff;border-color:#86ceff}
+.klist .krow--first{background:var(--lime);border:var(--edge)}
+.klist .krow.is-me,.sc-rank .pin{background:var(--accent);color:white}
+.klist .krow.is-me :is(.krow-pts,.krow-name,.krow-prize),.sc-rank .pin :is(.pin-main,.pin-pts,.pin-rank){color:white}
+.stk-sum{background:var(--paper-2);padding:15px;border:0;border-radius:17px}
+.stk-sum .fig{color:var(--accent)}
+.stk-sum .mhero{gap:6px}
+.app.is-done .done-hero{justify-items:center;text-align:center;padding-top:20px;gap:10px}
+.done-hero .ph-line{width:100%;border:0;padding:0;order:-3}
+.done-hero::before{content:'✓';order:-2;display:grid;place-items:center;width:84px;height:84px;background:var(--lime);border-radius:50%;border:var(--edge);font-size:45px;font-weight:900;margin:9px 0}
+.done-hero.is-saving::before{content:'…';background:var(--paper-2)}
+.done-hero .done-fig{background:var(--sky);border-radius:50px;padding:9px 17px;font-size:24px;color:var(--ink)}
+.done-hero .extra{display:none}
+.is-done main{display:flex;flex-direction:column}
+.app.is-done main>.dateline{order:1;background:var(--ink);margin:15px 24px 0;border-radius:20px;display:grid;justify-content:center;padding:18px;min-height:96px}
+.is-done main>.dateline>span:first-child{display:none}
+.is-done main>.dateline .dateline-live{display:grid;justify-items:center;border:0;gap:8px;font-size:15px}
+.app.is-done main>.dateline b{font-size:32px;color:var(--lime)}
+.is-done .pg{order:2}
+.sheet,.panel,.toast,.note,.amt,.field-in,.amount,.code-block,.setup,.dr-crowd{border-radius:16px}
+@media(max-height:730px){
+ .mast{--mast-h:48px}.app main>.ph>.ph-top{padding-block:3px 8px}.ph-top p{display:none}
+ .daily-switch{margin-top:8px}.ph .ph-line{margin-top:6px;gap:3px}
+ .app.is-home .qcard .qcard-top{margin-top:8px}
+ .app.is-home .qcard .qcard-body{padding-block:5px 10px;gap:5px}
+ .app.is-home .qcard .qcard-body h2{font-size:20px}
+}
+@media(max-width:355px){
+ .app.is-home .qcard .qcard-body{padding-inline:11px}.app.is-home .qcard .qcard-top{margin-inline:11px}
+ .mtabs a,.period button,.seg .seg-btn{font-size:13px}
+}
+@media(min-width:660px){:root{--app-w:600px;--gutter:24px}.app{box-shadow:0 0 40px #143b8512}}
+.qbtn span{border-radius:50%;color:var(--ink);background:white}
+.ph-top .qbtn span{color:var(--accent);border:0}
+.is-done main>.dateline .dateline-live>span:not(.sr-only){display:grid;justify-items:center;gap:5px}
+.is-done .done-hero::before{line-height:1;font-family:Arial,sans-serif}
+@media(max-width:359px){.klist .krow{padding-inline:7px}.sc-rank .pool .fig{font-size:24px}}
+@media(min-width:540px) and (max-height:690px){.app.is-home .ph-top{display:flex}.app.is-home .ph-top p{display:block}.app.is-home .daily-switch{margin-block:5px}.app.is-home .ph .ph-line{display:flex;gap:10px}.app.is-home .ph-line .day5{flex:1}}
+/* Preserve all five rows, including the active question's inline answers. */
+.is-list .term{gap:7px}
+.is-list .pg{padding-top:10px}
+.is-list .term .trow{padding:9px 10px;grid-template-columns:19px minmax(0,1fr);gap:3px 7px}
+.is-list .trow .trow-q{font-size:15px;line-height:1.33}
+.is-list .trow.is-open .trow-q{font-size:16px}
+.is-list .trow-body{margin:0;gap:5px;grid-row:auto}
+.is-list .trow-body .choice{min-height:46px;font-size:16px}
+.is-list .trow-body .qmeta{min-height:44px;border-bottom:none}
+.is-list .term .trow:not(.is-open,.is-done,.is-fail){grid-template-columns:19px minmax(0,1fr) auto;align-items:center}
+.is-list .trow:not(.is-open,.is-done,.is-fail) .trow-foot{grid-row:1;grid-column:3}
+.is-list .trow.is-done .trow-foot{min-height:22px}
+.is-list .trow.is-open .trow-qw{gap:3px}
+.is-list .daily-switch{margin-top:10px}
+.is-list .trow .btn-sm{padding-inline:11px;max-width:84px;white-space:normal}
+.is-list .trow .trow-n{align-self:start}
+@media(max-height:610px){
+ .is-home .ph .ph-line{display:flex;gap:8px;margin-top:4px}
+ .is-home .ph-line .day5{flex:1}
+ .app.is-home .qcard .qcard-top{margin-top:4px}
+ .app.is-home .qcard .choice{min-height:45px}
+ .app.is-home .qcard .qcard-body{gap:4px;padding-block:2px 7px}
+ .app.is-home .qcard .qmeta{min-height:44px;padding:0}
+ .app.is-home .pg{padding-top:3px}
+ .app.is-home .daily-switch{margin-top:5px}
+ .is-home .ph h1{font-size:19px}
+}

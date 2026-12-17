@@ -20,7 +20,7 @@ export function outbox(): Outbox {
 }
 export const hasOutbox = () => !!box;
 
-async function refresh() {
+export async function refreshOutbox() {
   if (!box) return;
   useOutbox.setState({ items: await box.all(), paused: box.isPaused });
 }
@@ -31,7 +31,7 @@ export function startOutbox(deps: OutboxDeps): Outbox {
     ...deps,
     onKeyProblem: (c) => { useOutbox.setState({ keyProblem: c }); deps.onKeyProblem?.(c); },
   });
-  box.subscribe(() => { void refresh(); });
+  box.subscribe(() => { void refreshOutbox(); });
   void boot();
   return box;
 }
@@ -40,7 +40,7 @@ async function boot() {
   if (started || !box) return;
   started = true;
   await box.startup();
-  await refresh();
+  await refreshOutbox();
   window.addEventListener('online', kick);
   kick();
 }

@@ -5,7 +5,7 @@ import { useConfig, useWallet } from '../api';
 import { currentLang, t } from '../i18n';
 import { esc, F } from '../lib/fmt';
 import { addr, btn, help, hold, icon, note, qbtn, skel, stamp } from '../ui/h';
-import { Html, Shell } from '../ui/kit';
+import { Html, Shell, useStakeTab } from '../ui/kit';
 import { useHold, useOffline, usePreset } from '../state/app';
 import { DESIGN } from '../api/mock';
 import { CONFIG } from '../config';
@@ -13,6 +13,7 @@ import { CONFIG } from '../config';
 export default function Wallet() {
   const st = usePreset();
   const q = useWallet();
+  const stake = useStakeTab();
   const cfg = useConfig();
   const offline = useOffline();
   const held = useHold() || st === 'hold';
@@ -35,7 +36,7 @@ export default function Wallet() {
       '<div class="mhero"><div class="lbl-row"><h2 class="lbl" id="ct-h">' + t('w.avail') + '</h2>' + (ko ? '<span class="sub">' + F.krw(ct) + '</span>' : '') + '</div><p class="fig fig--xl" id="ct-fig">' + (ct ? F.dec(ct) + '<small>CT</small>' : '<span class="is-zero">0 CT</span>') + '</p></div>' +
       '<div class="acts">' + btn(t('w.deposit'), { icon: 'download', href: '/deposit', disabled: offline, id: 'dep' }) + btn(t('w.withdraw'), { icon: 'share', href: '/withdraw', disabled: offline, id: 'wd' }) + '</div>' +
       '<div class="list"><div class="wrow wrow--addr"><span>' + t('pp.addr') + '</span>' + addr(a, { id: 'copy-addr' }) + '</div>' +
-      '<a class="wrow" href="/stakes"><span>' + t('w.staked') + '</span><b id="staked">' + F.dec(d.staked) + ' <small>CT</small></b><span class="wrow-go"><span class="sr-only">' + t('s.mine', { n: d.openStakes }) + '</span><span aria-hidden="true">' + d.openStakes + '</span>' + icon('chev', 16) + '</span></a>' +
+      '<a class="wrow" href="' + stake.href + '"><span>' + t('tab.stake') + '</span><b id="staked">' + F.dec(d.staked) + ' <small>CT</small></b><span class="wrow-go"><span class="sr-only">' + t('s.mine', { n: d.openStakes }) + '</span><span aria-hidden="true">' + d.openStakes + '</span>' + icon('chev', 16) + '</span></a>' +
       // why KAIA matters is one tap away; on hold the player pays fees, which is a state, so it is a labelled fact
       '<div class="wrow"><span class="wrow-l">KAIA' + qbtn('kaia', 'KAIA') + '</span><b>' + F.dec(d.kaia, 4) + ' <small>KAIA</small></b>' + (held ? '<small class="fact"><b>' + t('pp.youpay') + '</b></small>' : '') + '</div></div></section>' +
       '<section class="msec" aria-labelledby="pt-h"><div class="mhero"><h2 class="lbl lbl--q" id="pt-h">' + t('w.points') + qbtn('points', t('w.points')) + '</h2><p class="fig" id="pt-fig">' + (pts ? F.int(pts) + '<small>P</small>' : '<span class="is-zero">0P</span>') + '</p></div>' +

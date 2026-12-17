@@ -1,11 +1,12 @@
 // Chain access for the app: the outbox dependencies for the play key, the Privy signed value actions (sponsored 0x31)
 // and the user paid transactions (W4, and claims and withdrawals of an account on hold). In mock mode the same
 // functions run against the mock chain, with the prototype's timings.
-import { decodeFunctionResult, encodeFunctionData, parseUnits, type Address, type Hex } from 'viem';
+import { decodeFunctionResult, encodeFunctionData, parseUnits, zeroAddress, type Address, type Hex } from 'viem';
 import { CONFIG } from '../config';
 import { api } from '../api';
 import { ApiError } from '../api/errors';
 import { mockChain, saveChain } from '../api/mock';
+import { QA_ROUND, canPick } from '../api/mock/qaRound';
 import type { AppConfig } from '../api/types';
 import { sleep } from '../lib/fmt';
 import { walletApi, useWalletStore } from '../wallet/wallet';
@@ -87,7 +88,19 @@ export function mockOutboxDeps(onFailed: OutboxDeps['onFailed']): OutboxDeps {
     sign: async (item, n) => 'mock:' + JSON.stringify({ m: item.marketId, c: item.choice, n }),
     sponsor: async (raw) => {
       await sleep(250);
+      if (QA_ROUND && !canPick()) throw new ApiError('MARKET_CLOSED','QA round closed');
       const p = JSON.parse(raw.slice(5));
+      // In the offline QA adapter the memory-only receipt timer is lost on refresh.
+      // Store the accepted pick before returning the hash, once the undo window is over.
+      if (QA_ROUND) {
+        const c = mockChain();
+        if (Math.floor(Number(p.m)/5)!==c.day || ![1,2].includes(p.c)) throw new ApiError('MARKET_CLOSED','Wrong QA round');
+        if (c.picks[p.m]) throw new ApiError('ALREADY_DONE','Pick already saved');
+        c.picks[p.m]=p.c;
+        c.paid=Object.keys(c.picks).length===5;
+        saveChain(c);
+        if (mockChain().picks[p.m]!==p.c) throw new ApiError('NETWORK','Local storage unavailable');
+      }
       nonce = Math.max(nonce, p.n + 1);
       const txHash = '0x' + (p.m + 'a' + p.n).padStart(64, '0');
       minedAt.set(txHash, { at: Date.now() + 650 + Math.random() * 500, marketId: p.m, choice: p.c });
@@ -96,8 +109,9 @@ export function mockOutboxDeps(onFailed: OutboxDeps['onFailed']): OutboxDeps {
     receipt: async (h) => {
       const m = minedAt.get(h);
       if (m && Date.now() < m.at) return null;
-      if (m) {
+      if (m && !QA_ROUND) {
         const c = mockChain();
+        if(Math.floor(Number(m.marketId)/5)!==c.day)return { status: 0 };
         c.picks[m.marketId] = m.choice;
         if (Object.keys(c.picks).length >= 5) c.paid = true;
         saveChain(c);
@@ -189,6 +203,7 @@ export const actions = {
   },
   /** W4: user paid CT transfer, never sponsored */
   async transferCt(to: Address, amount: string, p: TxProgress) {
+    if (to.toLowerCase() === zeroAddress) throw new Error('Invalid CT recipient');
     if (CONFIG.mockApi) { const h = await mockRun(p); const c = mockChain(); c.ctDelta -= Number(amount.replace(/,/g, '')); saveChain(c); return h; }
     return userPaid(C().contracts.ct, walletCall.transfer(to, ct18(amount)), p);
   },

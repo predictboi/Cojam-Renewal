@@ -9,7 +9,8 @@ import { dropToast, sheet, useUi } from '../state/ui';
 import { queryClient, useMe, usePositions, useToday, useWallet } from '../api';
 import { useOffline } from '../state/app';
 import { useOutbox } from '../chain/outbox/runner';
-import type { Me, WalletInfo } from '../api/types';
+import { useScrollHeader } from './useScrollHeader';
+import type { WalletInfo } from '../api/types';
 
 /* ---------- raw HTML from the string builders ---------- */
 type HtmlProps = { as?: string; html: string; className?: string; id?: string; style?: CSSProperties; [k: string]: unknown };
@@ -19,6 +20,14 @@ export const Html = forwardRef<HTMLElement, HtmlProps>(function Html({ as = 'div
 export const Icon = ({ name, size = 18, cls }: { name: string; size?: number; cls?: string }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className={cls} dangerouslySetInnerHTML={{ __html: icon(name, size).replace(/^<svg[^>]*>|<\/svg>$/g, '') }} />
 );
+
+/** The same last choice is shown while undo is available on the deck and after the fifth pick. */
+export function LastChoice({ n, dir, answer }: { n: number; dir?: 'l' | 'r' | null; answer?: string }) {
+  return <span className="pickbar-msg last-choice" id="pick-msg">
+    <span className="choice-number">{t('h.pickedNumber', { n })}</span>
+    {answer && <strong className={'choice-value pk--' + dir}><Icon name="check" size={18} />{answer}</strong>}
+  </span>;
+}
 
 /* ---------- buttons and controls ---------- */
 export interface BtnProps {
@@ -111,40 +120,56 @@ export function latest<T>(name: string): T | undefined {
 
 /* ---------- masthead ---------- */
 export type PtsState = '' | 'loading' | 'pending' | 'hits' | 'stale';
-/** the masthead: the nameplate (or, on a sub page, the back arrow and the page title), the points as a boxed figure,
-    the profile. A thick and thin rule closes it. The nameplate's words give way first when the row is too narrow. */
-export function Header({ back, title, pts = '', points, me }: { back?: string; title?: string; pts?: PtsState; points?: number; me?: boolean }) {
+function AppMenu() {
+  const stake = useStakeTab();
+  const links = [
+    ['/profile','user','hd.profile'],['/results','list','daily.history'],
+    ['/friends','podium','battle.title'],['/invite','share','inv.title'],
+    [stake.href,'lock','tab.stake'],['/oracle','shield','daily.verify'],
+  ];
+  return <>
+    <div className="menu-title"><h2>{t('hd.menu')}</h2>
+      <button type="button" aria-label={t('common.close')} onClick={()=>sheet.close()}><Icon name="x" size={22}/></button>
+    </div>
+    <nav className="quick-menu" aria-label={t('hd.menu')}>
+      {links.map(([href,icon,key])=><Link key={href} to={href} onClick={()=>sheet.close()}><Icon name={icon} size={22}/>{t(key)}</Link>)}
+    </nav>
+  </>;
+}
+
+function PageHeading({back,title}:{back:string;title?:string}) {
   const nav = useNavigate();
   const loc = useLocation();
+  const onBack = (e:React.MouseEvent) => {
+    if (window.history.length > 1 && loc.key !== 'default' && !/[?&]state=/.test(loc.search)) {
+      e.preventDefault(); nav(-1);
+    }
+  };
+  return <div className="page-heading">
+    <Link className="mast-back" to={back} aria-label={t('hd.back')} onClick={onBack} data-rr=""><Icon name="back" size={22}/></Link>
+    <h1>{title}</h1>
+  </div>;
+}
+
+export function Header({ pts = '', points }: { pts?: PtsState; points?: number }) {
+  const loc = useLocation();
+  const bar = useScrollHeader(loc.pathname);
   const w = useWallet();
-  const meQ = useMe();
-  // the last known balance and name stand in while the reads load again (no "0P" and no empty profile box between two screens)
   const wd = w.data ?? latest<WalletInfo>('wallet');
-  const md = meQ.data ?? latest<Me>('me');
   const loading = pts === 'loading' || (points === undefined && !wd);
   const value = points ?? wd?.points ?? 0;
   const [txt, pulse] = useCountUp(value);
   const hit = wd?.pendingHit;
-  const name = md?.name || md?.wallet || '';
   const label = loading ? t('hd.points.loading') : t('hd.points', { p: F.int(value) }) + (pts === 'pending' ? ' ' + t('hd.points.pending') : pts === 'hits' && hit ? ' ' + t('hd.points.hits', { n: hit.points, time: F.time(hit.landsAt) }) : pts === 'stale' ? ' ' + t('hd.points.stale') : '');
   const homeHref = homePath();
   const plateRef = useRef<HTMLSpanElement>(null);
-  // the points pill arrives after the first paint (and grows with "+50"): the plate gets narrower, so it is measured again then
-  usePlateFit(plateRef, '.mast-end', [back]);
-  const onBack = (e: React.MouseEvent) => {
-    // back to where the player came from when that was inside the app, else to the fixed parent
-    if (window.history.length > 1 && (loc.key !== 'default') && !/[?&]state=/.test(loc.search)) { e.preventDefault(); nav(-1); }
-  };
+  usePlateFit(plateRef, '.mast-end', []);
   return (
-    <header className={'mast' + (back ? ' mast--sub' : '')}>
+    <header className="mast" ref={bar}>
       <div className="mast-in">
-        {back ? (
-          <><Link className="mast-back" to={back} aria-label={t('hd.back')} onClick={onBack} data-rr=""><Icon name="back" size={22} /></Link><h1 className="mast-title">{title}</h1></>
-        ) : (
-          <Link className="mast-home" to={homeHref} aria-label={t('hd.home')} data-rr="">
-            <span className="plate" translate="no" ref={plateRef}><img src="/assets/cojam-mark.svg" alt="" width={28} height={28} /><span>Cojam Daily</span></span>
-          </Link>
-        )}
+        <Link className="mast-home" to={homeHref} aria-label={t('hd.home')} data-rr="">
+          <span className="plate" translate="no" ref={plateRef}><img src="/assets/cojam-mark.svg" alt="" width={28} height={28} /><span>{t('daily.brand')}</span></span>
+        </Link>
         <div className="mast-end">
           <Link className={'pts' + (pulse ? ' is-pulse' : '')} id="pts" to="/wallet" aria-label={label} data-rr="">
             <span className="pts-in">
@@ -153,7 +178,10 @@ export function Header({ back, title, pts = '', points, me }: { back?: string; t
               )}
             </span>
           </Link>
-          <Link className="me" to="/profile" aria-label={t('hd.profile')} aria-current={me ? 'page' : undefined} data-rr=""><span className="me-in" aria-hidden="true">{name.charAt(0).toUpperCase()}</span></Link>
+          <button className="menu-toggle" type="button" aria-label={t('hd.menu')} aria-haspopup="dialog" aria-controls="sheet"
+            onClick={() => sheet.open(<AppMenu/>,{label:t('hd.menu')})}>
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          </button>
         </div>
       </div>
       <div className="oxford" aria-hidden="true" />
@@ -183,12 +211,12 @@ export function homePath() { let v = 'card'; try { v = localStorage.getItem('cjp
 /* ---------- tab bar: the section index ---------- */
 const TABS = [
   { id: 'home', icon: 'cards', href: homePath },
-  { id: 'results', icon: 'list', href: () => '/results' },
+  { id: 'insights', icon: 'chartRing', href: () => '/insights' },
   { id: 'rank', icon: 'podium', href: () => '/ranking' },
-  { id: 'stake', icon: 'lock', href: () => '/stakes' },   // replaced in TabBar: New stake for a player without stakes, else My stakes
+  { id: 'missions', icon: 'list', href: () => '/missions' },
   { id: 'wallet', icon: 'wallet', href: () => '/wallet' },
 ];
-const TAB_ORDER: Record<string, number> = { home: 0, results: 1, rank: 2, stake: 3, wallet: 4 };
+const TAB_ORDER: Record<string, number> = { home: 0, results: 1, insights: 1, rank: 2, missions: 3, stake: 4, wallet: 4 };
 export type Badges = Partial<Record<'home' | 'results' | 'stake', 'dot' | number | 0>>;
 export const SEEN_KEY = 'cjp.seen';
 /** the player's stakes as the tab bar needs them: where the Staking tab opens, and whether any stake is unlocked (CT ready) */
@@ -217,15 +245,24 @@ export function useBadges(over?: Badges, enabled = true): Badges {
   return out;
 }
 export function TabBar({ current, badges }: { current?: string; badges: Badges }) {
-  const stake = useStakeTab();
+  const { pathname, search } = useLocation();
+  const from = new URLSearchParams(search).get('from');
+  const sections: Record<string,string> = { '/invite':from==='friends'?'rank':from==='wallet'?'wallet':'missions', '/friends':'rank', '/oracle':'insights', '/share':from==='done'?'home':'insights', '/data':'insights', '/rewards':'missions' };
+  current = sections[pathname] ?? (current === 'stake' ? 'wallet' : current === 'results' ? 'insights' : current);
+  const active = current ? TAB_ORDER[current] : undefined;
+  const [previous] = useState(() => {
+    try { return Number(sessionStorage.getItem('cjp.prevTab') ?? active); } catch { return active; }
+  });
+  useLayoutEffect(() => { if (active != null) try { sessionStorage.setItem('cjp.prevTab', String(active)); } catch { /* private */ } }, [active]);
   return (
     <nav className="tb" aria-label={t('nav.tabs')}>
       {TABS.map((tb) => {
-        const href = tb.id === 'stake' ? stake.href : tb.href();
-        const b = tb.id === 'results' && current === 'results' ? 0 : badges[tb.id as keyof Badges];
-        const said = b === 'dot' ? t('tab.badge.' + tb.id) : typeof b === 'number' && b > 0 ? t('tab.badge.results', { n: b }) : '';
+        const href = tb.href();
+        const source = tb.id === 'insights' ? 'results' : tb.id === 'wallet' ? 'stake' : tb.id;
+        const b = source === 'results' && current === 'insights' ? 0 : badges[source as keyof Badges];
+        const said = b === 'dot' ? t('tab.badge.' + source) : typeof b === 'number' && b > 0 ? t('tab.badge.results', { n: b }) : '';
         return (
-          <Link key={tb.id} to={href} data-tab={tb.id} aria-current={tb.id === current ? 'page' : undefined} data-rr="">
+          <Link key={tb.id} to={href} data-tab={tb.id} style={current === tb.id && active != null && previous != null && Number.isFinite(previous) ? { '--travel': previous - active } as CSSProperties : undefined} aria-current={tb.id === current ? 'page' : undefined} data-rr="">
             <span className="tb-ic">
               <Icon name={tb.id === current ? tb.icon + 'On' : tb.icon} size={22} />
               {b === 'dot' && <span className="tb-dot" />}
@@ -264,7 +301,7 @@ export function Shell(p: ShellProps) {
   const loc = useLocation();
   useEffect(() => { document.title = (p.docTitle || p.title || 'Cojam') + ' | Cojam Daily'; }, [p.docTitle, p.title]);
   useEffect(() => { useUi.setState({ bare: !!p.bare }); }, [p.bare]);
-  useEffect(() => { if (p.tab === 'results') { try { sessionStorage.setItem(SEEN_KEY, '1'); } catch { /* */ } } }, [p.tab]);
+  useEffect(() => { if (p.tab === 'results' || p.tab === 'insights') { try { sessionStorage.setItem(SEEN_KEY, '1'); } catch { /* */ } } }, [p.tab]);
   /* a section change is a quick page turn (under 200 ms, on the content only, never on the chrome): a tab further right comes
      from the right, a sub page comes from the right, going back comes from the left; the same section again only settles */
   useLayoutEffect(() => {
@@ -288,14 +325,15 @@ export function Shell(p: ShellProps) {
     window.addEventListener('resize', fit);
     return () => { ro.disconnect(); window.removeEventListener('resize', fit); };
   });
-  const showDateline = !p.back && !p.bare && !p.raw && !p.noDateline;
+  const showDateline = !!p.live && !p.back && !p.bare && !p.raw && !p.noDateline;
   return (
     <>
       <a className="skip" href="#main" data-rr="">{t('nav.skip')}</a>
       <div ref={appRef} className={'app' + (p.pin ? ' app--pin' : '') + (p.bare ? ' app--bare' : '') + (p.cls ? ' ' + p.cls : '')}>
-        {!p.bare && <Header back={p.back} title={p.title} pts={p.pts} points={p.points} me={p.me} />}
+        {!p.bare && <Header pts={p.pts} points={p.points} />}
         {offline && !p.bare && <OffBar />}
         <main id="main" tabIndex={-1} ref={mainRef}>
+          {p.back && !p.bare && <PageHeading back={p.back} title={p.title}/>}
           {p.raw ?? (<>{showDateline && <Dateline live={p.live} />}{p.head && <section className="ph">{p.head}</section>}<div className="pg">{p.children}</div></>)}
         </main>
         {p.pin}

@@ -1,0 +1,145 @@
+/* Global navigation occupies one line. Screen titles and timing scroll with the content. */
+.app{--mast-h:56px}
+.app>.mast{flex:none;--mast-h:56px;transform:translateY(0)}
+.app>.mast[data-hidden]{transform:translateY(-101%);pointer-events:none}
+.app.is-home>.mast{position:absolute;inset:0 0 auto}
+.app.is-home>main{padding-top:calc(var(--mast-h) + env(safe-area-inset-top));scroll-padding-top:var(--mast-h)}
+.app .mast-in{gap:8px}
+.app .mast .plate{font-size:16px;font-weight:900;letter-spacing:-.025em;padding:4px 12px 4px 4px}
+.app .mast .mast-home{flex:initial}
+.app .mast-end .pts-tag{display:none}
+.mast .menu-toggle,.menu-title button{display:grid;place-items:center;background:none;border:none;color:inherit;width:48px;height:48px;cursor:pointer;padding:0;border-radius:50%}
+.mast .menu-toggle{position:relative}
+.mast .menu-toggle::before{content:'';position:absolute;inset:4px;border-radius:50%;border:1px solid #ffffff88}
+.mast .menu-toggle:active::before{background:#ffffff20}
+.menu-title,.quick-menu a{display:flex;gap:8px;align-items:center}
+.menu-title{justify-content:space-between;margin:0 0 8px}
+#sheet .menu-title h2{margin:0}
+.quick-menu{display:grid;gap:8px}
+.quick-menu a{min-height:56px;padding:8px 16px;color:var(--ink);background:var(--paper-2);border-radius:16px;font-size:16px;font-weight:700}
+.quick-menu a svg{color:var(--accent)}
+.quick-menu a:active{background:var(--accent-tint)}
+.page-heading{display:flex;align-items:center;gap:8px;padding:8px var(--gutter) 0}
+.page-heading .mast-back{color:var(--ink);margin-left:-8px;height:48px}
+.page-heading h1{font-size:21px;line-height:1.25;letter-spacing:-.035em;font-weight:850;overflow-wrap:anywhere}
+.app:not(.app--bare) main>.ph>.ph-top{background:none;color:var(--ink);padding:16px var(--gutter) 0;gap:8px}
+.app:not(.app--bare) main>.ph>.ph-top h1{color:var(--ink);font-size:24px}
+.app:not(.app--bare) main>.ph>.ph-top p{color:var(--ink-2)}
+.app .ph-top :is(.rewards-link,.qbtn),.app.is-insights main .ph-top a{color:var(--accent)}
+.app .ph-top :focus-visible{outline-color:var(--accent)}
+.app:not(.app--bare,.is-done) main>.dateline{padding:8px var(--gutter) 0;background:none;min-height:24px;line-height:1.4}
+.app:not(.app--bare,.is-done) main>.dateline>span{color:var(--ink-2);border:0}
+.app:not(.app--bare,.is-done) main>.dateline b{color:var(--accent)}
+.app:not(.app--bare) main>.dateline+.ph>.ph-top{padding-top:8px}
+.app.sc-results main>.ph>.ph-top{padding-top:8px}
+.app.sc-results .history-next .cd{color:var(--ink-2)}
+.app.sc-results .history-next .cd b{color:var(--accent)}
+/* Waiting rows use the width that was previously reserved for the right-hand status. */
+.sc-results [data-out=wait] .rrow{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:16px 0}
+.sc-results [data-out=wait] .rs-main{gap:8px}
+.sc-results [data-out=wait] .rrow-q{font-size:16px;line-height:1.45;font-weight:750;word-break:keep-all;overflow-wrap:anywhere}
+.sc-results .result-time{display:flex;gap:8px;align-items:center;color:var(--accent);font-size:14px;line-height:1.4;font-weight:650;font-variant-numeric:tabular-nums}
+.sc-results .result-time svg{flex:none}
+.sc-results [data-out=wait] .rrow-ch{align-self:start;margin-top:4px}
+.sc-results [data-out=wait] .rs-meta{gap:8px}
+.sc-results [data-out=wait] .rs-split{font-size:13px}
+/* The action tray stays clear of the tab bar and the last row. */
+.app .pin.pickbar,.app .pin.pin--undo{padding:8px var(--gutter);gap:8px;background:var(--paper);min-height:72px}
+.app .pin.pin--undo{border-top:1px solid var(--line)}
+.app .undo,.app .trow .undo{display:inline-flex;flex:none;gap:8px;min-width:128px;min-height:56px;padding:8px 24px;align-items:center;justify-content:center;border-radius:16px;font-size:15px;line-height:1.3;white-space:nowrap}
+.app .pickbar-msg{gap:8px;line-height:1.4;overflow-wrap:anywhere}
+.app .undo .fuse--fill i{background:var(--accent-tint);box-shadow:inset 0 -4px 0 var(--accent)}
+.app.is-list .trow.is-done .trow-foot:has(.undo){margin:8px 0;display:flex;gap:8px;flex-wrap:wrap}
+.app .inv-acts{margin-top:16px;gap:16px}
+.app .inv-acts .btn,.app a.btn[href^="/invite"],.app a.btn[href^="/friends"]{display:flex;justify-content:center;align-items:center;text-align:center;width:100%;min-height:56px;gap:8px;padding:16px 24px;line-height:1.4;font-size:16px;white-space:normal;word-break:keep-all}
+.app a.btn[href^="/invite"]{background:var(--lime);color:var(--ink);border:2px solid;border-radius:999px}
+.app .inv-row{min-height:64px;gap:8px;padding-block:16px}
+.app.is-invite .inv-code{gap:16px}
+.app.is-invite .code-block,.app.is-invite .invite-qr summary{min-height:56px}
+@media(max-width:480px){.app .inv-acts{grid-template-columns:minmax(0,1fr);gap:8px}}
+@media(max-width:360px){
+ .app .mast .plate{font-size:15px;gap:4px;padding-right:8px}
+ .app .mast .pts-in{font-size:14px;padding-inline:8px}
+ .app .undo,.app .trow .undo{padding-inline:16px;min-width:120px}
+ .app:not(.app--bare) main>.ph>.ph-top h1{font-size:21px}
+}
+@media(max-height:730px){
+ .app .pin.pickbar:not(:has(.undo)){min-height:48px;padding-block:0}
+ .app:not(.app--bare) main>.dateline+.ph>.ph-top{padding-top:0}
+}
+@media(max-height:599px){.app .pin.pickbar:has(.pickbar-hint.is-swipe){min-height:0}}
+@media(prefers-reduced-motion:no-preference){
+ .app>.mast{transition:transform 230ms cubic-bezier(.2,.72,.24,1)}
+ .app>.mast[data-hidden]{transition-duration:180ms}
+}
+.app.is-home{overflow:clip}
+.app .invite-tray{display:flex;align-items:center;background:var(--paper);border-top:1px solid var(--line);padding:8px var(--gutter) 16px}
+.app .invite-tray .btn{margin:0;box-shadow:0 3px 0 var(--ink)}
+.app.is-invite .inv-acts{margin-top:0}
+.app.is-invite .invite-qr{margin-top:0}
+#sheet .quick-menu a{text-decoration:none}
+@media(max-height:640px){
+ .app .pin.pickbar:has(.undo){min-height:64px}
+ .app .pin.pickbar .undo{min-height:48px}
+}
+@media(max-height:640px){
+ .app.is-home:has(#undo) .qcard-final{visibility:hidden}
+ .app.is-home .qcard .qcard-top{margin-top:8px}
+ .app.is-home .qcard .qcard-body{padding-bottom:8px}
+ .app.is-home .pg{padding-top:8px}
+}
+
+/* The set title and timer share a row. The reward belongs to the progress indicator. */
+.app:is(.is-home,.is-list) main>.ph>.ph-top{display:flex;align-items:center;justify-content:space-between;min-height:0}
+.home-clock{color:var(--ink-2);font-size:13px;font-weight:600}
+.home-clock .cd{display:flex;gap:8px;align-items:center;white-space:nowrap}
+.home-clock b{font-size:15px;color:var(--accent);font-weight:800;font-variant-numeric:tabular-nums}
+.app .ph .ph-line strong{font-weight:600;color:var(--ink-2)}
+.app .ph .ph-line strong b{font-weight:800;color:var(--accent)}
+.app.is-list .ph .ph-line{display:grid}
+.app .last-choice{font-size:16px;font-weight:700;color:var(--ink)}
+.last-choice .choice-number{white-space:nowrap;flex:none}
+.last-choice .choice-value{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:8px 16px;min-height:40px;line-height:1.25;border-radius:16px;background:var(--pick-l);font-size:18px;font-weight:800;min-width:0}
+.last-choice .choice-value.pk--r{background:var(--pick-r)}
+.last-choice svg{flex:none;stroke-width:2.5}
+.sc-results .rs-dayh-t,.sc-results .rs-dayh h2{display:flex;flex-wrap:wrap;align-items:center;gap:8px;line-height:1.25}
+.sc-results .rs-dayh h2 .rs-date{margin:0;font-size:14px}
+.sc-results .rs-dayh-t .rmarks{align-items:center}
+.sc-results .rs-count{grid-row:1}
+.sc-results .history-next .cd{align-items:center}
+.sc-rank .cols,.sc-rank #top10 .krow{grid-template-columns:34px minmax(0,1fr) 62px 86px;gap:8px;align-items:center;padding-inline:12px}
+.sc-rank #top10 .krow{padding:8px 11px;border-radius:16px;margin:8px 0}
+.sc-rank #top10 .krow--first{padding-inline:10px}
+.sc-rank .cols span:first-child,.sc-rank #top10 .krow-rank{text-align:center}
+.sc-rank #top10 .skel{max-width:100%}
+@media(max-width:360px){
+ .last-choice .choice-value{padding-inline:8px;font-size:17px}
+ .home-clock .cd{font-size:12px}
+ .home-clock b{font-size:14px}
+ .sc-rank .cols,.sc-rank #top10 .krow{grid-template-columns:32px minmax(0,1fr) 52px 74px}
+ .sc-results .rs-dayh h2{font-size:18px}
+ .sc-results .rs-dayh h2 .rs-date{font-size:13px}
+}
+@media(max-width:340px){
+ .sc-rank .cols span:nth-child(3),.sc-rank #top10 .krow-pts{display:block}
+ .sc-rank #top10 .krow--first .krow-name{font-size:18px}
+ .sc-rank #top10 .krow--lead:not(.krow--first) .krow-name{font-size:15px}
+ .app:is(.is-home,.is-list) main>.ph>.ph-top h1{font-size:20px}
+}
+/* In list mode the number occupies its own narrow track. */
+.app.is-list .trow.is-done .crowd15-label{grid-column:2/-1;margin:0;line-height:1.45}
+.app.is-list .trow.is-done .trow-state{font-size:15px;gap:8px}
+.app.is-list .trow.is-done .pk{border-radius:8px;padding:4px 8px;background:var(--pick-l)}
+.app.is-list .trow.is-done .pk--r{background:var(--pick-r)}
+.app.is-list .trow.is-done .pk i{display:none}
+.app.is-list .trow.is-done .trow-foot{flex-wrap:wrap;gap:8px}
+
+/* The badge is fixed next to the visible name, even when a long name is truncated. */
+.sc-rank .pin .rank-identity{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;line-height:1.3;font-size:16px}
+.sc-rank .rank-identity bdi{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-weight:800}
+.sc-rank .rank-identity .skel{width:72px;height:16px}
+.sc-rank .rank-you,.sc-rank .krow.is-me .krow-name .tag{display:inline-flex;flex:none;align-items:center;justify-content:center;min-width:24px;height:22px;padding:0 8px;border:0;border-radius:999px;color:var(--ink);background:var(--lime);font-size:12px;font-weight:800}
+.sc-rank .pin-main{row-gap:4px}
+.sc-rank .pin .pin-pts{white-space:nowrap}
+.sc-rank .krow.is-me .krow-name{gap:8px}
+.sc-rank .pin--wide .pin-main{min-width:0}
