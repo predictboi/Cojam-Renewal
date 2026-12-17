@@ -22,7 +22,7 @@
     function paint() {
       btn.querySelector(".sr-only").textContent = CJ.t(btn.getAttribute("aria-expanded") === "true" ? "nav.menu.close" : "nav.menu");
       var cur = CJ.lang();
-      var paper = cur === "ko" ? ["ko/", "백서"] : cur === "ja" ? ["ja/", "ホワイトペーパー"] : ["", "Whitepaper"];
+      var paper = cur === "ko" ? ["kr/", "백서"] : cur === "ja" ? ["jp/", "ホワイトペーパー"] : ["", "Whitepaper"];
       panel.innerHTML =
         '<nav class="cj-menu-links" aria-label="' + esc(CJ.t("nav.main")) + '">' +
           '<a href="' + root + '"' + (o.current === "home" ? ' aria-current="page"' : "") + "><span>" + esc(CJ.t("nav.homeShort")) + "</span></a>" +
