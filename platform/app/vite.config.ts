@@ -2,6 +2,7 @@ import { defineConfig, type ResolvedConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 
 /* The service worker precaches the app shell only: index.html, the entry chunk and everything it imports statically,
@@ -20,6 +21,16 @@ function shellFiles(outDir: string): Set<string> {
 }
 // A multi-environment build can override --outDir. Read its manifest, never a stale dist.
 let outputDir: string;
+
+// Workbox retains the response headers together with the HTML. A change to
+// X-Frame-Options or CSP must replace cached navigation responses as well.
+function shellRevision(revision: string | null | undefined) {
+  const policy = process.env.VITE_QA_ROUND === '1'
+    ? readFileSync(resolve(__dirname, '../staging/security.mjs'), 'utf8')
+    : readFileSync(resolve(__dirname, '../../render.platform.yaml'), 'utf8')
+        .split('    name: cojam-app\n')[1]?.split('    headers:\n')[1]?.split('    routes:')[0];
+  return createHash('sha256').update(revision ?? '').update(policy ?? '').digest('hex');
+}
 
 export default defineConfig({
   plugins: [
@@ -53,7 +64,8 @@ export default defineConfig({
         // keep the shell: entry chunk and its static imports (and every non JS file the patterns matched)
         manifestTransforms: [async (entries) => {
           const shell = shellFiles(outputDir);
-          return { manifest: entries.filter((e) => !/^assets\/.*\.(js|css)$/.test(e.url) || shell.has(e.url)), warnings: [] };
+          const manifest = entries.filter((e) => !/^assets\/.*\.(js|css)$/.test(e.url) || shell.has(e.url));
+          return { manifest: manifest.map(e => e.url === 'index.html' ? {...e, revision: shellRevision(e.revision)} : e), warnings: [] };
         }],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: '/index.html',
