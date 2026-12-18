@@ -1,3 +1,5 @@
+import {diagnose} from './quotes.mjs';
+if(process.env.RENDER==='true') void diagnose();
 // Read-only test server. Neither app secrets nor an RPC proxy are used.
 import {createServer} from 'node:http';
 import {readFileSync,createReadStream,statSync,realpathSync} from 'node:fs';
