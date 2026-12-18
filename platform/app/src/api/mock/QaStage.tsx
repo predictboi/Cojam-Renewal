@@ -60,7 +60,7 @@ export function QaStyles() {
     .app.sc-results .history-next{display:none}
     .app.sc-results .battle-link{margin-left:auto}
     .app .wrow--addr, .app .prow-addr, .app #dep, .app .mcontract, .app .help:has(.mcontract),
-    #root a[href^="/qa-disabled"], #root a[href*="kaiascan.io"], #root [data-copy^="0x"], #root a[href^="https://cojam.app"]{display:none!important}
+    #root a[href^="/qa-disabled"], #root a[href*="kaiascan.io"], #root [data-copy^="0x"], #root a[href^="https://cojam.app"]:not([href^="https://cojam.app/terms/"],[href^="https://cojam.app/privacy/"]){display:none!important}
     .app .acts:has(#dep){grid-template-columns:1fr}
   `}</style>;
 }
