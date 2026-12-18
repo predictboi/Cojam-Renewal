@@ -166,3 +166,13 @@
 .pop-cell-4,.pop-cell-5{--panel-y:-83.33333%}
 .pop-league{position:absolute;bottom:8px;left:8px;background:#0b1530;color:white;padding:4px 8px;border-radius:8px;font:800 12px/1.25 system-ui,sans-serif;letter-spacing:.025em}
 @container (height < 60px){.pop-league{display:none}}
+
+/* Three columns and four rows of 2:1 scenes. Use a bleed at internal cuts. */
+.daily-scene.pop-scene img.pop-wide{width:max(312cqw,624cqh)}
+.pop-frame-0,.pop-frame-3,.pop-frame-6,.pop-frame-9{--panel-x:-16.66667%}
+.pop-frame-1,.pop-frame-4,.pop-frame-7,.pop-frame-10{--panel-x:-50%}
+.pop-frame-2,.pop-frame-5,.pop-frame-8,.pop-frame-11{--panel-x:-83.33333%}
+.pop-frame-0,.pop-frame-1,.pop-frame-2{--panel-y:-12.5%}
+.pop-frame-3,.pop-frame-4,.pop-frame-5{--panel-y:-37.5%}
+.pop-frame-6,.pop-frame-7,.pop-frame-8{--panel-y:-62.5%}
+.pop-frame-9,.pop-frame-10,.pop-frame-11{--panel-y:-87.5%}

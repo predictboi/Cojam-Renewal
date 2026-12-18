@@ -1,6 +1,9 @@
+import {editorial} from './editorial-topics.mjs';
 // Shared by the public snapshot and older cached rounds in the app. Read only
 // the published predicate, never the observed price, result or generated title.
 const wikiNames = {
+  ...Object.fromEntries(editorial.filter(m=>m.key).map(m=>[m.key,m.vi])),
+  'Son_Heung-min':'Son Heung-min',Donald_Trump:'Donald Trump',Xi_Jinping:'Tập Cận Bình',Vladimir_Putin:'Vladimir Putin',
   United_Nations:'Liên Hợp Quốc', Climate_change:'Biến đổi khí hậu', European_Union:'Liên minh châu Âu',
   White_House:'Nhà Trắng', European_Parliament:'Nghị viện châu Âu', United_States_Congress:'Quốc hội Mỹ',
   FIFA_World_Cup:'World Cup', Formula_One:'Đua xe F1', International_Monetary_Fund:'IMF',
@@ -26,6 +29,7 @@ export function priceVi(m, candleStart) {
 }
 
 export function topicVi(m) {
+  if (m.text?.vi?.title) return m.text.vi;
   if (!Number.isFinite(m.at) || !Number.isFinite(m.t) || !Number.isFinite(m.threshold)) return;
   const settle = date(kst(m.at)) + ' ' + hm(m.at) + ' KST';
   // Reference days for rates, parliamentary votes and page views are civil dates.

@@ -1,3 +1,4 @@
+import {chooseArt} from './art-choice.mjs';
 import {migrate,reconcile,dailyReport} from './ledger.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { messages } from './claude.mjs';
@@ -115,6 +116,8 @@ export function publish(db,rounds,now){
   const chosen=items.sort((a,b)=>score(a)-score(b))[0];
   if(!chosen)return;
   const {m,opinion}=chosen;
+  const history=db.prepare('SELECT market FROM questions ORDER BY published DESC LIMIT 48').all().map(r=>JSON.parse(r.market));
+  m.variant=chooseArt(m,[...history,...rounds.flatMap(r=>r.markets)]);
   db.prepare('INSERT INTO questions(id,event,published,closes,due,market,opinion) VALUES(?,?,?,?,?,?,?)')
     .run(id,eventKey(m),now,cutoff(m),m.at,JSON.stringify(m),JSON.stringify(opinion));
   console.log('COJAM_EXTRA_OPEN',id,m.category,m.source,iso(m.at));

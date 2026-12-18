@@ -1,3 +1,6 @@
+import {existsSync} from 'node:fs';
+import {editorial} from '../../staging/editorial-topics.mjs';
+import {inventory} from '../src/ui/editorial';
 import {describe,expect,it} from 'vitest';
 import {artwork, illustration, resolveTopic} from '../src/ui/editorial';
 
@@ -26,7 +29,7 @@ describe('reusable prediction artwork',()=>{
   });
   it('matches structured assets and canonical titles, ignoring HTML',()=>{
     expect(artwork('culture',{symbol:'views-culture',key:'BTS',text:{en:{title:'BTS on Wikipedia'}}})).toBe('editorial:bts');
-    expect(resolveTopic('markets','ecb','', 'KRW')).toBe('fx');
+    expect(resolveTopic('markets','ecb','', 'KRW')).toBe('eur-krw');
     expect(resolveTopic('crypto','okx','BTC/USDT price')).toBe('btc');
     expect(resolveTopic('crypto','okx','ETH to BTC')).toBe('blockchain');
     expect(resolveTopic('crypto','SOL','USD')).toBe('sol');
@@ -37,4 +40,20 @@ describe('reusable prediction artwork',()=>{
     expect(illustration('editorial:<img onerror>')).toBeUndefined();
     expect(illustration('editorial:son-lafc')).toContain('SON · LAFC');
   });
+});
+it('maps 168 topics to distinct existing cells, with persisted variants',()=>{
+  const cells=new Set<string>();
+  expect(inventory.length).toBe(168);
+  for(const topic of inventory)for(const variant of [0,1,2]){
+    const html=illustration('editorial:'+topic+(variant?'@'+variant:''));
+    const url=html?.match(/src="([^"]+)"/)?.[1];
+    expect(url&&existsSync('public'+url)).toBe(true);
+    cells.add(html!.split('</span>')[0].split('<span')[0]);
+  }
+  expect(cells.size).toBe(504);
+  for(const {id,category,key,en} of editorial){
+    const input={symbol:key?'views-'+category:id,key:key??undefined,variant:2,text:{en:{title:en}}};
+    expect(artwork(category,input)).toEqual('editorial:'+id+'@2');
+  }
+  expect(illustration('editorial:son@1" hidden')).toBeUndefined();
 });

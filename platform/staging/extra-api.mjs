@@ -133,8 +133,8 @@ export function interact(db,rounds,user,input,now=Date.now()){
       earned:today.reduce((sum,q)=>sum+(q.amount||0),0),nextReward:today.length<24?reward(today.length+1):0},
     daily:daily.map(key=>info(key,db.prepare('SELECT body FROM opinions WHERE id=?').get(key)?.body)),
     items:rows.map(q=>{
-      const {category,text,source,symbol,key,coin,c}=JSON.parse(q.market);
-      return {...info(q.id,q.choice?q.opinion:null),category,text,source,symbol,key,coin,c,closes:q.closes,due:q.due,opened:q.published,
+      const {category,text,source,symbol,key,coin,c,variant}=JSON.parse(q.market);
+      return {...info(q.id,q.choice?q.opinion:null),category,text,source,symbol,key,coin,c,variant,closes:q.closes,due:q.due,opened:q.published,
         choice:q.choice,picked:q.picked,reward:q.reward,answer:q.answer,amount:q.amount??0,day:q.day,
         value:q.evidence?JSON.parse(q.evidence).value:undefined};
     })};

@@ -1,3 +1,4 @@
+import {chooseArt} from './art-choice.mjs';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
@@ -47,7 +48,7 @@ export function snapshot(s,now=Date.now()){
       price:paid?s.final[i].value:null,outcome:paid?s.outcomes[i]:undefined,
       detail:paid?s.final[i].detail:undefined,observed:!!s.final?.[i]}))};
 }
-export async function advance(record,{now=Date.now,pool=candidates,draft=draftTopics,judge=judgeTopics,read=observe,chain=sandbox}={}){
+export async function advance(record,{now=Date.now,pool=candidates,draft=draftTopics,judge=judgeTopics,read=observe,chain=sandbox,recent=[]}={}){
   const {state:s,seed,write}=record;
   const replay=s.kind==='replay';
   if(['held','settled'].includes(s.status)||s.retryAt>now())return s;
@@ -77,6 +78,7 @@ export async function advance(record,{now=Date.now,pool=candidates,draft=draftTo
         const {draft:response,markets}=await ask('draft',()=>draft(decks));
         assert(markets.length===5&&new Set(markets.map(m=>m.category)).size===5,'bad_mix');
         assert(markets.every(m=>m.at>s.cutoff&&m.t>=s.cutoff+600000),'event_too_early');
+        for(const m of markets)m.variant=chooseArt(m,recent);
         s.draft=response;
         s.plan={id:s.id,source:'MULTI',stagingOnly:true,markets,closesAt:iso(s.cutoff),resolvesAt:iso(Math.max(...markets.map(m=>m.at)))};
         save();
@@ -149,7 +151,9 @@ export function launchWorld(){
       for(const info of work){
         const old=store.find(info.id);
         if(old&&(['held','settled'].includes(old.status)||old.retryAt>Date.now()||old.status==='voted'&&old.cutoff>Date.now()))continue;
-        await advance(store.claim(info));
+        const recent=old?.round||old?.plan?[]:store.history().filter(x=>x.id!==info.id&&x.id.startsWith('world-'))
+          .slice(0,7).flatMap(x=>store.find(x.id)?.round?.markets??[]);
+        await advance(store.claim(info),{recent});
       }
     }catch(e){console.error('COJAM_WORLD_SCHEDULER',msg(e))}
     finally{setTimeout(tick,10000)}

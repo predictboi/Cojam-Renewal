@@ -1,3 +1,4 @@
+import {editorial} from '../../../staging/editorial-topics.mjs';
 // Fixed local art inventory. Resolve the structured provider key before looking
 // at the canonical English title. No generated text is interpolated into HTML.
 const groups=[
@@ -19,7 +20,7 @@ const groups=[
   ['kbo','npb','world-series','wbc','cpbl','baseball'],
   ['son-kr','son-lafc','son-spurs','son','lafc','kr-fans'],
 ] as const;
-type Topic=typeof groups[number][number];
+type Topic=typeof groups[number][number]|typeof editorial[number]["id"];
 const keys=new Map<string,Topic>(Object.entries({
   BTS:'bts',FIFA_World_Cup:'world-cup',Formula_One:'f1',White_House:'white-house',whitehouse:'white-house',
   kp:'aurora',Taylor_Swift:'taylor',Netflix:'netflix',Federal_Reserve:'fed',International_Monetary_Fund:'imf',
@@ -27,7 +28,9 @@ const keys=new Map<string,Topic>(Object.entries({
   Artificial_intelligence:'ai',SpaceX:'spacex',ChatGPT:'chatgpt',Climate_change:'climate',GOOG:'googl',
   '005930':'samsung',TSMC:'tsm'
 } as const));
-const inventory=groups.flat();
+export const inventory:Topic[]=[...editorial.map(e=>e.id),...groups.flat()];
+const editorialKeys=new Map(editorial.flatMap(e=>e.key?[[e.key,e.id] as const]:[]));
+const titleNames=editorial.filter(e=>e.key&&e.en.length>=5).map(e=>[e.en.toLowerCase(),e.id] as const);
 const topics=new Map<string,Topic>(inventory.map(k=>[k.toUpperCase(),k]));
 const stocks:[RegExp,Topic][]=[
   [/\b(apple|aapl)\b/i,'aapl'],[/\btesla\b|\bTSLA\b/i,'tsla'],[/\b(nvidia|nvda)\b/i,'nvda'],
@@ -105,6 +108,15 @@ function sportTopic(source:string,title:string):Topic|undefined{
   return leagues.find(([pattern])=>pattern.test(text))?.[1];
 }
 export function resolveTopic(cat:string,source:string,title:string,currency?:string):Topic{
+  const exact=editorialKeys.get(source);
+  if(exact)return exact;
+  if(source==='ecb'&&currency&&['KRW','JPY','GBP'].includes(currency))return 'eur-'+currency.toLowerCase();
+  const structured=topics.get(source.toUpperCase());
+  if(structured&&editorial.some(e=>e.id===structured))return structured;
+  if(!structured&&!keys.has(source)){
+    const found=titleNames.filter(([name])=>title.toLowerCase().includes(name));
+    if(found.length===1)return found[0][1];
+  }
   if(cat==='sports')return sportTopic(source,title)??keys.get(source)??'sports';
   const named=people.filter(([pattern])=>pattern.test(title));
   if(named.length)return named.length===1?named[0][1]:'summit';
@@ -133,17 +145,23 @@ export function resolveTopic(cat:string,source:string,title:string,currency?:str
   if(/\b(election|ballot|vote)\b/i.test(title))return 'election';
   return 'news';
 }
-export function artwork(cat:string,m:{symbol:string;key?:string;coin?:string;c?:string;text:{en:{title:string}}}){
+export function artwork(cat:string,m:{symbol:string;variant?:number;key?:string;coin?:string;c?:string;text:{en:{title:string}}}){
   const topic=resolveTopic(cat,m.coin??m.key??m.symbol,m.text.en.title,m.c);
-  return 'editorial:'+topic;
+  return 'editorial:'+topic+(m.variant===1||m.variant===2?'@'+m.variant:'');
 }
 export function illustration(image:string|null){
   if(!image?.startsWith('editorial:'))return;
-  const key=image.slice(10);
-  const n=inventory.findIndex(k=>k===key);
+  const match=/^editorial:([a-z0-9-]+)(?:@([12]))?$/.exec(image);
+  if(!match)return;
+  const n=inventory.indexOf(match[1]);
   if(n<0)return;
-  const page=Math.floor(n/6);
+  const version=Number(match[2]??0);
+  const legacy=version===0&&n>=editorial.length;
+  const index=legacy?n-editorial.length:n+version*inventory.length;
+  const count=legacy?6:12;
+  const page=(legacy?'v1-':'p2-')+Math.floor(index/count);
   const badge=badges[inventory[n]];
   const label=badge?'<span class="pop-league" translate="no">'+badge+'</span>':'';
-  return '<div class="daily-scene pop-scene" aria-hidden="true"><img class="pop-cell-'+n%6+'" src="/assets/pop/v1-'+page+'.webp" alt="" decoding="async" draggable="false">'+label+'</div>';
+  const cell=(legacy?'pop-cell-':'pop-wide pop-frame-')+index%count;
+  return '<div class="daily-scene pop-scene" aria-hidden="true"><img class="'+cell+'" src="/assets/pop/'+page+'.webp" alt="" decoding="async" draggable="false">'+label+'</div>';
 }

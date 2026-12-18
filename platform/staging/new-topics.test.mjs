@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {chooseArt} from './art-choice.mjs';
+import {competition,scoreCompetition} from './competitions.mjs';
+import {interest,reader,observe,D,H} from './topics.mjs';
+import {readMetric,releaseMarket,indexMarket,nature,top10} from './metrics.mjs';
+import {chainQuestion,readChain} from './eth-events.mjs';
+import {topicVi} from './topic-vi.mjs';
+const day=Date.UTC(2026,11,10);
+const stub=x=>reader(async u=>typeof x==='function'?x(u):JSON.stringify(x));
+test('art is randomly chosen without repeating the last version for the same market',()=>{
+  for(let i=0;i<3;i++){
+    const next=chooseArt({symbol:'ecb',c:'JPY'},[{symbol:'ecb',c:'USD',variant:2},{symbol:'ecb',c:'JPY',variant:i}]);
+    assert([0,1,2].includes(next)&&i!==next);
+  }
+});
+test('KBO scheduled, final, tie, suspended, swapped team and conflicting winner',async()=>{
+  const game={gameId:'45',gameDateTime:'2026-12-10T17:00:00',statusCode:'BEFORE',categoryId:'kbo',cancel:false,suspended:false,
+    homeTeamName:'한화',awayTeamName:'키움',homeTeamCode:'HH',awayTeamCode:'WO'};
+  const get=()=>stub({success:true,code:200,result:{games:[game]}});
+  const [m]=await competition('kbo',day,get());
+  assert(m.text.vi.rule&&m.text.ja.title);
+  await assert.rejects(scoreCompetition(m,get()),/not_final/);
+  Object.assign(game,{statusCode:'RESULT',homeTeamScore:3,awayTeamScore:3,winner:'DRAW'});
+  assert.equal((await observe(m,day+D,get())).value,0);
+  game.homeTeamScore=4;
+  await assert.rejects(scoreCompetition(m,get()),/source_conflict/);
+  game.winner='HOME';game.suspended=true;
+  await assert.rejects(scoreCompetition(m,get()),/not_final/);
+  game.suspended=false;game.homeTeamCode='SS';
+  await assert.rejects(scoreCompetition(m,get()),/fixture_changed/);
+});
+test('ESPN rejects moved games and absent final scores',async()=>{
+  const pair=['home','away'].map((homeAway,i)=>({homeAway,team:{id:String(i+1),shortDisplayName:i?'B':'A'}}));
+  const g={id:'15',date:new Date(day+H).toISOString(),status:{type:{state:'pre',name:'STATUS_SCHEDULED'}},competitions:[{competitors:pair}]};
+  const get=()=>stub({leagues:[{slug:'ita.1'}],events:[g]});
+  const [m]=await competition('serie-a',day,get());
+  g.status.type={state:'post',name:'STATUS_FULL_TIME',completed:true};
+  await assert.rejects(scoreCompetition(m,get()),/missing_score/);
+  pair[0].score='3';pair[1].score='2';
+  assert.equal((await scoreCompetition(m,get())).value,1);
+  g.date=new Date(day+2*H).toISOString();
+  await assert.rejects(scoreCompetition(m,get()),/fixture_changed/);
+});
+test('BLS uses exact month and calendar, never a previous value on publication delay',async()=>{
+  const rows=[{year:'2026',period:'M10',value:'320.00'}];
+  const get=()=>stub(u=>u.includes('schedule')?'<td>November 2026</td><td>Dec. 10, 2026</td><td>08:30 AM</td>':
+    JSON.stringify({status:'REQUEST_SUCCEEDED',Results:{series:[{seriesID:'CUUR0000SA0',data:rows}]}}));
+  const m=await releaseMarket('cpi',day,get());
+  assert.equal(m.threshold,320);
+  await assert.rejects(readMetric(m,get()),/missing_observation/);
+  rows.unshift({year:'2026',period:'M11',value:'325.75'});
+  assert.equal((await readMetric(m,get())).value,325.75);
+  assert.equal(await releaseMarket('cpi',day+D,get()),undefined);
+});
+test('index and streaming observations must match the designated day and week',async()=>{
+  const csv='observation_date,SP500\n2026-12-09,7000\n';
+  const m=await indexMarket('sp500',day,stub(()=>csv));
+  await assert.rejects(readMetric(m,stub(()=>csv)),/missing_observation/);
+  assert.equal((await readMetric(m,stub(()=>csv+'2026-12-10,7200'))).value,7200);
+  const old='week\tcategory\tweekly_rank\tshow_title\tseason_title\tweekly_hours_viewed\truntime\tweekly_views\n2026-12-06\tFilms (English)\t1\tX\t-\t0\t1\t15000000';
+  const n=await top10(day+5*D,stub(()=>old));
+  await assert.rejects(readMetric(n,stub(()=>old)),/missing_ranking/);
+  assert.equal((await readMetric(n,stub(()=>old.replace('12-06','12-13')))).value,15000000);
+});
+test('partial NOAA and stale USGS never supply a false No',async()=>{
+  const feed=Array.from({length:180},(_,i)=>({time_tag:new Date(day+i*60000).toISOString(),flux:i===15?1e-6:0,energy:'0.1-0.8nm'}));
+  const m=await nature('flare',day,stub(feed),day);
+  assert.equal((await readMetric(m,stub(feed))).value,1);
+  await assert.rejects(readMetric(m,stub(feed.slice(1))),/missing_minutes/);
+  const doc={type:'FeatureCollection',metadata:{generated:day,status:200,count:1},features:[{properties:{mag:4.6,time:day}}]};
+  const q=await nature('quake',day,stub(doc),day);
+  await assert.rejects(readMetric(q,stub(doc)),/incomplete_quake_feed/);
+});
+test('Ethereum requires matching finalized block and log evidence from both nodes',async()=>{
+  const m=chainQuestion('whale',100,day);
+  const rpc=async(host,method,args)=>method==='eth_getLogs'?[]:{number:args[0]==='finalized'?'0x100':'0x6f',hash:'0x'+'a'.repeat(64)};
+  assert.equal((await readChain(m,day+D,rpc)).value,0);
+  await assert.rejects(readChain(m,day+D,async()=>({number:2})),/not_final/);
+  await assert.rejects(readChain(m,day+D,async(...args)=>{
+    const r=await rpc(...args);if(r.hash&&args[0].includes('cloudflare'))r.hash='0x'+'b'.repeat(64);return r;
+  }),/source_conflict/);
+});
+test('person questions only use seven complete days and localize the metric',async()=>{
+  const rows=Array.from({length:7},(_,i)=>({article:'Elon_Musk',access:'all-access',agent:'user',granularity:'daily',
+    project:'en.wikipedia',timestamp:new Date(day+(i-10)*D).toISOString().slice(0,10).replaceAll('-','')+'00',views:100+i}));
+  const m=await interest('tech',day,3,stub({items:rows}));
+  assert.equal(m.threshold,103);
+  assert.match(topicVi(m).title,/Elon Musk/);
+  await assert.rejects(interest('tech',day,3,stub({items:rows.slice(1)})),/missing_baseline/);
+});

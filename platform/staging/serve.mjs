@@ -1,3 +1,4 @@
+import {review} from './source-review.mjs';
 // Isolated staging service. Credentials and signing keys never reach the client.
 import {database,schedule} from './extra-engine.mjs';
 import {launchCheck} from './live-check.mjs';
@@ -16,7 +17,7 @@ import {reason} from './quotes.mjs';
 const pub=realpathSync(process.argv[2]||'dist');
 const daily=process.env.QA_SCHEDULE==='daily-v1';
 import {checkLeagues} from './topics.mjs';
-let store,visible,world,sportsQA;
+let store,visible,world,sportsQA,reviewQA;
 const relay=!daily&&process.env.QA_RELAY_PUBLIC_KEY?bridge(process.env.QA_RELAY_PUBLIC_KEY,process.env.QA_RUN_ID):null;
 let state={status:'starting',events:[]};
 const fixture=!process.env.RENDER && process.env.QA_LOCAL_FIXTURE;
@@ -66,6 +67,7 @@ createServer(async(req,res)=>{
       if(path==='/topics/round.json'||(active&&path==='/round.json'))return show(latest);
       if(path==='/topics/status.json'||(active&&path==='/status.json'))return json(summary(latest));
       if(path==='/topics/history.json')return json(rows());
+      if(path==='/topics/sources.json')return json(reviewQA??{status:'checking'},reviewQA?200:202);
       if(path==='/topics/sports.json')return json(sportsQA??{status:Date.now()<Date.UTC(2026,11,20)?'checking':'expired'},sportsQA?200:202);
       if(path==='/topics/replay.json')return audit(world.find(replayId));
       const archive=path.match(/^\/topics\/(round|audit|status)\/((?:world|replay)-\d{4}-\d{2}-\d{2})\.json$/);
@@ -100,7 +102,7 @@ createServer(async(req,res)=>{
     const file=realpathSync(resolve(pub,'.'+staticPath));
     if(!file.startsWith(pub+sep)||!statSync(file).isFile())return reply(404);
     res.setHeader('Content-Type',mime[extname(file)]);
-    if(staticPath.startsWith('/assets/'))res.setHeader('Cache-Control','public, max-age=86400');
+    if(staticPath.startsWith('/assets/')&&!staticPath.endsWith('.html'))res.setHeader('Cache-Control','public, max-age=86400');
     createReadStream(file).on('error',()=>res.destroy()).pipe(res);
   }catch{return reply(404);}
 }).listen(Number(process.env.PORT||3000),'0.0.0.0',()=>{
@@ -113,6 +115,7 @@ createServer(async(req,res)=>{
     extra=database('/var/data/extra-v1.sqlite');
     schedule(extra,activeRounds,id=>id.startsWith('world-')?snapshot(world.find(id)):view(store.find(id)));
     try{liveCheck=launchCheck('/var/data/qa-live-check-v1.sqlite')}catch{console.error('COJAM_LIVE_CHECK unavailable')}
+    void review().then(report=>{reviewQA=report}).catch(()=>{reviewQA={status:'unavailable'}});
     void checkKeys().then(ok=>console.log('COJAM_PRIVY_KEYS',ok)).catch(()=>console.error('COJAM_PRIVY_KEYS unavailable'));
     if(Date.now()<Date.UTC(2026,11,20))void checkLeagues().then(report=>{
       sportsQA=report;

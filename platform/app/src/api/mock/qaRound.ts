@@ -33,7 +33,7 @@ export async function connectRound(){
 const symbols = ['BTC', 'ETH', 'SOL', 'XRP', 'DOGE'] as const;
 type Coin = typeof symbols[number];
 type Question = {
-  key?:string;coin?:string;c?:string;
+  key?:string;coin?:string;c?:string;variant?:number;
   symbol: string;
   at?: number;
   source?: string;
