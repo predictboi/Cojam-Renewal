@@ -1,5 +1,5 @@
 import { QA_ROUND } from './api/mock/qaRound';
-import { QaPlay, QaStyles, stagingCopy } from './api/mock/QaStage';
+import { QaPlay, QaStyles } from './api/mock/QaStage';
 import Insights from "./screens/Insights";
 import Missions from "./screens/Missions";
 import Oracle from "./screens/Oracle";
@@ -49,7 +49,7 @@ import System from './screens/System';
 import Legal from './screens/Legal';
 import DataRoom from './screens/DataRoom';
 
-if (QA_ROUND) stagingCopy();
+
 const SA_KEY = 'cjp.standalone';
 export function isStandalone(): boolean {
   const sa = matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;

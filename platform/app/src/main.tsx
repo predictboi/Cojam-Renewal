@@ -18,10 +18,28 @@ import { installBehaviours } from './ui/behaviours';
 import { installTxHandlers } from './ui/tx';
 import { installMockWallet } from './wallet/mockWallet';
 
+import {QA_ROUND,connectRound} from './api/mock/qaRound';
+import {stagingCopy} from './api/mock/QaStage';
 installBehaviours();
 installTxHandlers();
 
 async function boot() {
+  if(QA_ROUND){
+    const el=document.getElementById('root')!;
+    const msg=document.createElement('p');
+    msg.style.cssText='max-width:520px;margin:15vh auto;padding:24px;border-radius:24px;background:#124cc4;color:white;font:700 17px/1.7 sans-serif;text-align:center;white-space:pre-line';
+    msg.setAttribute('role','status');
+    el.replaceChildren(msg);
+    for(;;){
+      msg.textContent='COJAM · OKX\n테스트 라운드를 불러오는 중입니다.';
+      let phase='offline';
+      try{phase=await connectRound()}catch{/* retry an interrupted cold start */}
+      if(phase==='connected')break;
+      msg.textContent='COJAM · OKX\n'+(['held','expired','awaiting_model'].includes(phase)?'테스트 라운드가 보류 중입니다.':phase==='offline'?'서버에 다시 연결하고 있습니다.':'새 예측 문제를 준비하고 있습니다.');
+      await new Promise(resolve=>setTimeout(resolve,5000));
+    }
+    stagingCopy();
+  }
   let Wrap: (p: { children: React.ReactNode }) => React.ReactNode = ({ children }) => children;
   if (CONFIG.mockWallet) installMockWallet();
   else {

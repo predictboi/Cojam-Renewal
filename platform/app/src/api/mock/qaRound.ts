@@ -4,13 +4,21 @@ import { DATA_MIN_PLAYERS } from '../../../../shared/src/dataRoom.ts';
 import { ApiError } from '../errors';
 
 export const QA_ROUND = import.meta.env.MODE === 'mock' && import.meta.env.VITE_API_MOCK === '1' && import.meta.env.VITE_QA_ROUND === '1';
-export const OPEN = Date.parse('2026-12-17T21:16:51Z');
-export const CLOSE = OPEN + 6 * 3600_000;
-export const CANDLE = Math.ceil(CLOSE / 60_000) * 60_000;
-export const RESOLVE = CANDLE + 60_000;
-// Use one set ID across 00:00 UTC. The normal 09:00 KST reset must not replace picks mid-round.
-export const ROUND_DAY = Math.floor(CLOSE / 86400_000);
-export const CACHE_ID = 'cojam.qa.' + OPEN;
+export let OPEN=0, CLOSE=0, CANDLE=0, RESOLVE=0, ROUND_DAY=0, CACHE_ID='';
+export let payout:{wallets:number;points:number;ct:number;hits:number}|undefined;
+export const clock=(t:number)=>new Date(t+9*3600_000).toISOString().slice(11,16);
+export async function connectRound(){
+  const res=await fetch('/round.json',{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(10000)});
+  const r=await res.json();
+  if(res.status===202)return String(r.status);
+  const start=Date.parse(r.openedAt),close=Date.parse(r.closesAt),end=Date.parse(r.resolvesAt);
+  if(!res.ok||!r.stagingOnly||r.source!=='OKX'||!(start<close&&close%60000===0&&end-close===60000))throw Error('Invalid round');
+  OPEN=start;CLOSE=CANDLE=close;RESOLVE=end;
+  ROUND_DAY=Math.floor(close/86400000);
+  CACHE_ID='cojam.qa.'+OPEN;
+  last=parseSnapshot(r);readAt=Date.now();
+  return 'connected';
+}
 const symbols = ['BTC', 'ETH', 'SOL', 'XRP', 'DOGE'] as const;
 type Coin = typeof symbols[number];
 type Question = {
@@ -23,47 +31,26 @@ type Question = {
 type Picks = Record<string, 1 | 2>;
 export const marketId = (i: number) => String(ROUND_DAY * 5 + i);
 const fmt = (v: number) => v.toLocaleString('en-US',{maximumFractionDigits:10});
-export const evidence = (coin: Coin) => 'https://api.binance.com/api/v3/klines?symbol=' + coin + 'USDT&interval=1m&startTime=' + CANDLE + '&limit=1';
+export const evidence = (coin: Coin) => 'https://www.okx.com/api/v5/market/history-candles?instId='+coin+'-USDT&bar=1m&after='+RESOLVE+'&limit=1';
 const isPrice = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
 
-function questionText(symbol: Coin, threshold: number): Localized<QText> {
-  const n = fmt(threshold);
-  return {
-    ko: { title: '12월 18일(금) 낮 12시 18분, '+symbol+' 가격이 '+n+' USDT를 넘을까요?', left:'아니요', right:'예',
-      rule:'바이낸스 '+symbol+'/USDT 현물 12:17 1분봉 종가', settle:'12월 18일(금) 낮 12시 18분' },
-    en: { title: 'Will '+symbol+' exceed '+n+' USDT at 12:18 KST on Fri, Dec 18?', left:'No', right:'Yes',
-      rule:'Binance '+symbol+'/USDT spot, 12:17 KST 1m candle close', settle:'12:18 KST on Fri, Dec 18' },
-    ja: { title: '12月18日(金)12時18分、'+symbol+'は'+n+' USDTを超える？', left:'超えない', right:'超える',
-      rule:'Binance '+symbol+'/USDT 現物の12時17分の1分足終値', settle:'12月18日(金)12時18分' },
-  };
-}
-
-// Preserve supplied questions and choices only when the market still matches its symbol and threshold.
-// Always derive the rule from the actual 1-minute candle, not from free-form model output.
-function withCopy(defaults: Localized<QText>, raw: unknown, coin: Coin, threshold: number) {
-  if (!raw || typeof raw !== 'object') return defaults;
-  for (const lang of ['ko','en','ja'] as Lang[]) {
-    const t=(raw as Partial<Localized<QText>>)[lang];
-    if (!t || ![t.title,t.left,t.right].every(s => typeof s==='string' && !!s.trim() && !/[<>\u0000-\u001f]/.test(s))) continue;
-    if (t.title.length>95 || t.left.length>16 || t.right.length>16 || !t.title.toUpperCase().includes(coin)) continue;
-    if (!(t.title.replaceAll(',','').match(/\d+(?:\.\d+)?/g) || []).some(n=>Number(n)===threshold)) continue;
-    defaults[lang]={...defaults[lang],title:t.title,left:t.left,right:t.right};
-  }
-  return defaults;
-}
-
 function parseSnapshot(payload: unknown): Question[] {
-  const input=payload as {openedAt:string;closesAt:string;resolvesAt:string;source:string;quote:string;markets:Question[]};
+  const input=payload as {openedAt:string;closesAt:string;resolvesAt:string;source:string;quote:string;payout?:typeof payout;markets:Question[]};
   const bad=()=>new ApiError('BAD_RESPONSE','Wrong QA round');
   if (!input || Date.parse(input.openedAt)!==OPEN || Date.parse(input.closesAt)!==CLOSE || Date.parse(input.resolvesAt)!==RESOLVE ||
-    input.source!=='Binance' || input.quote!=='USDT' || !Array.isArray(input.markets) || input.markets.length!==symbols.length) throw bad();
+    input.source!=='OKX' || input.quote!=='USDT' || !Array.isArray(input.markets) || input.markets.length!==symbols.length) throw bad();
+  payout=input.payout;
   return symbols.map(symbol=>{
     const raw=input.markets.find(m=>m?.symbol===symbol);
     if (!raw || !isPrice(raw.threshold)) throw bad();
     const votes=raw.votes??[0,0];
     if (!Array.isArray(votes) || votes.length!==2 || !votes.every(n=>Number.isSafeInteger(n) && n>=0) || votes[0]+votes[1]>30) throw bad();
     const price=isPrice(raw.price) && Date.now()>=RESOLVE ? raw.price : null;
-    return {symbol,threshold:raw.threshold,price,votes,text:withCopy(questionText(symbol,raw.threshold),raw.text,symbol,raw.threshold)};
+    for(const lang of ['ko','en','ja'] as Lang[]){
+      const t=raw.text?.[lang];
+      if(!t||!t.title?.includes(symbol)||!t.left||!t.right||!t.rule)throw bad();
+    }
+    return {symbol,threshold:raw.threshold,price,votes,text:raw.text};
   });
 }
 let last: Question[] | undefined;
@@ -87,7 +74,7 @@ async function freshRound() {
   } finally { clearTimeout(timer); }
   if (!response.ok) throw new ApiError('NETWORK','QA round unavailable',response.status);
   const questions=parseSnapshot(await response.json());
-  const safe={openedAt:new Date(OPEN),closesAt:new Date(CLOSE),resolvesAt:new Date(RESOLVE),source:'Binance',quote:'USDT',markets:questions};
+  const safe={openedAt:new Date(OPEN),closesAt:new Date(CLOSE),resolvesAt:new Date(RESOLVE),source:'OKX',quote:'USDT',payout,markets:questions};
   try { localStorage.setItem(CACHE_ID,JSON.stringify(safe)); } catch { /* private mode */ }
   return questions;
 }

@@ -6,3 +6,5 @@ evidence/
 outcomes.json
 evm/*.json
 evm/*/
+
+node_modules/

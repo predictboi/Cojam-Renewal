@@ -7,6 +7,7 @@
     "dev": "vite",
     "dev:mock": "vite --mode mock",
     "build": "tsc --noEmit && vite build",
+    "prebuild:mock": "node ../staging/prepare.mjs",
     "build:mock": "tsc --noEmit && vite build --mode mock",
     "preview": "vite preview",
     "test": "vitest run",

@@ -3,14 +3,14 @@ import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import i18n, { useLang } from '../../i18n';
 import { Shell } from '../../ui/kit';
-import { CLOSE, OPEN, RESOLVE, getRound, outcome, evidence, split } from './qaRound';
+import { clock, payout, CLOSE, OPEN, RESOLVE, getRound, outcome, evidence, split } from './qaRound';
 
 export function stagingCopy() {
   const copy:Record<string,string[]>={
     'h.ai':['{time} 이후 판정','Checked after {time}','{time}以降に判定'],
     'h.ai.h':['판정 방법','How the price is checked','判定方法'],
-    'h.ai.1':['12월 18일 낮 12시 16분 51초에 참여를 마감해요.','Entries close at 12:16:51 KST on Dec 18.','12月18日12時16分51秒に締め切ります。'],
-    'h.ai.2':['마감 뒤 시작하는 바이낸스 현물 12시 17분 1분봉의 종가를 확인해요.','We use the close of the Binance spot candle starting at 12:17 KST.','Binance現物市場の12時17分の1分足の終値を使います。'],
+    'h.ai.1':['한국 시간 '+clock(CLOSE)+'에 참여를 마감해요.','Entries close at '+clock(CLOSE)+' KST.',clock(CLOSE)+'（日本時間）に締め切ります。'],
+    'h.ai.2':['마감 직후 시작하는 OKX 현물 1분봉의 종가를 확인해요.','We use the OKX spot one-minute candle that starts at the cutoff.','締切と同時に始まるOKX現物の1分足の終値を使います。'],
     'h.ai.3':['종가가 기준가보다 높아야 ‘예’예요. 같거나 낮으면 ‘아니요’예요.','Only a close above the threshold counts as Yes. A tie counts as No.','基準値を上回れば「超える」、同じか下回れば「超えない」です。'],
     'd.next':['마감까지','Closes in','締切まで'],
     'h.fin.b':['결과는 마감 후에 확인할 수 있어요.','Check back after the round closes.','締切後に結果を確認できます。'],
@@ -79,12 +79,13 @@ export function QaPlay({children}:{children:ReactNode}) {
   const title=status==='early'?tr('오픈 전입니다','Not open yet','受付開始前です'):tr('예측을 마감했어요','Round closed','受付を終了しました');
   return <Shell tab="home" cls="qa-close" badges={{home:0}} docTitle={title}>
     <section className="qa-clock">
-      <strong>12/18 · 06:16:51 – 12:16:51 KST</strong>
+      <strong>OKX · {clock(OPEN)} – {clock(CLOSE)} KST</strong>
       <h1>{title}</h1>
-      <p>{tr('바이낸스 현물 12시 17분 1분봉 종가가 기준가보다 높으면 ‘예’입니다. 같으면 ‘아니요’입니다.',
-        'Yes if the Binance spot 12:17 KST one-minute candle closes above the threshold. A tie counts as No.',
-        'Binance現物市場の12時17分の1分足の終値が基準値を上回れば「超える」です。同値は「超えない」です。')}</p>
-      <strong role="status">{count}/5 · {count===5?tr('판정 완료','Resolved','判定完了'):tr('낮 12시 18분부터 가격 확인','Checking prices from 12:18 KST','12時18分以降に判定')}</strong>
+      <p>{tr('OKX 현물 1분봉 종가가 기준가를 넘으면 ‘예’, 같거나 낮으면 ‘아니요’입니다.',
+        'Yes if the OKX spot one-minute candle closes above the threshold. A tie counts as No.',
+        'OKX現物の1分足終値が基準値を上回れば「はい」、同値以下なら「いいえ」です。')}</p>
+      <strong role="status">{count}/5 · {count===5?tr('판정 완료','Resolved','判定完了'):tr(clock(RESOLVE)+'부터 종가 확인 중','Checking from '+clock(RESOLVE)+' KST',clock(RESOLVE)+'から終値を確認中')}</strong>
+      {count===5&&payout&&<p>{tr('테스트 지갑 '+payout.wallets+'개에 지급 완료','Paid to '+payout.wallets+' test wallets','テスト用ウォレット'+payout.wallets+'件に付与済み')}<br/>{payout.points.toLocaleString('en-US')}P · {payout.ct.toLocaleString('en-US')} {tr('테스트 CT','test CT','テストCT')}</p>}
     </section>
     <Link className="btn btn-primary" to="/results">{tr('내 예측 결과','My results','自分の結果')}</Link>
     {round.isError && <button className="btn" onClick={()=>void round.refetch()}>{tr('가격 다시 불러오기','Retry','再読み込み')}</button>}
@@ -98,7 +99,7 @@ export function QaPlay({children}:{children:ReactNode}) {
         <p>{tr('종가','Close','終値')}<strong>{answer?price(q.price!):'—'}</strong></p>
         {status!=='early' && votes.rightShare!==null && <p>{tr('테스트 지갑','Test wallets','テストウォレット')} {votes.players}
           <strong>{q.text[lang].right} {votes.rightShare}%</strong></p>}
-        {answer && <a href={evidence(q.symbol)} target="_blank" rel="noreferrer">{tr('바이낸스 원본 확인','Binance candle data','Binanceのデータ')} ↗</a>}
+        {answer && <a href={evidence(q.symbol)} target="_blank" rel="noreferrer">{tr('OKX 원본 확인','OKX candle data','OKXのデータ')} ↗</a>}
       </section>;
     })}</div>
     <Link className="btn" to="/data">{tr('테스트 지갑 응답 분포','Test wallet breakdown','テストウォレットの集計')}</Link>

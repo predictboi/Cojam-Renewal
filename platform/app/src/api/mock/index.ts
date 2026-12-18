@@ -42,11 +42,11 @@ export interface MockChain {
   past?: Record<string,boolean>; carry?: number; day: number; picks: Record<string, 1 | 2>; paid: boolean; stakes: { amount: number; days: number; rate: number; start: number }[];
   closed: string[]; convertedPts: number; ctDelta: number; name: string | null; inviter: string | null; registered: boolean; playKey: { key: Address; expiresAt: number } | null;
 }
-const KEY = QA_ROUND ? CACHE_ID+'.player' : 'cjm.chain';
+const KEY = () => QA_ROUND ? CACHE_ID+'.player' : 'cjm.chain';
 const storage = () => QA_ROUND ? localStorage : sessionStorage;
 export function mockChain(): MockChain {
   let d: MockChain | null = null;
-  try { d = JSON.parse(storage().getItem(KEY) || 'null'); } catch { /* */ }
+  try { d = JSON.parse(storage().getItem(KEY()) || 'null'); } catch { /* */ }
   if (!d || d.day !== dayId()) {
     const past = { ...d?.past };
     if(d) past[d.day] = d.paid;
@@ -56,7 +56,7 @@ export function mockChain(): MockChain {
   }
   return d;
 }
-export function saveChain(d: MockChain) { try { storage().setItem(KEY, JSON.stringify(d)); } catch { /* */ } }
+export function saveChain(d: MockChain) { try { storage().setItem(KEY(), JSON.stringify(d)); } catch { /* */ } }
 export function resetDay() { const d = mockChain(); d.picks = {}; d.paid = false; saveChain(d); }
 
 const where = () => ({ path: location.pathname, st: presetOf(location.search) });

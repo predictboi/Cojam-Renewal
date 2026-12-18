@@ -1,32 +1,28 @@
-# COJAM 데일리 스테이징
+# COJAM · OKX 스테이징
 
-이 브랜치에서만 쓰는 2026년 12월 18일 테스트다. 운영 앱에 이 날짜나 시간을 적용하지 않는다.
+이 브랜치는 1회성 테스트만 실행한다. 웹 요청으로는 Claude를 호출하거나 지급을 시작할 수 없다. VITE_QA_ROUND=1과 모의 지갑을 사용하는 웹 앱, 테스트용 EVM, OKX 공개 시세, Claude Messages API를 연결한다. 사용자 지갑이나 운영 DB는 연결하지 않는다.
 
-- 한국 시간 오전 6시 16분 51초부터 낮 12시 16분 51초까지 6시간이다. 화면의 남은 시간은 테스트 시작 시점부터 계산한다. 배포 후 추가로 6시간을 주지 않는다.
-- 최초 기준가는 요청 직전 완료된 오전 6시 15분 바이낸스 USDT 현물 1분봉 종가다. 낮 12시 17분부터 12시 18분 직전까지 거래된 1분봉 종가가 기준가를 초과하면 예, 같거나 낮으면 아니요다. OKX 같은 분의 종가와 0.5% 넘게 차이가 나거나 자료가 없다면 보류한다.
-- 화면은 30개 테스트 지갑의 투표 분포를 읽는다. 방문자가 누른 답은 해당 브라우저에만 저장된다. 실제 지갑, 입금, 사용자 가입, 지급 API를 연결하지 않는다. 접속용 웹 서비스에는 Claude 키를 제공하지 않는다.
-- 출제 검증은 별도 Render 테스트 서비스에서 진행한다. 운영용 24시간 검사는 그대로 유지한다. 이 라운드의 숫자와 판정 방법은 투표 전에 고정되고, AI 문구 검수는 별개다. 최종 가격은 두 거래소에서 확인한다.
-- 지갑 테스트는 체인 31337에서만 실행한다. UTC 자정 마감에 맞추기 위해 체인 시각에 -11,811초를 적용했다. 정정 대기, 주간 정산과 스테이킹은 테스트 체인에서 시간을 가속한다. 네트워크 배포나 실제 자산 이전은 하지 않는다.
+## 실행 순서
 
-## 웹 앱 빌드
+1. 전용 서비스에서 QA_RUN_ID(예시 okx-trial-01), QA_START_BEFORE(시작 허용 기한, 밀리초, 24시간 이내), QA_KV_HOST(같은 리전의 내부 Key Value 호스트), AI_MODEL(claude-opus-5-5)과 서버 비밀값 ANTHROPIC_API_KEY를 설정한다. 다른 서비스 ID로는 실행을 거부한다. 기존 QA_SNAPSHOT은 사용하지 않는다.
+2. Redis의 SET NX 잠금으로 한 실행만 허용한다. 각 시점의 검증 자료와 테스트 지급 내역을 7일간 저장한다. 무료 Key Value는 영구 보관용이 아니다. 재시작 시 완료된 결과를 복구한다. 진행 중 EVM 자체가 사라지면 중복 지급 방지를 위해 재발행하지 않는다.
+3. OKX BTC·ETH·SOL·XRP·DOGE 현물 USDT의 최근 확정 1분봉으로 3개 후보 가격을 만든다. Claude가 종목별 기준가를 선택하고 3개 언어로 질문을 작성한다. 종목과 숫자, 질문 방향, 구조를 검사한 뒤 계약에 게시한다.
+4. 게시 후 약 4~5분간 참여를 받는다. 지갑 30개가 150건에 서명한다. 마감 시각에 시작하는 OKX 1분봉이 닫히면 원본 시작 시각·확정 플래그·가격 범위·거래량을 검사한다. history-candles 응답을 사용할 수 없으면 동일 거래소 candles에서 정확히 같은 분을 확인한다. 다른 분의 가격, 진행 중 봉, 수동 가격 입력은 허용하지 않는다.
+5. Claude가 실제 종가와 정답을 반환한다. 서버는 소수점 이하 12자리 정수 연산으로 독립 검증한다. 종가가 기준가를 초과해야 예, 동률은 아니요다. 불일치 시 지급하지 않는다.
+6. Hardhat 31337에서 CojamPredict와 CojamToken의 정산·초대·주간 상금 지급을 실행한다. 출제·마감·관측은 현실 시각이며 계약 내부의 하루 단위 경계, 최소 판정 간격, 이의 기간, 주간 정산 대기는 가속한다. 브라우저의 방문자 선택은 모의 잔액에만 반영한다.
+7. /status.json은 진행 단계, /round.json은 게시된 문항, /audit.json은 완료 후 테스트 계정별 영수증과 판정 근거를 제공한다. 테스트 키는 저장하지 않는다. 정산 보류 시 원인 확인 없이 같은 실행을 재처리하지 않는다.
 
-Node.js 24에서 저장소 루트 기준으로 실행한다. 자동 배포는 꺼둔다.
+## 개발 검사
 
-```sh
-npm --prefix platform/app ci --ignore-scripts --no-audit --no-fund
-VITE_API_MOCK=1 VITE_WALLET_MOCK=1 VITE_QA_ROUND=1 VITE_NETWORK=local npm --prefix platform/app run build:mock
-QA_PRICE_FEED=1 node platform/staging/serve.mjs platform/app/dist
-```
-
-공개 응답은 앱 정적 파일과 읽기 전용 /round.json, /healthz뿐이다. 실제 데이터베이스, 블록체인 RPC, 키 관리 경로는 제공하지 않는다. 시세 조회가 실패하면 마감 상태를 유지하고 재시도한다.
-
-## 격리된 테스트
+저장소 루트에서 Node 24로 실행한다. 테스트는 가상의 AI 응답과 로컬 EVM을 사용한다.
 
 ```sh
-cd contracts
-npm ci
-npx hardhat compile --config hardhat.staging.config.js
-node scenarios/round.cjs dry
+npm --prefix platform/staging ci --ignore-scripts
+npm --prefix contracts ci --ignore-scripts
+(cd contracts && npx hardhat compile --config hardhat.staging.config.js)
+node --test platform/staging/automation.test.mjs
+npm --prefix platform/app ci --ignore-scripts
+VITE_QA_ROUND=1 VITE_API_MOCK=1 VITE_WALLET_MOCK=1 VITE_NETWORK=local npm --prefix platform/app run build:mock
 ```
 
-dry 모드는 임의의 정답으로 전체 흐름을 확인한다. watch 모드는 이 라운드의 투표 시간에만 실행할 수 있다. 위 테스트는 실제 토큰이나 유료 API에 연결하지 않는다. API 통합 테스트에는 별도 임시 PostgreSQL과 컴파일한 계약이 필요하다. 프로덕션 데이터베이스를 사용하면 안 된다.
+기존 6시간 리허설의 prices.py, feed.py, evm/audit.py와 round.json은 이전 검증 재현용이며 자동화 서버가 읽지 않는다.
