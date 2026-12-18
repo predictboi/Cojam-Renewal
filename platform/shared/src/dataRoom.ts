@@ -32,7 +32,7 @@ export interface DataOutside {
 export interface DataMarket {
   marketId: string;
   slot: number;
-  category: "crypto" | "markets" | "weather" | "sports" | "culture";
+  category: "crypto" | "markets" | "weather" | "sports" | "culture" | "politics" | "world" | "tech";
   text: Record<"en" | "ko" | "ja", { title: string; a: string; b: string }>;
   split: DataSplit;
   outside?: DataOutside;

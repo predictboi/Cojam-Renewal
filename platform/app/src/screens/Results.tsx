@@ -1,3 +1,5 @@
+import { QA_ROUND } from '../api/mock/qaRound';
+import { QaArchive } from '../api/mock/QaStage';
 // R1 Results: the box scores (platform/design-variants/paper/results.html). Three figures divided by column rules, a
 // filter, then one section per day with a stamp for every answer that is set. Stamps land once in list order; the filter and
 // the clippings work on the page in place, so nothing lands again.
@@ -182,6 +184,7 @@ export default function Results() {
     <Shell tab="insights" back="/insights" title={t('daily.history')} cls="sc-results" docTitle={t('daily.history')}
       head={<Html className="ph-top ph-top--q" html={'<div class="history-next">' + (next ? countCell('d.next',next) : '') + '</div><a class="battle-link" href="/share?from=results">'+t('daily.share')+'</a>'} />} pts={!st ? 'hits' : loading ? 'loading' : ''} badges={{ results: 0 }}>
       {body}
+      {QA_ROUND&&<QaArchive/>}
     </Shell>
   );
 }

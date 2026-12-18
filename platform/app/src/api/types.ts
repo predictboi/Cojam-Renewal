@@ -72,7 +72,7 @@ export interface Market {
   marketId: string;                     // decimal string: dayId * 5 + slot
   slot: number;                         // 0..4
   n: number;                            // 1..5 as shown
-  category: 'crypto' | 'markets' | 'weather' | 'sports' | 'culture';
+  category: 'crypto' | 'markets' | 'weather' | 'sports' | 'culture' | 'politics' | 'world' | 'tech';
   imageUrl: string | null;
   closesAt: number;                     // unix ms
   resolvesAt?: number;                  // unix ms: when the answer is expected

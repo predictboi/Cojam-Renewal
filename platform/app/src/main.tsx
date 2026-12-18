@@ -31,11 +31,11 @@ async function boot() {
     msg.setAttribute('role','status');
     el.replaceChildren(msg);
     for(;;){
-      msg.textContent='COJAM · OKX\n테스트 라운드를 불러오는 중입니다.';
+      msg.textContent='COJAM · DAILY\n테스트 라운드를 불러오는 중입니다.';
       let phase='offline';
       try{phase=await connectRound()}catch{/* retry an interrupted cold start */}
       if(phase==='connected')break;
-      msg.textContent='COJAM · OKX\n'+(['held','expired','awaiting_model'].includes(phase)?'테스트 라운드가 보류 중입니다.':phase==='offline'?'서버에 다시 연결하고 있습니다.':'새 예측 문제를 준비하고 있습니다.');
+      msg.textContent='COJAM · DAILY\n'+(['held','expired','awaiting_model'].includes(phase)?'테스트 라운드가 보류 중입니다.':phase==='offline'?'서버에 다시 연결하고 있습니다.':'새 예측 문제를 준비하고 있습니다.');
       await new Promise(resolve=>setTimeout(resolve,5000));
     }
     stagingCopy();

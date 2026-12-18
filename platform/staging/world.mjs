@@ -1,0 +1,154 @@
+import {spawn} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+import {journal} from './daily.mjs';
+import {model} from './claude.mjs';
+import {candidates,draftTopics,observe,judgeTopics,D,H,date,iso} from './topics.mjs';
+
+export const replayId='replay-2026-12-16';
+const msg=e=>String(e.code==='ERR_ASSERTION'?e.message:e.code??e.message).split('\n')[0].replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,52);
+const fingerprint=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+export function dayInfo(now){
+  const day=Math.floor((now+9*H)/D)*D;
+  return {id:'world-'+date(day),target:day+D,cutoff:day+D-9*H-60000,kind:day===Date.UTC(2026,11,18)?'preview':'daily'};
+}
+export const historical={id:replayId,kind:'replay',target:Date.UTC(2026,11,16),cutoff:Date.UTC(2026,11,15,14,59)};
+export function sandbox(data){
+  return new Promise((resolve,reject)=>{
+    const env=Object.fromEntries(['PATH','HOME','XDG_CONFIG_HOME','XDG_DATA_HOME','XDG_CACHE_HOME'].filter(k=>process.env[k]).map(k=>[k,process.env[k]]));
+    const child=spawn(process.execPath,[fileURLToPath(new URL('./topic-chain.mjs',import.meta.url))],{env,timeout:90000});
+    let body='';
+    child.stdout.on('data',d=>{body+=d});
+    child.stderr.resume();child.stdin.on('error',()=>{});
+    child.on('error',reject);
+    child.on('close',code=>{
+      if(code!==0)return reject(Error('sandbox_failed'));
+      try{resolve(JSON.parse(body))}catch{reject(Error('invalid_receipt'))}
+    });
+    child.stdin.end(JSON.stringify(data));
+  });
+}
+export function summary(s){
+  if(!s)return {status:'starting'};
+  return {id:s.id,kind:s.kind,mode:'world-v1',source:'MULTI',delivery:'direct',zone:'Asia/Seoul',cutoff:'23:59',status:s.status,
+    events:s.events,calls:s.calls,failure:s.failure,attempts:s.attempts,missing:s.missing,nextCheck:s.retryAt&&iso(s.retryAt),
+    topics:s.round?.markets.map((m,i)=>({category:m.category,source:m.source,expected:iso(m.at),observed:!!s.final?.[i]}))};
+}
+export function snapshot(s,now=Date.now()){
+  if(!s?.round)return null;
+  const paid=s.status==='settled';
+  return {...s.round,kind:s.kind,status:paid?'settled':now>=s.cutoff?'closed':'open',stage:s.status,
+    ...(paid?{payout:{wallets:s.rewards.accounts.length,hits:s.rewards.hits,points:s.rewards.points,ct:s.rewards.ct}}:{}),
+    markets:s.round.markets.map((m,i)=>({...m,price:paid?s.final[i].value:null,outcome:paid?s.outcomes[i]:undefined,
+      detail:paid?s.final[i].detail:undefined,observed:!!s.final?.[i]}))};
+}
+export async function advance(record,{now=Date.now,pool=candidates,draft=draftTopics,judge=judgeTopics,read=observe,chain=sandbox}={}){
+  const {state:s,seed,write}=record;
+  const replay=s.kind==='replay';
+  if(['held','settled'].includes(s.status)||s.retryAt>now())return s;
+  const save=()=>write(s);
+  const event=(status,extra={})=>{
+    s.status=status;
+    const entry={status,at:iso(now()),...extra};
+    s.events.push(entry);save();
+    console.log('COJAM_WORLD',s.id,JSON.stringify(entry));
+  };
+  const ask=async(stage,fn)=>{
+    assert(s.calls[stage]<3,'model_limit');
+    s.calls[stage]++;save();
+    const value=await fn();
+    const response=value[stage];
+    assert(response.model.startsWith(model)&&response.id.startsWith('msg_'),'bad_model');
+    return value;
+  };
+  s.source='MULTI';delete s.quote;delete s.retryAt;
+  try{
+    if(!s.round){
+      if(!replay&&now()>=s.cutoff-120000)throw Error('late_open');
+      if(s.status==='created')event('collecting');
+      if(!s.plan){
+        const decks=await pool(s.target,{replay});
+        if(s.status!=='generating')event('generating');
+        const {draft:response,markets}=await ask('draft',()=>draft(decks));
+        assert(markets.length===5&&new Set(markets.map(m=>m.category)).size===5,'bad_mix');
+        assert(markets.every(m=>m.at>s.cutoff&&m.t>=s.cutoff+600000),'event_too_early');
+        s.draft=response;
+        s.plan={id:s.id,source:'MULTI',stagingOnly:true,markets,closesAt:iso(s.cutoff),resolvesAt:iso(Math.max(...markets.map(m=>m.at)))};
+        save();
+      }
+      const r=s.plan;
+      const result=await chain({round:r,seed});
+      if(!replay&&now()>=s.cutoff)throw Error('late_open');
+      assert(result.ballots.length===30&&fingerprint(result.ballots)===result.ballotHash,'ballot_commitment');
+      r.openedAt=iso(replay?s.cutoff-D+60000:now());
+      r.ballotHash=result.ballotHash;
+      for(const [i,m] of r.markets.entries())m.votes=[1,2].map(k=>result.ballots.filter(v=>v.choices[i]===k).length);
+      s.round=r;delete s.plan;s.publication=result.publication;s.ballots=result.ballots;
+      delete s.failure;s.attempts=0;
+      event('open',{model:s.draft.model,count:5,replay});
+    }
+    if(s.status==='open')event('voted',{wallets:30,votes:150});
+    if(now()<s.cutoff)return s;
+    if(s.status==='voted')event('closed');
+    const markets=s.round.markets;
+    s.final??=Array(5).fill(null);
+    s.missing={};
+    await Promise.all(markets.map(async(m,i)=>{
+      if(s.final[i]||now()<m.at)return;
+      try{s.final[i]=await read(m,now())}catch(e){s.missing[i]=msg(e)}
+    }));
+    save();
+    if(Object.values(s.missing).includes('source_conflict'))throw Error('source_conflict');
+    if(s.final.some(v=>!v)){
+      if(markets.some((m,i)=>!s.final[i]&&now()>m.at+48*H))throw Error('source_timeout');
+      const next=markets.filter((m,i)=>!s.final[i]).map(m=>m.at>now()?m.at:now()+(replay?30000:900000));
+      s.retryAt=Math.min(...next);save();return s;
+    }
+    assert(fingerprint(s.ballots)===s.round.ballotHash,'ballot_commitment');
+    if(!s.oracle){
+      if(s.status!=='judging')event('judging',{confirmed:5});
+      const verdict=await ask('oracle',()=>judge(markets,s.final));
+      s.oracle=verdict.oracle;s.outcomes=verdict.outcomes;
+      event('paying',{model:s.oracle.model,outcomes:s.outcomes});
+    }
+    assert(s.outcomes.every((v,i)=>v===(s.final[i].value>markets[i].threshold?2:1)),'oracle_disagrees');
+    const result=await chain({round:s.round,seed,outcomes:s.outcomes,commitment:{publication:s.publication,ballotHash:s.round.ballotHash}});
+    s.rewards=result.rewards;
+    delete s.failure;delete s.missing;
+    event('settled',{points:s.rewards.points,ct:s.rewards.ct});
+  }catch(e){
+    if(e.message==='stale_writer')throw e;
+    s.failure=msg(e);s.attempts=(s.attempts??0)+1;
+    if(/source_conflict|oracle_disagrees|bad_mix|event_too_early|ballot_commitment|model_limit|late_open|source_timeout/.test(s.failure)||s.attempts>=10){
+      event('held',{code:s.failure});
+    }else{
+      s.retryAt=now()+(s.attempts<3?30000:300000);
+      console.log('COJAM_WORLD_RETRY',s.id,s.failure);save();
+    }
+  }
+  return s;
+}
+export function launchWorld(){
+  const store=journal('/var/data/world-v1.sqlite');
+  const tick=async()=>{
+    try{
+      // Different games can finish days apart. A waiting event must not block today's publication.
+      const today=dayInfo(Date.now());
+      const work=[today];
+      if(Date.now()<Date.UTC(2026,11,20))work.push(historical);
+      for(const item of store.history()){
+        if(item.status==='held'||item.status==='settled'||work.some(w=>w.id===item.id))continue;
+        work.push({id:item.id});
+      }
+      for(const info of work){
+        const old=store.find(info.id);
+        if(old&&(['held','settled'].includes(old.status)||old.retryAt>Date.now()||old.status==='voted'&&old.cutoff>Date.now()))continue;
+        await advance(store.claim(info));
+      }
+    }catch(e){console.error('COJAM_WORLD_SCHEDULER',msg(e))}
+    finally{setTimeout(tick,10000)}
+  };
+  void tick();
+  return store;
+}

@@ -1,4 +1,4 @@
-import { QA_ROUND } from './api/mock/qaRound';
+import { QA_ROUND, qaSource } from './api/mock/qaRound';
 import { QaPlay, QaStyles } from './api/mock/QaStage';
 import Insights from "./screens/Insights";
 import Missions from "./screens/Missions";
@@ -81,7 +81,7 @@ function Wiring() {
         const m = today?.markets.find((x) => x.marketId === id);
         if (!m) return;
         const q = qOf(m);
-        sheet.open(aiSheetHtml(q.rule, t('h.ai.after', { time: q.settle })));
+        sheet.open(aiSheetHtml(q.rule, t('h.ai.after', { time: q.settle }),QA_ROUND?qaSource(id):undefined));
       },
     });
   }, [nav, qc]);

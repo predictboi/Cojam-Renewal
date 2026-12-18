@@ -34,7 +34,7 @@ module.exports=async function publish(round,seed){
   const close=Number(day+1n)*86400, resolve=close+3600;
   const first=day*5n,week=weekOf(day);
   const inputs=round.markets.map(m=>({closesAt:close,resolvesAt:resolve,contentHash:hash(canonicalJson(contentHashPayload({
-    ...m.text,closesAt:close,resolvesAt:resolve,sources:[{name:'OKX',url:m.sourceUrl}]})))}));
+    ...m.text,closesAt:close,resolvesAt:resolve,sources:[{name:m.source||'OKX',url:m.sourceUrl},...(m.secondary?[{name:'Cross-check',url:m.secondary}]:[])]})))}));
   await at(close-7200);
   const creation=await send(op.createDay(day,inputs));
   const publication={chainId:31337,network:'hardhat',token:token.target,predict:pred.target,createdTx:creation.hash,inputs};

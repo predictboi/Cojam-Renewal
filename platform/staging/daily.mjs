@@ -28,6 +28,7 @@ export function journal(path){
   const decode=row=>row&&JSON.parse(row.body);
   const recent=(where='')=>decode(db.prepare('SELECT body FROM rounds '+where+' ORDER BY rowid DESC LIMIT 1').get());
   return {
+    find:id=>decode(db.prepare('SELECT body FROM rounds WHERE id=?').get(id)),
     last:()=>recent(),
     audit:()=>recent("WHERE json_extract(body,'$.status')='settled'"),
     current:()=>recent("WHERE json_extract(body,'$.round') IS NOT NULL"),
@@ -165,8 +166,11 @@ export function startDaily(notify){
   if(prior)notify(prior);
   console.log('COJAM_DAILY direct',model,'KST 23:59');
   const run=async()=>{
-    const {default:publish}=await import('../../contracts/scenarios/automated.cjs');
-    await schedule({store,publish,notify});
+    // Only finish the already published legacy set. The separate world scheduler owns new dates.
+    if(prior&&!terminal(prior)){
+      const {default:publish}=await import('../../contracts/scenarios/automated.cjs');
+      await processRound(store.claim(prior),{publish,notify});
+    }
   };
   run().catch(e=>{console.error('COJAM_DAILY stopped',reason(e));process.exit(1)});
   return store;

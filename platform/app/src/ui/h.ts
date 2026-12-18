@@ -84,7 +84,7 @@ export function hold(html: string, o: { action?: string; more?: boolean } = {}):
 export function banner(text: string, o: { kind?: string; spin?: boolean; icon?: string; btn?: string; attrs?: string } = {}): string {
   return '<div class="banner' + (o.kind ? ' banner-' + o.kind : '') + '" role="status">' + (o.spin ? '<span class="spin"></span>' : icon(o.icon || 'info', 18)) + '<span>' + text + '</span>' + (o.btn ? btn(o.btn, { sm: true, attrs: o.attrs || '' }) : '') + '</div>';
 }
-export const CAT_ICON: Record<string, string> = { crypto: 'coin', markets: 'chart', weather: 'sun', sports: 'ball', culture: 'film' };
+export const CAT_ICON: Record<string, string> = { politics:'globe', world:'globe', tech:'spark', crypto: 'coin', markets: 'chart', weather: 'sun', sports: 'ball', culture: 'film' };
 /** the picture of a question, printed through a halftone screen in one ink; with no picture, the category icon on the same ground */
 export function halftone(img: string | null | undefined, cat: string, w: number, h: number, lazy?: boolean): string {
   return img ? '<span class="ht"><img src="' + esc(img) + '" alt="" width="' + w + '" height="' + h + '" decoding="async" draggable="false"' + (lazy ? ' loading="lazy"' : '') + '></span>' : icon(CAT_ICON[cat] || 'spark', Math.min(w, 56));
@@ -107,9 +107,11 @@ export function seg(items: { label: string; value?: string; on?: boolean; href?:
 /** "?": an explanation is never on the surface of a screen; it is one tap away, in a short sheet (see ui/info.ts) */
 export const qbtn = (id: string, topic = '') => '<button type="button" class="qbtn" data-info="' + id + '" aria-haspopup="dialog" aria-label="' + esc(t('pp.more', { topic })) + '"><span aria-hidden="true">?</span></button>';
 /** the steps of the "how answers are set" sheet, opened from the source line of a question */
-export function aiSheetHtml(rule: string, when: string): string {
-  return '<h2>' + t('h.ai.h') + '</h2><ol class="txsteps txsteps--plain">' + ['h.ai.1', 'h.ai.2', 'h.ai.3'].map((k, i) => '<li><span class="n">' + (i + 1) + '</span><span>' + t(k) + '</span></li>').join('') + '</ol>' +
+export function aiSheetHtml(rule: string, when: string, source?:{sourceUrl?:string;source?:string;secondary?:string;focus?:Record<string,string>}): string {
+  return '<h2>' + esc(source?.focus?.[currentLang()]||t('h.ai.h')) + '</h2><ol class="txsteps txsteps--plain">' + ['h.ai.1', 'h.ai.2', 'h.ai.3'].map((k, i) => '<li><span class="n">' + (i + 1) + '</span><span>' + t(k) + '</span></li>').join('') + '</ol>' +
     (rule || when ? rows([rule ? [t('h.ai.src'), esc(rule)] : null, when ? [t('h.ai.when'), when] : null]) : '') +
+    (source?.sourceUrl ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="'+esc(source.sourceUrl)+'">'+esc(source.source||'')+' ↗</a>' : '') +
+    (source?.secondary ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="'+esc(source.secondary)+'">'+esc(new URL(source.secondary).hostname)+' ↗</a>' : '') +
     '<p class="sheet-warn">' + icon('undo', 18) + '<span>' + t('pp.rule.final') + '</span></p>' +
     '<div class="sheet-acts">' + btn(t('common.close'), { block: true, attrs: 'data-sheet-close' }) + '</div>';
 }

@@ -2,13 +2,14 @@
 import {createServer} from 'node:http';
 import {readFileSync,createReadStream,statSync,realpathSync} from 'node:fs';
 import {resolve,extname,sep} from 'node:path';
+import {launchWorld,summary,snapshot,dayInfo,replayId} from './world.mjs';
 import {startDaily} from './daily.mjs';
 import {bridge} from './relay.mjs';
 import {run,view} from './automation.mjs';
 import {reason} from './quotes.mjs';
 const pub=realpathSync(process.argv[2]||'dist');
 const daily=process.env.QA_SCHEDULE==='daily-v1';
-let store,visible;
+let store,visible,world;
 const relay=!daily&&process.env.QA_RELAY_PUBLIC_KEY?bridge(process.env.QA_RELAY_PUBLIC_KEY,process.env.QA_RUN_ID):null;
 let state={status:'starting',events:[]};
 const fixture=!process.env.RENDER && process.env.QA_LOCAL_FIXTURE;
@@ -36,7 +37,32 @@ createServer(async(req,res)=>{
   if(!['GET','HEAD'].includes(req.method))return reply(405);
   try{
     const path=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
-    if(path==='/healthz')return reply(daily&&!store?503:200,'COJAM OKX staging');
+    if(path==='/healthz')return reply(daily&&(!store||!world)?503:200,'COJAM daily staging');
+    if(fixture&&state.source==='MULTI'&&path.startsWith('/topics/round'))return reply(200,JSON.stringify(snapshot(state)),mime['.json']);
+    if(world&&path.endsWith('.json')){
+      const today=dayInfo(Date.now());
+      const latest=world.find(today.id);
+      const active=today.kind==='daily';
+      const rows=()=>world.history().filter(row=>row.id.startsWith('world-'));
+      const json=(x,status=200)=>reply(status,JSON.stringify(x),mime['.json']);
+      const show=s=>snapshot(s)?json(snapshot(s)):json(summary(s),202);
+      const audit=s=>s?.status==='settled'?json(s):json(summary(s),202);
+      if(path==='/topics/round.json'||(active&&path==='/round.json'))return show(latest);
+      if(path==='/topics/status.json'||(active&&path==='/status.json'))return json(summary(latest));
+      if(path==='/topics/history.json')return json(rows());
+      if(path==='/topics/replay.json')return audit(world.find(replayId));
+      const archive=path.match(/^\/topics\/(round|audit|status)\/((?:world|replay)-\d{4}-\d{2}-\d{2})\.json$/);
+      if(archive){
+        const record=world.find(archive[2]);
+        if(!record)return json({status:'unknown'},404);
+        return archive[1]==='audit'?audit(record):archive[1]==='status'?json(summary(record)):show(record);
+      }
+      if(active&&path==='/history.json')return json([...rows().filter(r=>r.id!=='world-2026-12-18'),...store.history()].slice(0,31));
+      if(active&&path==='/audit.json'){
+        const last=rows().find(row=>row.status==='settled'&&row.id!=='world-2026-12-18');
+        if(last)return audit(world.find(last.id));
+      }
+    }
     if(daily&&store&&path==='/history.json')return reply(200,JSON.stringify(store.history()),mime['.json']);
     if(daily&&store&&path==='/audit.json'){
       const audit=store.audit();
@@ -47,7 +73,7 @@ createServer(async(req,res)=>{
       ...(daily?{mode:'daily-v1',zone:'Asia/Seoul',cutoff:'23:59',delivery:'direct',calls:state.calls,visibleId:visible?.id}:{} )}),mime['.json']);
     if(path==='/audit.json'&&state.status==='settled')return reply(200,JSON.stringify(state),mime['.json']);
     if(path==='/round.json'){
-      const round=view(visible??state);
+      const round=fixture&&state.source==='MULTI'?snapshot(state):view(visible??state);
       return reply(round?200:202,JSON.stringify(round??{status:state.status}),mime['.json']);
     }
     if(path.includes('..')||path.includes('\\')||path.includes('/.')||path.includes('\0'))return reply(404);
@@ -64,6 +90,7 @@ createServer(async(req,res)=>{
   if(daily){
     store=startDaily(s=>{state=s;if(s.round)visible=s});
     visible??=store.current();
+    world=launchWorld();
   }else if(!fixture)run(s=>{state=s},relay).catch(e=>{
     console.log('COJAM_AUTO setup '+reason(e));
     state={...state,status:'held'};
