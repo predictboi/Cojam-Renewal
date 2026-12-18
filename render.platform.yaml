@@ -172,6 +172,27 @@ services:
         value: kairos
     headers:
       - path: /*
+        name: X-Frame-Options
+        value: DENY
+      # Keep the API and image origins aligned with VITE_API_URL and IMAGE_BASE_URL.
+      - path: /*
+        name: Content-Security-Policy
+        value: >-
+          default-src 'self';
+          script-src 'self' https://challenges.cloudflare.com https://telegram.org;
+          style-src 'self' 'unsafe-inline';
+          img-src https://img.cojam.app 'self' data: blob:;
+          font-src 'self';
+          object-src 'none';
+          base-uri 'none';
+          form-action 'none';
+          frame-ancestors 'none';
+          child-src https://auth.privy.io https://verify.walletconnect.com https://verify.walletconnect.org https://challenges.cloudflare.com https://oauth.telegram.org;
+          frame-src https://auth.privy.io https://verify.walletconnect.com https://verify.walletconnect.org https://challenges.cloudflare.com https://oauth.telegram.org;
+          connect-src https://cojam-app-api.onrender.com 'self' https://auth.privy.io https://*.rpc.privy.systems wss://relay.walletconnect.com wss://relay.walletconnect.org wss://www.walletlink.org https://explorer-api.walletconnect.com https://public-en-kairos.node.kaia.io https://challenges.cloudflare.com;
+          worker-src 'self';
+          manifest-src 'self'
+      - path: /*
         name: X-Content-Type-Options
         value: nosniff
       - path: /*

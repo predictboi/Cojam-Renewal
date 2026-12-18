@@ -1,0 +1,37 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {ServerResponse} from 'node:http';
+import {protect, walletPolicy} from './security.mjs';
+import {landing} from './landing.mjs';
+
+test('both landing and app forbid embedding, scripts require a trusted source',()=>{
+  for(const path of ['/login','/launch/']){
+    const res=new ServerResponse({method:'GET'});
+    protect(res);
+    if(path==='/launch/')landing(path,res,()=>{},{'.html':'text/html'});
+    assert.equal(res.getHeader('X-Frame-Options'),'DENY');
+    const policy=res.getHeader('Content-Security-Policy').split('; ');
+    for(const rule of ["frame-ancestors 'none'","object-src 'none'","base-uri 'none'"])assert.ok(policy.includes(rule));
+    const scripts=policy.find(rule=>rule.startsWith('script-src '));
+    assert.doesNotMatch(scripts,/unsafe-|\*|blob:|data:/);
+    assert.match(scripts,/^script-src 'self'/);
+  }
+});
+test('only approved child origins can host wallet and authentication frames',()=>{
+  const rules=walletPolicy.split('; ');
+  for(const key of ['child-src','frame-src']){
+    const sources=rules.find(rule=>rule.startsWith(key+' ')).split(' ').slice(1);
+    assert.deepEqual(sources,['https://auth.privy.io','https://verify.walletconnect.com','https://verify.walletconnect.org','https://challenges.cloudflare.com','https://oauth.telegram.org']);
+  }
+  assert.ok(rules.includes("worker-src 'self'"));
+  assert.ok(rules.includes("manifest-src 'self'"));
+  assert.ok(rules.find(r=>r.startsWith('connect-src ')).includes('https://auth.privy.io'));
+});
+test('the static app template carries the same wallet restrictions',()=>{
+  const blueprint=readFileSync(new URL('../../render.platform.yaml',import.meta.url),'utf8');
+  const app=blueprint.split('    name: cojam-app\n')[1].split('    routes:')[0];
+  assert.match(app,/name: X-Frame-Options\s+value: DENY/);
+  const value=app.split('name: Content-Security-Policy\n        value: >-\n')[1].split('\n      - path:')[0].trim().replace(/\n +/g,' ');
+  assert.equal(value,walletPolicy.replace('img-src','img-src https://img.cojam.app').replace('connect-src','connect-src https://cojam-app-api.onrender.com'));
+});

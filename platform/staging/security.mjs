@@ -1,0 +1,25 @@
+// https://docs.privy.io/security/implementation-guide/content-security-policy
+// Outbound child frames are distinct from the sites allowed to embed COJAM.
+const frames = 'https://auth.privy.io https://verify.walletconnect.com https://verify.walletconnect.org https://challenges.cloudflare.com https://oauth.telegram.org';
+export const walletPolicy = [
+  "default-src 'self'",
+  "script-src 'self' https://challenges.cloudflare.com https://telegram.org",
+  // React and the wallet UI set element styles. Inline scripts remain disabled.
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'none'",
+  'child-src ' + frames,
+  'frame-src ' + frames,
+  "connect-src 'self' https://auth.privy.io https://*.rpc.privy.systems wss://relay.walletconnect.com wss://relay.walletconnect.org wss://www.walletlink.org https://explorer-api.walletconnect.com https://public-en-kairos.node.kaia.io https://challenges.cloudflare.com",
+  "worker-src 'self'",
+  "manifest-src 'self'",
+].join('; ');
+
+export function protect(res) {
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Content-Security-Policy', walletPolicy);
+}

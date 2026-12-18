@@ -1,4 +1,5 @@
 // One-way staging web view. Credentials and signing keys never reach the client.
+import {protect} from './security.mjs';
 import {landing} from './landing.mjs';
 import {createServer} from 'node:http';
 import {readFileSync,createReadStream,statSync,realpathSync} from 'node:fs';
@@ -22,7 +23,7 @@ createServer(async(req,res)=>{
   res.setHeader('Referrer-Policy','no-referrer');
   res.setHeader('Cache-Control','no-store');
   res.setHeader('X-Content-Type-Options','nosniff');
-  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://telegram.org; frame-src https://auth.privy.io https://*.privy.io https://challenges.cloudflare.com https://oauth.telegram.org; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.privy.io wss://*.privy.io https://*.walletconnect.com wss://*.walletconnect.com wss://*.walletconnect.org https://public-en-kairos.node.kaia.io https://challenges.cloudflare.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+  protect(res);
   const reply=(status,body='',type='text/plain')=>{res.writeHead(status,{'Content-Type':type});res.end(body);};
   if(relay && req.url==='/qa/model-result' && req.method==='POST'){
     if(!relay.job() || !req.headers['x-qa-signature'])return reply(403);
