@@ -1,0 +1,148 @@
+// Sandbox-only identities are random device credentials, never production wallet claims.
+import {createHash} from 'node:crypto';
+import {atomic,dayKey,dailyKey,status} from './extra-engine.mjs';
+import {D,H} from './topics.mjs';
+const digest=x=>createHash('sha256').update(x).digest('hex');
+const requireThat=(condition,code=400)=>{if(!condition)throw Object.assign(Error('extra_request'),{code})};
+const vote=n=>n===1||n===2;
+export const reward=n=>n<=5?15:n<=10?10:5;
+const userTag=(id,player)=>'COJAM '+digest(id+player).slice(0,5).toUpperCase();
+const myVote=(db,user,id)=>db.prepare('SELECT choice FROM picks WHERE player=? AND id=?').get(user,id)?.choice;
+function register(db,round,user,answers,now){
+  requireThat(round?.markets.length===5&&Date.parse(round.openedAt)<=now&&now<Date.parse(round.closesAt),409);
+  requireThat(Array.isArray(answers)&&answers.length===5&&answers.every(vote));
+  if(answers.every((v,i)=>myVote(db,user,dailyKey(round,i))===v))return;
+  const insert=db.prepare('INSERT OR IGNORE INTO picks VALUES(?,?,?,?,?,0)');
+  atomic(db,()=>answers.forEach((v,i)=>{
+    const id=dailyKey(round,i);
+    insert.run(user,id,v,now,dayKey(now));
+    requireThat(myVote(db,user,id)===v,409);
+  }));
+}
+function trend(db,id){
+  const series=db.prepare(`SELECT CAST(at/300000 AS INTEGER)*300000 AS at,count(*) AS n,sum(choice=2) AS yes
+    FROM picks WHERE id=? GROUP BY 1 ORDER BY 1`).all(id);
+  let count=0,yes=0;
+  for(const r of series){count+=r.n;yes+=r.yes;r.share=Math.round(100*yes/count)}
+  return {count,yes,series:series.map(r=>[r.at,r.share])};
+}
+function thread(db,id,user){
+  const comments=db.prepare(`SELECT c.*,p.choice,
+    (SELECT count(*) FROM reactions WHERE n=c.n AND kind='like') AS likes,
+    EXISTS(SELECT 1 FROM reactions WHERE n=c.n AND player=? AND kind='like') AS liked
+    FROM comments c JOIN picks p ON p.id=c.id AND p.player=c.player
+    WHERE c.id=? AND hidden=0 AND NOT EXISTS(SELECT 1 FROM reactions WHERE n=c.n AND player=? AND kind='report')
+    ORDER BY c.n DESC LIMIT 40`).all(user,id,user);
+  return comments.map(({player,...r})=>({...r,author:userTag(id,player),mine:user===player}));
+}
+function discuss(db,user,id,{action,text,n},now){
+  requireThat(myVote(db,user,id),403);
+  if(action==='comment'){
+    requireThat(typeof text==='string');
+    const body=text.normalize('NFKC').trim();
+    requireThat(body.length>0&&body.length<=200&&!/[<>\p{Cc}\p{Cf}]|https?:|www\.|\w+\.\w{2,}\/|\S+@\S+/iu.test(body),422);
+    const recent=db.prepare('SELECT at,body FROM comments WHERE player=? AND at>? ORDER BY at DESC LIMIT 20').all(user,now-H);
+    requireThat(recent.length<20&&!recent.some(c=>c.at>now-5000||c.body===body),429);
+    db.prepare('INSERT INTO comments(id,player,body,at) VALUES(?,?,?,?)').run(id,user,body,now);
+    return;
+  }
+  requireThat(Number.isSafeInteger(n));
+  const row=db.prepare('SELECT * FROM comments WHERE id=? AND n=? AND hidden=0').get(id,n);
+  requireThat(row,404);
+  if(action==='delete'){
+    requireThat(row.player===user,403);
+    db.prepare("UPDATE comments SET hidden=1,body='' WHERE n=?").run(n);return;
+  }
+  requireThat(row.player!==user,403);
+  if(action==='unlike')db.prepare("DELETE FROM reactions WHERE n=? AND player=? AND kind='like'").run(n,user);
+  else{
+    requireThat(action==='like'||action==='report');
+    db.prepare('INSERT OR IGNORE INTO reactions VALUES(?,?,?)').run(n,user,action);
+    if(action==='report')db.prepare("UPDATE comments SET hidden=1 WHERE n=? AND (SELECT count(*) FROM reactions WHERE n=? AND kind='report')>=3").run(n,n);
+  }
+}
+function answer(db,user,id,side,now){
+  requireThat(vote(side));
+  atomic(db,()=>{
+    const row=db.prepare('SELECT published,closes,answer FROM questions WHERE id=?').get(id);
+    requireThat(row,404);
+    const prior=myVote(db,user,id);
+    if(prior){requireThat(prior===side,409);return}
+    requireThat(row.published<=now&&now<row.closes&&row.answer===null,409);
+    const n=db.prepare('SELECT count(*) AS n FROM picks WHERE player=? AND day=? AND reward>0').get(user,dayKey(now)).n;
+    requireThat(n<24,409);
+    db.prepare('INSERT INTO picks VALUES(?,?,?,?,?,?)').run(user,id,side,now,dayKey(now),reward(n+1));
+  });
+}
+export function interact(db,rounds,user,input,now=Date.now()){
+  const {action,roundId,id}=input;
+  const round=rounds.find(r=>r.id===roundId);
+  const day=dayKey(now);
+  const points=db.prepare('SELECT coalesce(sum(amount),0) AS p FROM credits WHERE player=?').get(user).p;
+  if(action==='balance')return {points,
+    enabled:!!db.prepare('SELECT enabled FROM notices WHERE player=?').get(user)?.enabled,
+    newest:db.prepare('SELECT max(published) AS at FROM questions WHERE closes>?').get(now).at};
+  if(action==='history'){
+    return db.prepare(`SELECT q.id,q.market,q.answer,q.due,q.evidence,p.choice,p.reward,c.amount
+      FROM picks p JOIN questions q ON q.id=p.id LEFT JOIN credits c ON c.id=p.id AND c.player=p.player
+      WHERE p.player=? ORDER BY p.at DESC LIMIT 50`).all(user).map(({market,evidence,...row})=>{
+        const {text,source}=JSON.parse(market);
+        return {...row,text,source,value:evidence?JSON.parse(evidence).value:undefined};
+      });
+  }
+  requireThat(round,409);
+  if(action==='join')register(db,round,user,input.answers,now);
+  const daily=round.markets.map((_,i)=>dailyKey(round,i));
+  requireThat(daily.every(key=>myVote(db,user,key)),403);
+  if(action==='pick'){
+    requireThat(now<Date.parse(round.closesAt)&&typeof id==='string',409);
+    answer(db,user,id,input.side,now);
+  }else if(action==='notice'){
+    requireThat(typeof input.enabled==='boolean');
+    db.prepare('INSERT OR REPLACE INTO notices VALUES(?,?)').run(user,+input.enabled);
+  }else if(!['join','feed'].includes(action)){
+    requireThat(typeof id==='string'&&(daily.includes(id)||/^x\d+$/.test(id)));
+    discuss(db,user,id,input,now);
+  }
+  const rows=db.prepare(`SELECT q.*,p.choice,p.reward,p.day,p.at AS picked,c.amount FROM questions q
+    LEFT JOIN picks p ON p.id=q.id AND p.player=? LEFT JOIN credits c ON c.id=q.id AND c.player=?
+    WHERE q.published<=? AND (q.closes>? OR (p.choice IS NOT NULL AND p.at>?))
+    ORDER BY q.closes ASC`).all(user,user,now,now,now-7*D);
+  const today=rows.filter(x=>x.day===day);
+  const history=rows.filter(x=>x.choice);
+  const decided=history.filter(x=>x.answer);
+  const info=(id,ai)=>({id,...trend(db,id),opinion:ai?JSON.parse(ai):null,
+    comments:id===input.thread?thread(db,id,user):undefined});
+  return {points,now,next:(Math.floor(now/H)+1)*H,enabled:!!db.prepare('SELECT enabled FROM notices WHERE player=?').get(user)?.enabled,
+    stats:{today:today.length,total:history.length,decided:decided.length,hits:decided.filter(x=>x.amount).length,
+      earned:today.reduce((sum,q)=>sum+(q.amount||0),0),nextReward:today.length<24?reward(today.length+1):0},
+    daily:daily.map(key=>info(key,db.prepare('SELECT body FROM opinions WHERE id=?').get(key)?.body)),
+    items:rows.map(q=>{
+      const {category,text,source,symbol}=JSON.parse(q.market);
+      return {...info(q.id,q.choice?q.opinion:null),category,text,source,symbol,closes:q.closes,due:q.due,opened:q.published,
+        choice:q.choice,picked:q.picked,reward:q.reward,answer:q.answer,amount:q.amount??0,day:q.day,
+        value:q.evidence?JSON.parse(q.evidence).value:undefined};
+    })};
+}
+const limits=new Map();
+export async function extraRequest(db,rounds,req,reply){
+  const json=(code,body)=>reply(code,JSON.stringify(body),'application/json');
+  if(!db)return json(503,{error:'unavailable'});
+  if(req.url==='/qa/extra/status'&&req.method==='GET')return json(200,status(db));
+  try{
+    requireThat(req.method==='POST',405);
+    requireThat(req.headers['content-type']==='application/json'&&req.headers['x-cojam-extra']==='1',403);
+    if(req.headers.origin)requireThat(new URL(req.headers.origin).host===req.headers.host,403);
+    const parts=[];let len=0;
+    for await(const chunk of req){len+=chunk.length;requireThat(len<=4096,413);parts.push(chunk)}
+    const input=JSON.parse(Buffer.concat(parts).toString());
+    requireThat(typeof input.token==='string'&&/^[a-f0-9]{64}$/.test(input.token),403);
+    const user=digest(input.token);
+    const minute=Math.floor(Date.now()/60000);
+    if(limits.get('minute')!==minute){limits.clear();limits.set('minute',minute)}
+    const addr=String(req.headers['x-forwarded-for']??req.socket.remoteAddress).split(',').at(-1);
+    const hits=(limits.get(addr)??0)+1;
+    limits.set(addr,hits);requireThat(hits<=300,429);
+    return json(200,interact(db,rounds(),user,input));
+  }catch(e){return json(Number.isInteger(e.code)?e.code:400,{error:'rejected'})}
+}

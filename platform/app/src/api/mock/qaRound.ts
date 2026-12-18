@@ -1,4 +1,4 @@
-// Only the explicit staging demo reads this public snapshot. There are no credentials or write requests.
+// Daily snapshots are read-only. Optional extra predictions use a separate sandbox ledger.
 import type { DataMarket, DataRoom, DataSplit, Lang, Localized, Market, QText, ResultRow, Results, Today } from '../types';
 import { DATA_MIN_PLAYERS } from '../../../../shared/src/dataRoom.ts';
 import { topicVi, priceVi } from '../../../../staging/topic-vi.mjs';
@@ -9,6 +9,7 @@ const params=new URLSearchParams(typeof location==='undefined'?'':location.searc
 const archive=params.get('round')||'';
 export const archived=/^(world|replay)-\d{4}-\d{2}-\d{2}$/.test(archive);
 const endpoint=archived?'/topics/round/'+archive+'.json':params.has('topics')?'/topics/round.json':'/round.json';
+export let qaRoundId='';
 export let multi=false,stage='',roundKind='';
 export let OPEN=0, CLOSE=0, CANDLE=0, RESOLVE=0, ROUND_DAY=0, CACHE_ID='';
 export let payout:{wallets:number;points:number;ct:number;hits:number}|undefined;
@@ -21,6 +22,7 @@ export async function connectRound(){
   multi=r.source==='MULTI';
   roundKind=r.kind;
   if(!res.ok||!r.stagingOnly||(!multi&&r.source!=='OKX')||!(start<close&&close%60000===0&&(multi?end>close:end-close===60000)))throw Error('Invalid round');
+  qaRoundId=r.id;
   OPEN=start;CLOSE=CANDLE=close;RESOLVE=end;
   ROUND_DAY=Math.floor(close/86400000);
   CACHE_ID='cojam.qa.'+OPEN;

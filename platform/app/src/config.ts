@@ -33,7 +33,7 @@ export const CONFIG = {
   release: RELEASE.id,
   /** Dev bypass user name (X-Dev-User header, wallet key derived like the API's devWalletKey). Empty in production. */
   devUser: DEV_USER,
-  appVersion: '1.5.1',
+  appVersion: '1.6.0',
   /** Every screen runs on the in app mock adapter fed from the design's mock data. */
   mockApi: env.VITE_API_MOCK === '1',
   /** Privy is replaced by a local throwaway wallet. */

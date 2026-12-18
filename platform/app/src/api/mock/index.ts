@@ -4,6 +4,7 @@
 // through the app behaves like the prototype: picks made on Home show on Done, a stake shows on My stakes.
 import { QA_ROUND, CACHE_ID, ROUND_DAY, getRound, qaToday, qaHits, qaResults, qaData } from './qaRound';
 import { currentDayId, weekEnd, weekOf } from '../../../../shared/src/time.ts';
+import { extraPoints } from './extraClient';
 import { presetOf } from '../../lib/preset';
 import { ApiError } from '../errors';
 import type { Api } from '../client';
@@ -107,7 +108,7 @@ function points() {
   if (st === 'new' && /wallet/.test(location.pathname)) return 450;
   if (st === 'short' && /convert/.test(location.pathname)) return 450;
   if (st === 'cap' && /convert/.test(location.pathname)) return 62250;
-  return M.user.points + (QA_ROUND ? 50*qaHits(c.picks) : 0) + (c.carry||0) + (c.paid ? 100 : 0) - c.convertedPts;
+  return M.user.points + (QA_ROUND ? 50*qaHits(c.picks)+extraPoints() : 0) + (c.carry||0) + (c.paid ? 100 : 0) - c.convertedPts;
 }
 
 function today(): Today {

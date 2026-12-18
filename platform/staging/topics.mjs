@@ -221,15 +221,15 @@ function presidential(t){
       `${day}、米ホワイトハウスは新たな大統領措置を公表する？`),
     txt('백악관 Presidential Actions 게시물 · UTC 기준','White House Presidential Actions feed · UTC day','ホワイトハウスの大統領措置の公式配信 · UTC基準'),{t});
 }
-async function aurora(t,n,read,replay){
-  const hour=pick([0,3,6,9],n),stamp=t+hour*H;
+async function aurora(t,n,read,replay,extra=false){
+  const hour=extra?n*3:pick([0,3,6,9],n),stamp=t+hour*H;
   const f=replay?null:(await read.json(forecast)).find(x=>x.time_tag===iso(stamp).slice(0,19)&&x.observed==='predicted');
   if(!replay)assert(f&&Number.isFinite(f.kp),'missing_forecast');
-  const v=Math.min(8,Math.max(1,Math.round(f?.kp??2))),when=labelDate(t)+' '+(hour+9)+'시';
+  const v=Math.min(8,Math.max(1,Math.round(f?.kp??2))),local=stamp+9*H,hr=new Date(local).getUTCHours(),when=labelDate(local)+' '+hr+'시';
   return market('world','kp','NOAA SWPC',kp,stamp+6*H,v,
     txt(`${when}부터 3시간 동안의 지자기 활동 지수(Kp)가 ${v}보다 높을까요?`,
-      `${labelDate(t)} · Will the 3-hour geomagnetic Kp index starting at ${hour+9}:00 KST exceed ${v}?`,
-      `${labelDate(t)}の${hour+9}時から3時間の地磁気指数Kpは${v}を超える？`),
+      `${labelDate(local)} · Will the 3-hour geomagnetic Kp index starting at ${hr}:00 KST exceed ${v}?`,
+      `${labelDate(local)}の${hr}時から3時間の地磁気指数Kpは${v}を超える？`),
     txt('NOAA 관측값 · 같으면 ‘아니요’','NOAA measurement · An exact match counts as “No”','NOAAの観測値 · 同値なら「いいえ」'),{t:stamp});
 }
 async function coin(t,n){
@@ -337,9 +337,10 @@ export async function observe(m,now=Date.now(),read=reader()){
       link:a[1].match(/<link>(https:\/\/www.whitehouse.gov\/presidential-actions\/[^<]+)<\/link>/)?.[1]
     }));
     assert(rows.length&&rows.every(x=>x.link&&Number.isFinite(x.day)),'malformed_feed');
-    const links=[...new Set(rows.filter(x=>x.day>=t&&x.day<t+D).map(x=>x.link))];
+    const until=m.until??t+D;
+    const links=[...new Set(rows.filter(x=>x.day>=t&&x.day<until).map(x=>x.link))];
     // Do not infer a negative from a stale or truncated feed.
-    if(!links.length)assert(rows.some(x=>x.day<t)&&rows.some(x=>x.day>=t+D),'unconfirmed_empty');
+    if(!links.length)assert(rows.some(x=>x.day<t)&&rows.some(x=>x.day>=until),'unconfirmed_empty');
     detail={links};value=links.length;
   }else if(symbol==='kp'){
     const row=(await read.json(url)).find(x=>x.time_tag===iso(t).slice(0,19));
@@ -407,4 +408,45 @@ export async function judgeTopics(markets,evidence,call=messages){
     return yes?2:1;
   });
   return {oracle,outcomes};
+}
+
+// Reuse the same allow-listed, structured data adapters for the hourly sandbox.
+export async function hourlyCandidates(now){
+  const read=reader(), midnight=Math.floor(now/D)*D;
+  const tasks=[];
+  for(const t of [midnight,midnight+D]){
+    tasks.push(fixturesFor(t,read,false).then(groups=>groups.filter(Boolean).flat()),
+      sport(t,'NBA',read,false),fomc(t,read));
+    for(let i=0;i<4;i++)tasks.push(currency(t,i,read));
+    for(let i=0;i<8;i++)tasks.push(aurora(t,i,read,false,true));
+    // A future White House publication window. Never infer No from a stale feed.
+    if(t>now && t<now+D)tasks.push((async()=>{
+      const body=await read.raw(white);
+      assert(body.includes('<pubDate>'),'missing_feed');
+      const m=presidential(t);
+      const end=t+8*H;
+      const day=labelDate(t);
+      const titles={
+        ko:day+' 한국 시간 09~17시, 백악관이 대통령 조치를 새로 게시할까요?',
+        en:day+' · Will the White House post a presidential action between 09:00 and 17:00 KST?',
+        ja:day+'の9時から17時までに米ホワイトハウスは大統領措置を公表する？',
+        vi:'Ngày '+day.slice(3)+'/'+day.slice(0,2)+', Nhà Trắng có đăng văn bản mới trong mục Presidential Actions từ 9h đến 17h (KST) không?'
+      };
+      const rules={ko:'백악관 공식 배포 시각 · 17시 제외',en:'Official feed timestamp · Excludes 17:00',ja:'公式配信時刻・17時は含まない',vi:'Giờ đăng trên nguồn chính thức · Không tính 17h'};
+      m.until=end;m.at=end+H;
+      for(const lang of Object.keys(titles))m.text[lang]={...m.text[lang],title:titles[lang],rule:rules[lang]};
+      return m;
+    })());
+  }
+  for(const [i,symbol] of ['BTC','ETH','SOL','XRP','DOGE'].entries())tasks.push((async()=>{
+    const base=await okx(symbol,Math.floor(now/60000)*60000-120000);
+    const stamp=Math.floor(now/H)*H+(5+i*3)*H,when=iso(stamp+60000+9*H).slice(5,16).replace('T',' ').replace('-','/')+' KST';
+    return market('crypto','okx','OKX',okxURL(symbol,stamp),stamp+60000,base.close,
+      txt(when+' · '+symbol+' 종가가 '+base.close+' USDT를 넘을까요?',
+        when+' · Will '+symbol+' close above '+base.close+' USDT?',
+        when+'、'+symbol+'の終値は'+base.close+' USDTを超える？'),
+      txt('OKX 현물 1분봉 종가 · 같으면 아니요','OKX spot 1m close · Ties count as No','OKX現物1分足終値・同値はいいえ'),
+      {coin:symbol,t:stamp,referenceAt:base.t});
+  })());
+  return (await Promise.allSettled(tasks)).flatMap(x=>x.status==='fulfilled'&&x.value?[x.value].flat():[]);
 }

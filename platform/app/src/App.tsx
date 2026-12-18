@@ -1,3 +1,4 @@
+import {ExtraSync} from './extra/useExtra';
 import { QA_ROUND, qaSource } from './api/mock/qaRound';
 import { QaPlay, QaStyles } from './api/mock/QaStage';
 import Insights from "./screens/Insights";
@@ -184,7 +185,7 @@ export function App() {
   );
   return (
     <>
-      {QA_ROUND && <QaStyles />}
+      {QA_ROUND && <><QaStyles /><ExtraSync /></>}
       <Wiring />
       {content}
       <Toasts />

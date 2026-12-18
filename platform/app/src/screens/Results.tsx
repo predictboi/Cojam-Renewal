@@ -1,3 +1,4 @@
+import {ExtraArchive} from '../extra/Extra';
 import { QA_ROUND } from '../api/mock/qaRound';
 import { QaArchive } from '../api/mock/QaStage';
 // R1 Results: the box scores (platform/design-variants/paper/results.html). Three figures divided by column rules, a
@@ -183,6 +184,7 @@ export default function Results() {
   return (
     <Shell tab="insights" back="/insights" title={t('daily.history')} cls="sc-results" docTitle={t('daily.history')}
       head={<Html className="ph-top ph-top--q" html={'<div class="history-next">' + (next ? countCell('d.next',next) : '') + '</div><a class="battle-link" href="/share?from=results">'+t('daily.share')+'</a>'} />} pts={!st ? 'hits' : loading ? 'loading' : ''} badges={{ results: 0 }}>
+      {QA_ROUND&&<ExtraArchive/>}
       {body}
       {QA_ROUND&&<QaArchive/>}
     </Shell>

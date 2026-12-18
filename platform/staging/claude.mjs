@@ -22,7 +22,7 @@ export async function messages(stage,input,system,schema){
   const draft=stage==='draft';
   const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',redirect:'error',signal:AbortSignal.timeout(115000),
     headers:{'x-api-key':key,'anthropic-version':'2023-06-01','content-type':'application/json'},
-    body:JSON.stringify({model,system,max_tokens:draft?5000:3000,thinking:{type:'adaptive'},
+    body:JSON.stringify({model,system,max_tokens:stage==='extra'?7800:draft?5000:3000,thinking:{type:'adaptive'},
       output_config:{effort:'low',format:{type:'json_schema',schema}},
       messages:[{role:'user',content:JSON.stringify(input)}]})});
   if(!res.ok)throw Error('anthropic_http_'+res.status);

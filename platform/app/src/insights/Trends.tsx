@@ -1,3 +1,6 @@
+import {ExtraProvider} from '../extra/useExtra';
+import {Extra} from '../extra/Extra';
+import {DailyDiscussion} from '../extra/Discussion';
 import { inlineText } from '../i18n/inline';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -24,10 +27,13 @@ export function Trends({day}:{day:Today}) {
     :tight.length===5?tr('모든 문제에서 두 답변의 선택 비율 차이가 같아요.','Every question has the same margin.','どの問題も回答の割合の差が同じです。','Cả 5 câu đều có cùng mức chênh lệch.')
     :tr(ids+'번에서 의견이 가장 팽팽해요.', 'Closest split · '+ids, ids+'番が最も接戦です。','Tỷ lệ sát nhau nhất ở câu '+ids+'.');
   return <Shell tab="home" badges={{home:0}} cls="trend-home" docTitle={title}>
+    <ExtraProvider day={day}>
     <div className="trend-heading">
-      <h1>{title}</h1>
+      <h1>{tr('오늘의 예측 완료','Daily picks complete','今日の予想完了','Đã xong dự đoán hôm nay')}</h1>
       <span><Icon name="check" size={16}/>5/5{reward!=null && ' · +'+reward+'P'}</span>
     </div>
+    <Extra/>
+    <h2 className="ex-daily-title">{title}</h2>
     <section className="trend-summary">
       <div><Icon name="chartRing" size={16}/>{tr('COJAM 예측 분석','COJAM trends','COJAMの予想分析','Xu hướng trên COJAM')}</div>
       <h2>{decided?<>{tr('다수와 일치한 예측','Agreed with the majority','多数派と一致','Cùng ý kiến với số đông')} <em>{same} / {decided}</em></>
@@ -62,6 +68,7 @@ export function Trends({day}:{day:Today}) {
               <span className="trend-bar" aria-hidden="true"><i style={{width:right+'%'}}/></span>}
             <span className="trend-labels">{side(1)}{side(2)}</span>
           </button>
+          <DailyDiscussion index={m.slot}/>
         </li>;
       })}
     </ol>
@@ -73,5 +80,6 @@ export function Trends({day}:{day:Today}) {
       <Link className="btn btn-primary" to="/ranking">{t('d.rank')}</Link>
     </div>
     <div className="done-more"><Link to="/missions">{t('tab.missions')}</Link><Link to="/share?from=done">{t('daily.past')}</Link></div>
+    </ExtraProvider>
   </Shell>;
 }

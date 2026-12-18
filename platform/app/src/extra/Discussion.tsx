@@ -1,0 +1,68 @@
+import {useState} from 'react';
+import {useLang} from '../i18n';
+import {inlineText} from '../i18n/inline';
+import {Icon} from '../ui/kit';
+import {useExtra,type Detail} from './useExtra';
+
+const hm=(ms:number)=>new Date(ms+32400000).toISOString().slice(11,16);
+function Chart({item}:{item:Detail}){
+  const {lang}=useLang(),tr=inlineText(lang);
+  const {series,count,yes}=item;
+  const start=series[0]?.[0],end=series.at(-1)?.[0]??start;
+  const value=count?Math.round(100*yes/count):0;
+  return <div className="ex-chart">
+    <div className="ex-line"><b>{tr('참여자 선택','Player picks','参加者の選択','Lựa chọn')} · {count}</b>
+      {!!count&&<strong>{tr('예','Yes','はい','Có')} {value}% · {tr('아니요','No','いいえ','Không')} {100-value}%</strong>}</div>
+    {series.length>1?<><svg viewBox="0 0 300 80" role="img" aria-label={tr('예 선택 비율 추이','Yes share over time','はいの割合の推移','Tỷ lệ chọn Có theo thời gian')}>
+      <path d="M4 40H296" stroke="#9cadd4" strokeDasharray="4 4"/>
+      {[1,2].map(side=><polyline key={side} fill="none" stroke={side===2?'#124cc4':'#74819c'} strokeLinecap="round" strokeWidth="3"
+        points={series.map(([time,y])=>[4+292*(time-start)/(end-start),6+68*(side===2?100-y:y)/100].join(',')).join(' ')} />)}
+    </svg><small className="ex-line"><span>{hm(start)}</span><span>{tr('누적 · 5분 단위','Cumulative · 5 min','累積・5分ごと','Lũy kế · 5 phút')}</span><span>{hm(end)} KST</span></small></>:
+    <small>{tr('다른 5분 구간에 답이 쌓이면 추이가 표시돼요.','The chart appears once picks span two 5-minute intervals.','異なる5分間に回答が集まると推移を表示します。','Biểu đồ sẽ hiện khi có dự đoán ở hai khoảng 5 phút khác nhau.')}</small>}
+  </div>;
+}
+export function Discussion({item}:{item?:Detail}){
+  const {thread,open,busy,send,failed,retry}=useExtra();
+  const {lang}=useLang(),tr=inlineText(lang);
+  const [text,setText]=useState('');
+  if(!item)return null;
+  const visible=thread===item.id;
+  const side=(value:number)=>value===2?tr('예','Yes','はい','Có'):tr('아니요','No','いいえ','Không');
+  return <section className="ex-thread">
+    <button className="ex-expand" aria-expanded={visible} onClick={()=>open(visible?'':item.id)}>
+      <Icon name="chart" size={18}/>{tr('토론과 예측 분석','Discussion & analysis','コメントと分析','Thảo luận và phân tích')}<Icon name="chev" size={16}/>
+    </button>
+    {visible&&<div className="ex-body">
+      {item.opinion&&<div className="ex-opinion">
+        <b><Icon name="spark" size={16}/> {tr('AI 예상','AI pick','AIの予想','AI dự đoán')} · {side(item.opinion.side==='yes'?2:1)}</b>
+        <p>{item.opinion[lang]}</p>
+        <small>{tr('Claude의 예상이에요. 결과는 지정된 출처로 판정해요.','Claude’s estimate. The listed source determines the outcome.','Claudeの予想です。判定には指定の情報源を使います。','Đây là dự đoán của Claude. Nguồn đã chọn quyết định kết quả.')}</small>
+      </div>}
+      <Chart item={item}/>
+      <form onSubmit={async e=>{e.preventDefault();if(text.trim()&&await send('comment',{text:text.trim()}))setText('')}}>
+        <label>{tr('내 예측의 근거','Why did you pick that?','予想の理由','Lý do bạn chọn')}
+          <textarea value={text} disabled={busy} maxLength={200} rows={2} onChange={e=>setText(e.target.value)}
+            placeholder={tr('개인정보 없이 의견을 남겨주세요','Leave out personal details','個人情報は書かないでください','Không nhập thông tin cá nhân')}/>
+        </label>
+        <div className="ex-line"><small>{tr('전체 공개','Public','全体公開','Công khai')} · {text.length}/200</small>
+          <button className="ex-post" disabled={busy||!text.trim()}>{tr('등록','Post','投稿','Đăng')}</button>
+        </div>
+      </form>
+      {!item.comments?(failed?<button className="ex-expand" onClick={()=>void retry()}>{tr('다시 시도','Retry','再試行','Thử lại')}</button>:<div className="skel ex-wait"/>):
+        !item.comments.length?<small>{tr('첫 의견을 남겨보세요.','Be the first to comment.','最初のコメントを投稿しましょう。','Hãy bình luận đầu tiên.')}</small>:
+        item.comments.map(c=><article key={c.n} className="ex-comment">
+          <div className="ex-line"><b>{c.mine?tr('나','Me','自分','Tôi'):c.author} · {side(c.choice)}</b><small>{hm(c.at)} KST</small></div>
+          <p>{c.body}</p>
+          <div className="ex-line">
+            <button disabled={busy||c.mine} aria-pressed={!!c.liked} onClick={()=>void send(c.liked?'unlike':'like',{n:c.n})}>{c.liked?'♥':'♡'} {tr('공감','Like','いいね','Thích')} {c.likes}</button>
+            <button disabled={busy} onClick={()=>void send(c.mine?'delete':'report',{n:c.n})}>
+              {c.mine?tr('삭제','Delete','削除','Xóa'):tr('신고 및 숨기기','Report & hide','通報・非表示','Báo cáo và ẩn')}</button>
+          </div>
+        </article>)}
+    </div>}
+  </section>;
+}
+export function DailyDiscussion({index}:{index:number}){
+  const {feed}=useExtra();
+  return <Discussion item={feed?.daily[index]}/>;
+}

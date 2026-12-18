@@ -1,4 +1,6 @@
-// One-way staging web view. Credentials and signing keys never reach the client.
+// Isolated staging service. Credentials and signing keys never reach the client.
+import {database,schedule} from './extra-engine.mjs';
+import {extraRequest} from './extra-api.mjs';
 import {protect} from './security.mjs';
 import {landing} from './landing.mjs';
 import {createServer} from 'node:http';
@@ -17,6 +19,13 @@ const relay=!daily&&process.env.QA_RELAY_PUBLIC_KEY?bridge(process.env.QA_RELAY_
 let state={status:'starting',events:[]};
 const fixture=!process.env.RENDER && process.env.QA_LOCAL_FIXTURE;
 if(fixture)state=JSON.parse(readFileSync(fixture));
+let extra;
+function activeRounds(){
+  if(fixture)return [snapshot(state)].filter(Boolean);
+  const current=dayInfo(Date.now());
+  const main=snapshot(world?.find(current.id));
+  return [main,current.kind==='preview'?view(visible??state):null].filter(Boolean);
+}
 const mime={'.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.html':'text/html; charset=utf-8','.woff2':'font/woff2','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.json':'application/json','.ico':'image/x-icon','.webp':'image/webp'};
 createServer(async(req,res)=>{
   res.setHeader('X-Robots-Tag','noindex, nofollow, noarchive');
@@ -37,6 +46,7 @@ createServer(async(req,res)=>{
     }catch{return reply(400)}
   }
   if(relay && req.method==='GET' && req.url==='/qa/model-input')return reply(200,JSON.stringify(relay.job()),'application/json');
+  if(req.url==='/qa/extra'||req.url==='/qa/extra/status')return extraRequest(extra,activeRounds,req,reply);
   if(!['GET','HEAD'].includes(req.method))return reply(405);
   try{
     const path=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
@@ -91,11 +101,14 @@ createServer(async(req,res)=>{
     createReadStream(file).on('error',()=>res.destroy()).pipe(res);
   }catch{return reply(404);}
 }).listen(Number(process.env.PORT||3000),'0.0.0.0',()=>{
-  console.log('COJAM read-only QA ready');
+  console.log('COJAM QA ready');
+  if(fixture)extra=database(process.env.QA_EXTRA_LOCAL||':memory:');
   if(daily){
     store=startDaily(s=>{state=s;if(s.round)visible=s});
     visible??=store.current();
     world=launchWorld();
+    extra=database('/var/data/extra-v1.sqlite');
+    schedule(extra,activeRounds);
     if(Date.now()<Date.UTC(2026,11,20))void checkLeagues().then(report=>{
       sportsQA=report;
       console.log('COJAM_LEAGUE_CHECK',report.matches.map(x=>x.league).join(','));

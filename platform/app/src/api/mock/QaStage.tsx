@@ -22,10 +22,12 @@ export function stagingCopy() {
     'dr.says.even':['테스트 지갑 50% : 50%','Test wallets · 50% : 50%','テスト用ウォレット 50% : 50%','Ví thử nghiệm · 50% : 50%'],
     'dr.empty.h':['마감 후 테스트 지갑의 선택을 공개해요.','Test wallet picks appear after closing.','締切後にテスト用ウォレットの集計を公開します。','Lựa chọn của các ví thử nghiệm sẽ được công bố khi vòng kết thúc.'],
   };
-  if(multi)Object.assign(copy,{
+  Object.assign(copy,{
     'cat.world':['글로벌 이슈','Global issues','国際トピック','Thế giới'],
     'cat.politics':['정치','Politics','政治','Chính trị'],
     'cat.tech':['기술','Technology','テクノロジー','Công nghệ'],
+  });
+  if(multi)Object.assign(copy,{
     'h.ai.h':['판정 기준과 출처','Rules and sources','判定基準と出典','Tiêu chí và nguồn xác minh'],
     'h.ai.2':['문제별로 지정한 출처에서 결과를 확인해요. 발표가 늦어지면 판정도 미뤄져요.','We check the source listed for each question. If the result is delayed, we wait for it.','問題ごとに指定された出典で結果を確認します。発表が遅れた場合、判定も延期されます。','Mỗi câu có nguồn xác minh riêng. Nếu nguồn công bố muộn, chúng tôi sẽ chờ kết quả.'],
     'h.ai.3':['AI 판정과 서버 계산이 일치하면 다섯 문제를 함께 정산해요.','We settle all five questions together once the AI and the server agree on each answer.','全5問でAIの判定とサーバーの計算が一致すると、報酬が確定します。','Phần thưởng được chốt khi kết luận của AI khớp với kết quả của máy chủ ở cả 5 câu.'],
