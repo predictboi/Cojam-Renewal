@@ -28,14 +28,14 @@
 .app.is-home .qcard .qno{color:var(--ink-2);font-weight:600}
 .app.is-home .qcard .qcard-body{padding:8px 16px 16px;gap:8px}
 .app.is-home .qcard .qcard-body h2{line-height:1.32;letter-spacing:-.035em;text-wrap:pretty}
-.daily-scene{background:#e6f4ff;border-radius:16px;overflow:hidden;flex:1 1 0;min-height:0;max-height:184px;display:grid;place-items:center;pointer-events:none;position:relative}
+.daily-scene{background:#e6f4ff;border-radius:16px;overflow:hidden;flex:1 1 0;min-height:0;display:grid;place-items:center;pointer-events:none;position:relative}
 .daily-scene svg{position:absolute;height:100%;max-width:100%;width:100%}
 .daily-scene:has(.cloud){background:#cbeaff}
 .app.is-home .qcard .qmeta,.app.is-list .trow .qmeta{min-height:48px;align-items:center;padding:0;gap:8px}
 .app.is-home .qmeta-go{color:var(--accent);display:inline-flex;gap:4px;align-items:center;white-space:nowrap}
 .app.is-home .qmeta-t{gap:4px;line-height:1.35}
 .app.is-home .qmeta-t span{white-space:normal;overflow:visible;display:block}
-.app.is-home .qcard .choices{gap:8px;margin-top:auto}
+.app.is-home .qcard .choices{gap:8px;margin-top:0}
 .app.is-home .qcard .choice,.app.is-list .trow .choice{min-height:56px;justify-content:center;padding:8px;border-radius:16px}
 .app .qcard-final{white-space:normal;font-size:13px;text-wrap:balance}
 .app .term{gap:8px}
@@ -94,7 +94,6 @@
  .app.is-home .ph .ph-line .day5{flex:1}
  .app.is-home .qcard .qcard-top{margin-top:8px}
  .app.is-home .qcard .qcard-body h2{font-size:20px}
- .app.is-home .qcard .daily-scene{display:none}
  .app.is-home .qcard .qcard-body{padding-bottom:8px}
 }
 @media(max-width:359px){
@@ -134,13 +133,21 @@
 .app .is-open .qmeta-go{color:var(--accent)}
 .app.is-home .deck{container-type:inline-size}
 .app.is-home .qcard .daily-scene{container-type:size;display:block}
-@container (height < 56px){.daily-scene svg{display:none}}
+@container (height < 40px){.daily-scene svg{display:none}}
 .app.is-home .qcard .daily-scene:not(.skel){background:transparent}
 .daily-scene svg{background:#e6f4ff;left:0;top:0}
 .daily-scene svg:has(.cloud){background:#cbeaff}
+/* Let the illustration take up spare height. Keep the rule and choices one gap apart. */
+@container (aspect-ratio < 3/1){
+ .daily-scene svg{width:min(132cqw,300cqh);max-width:none;left:50%;transform:translateX(-50%)}
+}
+/* On tall tablets and desktop windows, keep the controls inside the same frame. */
+@media(min-height:953px) and (min-width:460px){
+ .app.is-home{height:904px;margin-block:calc((100dvh - 904px)/2);border-radius:24px;box-shadow:0 0 0 1px #0b153015,0 16px 48px #0b153014}
+ .app.is-home>.tb,.app.is-home>.pin:not(.is-flow){position:absolute}
+}
 @media(max-height:640px){
  .app.is-home .deck{margin-bottom:16px}
- .app.is-home .qcard .daily-scene{display:none}
  .app .pickbar{padding-block:0}
 }
 .app.is-done main>.dateline{margin-inline:var(--gutter);padding:16px;border-radius:16px}
