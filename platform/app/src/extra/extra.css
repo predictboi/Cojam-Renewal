@@ -8,6 +8,8 @@
 .ex-card{border-radius:24px;padding:16px;border:2px solid var(--ink);box-shadow:0 4px var(--ink);background:white;margin-block:8px}
 .ex-card h3,.ex-title h2,.ex-daily-title{font-size:clamp(20px,5.5vw,24px);line-height:1.32;font-weight:850;letter-spacing:-.035em;text-wrap:pretty}
 .ex-card h3{margin-block:-8px 0}
+.ex-number{display:inline-block;white-space:nowrap}
+.ex-card h3:lang(ja),.ex-record h3:lang(ja){word-break:normal;line-break:strict}
 .ex .daily-scene{height:clamp(104px,32vw,144px);border-radius:16px}
 .ex-rule,.ex-next,.ex-alert,.ex-card>.ex-line{font-size:13px;font-weight:600;color:var(--ink-2)}
 .ex-rule{display:grid;gap:4px;margin-top:-8px;color:var(--ink)}

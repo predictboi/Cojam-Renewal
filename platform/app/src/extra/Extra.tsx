@@ -11,13 +11,19 @@ import {useExtra,type Item} from './useExtra';
 import {Discussion} from './Discussion';
 import './extra.css';
 
+// WebKit can wrap a decimal after the separator, especially next to Japanese text.
+function QuestionTitle({title}:{title:string}){
+  const parts=title.split(/(\d+(?:[.,:/]\d+)+(?:\s(?:USDT|KST))?)/g);
+  return <h3>{parts.map((part,i)=>i%2?<span className="ex-number" key={i}>{part}</span>:part)}</h3>;
+}
+
 function RecordRow({item:q,interactive=false}:{item:Item;interactive?:boolean}){
   const {lang}=useLang(),tr=inlineText(lang),text=q.text[lang];
   return <article className="ex-record">
     <div className="ex-line"><b>{tr('내 답','My pick','自分の回答','Đã chọn')} · {q.choice===2?text.right:text.left}</b>
       <strong>{q.answer===null?tr('판정 대기','Pending','判定待ち','Chờ kết quả'):q.answer===0?tr('무효','Void','無効','Đã hủy'):
         q.amount?'+'+q.amount+'P':tr('오답','Miss','不正解','Sai')}</strong></div>
-    <h3>{text.title}</h3>
+    <QuestionTitle title={text.title}/>
     <small>{q.source} · {q.answer?tr('결과','Result','結果','Kết quả')+' '+(q.answer===2?text.right:text.left)+' ('+q.value+')':F.date(q.due,true)}</small>
     {interactive&&<Discussion item={q}/>}
   </article>;
@@ -75,7 +81,7 @@ export function Extra(){
       <div className="ex-line"><b>{t('cat.'+q.category)}</b>
         <span>{tr('마감까지','Closes in','締切まで','Còn')} <strong>{remaining(q.closes)}</strong></span>
       </div>
-      <h3>{text.title}</h3>
+      <QuestionTitle title={text.title}/>
       <div dangerouslySetInnerHTML={{__html:scene(q.category,null,q.symbol+' '+text.title)}}/>
       <div className="ex-rule">{text.rule}<small>{tr('판정 예정','Expected','判定予定','Dự kiến')} · {F.date(q.due,true)}</small></div>
       <div className="ex-choices">{[1,2].map(side=><button key={side} disabled={busy} onClick={async()=>{
