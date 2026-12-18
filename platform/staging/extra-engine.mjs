@@ -1,3 +1,4 @@
+import {migrate,reconcile,dailyReport} from './ledger.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { messages } from './claude.mjs';
 import { hourlyCandidates, observe, H, D, iso, date } from './topics.mjs';
@@ -51,6 +52,7 @@ export function database(file){
     CREATE TABLE IF NOT EXISTS reactions(n INTEGER, player TEXT, kind TEXT, PRIMARY KEY(n,player,kind));
     CREATE TABLE IF NOT EXISTS notices(player TEXT PRIMARY KEY, enabled INTEGER);
   `);
+  migrate(db);
   return db;
 }
 export function atomic(db,fn){
@@ -146,16 +148,19 @@ export async function settle(db,now,read=observe){
 export function status(db){
   const last=db.prepare('SELECT id,state,model FROM batches ORDER BY id DESC LIMIT 1').get();
   const rows=db.prepare('SELECT id,published,closes,due,answer,market,evidence FROM questions ORDER BY published DESC LIMIT 24').all();
-  return {stagingOnly:true,batch:last,questions:rows.map(({market,evidence,...q})=>{
+  const paid=db.prepare('SELECT count(*) AS recipients,coalesce(sum(amount),0) AS paidPoints FROM credits WHERE id=?');
+  const picks=db.prepare('SELECT count(*) AS entries, sum(choice=?) AS correct FROM picks WHERE id=?');
+  return {stagingOnly:true,batch:last,daily:dailyReport(db),questions:rows.map(({market,evidence,...q})=>{
     const {category,source,text}=JSON.parse(market);
-    return {...q,category,source,title:text.en.title,evidence:evidence?JSON.parse(evidence):undefined};
+    return {...q,...paid.get(q.id),...picks.get(q.answer,q.id),category,source,title:text.en.title,evidence:evidence?JSON.parse(evidence):undefined};
   })};
 }
-export function schedule(db,getRounds){
+export function schedule(db,getRounds,lookup){
   let nextAttempt=0;
   async function tick(){
     try{
       const now=Date.now(),rounds=getRounds();
+      try{if(lookup)reconcile(db,lookup,now)}catch{console.error('COJAM_DAILY_LEDGER retry')}
       publish(db,rounds,now);
       if(now>=nextAttempt&&rounds.length){
         nextAttempt=now+300000;

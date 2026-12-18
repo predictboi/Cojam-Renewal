@@ -1,0 +1,25 @@
+import {useQuery} from '@tanstack/react-query';
+import {account,post,type Balance} from '../api/mock/extraClient';
+import {useWalletStore} from '../wallet/wallet';
+import {inlineText} from '../i18n/inline';
+import {useLang} from '../i18n';
+import {F} from '../lib/fmt';
+
+export function PointJournal(){
+  const key=useWalletStore(()=>account());
+  const {lang}=useLang(),tr=inlineText(lang);
+  const {data,isError,refetch}=useQuery({queryKey:['extraBalance',key],enabled:key!=='pending',
+    queryFn:({signal})=>post<Balance>(key,{action:'balance'},signal),refetchOnMount:'always'});
+  const label=(id:string)=>id.startsWith('complete/')?tr('오늘의 예측 완료','Daily completion','デイリー予想完了','Hoàn thành dự đoán ngày'):
+    id.startsWith('hit/')?tr('오늘의 예측 적중','Correct daily pick','デイリー予想的中','Đúng dự đoán ngày')+' · '+(Number(id.split('#')[1])+1):
+    id.startsWith('convert/')?tr('테스트 CT 전환','Test CT conversion','テストCTに交換','Đổi CT thử nghiệm'):
+    tr('추가 예측 적중','Correct extra pick','追加予想的中','Đúng dự đoán thêm');
+  return <details className="ex-journal">
+    <summary>{tr('예측 포인트 내역','Prediction points','予想ポイント履歴','Lịch sử điểm dự đoán')}</summary>
+    {isError?<button className="ex-retry" onClick={()=>void refetch()}>{tr('다시 시도','Try again','再試行','Thử lại')}</button>:
+      data?.entries.length?<ul>{data.entries.map(e=><li key={e.id}>
+        <div className="ex-line"><b>{label(e.id)}</b><strong>{e.amount>0?'+':''}{F.int(e.amount)}P</strong></div>
+        <time dateTime={new Date(e.at).toISOString()}>{F.date(e.at,true)}</time>
+      </li>)}</ul>:<p>{tr('아직 내역이 없어요.','No entries yet.','まだ履歴はありません。','Chưa có giao dịch.')}</p>}
+  </details>;
+}

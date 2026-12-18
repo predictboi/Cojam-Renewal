@@ -85,9 +85,9 @@ test('30 sandbox players, two trend buckets, retry and concurrent settlement cre
   await settle(db,at+1,read);
   assert.equal(status(db).questions[0].answer,null);
   await Promise.all([settle(db,at+300000,read),settle(db,at+300000,read)]);
-  assert.equal(call(db,1,{action:'balance'}).points,15);
-  assert.equal(call(db,0,{action:'balance'}).points,0);
-  assert.equal(db.prepare('SELECT sum(amount) AS p FROM credits').get().p,225);
+  assert.equal(call(db,1,{action:'balance'}).points,115);
+  assert.equal(call(db,0,{action:'balance'}).points,100);
+  assert.equal(db.prepare("SELECT sum(amount) AS p FROM credits WHERE id LIKE 'x%'").get().p,225);
   db.close();
 });
 test('equality is No, conflicting or expired missing data voids the question',async()=>{
@@ -103,7 +103,7 @@ test('equality is No, conflicting or expired missing data voids the question',as
   assert.deepEqual(status(db).questions.map(q=>q.answer),[null,0,1]);
   await settle(db,t+7*H+D,read);
   assert.deepEqual(status(db).questions.map(q=>q.answer),[0,0,1]);
-  assert.equal(call(db,1,{action:'balance'}).points,15);
+  assert.equal(call(db,1,{action:'balance'}).points,115);
   db.close();
 });
 test('comments require a pick, do not reveal credentials, block links and enforce ownership',async()=>{
@@ -141,6 +141,6 @@ test('per-day tiered rewards stop at 24 submissions and 195 points',async()=>{
   }
   assert.throws(()=>call(db,1,{action:'pick',id,side:2}),{code:409});
   await settle(db,t+7*H,async()=>({value:1,sources:[{url:market().sourceUrl}]}));
-  assert.equal(call(db,1,{action:'balance'}).points,195);
+  assert.equal(call(db,1,{action:'balance'}).points,295);
   db.close();
 });

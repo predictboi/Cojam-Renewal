@@ -1,6 +1,7 @@
 // The app's API: the HTTP client, or the mock adapter when VITE_API_MOCK=1. Reads go through TanStack Query.
 import { QueryClient, skipToken, useQuery } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
+import { useWalletStore } from '../wallet/wallet';
 import { CONFIG } from '../config';
 import { httpApi, type Api } from './client';
 import { mockApi } from './mock';
@@ -19,7 +20,8 @@ export const queryClient = new QueryClient({
 /* In mock mode the preset is part of the key, so opening another preset (or dropping it) reads again. */
 function useKey(name: string, ...rest: unknown[]) {
   const loc = useLocation();
-  return CONFIG.mockApi ? [name, loc.pathname, loc.search, ...rest] : [name, ...rest];
+  const owner=useWalletStore(s=>QA_ROUND?s.kind+':'+s.address:'');
+  return CONFIG.mockApi ? [name, loc.pathname, loc.search, owner, ...rest] : [name, ...rest];
 }
 
 export function useConfig() {

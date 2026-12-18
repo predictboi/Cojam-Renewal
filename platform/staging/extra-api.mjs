@@ -1,4 +1,6 @@
-// Sandbox-only identities are random device credentials, never production wallet claims.
+// A guest can never access a Privy ledger, even if a request supplies an address.
+import {identify,authentication} from './privy.mjs';
+import {statement,recordDaily,convert,totals} from './ledger.mjs';
 import {createHash} from 'node:crypto';
 import {atomic,dayKey,dailyKey,status} from './extra-engine.mjs';
 import {D,H} from './topics.mjs';
@@ -8,16 +10,18 @@ const vote=n=>n===1||n===2;
 export const reward=n=>n<=5?15:n<=10?10:5;
 const userTag=(id,player)=>'COJAM '+digest(id+player).slice(0,5).toUpperCase();
 const myVote=(db,user,id)=>db.prepare('SELECT choice FROM picks WHERE player=? AND id=?').get(user,id)?.choice;
-function register(db,round,user,answers,now){
+function register(db,round,user,pairs,now){
   requireThat(round?.markets.length===5&&Date.parse(round.openedAt)<=now&&now<Date.parse(round.closesAt),409);
-  requireThat(Array.isArray(answers)&&answers.length===5&&answers.every(vote));
-  if(answers.every((v,i)=>myVote(db,user,dailyKey(round,i))===v))return;
   const insert=db.prepare('INSERT OR IGNORE INTO picks VALUES(?,?,?,?,?,0)');
-  atomic(db,()=>answers.forEach((v,i)=>{
-    const id=dailyKey(round,i);
-    insert.run(user,id,v,now,dayKey(now));
-    requireThat(myVote(db,user,id)===v,409);
-  }));
+  atomic(db,()=>{
+    for(const [i,v] of pairs){
+      requireThat(Number.isInteger(i)&&i>=0&&i<5&&vote(v));
+      const id=dailyKey(round,i);
+      insert.run(user,id,v,now,dayKey(now));
+      requireThat(myVote(db,user,id)===v,409);
+    }
+    recordDaily(db,round,user,dayKey(now),now);
+  });
 }
 function trend(db,id){
   const series=db.prepare(`SELECT CAST(at/300000 AS INTEGER)*300000 AS at,count(*) AS n,sum(choice=2) AS yes
@@ -78,8 +82,16 @@ export function interact(db,rounds,user,input,now=Date.now()){
   const {action,roundId,id}=input;
   const round=rounds.find(r=>r.id===roundId);
   const day=dayKey(now);
-  const points=db.prepare('SELECT coalesce(sum(amount),0) AS p FROM credits WHERE player=?').get(user).p;
-  if(action==='balance')return {points,
+  if(action==='daily'){
+    requireThat(round,409);
+    register(db,round,user,[[input.slot,input.side]],now);
+    return statement(db,user,round,now);
+  }
+  if(action==='convert'){
+    atomic(db,()=>convert(db,user,input.points,input.requestId,now,Date.parse(day+'T00:00:00+09:00')));
+    return statement(db,user,round,now);
+  }
+  if(action==='balance')return {...statement(db,user,round,now),
     enabled:!!db.prepare('SELECT enabled FROM notices WHERE player=?').get(user)?.enabled,
     newest:db.prepare('SELECT max(published) AS at FROM questions WHERE closes>?').get(now).at};
   if(action==='history'){
@@ -91,7 +103,10 @@ export function interact(db,rounds,user,input,now=Date.now()){
       });
   }
   requireThat(round,409);
-  if(action==='join')register(db,round,user,input.answers,now);
+  if(action==='join'){
+    requireThat(Array.isArray(input.answers)&&input.answers.length===5&&input.answers.every(vote));
+    register(db,round,user,input.answers.map((v,i)=>[i,v]),now);
+  }
   const daily=round.markets.map((_,i)=>dailyKey(round,i));
   requireThat(daily.every(key=>myVote(db,user,key)),403);
   if(action==='pick'){
@@ -113,7 +128,7 @@ export function interact(db,rounds,user,input,now=Date.now()){
   const decided=history.filter(x=>x.answer);
   const info=(id,ai)=>({id,...trend(db,id),opinion:ai?JSON.parse(ai):null,
     comments:id===input.thread?thread(db,id,user):undefined});
-  return {points,now,next:(Math.floor(now/H)+1)*H,enabled:!!db.prepare('SELECT enabled FROM notices WHERE player=?').get(user)?.enabled,
+  return {...totals(db,user),now,next:(Math.floor(now/H)+1)*H,enabled:!!db.prepare('SELECT enabled FROM notices WHERE player=?').get(user)?.enabled,
     stats:{today:today.length,total:history.length,decided:decided.length,hits:decided.filter(x=>x.amount).length,
       earned:today.reduce((sum,q)=>sum+(q.amount||0),0),nextReward:today.length<24?reward(today.length+1):0},
     daily:daily.map(key=>info(key,db.prepare('SELECT body FROM opinions WHERE id=?').get(key)?.body)),
@@ -128,7 +143,7 @@ const limits=new Map();
 export async function extraRequest(db,rounds,req,reply){
   const json=(code,body)=>reply(code,JSON.stringify(body),'application/json');
   if(!db)return json(503,{error:'unavailable'});
-  if(req.url==='/qa/extra/status'&&req.method==='GET')return json(200,status(db));
+  if(req.url==='/qa/extra/status'&&req.method==='GET')return json(200,{...status(db),auth:authentication()});
   try{
     requireThat(req.method==='POST',405);
     requireThat(req.headers['content-type']==='application/json'&&req.headers['x-cojam-extra']==='1',403);
@@ -136,13 +151,13 @@ export async function extraRequest(db,rounds,req,reply){
     const parts=[];let len=0;
     for await(const chunk of req){len+=chunk.length;requireThat(len<=4096,413);parts.push(chunk)}
     const input=JSON.parse(Buffer.concat(parts).toString());
-    requireThat(typeof input.token==='string'&&/^[a-f0-9]{64}$/.test(input.token),403);
-    const user=digest(input.token);
+    requireThat(input&&typeof input==='object');
     const minute=Math.floor(Date.now()/60000);
     if(limits.get('minute')!==minute){limits.clear();limits.set('minute',minute)}
     const addr=String(req.headers['x-forwarded-for']??req.socket.remoteAddress).split(',').at(-1);
     const hits=(limits.get(addr)??0)+1;
     limits.set(addr,hits);requireThat(hits<=300,429);
+    const user=await identify(req.headers.authorization,input.token);
     return json(200,interact(db,rounds(),user,input));
   }catch(e){return json(Number.isInteger(e.code)?e.code:400,{error:'rejected'})}
 }

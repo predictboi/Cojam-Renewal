@@ -50,6 +50,13 @@
 .ex-body{padding-block:8px 16px}
 .ex-opinion,.ex-chart{background:var(--accent-tint);border-radius:16px;padding:16px}
 .ex-opinion b{color:var(--accent)}
+.ex-lean{border-radius:32px;background:var(--ink);color:white;font-weight:800;min-width:56px;padding:4px 16px;text-align:center}
+.ex-lean[data-side=yes]{background:var(--accent)}
+.ex-journal{margin-block:16px;font-size:14px}
+.ex-journal summary{cursor:pointer;min-height:48px;align-content:center;font-weight:750}
+.ex-journal li{border-top:1px solid var(--line);padding-block:8px}
+.ex-journal time{font-size:12px;color:var(--ink-2)}
+.ex-journal .ex-line{padding-block:4px}
 .ex-chart{background:var(--paper-2)}
 .ex-chart svg{width:100%;display:block}
 .ex-body textarea{width:100%;padding:8px 16px;font:inherit;font-size:16px;background:white;color:var(--ink);border:1px solid var(--ink);border-radius:16px;resize:vertical}

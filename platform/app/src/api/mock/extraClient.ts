@@ -1,14 +1,15 @@
-import {useWalletStore} from '../../wallet/wallet';
-import {qaRoundId} from './qaRound';
+import {useWalletStore,walletApi} from '../../wallet/wallet';
+import {qaRoundId,marketId} from './qaRound';
 
-// Staging points are scoped to the same browser and wallet as the five demo picks.
-// The server receives only an opaque random credential, never an address or a key.
+// The embedded address scopes the React cache only. The server keys a signed-in
+// player's journal exclusively by the verified Privy subject.
 export function account(){
   const w=useWalletStore.getState();
-  return w.kind==='privy' ? w.address?.toLowerCase()||'pending' : 'demo';
+  if(w.kind==='mock')return 'demo';
+  return w.kind==='privy'&&w.authenticated&&w.address?w.address.toLowerCase():'pending';
 }
-function credential(key:string){
-  const name='cojam.extra.v1.'+key;
+function credential(){
+  const name='cojam.extra.v1.demo';
   let token=localStorage.getItem(name);
   if(!token){
     token=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
@@ -16,18 +17,44 @@ function credential(key:string){
   }
   return token;
 }
-const points=new Map<string,number>();
-export const extraPoints=()=>points.get(account())??0;
-export function applyBalance(key:string,value:number){
-  if(key!==account()||points.get(key)===value)return false;
-  points.set(key,value);return true;
+export type Journal={points:number;revision:number;converted:number;spentToday:number;verified:boolean;
+  answers:number[];entries:{id:string;at:number;amount:number}[]};
+export type Balance=Journal&{enabled:boolean;newest:number|null};
+const records=new Map<string,Journal>();
+export function journal(){return records.get(account())}
+export function dailyAnswers(){
+  const picks:Record<string,1|2>={};
+  journal()?.answers.forEach((n,i)=>{if(n===1||n===2)picks[marketId(i)]=n});
+  return picks;
+}
+export function applyBalance(key:string,value:Journal){
+  if(key!==account()||value.verified!==(key!=='demo'))return false;
+  const old=records.get(key);
+  if(old&&old.revision>value.revision)return false;
+  // A slower read may have started before the latest immutable pick was submitted.
+  if(old&&old.answers.some((n,i)=>n&&!value.answers[i]))return false;
+  records.set(key,value);
+  return old?.revision!==value.revision||old.answers.join()!==value.answers.join();
 }
 export async function post<T>(key:string,body:Record<string,unknown>,signal?:AbortSignal):Promise<T>{
   if(key!==account()||key==='pending')throw Error('unauthorized');
+  const headers:Record<string,string>={'content-type':'application/json','x-cojam-extra':'1'};
+  const payload={...body,roundId:qaRoundId,...(key==='demo'?{token:credential()}:{})};
+  if(key!=='demo'){
+    const token=await walletApi().getAccessToken();
+    if(!token||account()!==key)throw Error('401');
+    headers.authorization='Bearer '+token;
+  }
   const res=await fetch('/qa/extra',{method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
-    signal:signal?AbortSignal.any([signal,AbortSignal.timeout(10000)]):AbortSignal.timeout(10000),
-    headers:{'content-type':'application/json','x-cojam-extra':'1'},
-    body:JSON.stringify({...body,token:credential(key),roundId:qaRoundId})});
+    signal:signal?AbortSignal.any([signal,AbortSignal.timeout(12000)]):AbortSignal.timeout(12000),
+    headers,body:JSON.stringify(payload)});
+  if(account()!==key)throw Error('Account changed');
   if(!res.ok)throw Error(String(res.status));
   return res.json();
+}
+export async function syncJournal(action:Record<string,unknown>={action:'balance'}){
+  const key=account(),data=await post<Journal>(key,action);
+  if(data.verified!==(key!=='demo'))throw Error('401');
+  applyBalance(key,data);
+  return data;
 }

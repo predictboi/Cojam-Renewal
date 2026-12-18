@@ -1,3 +1,5 @@
+import {PointJournal} from '../extra/PointJournal';
+import {QA_ROUND} from '../api/mock/qaRound';
 // W1 Wallet: the accounts, read at a glance (platform/design-variants/paper/wallet.html). One figure (CT available) with
 // its two actions, three short rows, then the points with the one primary action. Every explanation is behind a "?"
 // (why KAIA, how points become CT) or in the closed token disclosure. A zero is never a hero: it drops to plain grey text.
@@ -50,6 +52,7 @@ export default function Wallet() {
   return (
     <Shell tab="wallet" docTitle={t('w.title')} live={err ? stamp(48) : ''} head={<Html className="ph-top" html={'<h1>' + t('w.title') + '</h1>'} />} pts={loading ? 'loading' : err ? 'stale' : ''}>
       <Html as="div" style={{ display: 'contents' }} html={body} />
+      {QA_ROUND&&<PointJournal/>}
     </Shell>
   );
 }

@@ -16,6 +16,7 @@ import { ensurePlayKey, setChainConfig } from '../chain/chain';
 import InstallOffer from './InstallOffer';
 import { legalUrl } from '../wallet/consentPolicy';
 import { LoginOptions } from '../wallet/LoginOptions';
+import { syncJournal } from '../api/mock/extraClient';
 import { qaLogin } from '../config';
 import { QA_ROUND } from '../api/mock/qaRound';
 import { savedInvite, saveInvite } from './Gate';
@@ -118,6 +119,7 @@ export default function Login() {
       if (!address) { address = await walletApi().createWallet(); for (let i = 0; i < 20 && !useWalletStore.getState().address; i++) await sleep(150); }
       if(!address || useWalletStore.getState().address?.toLowerCase()!==address.toLowerCase())throw Error('Wallet not ready');
       if(qaLogin){
+        await syncJournal();
         setDone(3);
         qc.clear();
         try{localStorage.setItem('cjp.qa.signed-in','1')}catch{}

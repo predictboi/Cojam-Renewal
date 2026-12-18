@@ -2,9 +2,9 @@
 // platform/design/assets/mock.js by scripts/gen-mock.mjs), shaped by the same ?state= presets the prototype uses.
 // A small "chain" lives in sessionStorage (picks made today, the completion reward, stakes, conversions), so a walk
 // through the app behaves like the prototype: picks made on Home show on Done, a stake shows on My stakes.
-import { QA_ROUND, CACHE_ID, ROUND_DAY, getRound, qaToday, qaHits, qaResults, qaData } from './qaRound';
+import { QA_ROUND, CACHE_ID, ROUND_DAY, getRound, qaToday, qaResults, qaData } from './qaRound';
 import { currentDayId, weekEnd, weekOf } from '../../../../shared/src/time.ts';
-import { extraPoints } from './extraClient';
+import { journal, dailyAnswers, account, syncJournal } from './extraClient';
 import { presetOf } from '../../lib/preset';
 import { ApiError } from '../errors';
 import type { Api } from '../client';
@@ -60,6 +60,10 @@ export function mockChain(): MockChain {
     d = { past, carry:(d?.carry || 0)+(d?.paid?100:0), day: dayId(), picks: {}, paid: false, stakes: d?.stakes || [], closed: d?.closed || [], convertedPts: d?.convertedPts || 0, ctDelta: d?.ctDelta || 0, name: d?.name ?? M.user.name, inviter: d?.inviter ?? null, registered: d?.registered ?? true, playKey: d?.playKey ?? null };
     saveChain(d);
   }
+  if(QA_ROUND&&journal()?.verified){
+    d.picks=dailyAnswers();
+    d.paid=Object.keys(d.picks).length===5;
+  }
   return d;
 }
 export function saveChain(d: MockChain) { try { storage().setItem(KEY(), JSON.stringify(d)); } catch { /* */ } }
@@ -108,7 +112,11 @@ function points() {
   if (st === 'new' && /wallet/.test(location.pathname)) return 450;
   if (st === 'short' && /convert/.test(location.pathname)) return 450;
   if (st === 'cap' && /convert/.test(location.pathname)) return 62250;
-  return M.user.points + (QA_ROUND ? 50*qaHits(c.picks)+extraPoints() : 0) + (c.carry||0) + (c.paid ? 100 : 0) - c.convertedPts;
+  if(QA_ROUND){
+    const balance=journal()?.points??0;
+    return account()==='demo'?M.user.points+balance-c.convertedPts:balance;
+  }
+  return M.user.points + (c.carry||0) + (c.paid ? 100 : 0) - c.convertedPts;
 }
 
 function today(): Today {
@@ -135,7 +143,7 @@ function today(): Today {
 function wallet(): WalletInfo {
   const c = mockChain(), st = where().st, path = location.pathname;
   const zero = st === 'zero' && /wallet|staking/.test(path);
-  let ct = M.user.ct + c.ctDelta - c.stakes.reduce((a, s) => a + s.amount, 0);
+  let ct = (QA_ROUND&&journal()?.verified?(journal()?.converted??0)/1000:M.user.ct) + c.ctDelta - c.stakes.reduce((a, s) => a + s.amount, 0);
   if (zero) ct = 0;
   if ((st === 'big' || st === 'review') && /staking/.test(path)) ct = 25000;
   const kaia = st === 'zero' && /wallet/.test(path) ? 0 : (st === 'nokaia' || st === 'hold-nokaia') ? 0.0004 : M.user.kaia;
@@ -143,8 +151,8 @@ function wallet(): WalletInfo {
     address: useWalletStore.getState().address || M.user.address as Address, ct: Math.round(ct * 1e4) / 1e4, kaia, points: points(),
     staked: zero ? 0 : M.user.staked + c.stakes.reduce((a, s) => a + s.amount, 0), openStakes: st === 'max20' ? 20 : M.stakes.length + c.stakes.length,
     pendingHit: QA_ROUND ? null : { points: M.user.pendingHit, landsAt: todayAt(21, 40) },
-    convert: { pointsPerCT: 1000, min: 1000, capLeftCt: st === 'cap' ? 0 : 50, capPerDayCt: 50, globalCapLeft: st === 'capglobal' ? 0 : 20000, firstConvertAt: st === 'wait' || (st === 'short' && /convert/.test(path)) ? ahead(3.4) : null, paused: st === 'paused' && /convert/.test(path) },
-    inviteWeek: zero || st === 'new' ? 0 : M.invite.week,
+    convert: { pointsPerCT: 1000, min: 1000, capLeftCt: st === 'cap' ? 0 : 50-(journal()?.spentToday??0)/1000, capPerDayCt: 50, globalCapLeft: st === 'capglobal' ? 0 : 20000, firstConvertAt: st === 'wait' || (st === 'short' && /convert/.test(path)) ? ahead(3.4) : null, paused: st === 'paused' && /convert/.test(path) },
+    inviteWeek: QA_ROUND || zero || st === 'new' ? 0 : M.invite.week,
   };
 }
 /** today's date in Korea at h:m Korean time (the product's clock), whatever the device's time zone */
@@ -305,7 +313,10 @@ function dataRoom(page: 0 | 1): DataRoom {
 /* which query is the screen's main read, for the loading and error presets */
 const MAIN: Record<string, RegExp> = { data: /^\/data/, today: /^\/(list)?$/, results: /^\/results/, ranking: /^\/ranking/, positions: /^\/stakes/, invite: /^\/invite/, wallet: /^\/(staking|convert|withdraw|deposit)$/ };
 function gate<T>(name: string, v: () => T, ms?: number): Promise<T> {
-  if (QA_ROUND && ['today','results','data','wallet','me'].includes(name)) return getRound().then(()=>wait(v(),ms));
+  if (QA_ROUND && ['today','results','data','wallet','me'].includes(name)) return getRound().then(async()=>{
+    if(account()!=='pending'&&account()!=='demo'&&(!journal()||name==='today'))await syncJournal();
+    return wait(v(),ms);
+  });
   const w = where();
   if (w.st === 'loading' && (MAIN[name]?.test(w.path) || name === 'wallet' && w.path !== '/profile')) return never();
   if (w.st === 'error' && MAIN[name]?.test(w.path)) return new Promise((_, rej) => setTimeout(() => rej(new ApiError('NETWORK', 'mock error')), 120));

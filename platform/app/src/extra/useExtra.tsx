@@ -2,7 +2,7 @@ import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import type {Localized,Market,QText,Today} from '../api/types';
 import {useWalletStore} from '../wallet/wallet';
-import {account,applyBalance,post} from '../api/mock/extraClient';
+import {account,applyBalance,post,journal,type Balance} from '../api/mock/extraClient';
 import {qaRoundId,archived} from '../api/mock/qaRound';
 import {useLang} from '../i18n';
 import {inlineText} from '../i18n/inline';
@@ -15,7 +15,7 @@ export type Item=Detail&{text:Localized<QText>;category:Market['category'];symbo
   opened:number;picked:number;closes:number;due:number;choice:number|null;reward:number;answer:null|number;amount:number;value?:number};
 type Feed={points:number;now:number;next:number;enabled:boolean;daily:Detail[];items:Item[];
   stats:{today:number;total:number;decided:number;hits:number;earned:number;nextReward:number}};
-type Balance={points:number;enabled:boolean;newest:number|null};
+
 
 export function ExtraSync(){
   const auth=useWalletStore(s=>s.authenticated);
@@ -23,11 +23,11 @@ export function ExtraSync(){
   const client=useQueryClient();
   const tr=inlineText(useLang().lang);
   const last=useRef<{key:string;at:number}>();
-  const {data}=useQuery({queryKey:['extraBalance',key],enabled:auth&&key!=='pending'&&!archived,
+  const {data}=useQuery({queryKey:['extraBalance',key],enabled:auth&&key!=='pending',
     queryFn:({signal})=>post<Balance>(key,{action:'balance'},signal),refetchInterval:30000,retry:1});
   useEffect(()=>{
     if(!data)return;
-    if(applyBalance(key,data.points))for(const n of ['me','wallet','extraHistory'])void client.invalidateQueries({queryKey:[n]});
+    if(applyBalance(key,data))for(const n of ['me','wallet','extraHistory','today','results'])void client.invalidateQueries({queryKey:[n]});
     if(data.enabled&&data.newest&&last.current?.key===key&&last.current.at<data.newest)
       toast(tr('새 추가 예측이 열렸어요','A new extra prediction is open','追加予想が届きました','Đã có câu dự đoán mới'),{key:'extra-open'});
     last.current={key,at:data.newest??0};
@@ -44,10 +44,10 @@ function useFeed(day:Today){
   const lock=useRef(false);
   const queryKey=['extra',qaRoundId,key];
   const q=useQuery({queryKey,enabled:!archived&&key!=='pending',retry:1,refetchInterval:15000,
-    queryFn:({signal})=>post<Feed>(key,{action:'join',answers:day.markets.map(m=>m.choice.chain),thread},signal)});
+    queryFn:({signal})=>post<Feed>(key,key==='demo'?{action:'join',answers:day.markets.map(m=>m.choice.chain),thread}:{action:'feed',thread},signal)});
   useEffect(()=>{if(thread)void q.refetch()},[thread]);
   useEffect(()=>{
-    if(q.data&&applyBalance(key,q.data.points))for(const n of ['me','wallet','extraHistory'])void client.invalidateQueries({queryKey:[n]});
+    if(q.data&&q.data.points!==journal()?.points)void client.invalidateQueries({queryKey:['extraBalance',key]});
   },[q.data?.points,key,client]);
   async function send(action:string,fields:Record<string,unknown>={}){
     if(lock.current)return false;
@@ -58,7 +58,7 @@ function useFeed(day:Today){
       await client.cancelQueries({queryKey});
       client.setQueryData(queryKey,data);
       if(action==='pick')void client.invalidateQueries({queryKey:['extraHistory']});
-      if(action==='notice')void client.invalidateQueries({queryKey:['extraBalance']});
+      if(action==='notice'||action==='pick')void client.invalidateQueries({queryKey:['extraBalance']});
       return true;
     }catch(e){
       const status=(e as Error).message;

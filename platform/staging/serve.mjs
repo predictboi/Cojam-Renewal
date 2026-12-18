@@ -1,5 +1,7 @@
 // Isolated staging service. Credentials and signing keys never reach the client.
 import {database,schedule} from './extra-engine.mjs';
+import {launchCheck} from './live-check.mjs';
+import {checkKeys} from './privy.mjs';
 import {extraRequest} from './extra-api.mjs';
 import {protect} from './security.mjs';
 import {landing} from './landing.mjs';
@@ -19,7 +21,7 @@ const relay=!daily&&process.env.QA_RELAY_PUBLIC_KEY?bridge(process.env.QA_RELAY_
 let state={status:'starting',events:[]};
 const fixture=!process.env.RENDER && process.env.QA_LOCAL_FIXTURE;
 if(fixture)state=JSON.parse(readFileSync(fixture));
-let extra;
+let extra,liveCheck;
 function activeRounds(){
   if(fixture)return [snapshot(state)].filter(Boolean);
   const current=dayInfo(Date.now());
@@ -46,6 +48,7 @@ createServer(async(req,res)=>{
     }catch{return reply(400)}
   }
   if(relay && req.method==='GET' && req.url==='/qa/model-input')return reply(200,JSON.stringify(relay.job()),'application/json');
+  if(liveCheck&&req.method==='GET'&&req.url==='/qa/extra/verification')return reply(200,JSON.stringify(liveCheck()),'application/json');
   if(req.url==='/qa/extra'||req.url==='/qa/extra/status')return extraRequest(extra,activeRounds,req,reply);
   if(!['GET','HEAD'].includes(req.method))return reply(405);
   try{
@@ -108,7 +111,9 @@ createServer(async(req,res)=>{
     visible??=store.current();
     world=launchWorld();
     extra=database('/var/data/extra-v1.sqlite');
-    schedule(extra,activeRounds);
+    schedule(extra,activeRounds,id=>id.startsWith('world-')?snapshot(world.find(id)):view(store.find(id)));
+    try{liveCheck=launchCheck('/var/data/qa-live-check-v1.sqlite')}catch{console.error('COJAM_LIVE_CHECK unavailable')}
+    void checkKeys().then(ok=>console.log('COJAM_PRIVY_KEYS',ok)).catch(()=>console.error('COJAM_PRIVY_KEYS unavailable'));
     if(Date.now()<Date.UTC(2026,11,20))void checkLeagues().then(report=>{
       sportsQA=report;
       console.log('COJAM_LEAGUE_CHECK',report.matches.map(x=>x.league).join(','));

@@ -34,9 +34,10 @@ export function Discussion({item}:{item?:Detail}){
     </button>
     {visible&&<div className="ex-body">
       {item.opinion&&<div className="ex-opinion">
-        <b><Icon name="spark" size={16}/> {tr('AI 예상','AI pick','AIの予想','AI dự đoán')} · {side(item.opinion.side==='yes'?2:1)}</b>
+        <div className="ex-line"><b><Icon name="spark" size={16}/> {tr('AI 예상','AI pick','AIの予想','AI dự đoán')}</b>
+          <span className="ex-lean" data-side={item.opinion.side}>{side(item.opinion.side==='yes'?2:1)}</span>
+        </div>
         <p>{item.opinion[lang]}</p>
-        <small>{tr('Claude의 예상이에요. 결과는 지정된 출처로 판정해요.','Claude’s estimate. The listed source determines the outcome.','Claudeの予想です。判定には指定の情報源を使います。','Đây là dự đoán của Claude. Nguồn đã chọn quyết định kết quả.')}</small>
       </div>}
       <Chart item={item}/>
       <form onSubmit={async e=>{e.preventDefault();if(text.trim()&&await send('comment',{text:text.trim()}))setText('')}}>

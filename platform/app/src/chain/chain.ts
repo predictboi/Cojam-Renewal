@@ -6,6 +6,7 @@ import { CONFIG } from '../config';
 import { api } from '../api';
 import { ApiError } from '../api/errors';
 import { mockChain, saveChain } from '../api/mock';
+import {account,syncJournal} from '../api/mock/extraClient';
 import { QA_ROUND, canPick } from '../api/mock/qaRound';
 import type { AppConfig } from '../api/types';
 import { sleep } from '../lib/fmt';
@@ -85,7 +86,7 @@ export function mockOutboxDeps(onFailed: OutboxDeps['onFailed']): OutboxDeps {
     now: () => Date.now(),
     key: async () => ({ address: '0x00000000000000000000000000000000000000c0' }),
     pendingNonce: async () => nonce,
-    sign: async (item, n) => 'mock:' + JSON.stringify({ m: item.marketId, c: item.choice, n }),
+    sign: async (item, n) => 'mock:' + JSON.stringify({ m: item.marketId, c: item.choice, player:item.player, n }),
     sponsor: async (raw) => {
       await sleep(250);
       if (QA_ROUND && !canPick()) throw new ApiError('MARKET_CLOSED','QA round closed');
@@ -95,7 +96,18 @@ export function mockOutboxDeps(onFailed: OutboxDeps['onFailed']): OutboxDeps {
       if (QA_ROUND) {
         const c = mockChain();
         if (Math.floor(Number(p.m)/5)!==c.day || ![1,2].includes(p.c)) throw new ApiError('MARKET_CLOSED','Wrong QA round');
-        if (c.picks[p.m]) throw new ApiError('ALREADY_DONE','Pick already saved');
+        const key=account();
+        if(key==='pending'||(key!=='demo'&&key!==p.player?.toLowerCase()))throw new ApiError('NETWORK','Account changed');
+        try{
+          await syncJournal({action:'daily',slot:Number(p.m)%5,side:p.c});
+        }catch(e){
+          if((e as Error).message==='409'){
+            await syncJournal();
+            throw new ApiError('ALREADY_DONE','Pick already saved');
+          }
+          throw new ApiError('NETWORK','Could not verify the submission');
+        }
+        if(account()!==key)throw new ApiError('NETWORK','Account changed');
         c.picks[p.m]=p.c;
         c.paid=Object.keys(c.picks).length===5;
         saveChain(c);
@@ -173,6 +185,12 @@ const ct18 = (v: string | number) => parseUnits(String(v).replace(/,/g, ''), 18)
 export const actions = {
   /** convert points to CT (sponsored) */
   async convert(points: number, p: TxProgress) {
+    if(QA_ROUND&&account()!=='demo'){
+      const key=account(),h=await mockRun(p);
+      if(account()!==key)throw new ApiError('NETWORK','Account changed');
+      await syncJournal({action:'convert',points,requestId:crypto.randomUUID()});
+      return h;
+    }
     if (CONFIG.mockApi) { const h = await mockRun(p); const c = mockChain(); c.convertedPts += points; c.ctDelta += points / 1000; saveChain(c); return h; }
     return sponsored('convert', C().contracts.predict, walletCall.convert(BigInt(points)), p);
   },
