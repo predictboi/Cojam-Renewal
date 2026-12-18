@@ -73,7 +73,13 @@ async function freshRound() {
     catch { throw new ApiError('NETWORK','No QA round snapshot'); }
   } finally { clearTimeout(timer); }
   if (!response.ok) throw new ApiError('NETWORK','QA round unavailable',response.status);
-  const questions=parseSnapshot(await response.json());
+  const snapshot=await response.json();
+  if(snapshot.stagingOnly&&snapshot.source==='OKX'&&Date.parse(snapshot.openedAt)>OPEN){
+    // A new round gets its own local wallet state and query cache.
+    location.reload();
+    throw new ApiError('NETWORK','Starting the next round');
+  }
+  const questions=parseSnapshot(snapshot);
   const safe={openedAt:new Date(OPEN),closesAt:new Date(CLOSE),resolvesAt:new Date(RESOLVE),source:'OKX',quote:'USDT',payout,markets:questions};
   try { localStorage.setItem(CACHE_ID,JSON.stringify(safe)); } catch { /* private mode */ }
   return questions;
@@ -84,6 +90,18 @@ export function getRound(): Promise<Question[]> {
   if (last && Date.now()-readAt<5000 && !(readAt<RESOLVE && Date.now()>=RESOLVE)) return Promise.resolve(last);
   if (!inflight) inflight=freshRound().then(q=>{last=q;readAt=Date.now();return q;}).finally(()=>{inflight=undefined;});
   return inflight;
+}
+
+export function watchRollover(){
+  let timer:number;
+  const tick=()=>{
+    clearTimeout(timer);
+    if(Date.now()>=RESOLVE&&document.visibilityState==='visible')void getRound().catch(()=>{});
+    timer=window.setTimeout(tick,Math.max(10000,RESOLVE-Date.now()));
+  };
+  document.addEventListener('visibilitychange',tick);
+  window.addEventListener('pageshow',tick);
+  tick();
 }
 
 export function qaRefresh(): number | false {

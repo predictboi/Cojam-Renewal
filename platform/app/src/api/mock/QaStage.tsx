@@ -50,7 +50,7 @@ export function QaStyles() {
 
 const phase=()=>Date.now()<OPEN?'early':Date.now()<CLOSE?'open':Date.now()<RESOLVE?'pending':'post';
 
-// This path has no next round. Show all five results after close even if the visitor made no picks.
+// Show all five results after close even if the visitor made no picks.
 export function QaPlay({children}:{children:ReactNode}) {
   const [status,change]=useState(phase);
   const client=useQueryClient();

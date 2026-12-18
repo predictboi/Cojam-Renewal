@@ -12,10 +12,15 @@ const reject=async (contract,name,tx)=>{
   try{await tx}catch(e){assert.equal(contract.interface.parseError(e.data?.data??e.data)?.name,name);return}
   assert.fail('unexpected acceptance');
 };
-module.exports=async function publish(round){
+module.exports=async function publish(round,seed){
   assert.equal(network.name,'hardhat');
   assert.equal(network.config.forking,undefined);
   assert.equal((await ethers.provider.getNetwork()).chainId,31337n);
+  // Reconstruct each daily sandbox in isolation, even after a deployment.
+  if(seed){
+    assert.match(seed,/^[a-f0-9]{64}$/);
+    await network.provider.send('hardhat_reset');
+  }
   const [,master,operator,treasury]=await ethers.getSigners();
   const deploy=async(name,args,opts)=>{const c=await(await ethers.getContractFactory(name,opts)).deploy(...args);return c.waitForDeployment()};
   const token=await deploy('CojamToken',[master.address]), ct=token.connect(master);
@@ -34,7 +39,9 @@ module.exports=async function publish(round){
   const creation=await send(op.createDay(day,inputs));
   const publication={chainId:31337,network:'hardhat',token:token.target,predict:pred.target,createdTx:creation.hash,inputs};
   return {publication,async play(){
-    const wallets=Array.from({length:30},()=>ethers.Wallet.createRandom(ethers.provider));
+    const wallets=Array.from({length:30},(_,i)=>seed
+      ? new ethers.Wallet(hash(seed+':'+round.id+':'+i),ethers.provider)
+      : ethers.Wallet.createRandom(ethers.provider));
     const addresses=wallets.map(w=>w.address);
     const invites=addresses.map((_,i)=>i<5?ethers.ZeroAddress:addresses[i%5]);
     await send(op.registerPlayers(addresses,invites));

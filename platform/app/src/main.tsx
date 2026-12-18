@@ -18,7 +18,7 @@ import { installBehaviours } from './ui/behaviours';
 import { installTxHandlers } from './ui/tx';
 import { installMockWallet } from './wallet/mockWallet';
 
-import {QA_ROUND,connectRound} from './api/mock/qaRound';
+import {QA_ROUND,connectRound,watchRollover} from './api/mock/qaRound';
 import {stagingCopy} from './api/mock/QaStage';
 installBehaviours();
 installTxHandlers();
@@ -39,6 +39,7 @@ async function boot() {
       await new Promise(resolve=>setTimeout(resolve,5000));
     }
     stagingCopy();
+    watchRollover();
   }
   let Wrap: (p: { children: React.ReactNode }) => React.ReactNode = ({ children }) => children;
   if (CONFIG.mockWallet) installMockWallet();

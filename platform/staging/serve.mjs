@@ -2,11 +2,14 @@
 import {createServer} from 'node:http';
 import {readFileSync,createReadStream,statSync,realpathSync} from 'node:fs';
 import {resolve,extname,sep} from 'node:path';
+import {startDaily} from './daily.mjs';
 import {bridge} from './relay.mjs';
 import {run,view} from './automation.mjs';
 import {reason} from './quotes.mjs';
 const pub=realpathSync(process.argv[2]||'dist');
-const relay=process.env.QA_RELAY_PUBLIC_KEY?bridge(process.env.QA_RELAY_PUBLIC_KEY,process.env.QA_RUN_ID):null;
+const daily=process.env.QA_SCHEDULE==='daily-v1';
+let store,visible;
+const relay=!daily&&process.env.QA_RELAY_PUBLIC_KEY?bridge(process.env.QA_RELAY_PUBLIC_KEY,process.env.QA_RUN_ID):null;
 let state={status:'starting',events:[]};
 const fixture=!process.env.RENDER && process.env.QA_LOCAL_FIXTURE;
 if(fixture)state=JSON.parse(readFileSync(fixture));
@@ -33,12 +36,18 @@ createServer(async(req,res)=>{
   if(!['GET','HEAD'].includes(req.method))return reply(405);
   try{
     const path=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
-    if(path==='/healthz')return reply(200,'COJAM OKX staging');
+    if(path==='/healthz')return reply(daily&&!store?503:200,'COJAM OKX staging');
+    if(daily&&store&&path==='/history.json')return reply(200,JSON.stringify(store.history()),mime['.json']);
+    if(daily&&store&&path==='/audit.json'){
+      const audit=store.audit();
+      return reply(audit?200:202,JSON.stringify(audit??{status:state.status}),mime['.json']);
+    }
     if(path==='/robots.txt')return reply(200,'User-agent: *\nDisallow: /\n');
-    if(path==='/status.json')return reply(200,JSON.stringify({id:state.id,status:state.status,events:state.events}),mime['.json']);
+    if(path==='/status.json')return reply(200,JSON.stringify({id:state.id,status:state.status,events:state.events,
+      ...(daily?{mode:'daily-v1',zone:'Asia/Seoul',cutoff:'23:59',delivery:'direct',calls:state.calls,visibleId:visible?.id}:{} )}),mime['.json']);
     if(path==='/audit.json'&&state.status==='settled')return reply(200,JSON.stringify(state),mime['.json']);
     if(path==='/round.json'){
-      const round=view(state);
+      const round=view(visible??state);
       return reply(round?200:202,JSON.stringify(round??{status:state.status}),mime['.json']);
     }
     if(path.includes('..')||path.includes('\\')||path.includes('/.')||path.includes('\0'))return reply(404);
@@ -52,7 +61,10 @@ createServer(async(req,res)=>{
   }catch{return reply(404);}
 }).listen(Number(process.env.PORT||3000),'0.0.0.0',()=>{
   console.log('COJAM read-only QA ready');
-  if(!fixture)run(s=>{state=s},relay).catch(e=>{
+  if(daily){
+    store=startDaily(s=>{state=s;if(s.round)visible=s});
+    visible??=store.current();
+  }else if(!fixture)run(s=>{state=s},relay).catch(e=>{
     console.log('COJAM_AUTO setup '+reason(e));
     state={...state,status:'held'};
   });
