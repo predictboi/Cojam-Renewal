@@ -4,6 +4,7 @@ import {F} from '../lib/fmt';
 import {useLang} from '../i18n';
 import {inlineText} from '../i18n/inline';
 import {Icon,Seg} from '../ui/kit';
+import {artwork} from '../ui/editorial';
 import {scene} from '../ui/scene';
 import {useWalletStore} from '../wallet/wallet';
 import {account,post} from '../api/mock/extraClient';
@@ -82,7 +83,7 @@ export function Extra(){
         <span>{tr('마감까지','Closes in','締切まで','Còn')} <strong>{remaining(q.closes)}</strong></span>
       </div>
       <QuestionTitle title={text.title}/>
-      <div dangerouslySetInnerHTML={{__html:scene(q.category,null,q.symbol+' '+text.title)}}/>
+      <div dangerouslySetInnerHTML={{__html:scene(q.category,artwork(q.category,q),q.symbol+' '+text.title)}}/>
       <div className="ex-rule">{text.rule}<small>{tr('판정 예정','Expected','判定予定','Dự kiến')} · {F.date(q.due,true)}</small></div>
       <div className="ex-choices">{[1,2].map(side=><button key={side} disabled={busy} onClick={async()=>{
         if(await send('pick',{id:q.id,side})){setPage('mine');open(q.id);select('')}

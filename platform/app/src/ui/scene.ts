@@ -1,7 +1,10 @@
+import {illustration} from './editorial';
 import { cryptoScene, cryptoSubject } from './cryptoScene';
 
-// Editorial artwork, never a price chart or a prediction. No network request as the deck advances.
+// Editorial artwork, never a price chart or a prediction. Local sheets are shared across cards.
 export function scene(cat:string, img:string|null, title = '') {
+  const pop=illustration(img);
+  if(pop)return pop;
   const art:Record<string,string>={
     world:'<circle cx="160" cy="52" r="44" fill="#85ccff"/><ellipse cx="160" cy="52" rx="21" ry="44"/><path d="M116 52h88m-81-24q37 11 74 0m-74 48q37-11 74 0M160 8v88"/><path d="M85 42Q20 113 193 60Q284 29 215 21" stroke="#124cc4" stroke-width="5"/><circle cx="220" cy="48" r="10" fill="#d6ff3d"/>',
     politics:'<rect x="89" y="80" width="142" height="12" rx="5" fill="#124cc4"/><path d="M99 37h122v43H99Z" fill="#93caff"/><path d="M80 35L160 7l80 28v6H80Z" fill="#d6ff3d"/><circle cx="160" cy="26" r="7" fill="white"/><path d="M107 41h16v39h-16ZM137 41h16v39h-16ZM167 41h16v39h-16ZM197 41h16v39h-16Z" fill="white"/>',

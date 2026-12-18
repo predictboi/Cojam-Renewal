@@ -1,4 +1,5 @@
 // Daily snapshots are read-only. Optional extra predictions use a separate sandbox ledger.
+import {artwork} from '../../ui/editorial';
 import type { DataMarket, DataRoom, DataSplit, Lang, Localized, Market, QText, ResultRow, Results, Today } from '../types';
 import { DATA_MIN_PLAYERS } from '../../../../shared/src/dataRoom.ts';
 import { topicVi, priceVi } from '../../../../staging/topic-vi.mjs';
@@ -32,6 +33,7 @@ export async function connectRound(){
 const symbols = ['BTC', 'ETH', 'SOL', 'XRP', 'DOGE'] as const;
 type Coin = typeof symbols[number];
 type Question = {
+  key?:string;coin?:string;c?:string;
   symbol: string;
   at?: number;
   source?: string;
@@ -157,7 +159,7 @@ export function qaToday(picks: Picks, paid: boolean): Today {
   const markets=(last||[]).map((q,slot):Market=>{
     const id=marketId(slot);
     const choice=picks[id]||0;
-    return {marketId:id,slot,n:slot+1,category:q.category??'crypto',imageUrl:null,closesAt:CLOSE,resolvesAt:q.at??RESOLVE,
+    return {marketId:id,slot,n:slot+1,category:q.category??'crypto',imageUrl:artwork(q.category??'crypto',q),closesAt:CLOSE,resolvesAt:q.at??RESOLVE,
             text:q.text,choice:{chain:choice},...(choice?{split:split(q)}:{})};
   });
   return {dayId:ROUND_DAY,checkedAt:readAt,opensAt:OPEN,nextOpenAt:CLOSE,state:canPick()?'open':'closed',

@@ -11,7 +11,7 @@ import {toast} from '../state/ui';
 type Comment={n:number;body:string;at:number;mine:boolean;author:string;choice:number;likes:number;liked:boolean};
 export type Detail={id:string;count:number;yes:number;series:[number,number][];comments?:Comment[];
   opinion:(Localized<string>&{side:'yes'|'no'})|null};
-export type Item=Detail&{text:Localized<QText>;category:Market['category'];symbol:string;source:string;
+export type Item=Detail&{text:Localized<QText>;category:Market['category'];symbol:string;source:string;key?:string;coin?:string;c?:string;
   opened:number;picked:number;closes:number;due:number;choice:number|null;reward:number;answer:null|number;amount:number;value?:number};
 type Feed={points:number;now:number;next:number;enabled:boolean;daily:Detail[];items:Item[];
   stats:{today:number;total:number;decided:number;hits:number;earned:number;nextReward:number}};

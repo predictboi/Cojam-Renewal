@@ -57,7 +57,7 @@ export function mockChain(): MockChain {
     const past = { ...d?.past };
     if(d) past[d.day] = d.paid;
     for(const key in past) if(Number(key)<dayId()-6) delete past[key];
-    d = { past, carry:(d?.carry || 0)+(d?.paid?100:0), day: dayId(), picks: {}, paid: false, stakes: d?.stakes || [], closed: d?.closed || [], convertedPts: d?.convertedPts || 0, ctDelta: d?.ctDelta || 0, name: d?.name ?? M.user.name, inviter: d?.inviter ?? null, registered: d?.registered ?? true, playKey: d?.playKey ?? null };
+    d = { past, carry:(d?.carry || 0)+(d?.paid?100:0), day: dayId(), picks: {}, paid: false, stakes: d?.stakes || [], closed: d?.closed || [], convertedPts: d?.convertedPts || 0, ctDelta: d?.ctDelta || 0, name: d?.name ?? (QA_ROUND&&useWalletStore.getState().kind==='privy'?null:M.user.name), inviter: d?.inviter ?? null, registered: d?.registered ?? true, playKey: d?.playKey ?? null };
     saveChain(d);
   }
   if(QA_ROUND&&journal()?.verified){
@@ -143,13 +143,14 @@ function today(): Today {
 function wallet(): WalletInfo {
   const c = mockChain(), st = where().st, path = location.pathname;
   const zero = st === 'zero' && /wallet|staking/.test(path);
-  let ct = (QA_ROUND&&journal()?.verified?(journal()?.converted??0)/1000:M.user.ct) + c.ctDelta - c.stakes.reduce((a, s) => a + s.amount, 0);
+  const personal=QA_ROUND&&useWalletStore.getState().kind==='privy';
+  let ct = (personal?(journal()?.converted??0)/1000:M.user.ct) + c.ctDelta - c.stakes.reduce((a, s) => a + s.amount, 0);
   if (zero) ct = 0;
   if ((st === 'big' || st === 'review') && /staking/.test(path)) ct = 25000;
-  const kaia = st === 'zero' && /wallet/.test(path) ? 0 : (st === 'nokaia' || st === 'hold-nokaia') ? 0.0004 : M.user.kaia;
+  const kaia = personal || st === 'zero' && /wallet/.test(path) ? 0 : (st === 'nokaia' || st === 'hold-nokaia') ? 0.0004 : M.user.kaia;
   return {
     address: useWalletStore.getState().address || M.user.address as Address, ct: Math.round(ct * 1e4) / 1e4, kaia, points: points(),
-    staked: zero ? 0 : M.user.staked + c.stakes.reduce((a, s) => a + s.amount, 0), openStakes: st === 'max20' ? 20 : M.stakes.length + c.stakes.length,
+    staked: zero ? 0 : (personal?0:M.user.staked) + c.stakes.reduce((a, s) => a + s.amount, 0), openStakes: st === 'max20' ? 20 : (personal?0:M.stakes.length) + c.stakes.length,
     pendingHit: QA_ROUND ? null : { points: M.user.pendingHit, landsAt: todayAt(21, 40) },
     convert: { pointsPerCT: 1000, min: 1000, capLeftCt: st === 'cap' ? 0 : 50-(journal()?.spentToday??0)/1000, capPerDayCt: 50, globalCapLeft: st === 'capglobal' ? 0 : 20000, firstConvertAt: st === 'wait' || (st === 'short' && /convert/.test(path)) ? ahead(3.4) : null, paused: st === 'paused' && /convert/.test(path) },
     inviteWeek: QA_ROUND || zero || st === 'new' ? 0 : M.invite.week,
@@ -161,12 +162,13 @@ function todayAt(h: number, m: number) { const k = new Date(Date.now() + 9 * 360
 function positions(): Positions {
   const st = guard(/^\/stakes/), c = mockChain();
   const S = (id: string, amount: number, days: number, rate: number, start: number): Position => ({ id, amount, lockDays: days, aprPct: rate, start, end: start + days * DAY, claimed: 0, closed: false });
-  let list: Position[] = [S('a', 1000, 90, 13, ago(21)), S('b', 500, 30, 8, ago(31))];
+  const personal=QA_ROUND&&useWalletStore.getState().kind==='privy';
+  let list: Position[] = personal?[]:[S('a', 1000, 90, 13, ago(21)), S('b', 500, 30, 8, ago(31))];
   if (st === 'claimable' || st === 'claim' || /^hold/.test(st)) list.unshift(S('d', 12000, 180, 20, ago(40)));
   if (st === 'unlocking') list[0] = S('u', 1000, 90, 13, now() - 90 * DAY + 6000);
   if (!st) list = c.stakes.map((s, i) => S('n' + i, s.amount, s.days, s.rate, s.start)).reverse().concat(list).filter((p) => !c.closed.includes(p.id));
   if (st === 'empty') list = [];
-  return { positions: list, closed: [{ ...S('c', 300, 30, 8, ago(64)), closed: true, paid: 301.97 }] };
+  return { positions: list, closed: personal?[]:[{ ...S('c', 300, 30, 8, ago(64)), closed: true, paid: 301.97 }] };
 }
 
 function ranking(week: 'current' | 'last' | number): Ranking {

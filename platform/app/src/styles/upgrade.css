@@ -154,3 +154,15 @@
 .app .is-open .qmeta-t{gap:4px}
 .earn .week [aria-current] span{white-space:nowrap}
 .app .reward-tip{line-height:1.5}
+
+/* Two columns by three rows. Size the selected cell to cover the art area
+   independently of the card's height, with a small bleed at the cut line. */
+.daily-scene.pop-scene{container-type:size;isolation:isolate}
+.daily-scene.pop-scene img{position:absolute;max-width:none;max-height:none;width:max(205cqw,461.25cqh);height:auto;top:50%;left:50%;transform:translate(var(--panel-x),var(--panel-y))}
+.pop-cell-0,.pop-cell-2,.pop-cell-4{--panel-x:-25%}
+.pop-cell-1,.pop-cell-3,.pop-cell-5{--panel-x:-75%}
+.pop-cell-0,.pop-cell-1{--panel-y:-16.66667%}
+.pop-cell-2,.pop-cell-3{--panel-y:-50%}
+.pop-cell-4,.pop-cell-5{--panel-y:-83.33333%}
+.pop-league{position:absolute;bottom:8px;left:8px;background:#0b1530;color:white;padding:4px 8px;border-radius:8px;font:800 12px/1.25 system-ui,sans-serif;letter-spacing:.025em}
+@container (height < 60px){.pop-league{display:none}}
