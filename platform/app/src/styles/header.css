@@ -175,6 +175,19 @@
 .fine.legal-links a:not(.btn){display:flex;align-items:center;justify-content:center;min-height:48px;margin:0;padding:8px;border-radius:16px;text-align:center;text-wrap:balance;line-height:1.4;color:var(--accent);background:var(--paper-2);font-weight:700;text-decoration:none}
 .fine.legal-links a:hover{background:var(--accent-tint)}
 
+/* Weekly deadline follows the title. Keep the date and the challenge action on their own row. */
+.app.sc-rank main>.ph>.rank-title{min-height:0;flex-wrap:nowrap}
+.sc-rank .rank-title h1{flex:none}
+.rank-clock,.rank-actions{font-size:14px;font-weight:600;color:var(--ink-2)}
+.rank-clock .cd{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:0 8px;font-size:13px;line-height:1.4;white-space:nowrap}
+.rank-clock b{font-size:16px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+.rank-clock b[data-urgent]{color:var(--down)}
+.rank-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px var(--gutter) 0}
+@media(max-width:359px){
+ .rank-clock .cd{font-size:12px}
+ .rank-clock b{font-size:14px}
+}
+
 /* Keep the settlement time with the pool and a stable gap before the leaderboard. */
 .sc-rank .pg,.sc-rank .pg-view{gap:16px}
 .sc-rank .pool{padding:16px;gap:8px}

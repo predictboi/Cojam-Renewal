@@ -1,11 +1,11 @@
 // K1 Weekly ranking: the league table (platform/design-variants/paper/ranking.html). The pool and the time left lead
-// (the time on the dateline); ranks 1 to 3 are set larger, the leader largest, in one table with ranks 4 to 10. The
+// (the time beside the title); ranks 1 to 3 are set larger, the leader largest, in one table with ranks 4 to 10. The
 // player's own rank is pinned above the tab bar in ink and steps aside while the own row of "Around you" is on screen.
 import { useEffect, useRef, useState } from 'react';
 import { useConfig, useMe, useRanking, useResults } from '../api';
 import { t } from '../i18n';
 import { esc, F, reduceMotion } from '../lib/fmt';
-import { btn, errorNote, hold, icon, nameHtml, note, skel, stamp, tag } from '../ui/h';
+import { btn, errorNote, hold, icon, issue, nameHtml, note, skel, stamp, tag } from '../ui/h';
 import { Html, Shell, Seg } from '../ui/kit';
 import { usePreset, useHold } from '../state/app';
 import { sheet } from '../state/ui';
@@ -21,7 +21,7 @@ export default function Ranking() {
   const st = usePreset();
   const [week, setWeek] = useState<'current' | 'last'>(st === 'lastweek' || st === 'sent' ? 'last' : 'current');
   const q = useRanking(week);
-  const cur = useRanking('current');   // the dateline always says when this week ends
+  const cur = useRanking('current');   // the header always counts down to this week’s deadline
   const cfgQ = useConfig();
   const held = useHold() || st === 'hold';
   const loading = st === 'loading' || q.isPending;
@@ -58,7 +58,7 @@ export default function Ranking() {
   }
   function pool(): string {
     if (loading || !d) return '<section class="sec pool" aria-busy="true">' + skel('120px') + skel('180px', '44px') + '</section>';
-    // the time left is on the dateline; beside the pool sits the way to the rules (or, for a closed week, its state)
+    // the time left is in the heading; beside the pool sits the way to the rules (or, for a closed week, its state)
     const how = '<button type="button" class="linkish" id="how">' + t('k.split.q') + icon('chev', 16) + '</button>';
     const right = '<div class="end">' + (w === 'last' && d.state !== 'sent' ? tag(t('k.final.h'), 'ink') : '') + how + '</div>';
     const when = d.state === 'sent'
@@ -143,9 +143,28 @@ export default function Ranking() {
   }
   const onClick = (e: React.MouseEvent) => { if ((e.target as Element).closest('#how') && d) howSheet(d); };
   const ends = cur.data?.endsAt;
-  const live = ends ? '<span>' + t('k.ends') + '</span> <b data-cd="' + Math.round((ends - Date.now()) / 1000) + '" data-cd-end="' + ends + '" data-cd-fmt="dh"></b>' : '';
+  const heading = (
+    <>
+      <div className="ph-top rank-title">
+        <h1>{t('k.title')}</h1>
+        {ends != null && (
+          <span className="rank-clock" key={ends}>
+            <span className="cd" aria-hidden="true">
+              <span>{t('k.ends')}</span>
+              <b data-cd="" data-cd-end={ends} data-cd-fmt="weekly" />
+            </span>
+            <span className="sr-only" data-cd-sr="k.ends" />
+          </span>
+        )}
+      </div>
+      <div className="rank-actions">
+        <span>{F.weekday(issue().date)}</span>
+        <a className="battle-link" href="/friends">{t('battle.title')}</a>
+      </div>
+    </>
+  );
   return (
-    <Shell tab="rank" cls="sc-rank" docTitle={t('k.title')} live={live} head={<Html className="ph-top" html={'<h1>' + t('k.title') + '</h1><a class="battle-link" href="/friends">'+ t('battle.title') +'</a>'} />} pin={pin}>
+    <Shell tab="rank" cls="sc-rank" docTitle={t('k.title')} head={heading} pin={pin}>
       {st === 'error' || q.isError ? <Html as="div" style={{ display: 'contents' }} html={errorNote()} /> : (
         <>
           <Seg<'current' | 'last'> label={t('k.week')} value={week} onChange={setWeek} items={[{ label: t('r.week'), value: 'current' }, { label: t('k.lastweek'), value: 'last' }]} />

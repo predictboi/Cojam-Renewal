@@ -49,16 +49,22 @@ function enhance(root: ParentNode) {
     let lastMin = -1, zero = false;
     const tick = () => {
       if (!el.isConnected) { clearInterval(x._cd); return; }
-      const s = Math.max(0, Math.round((end - Date.now()) / 1000)), p = F.hms(s);
+      const remaining = (end - Date.now()) / 1000;
+      const s = Math.max(0, fmt === 'weekly' ? Math.floor(remaining) : Math.round(remaining)), p = F.hms(s);
       const host = (el.closest('.dateline-live') || el.parentNode?.parentNode || el.parentNode) as ParentNode | null;
       const sr = (host?.querySelector('[data-cd-sr]') || el.parentNode?.querySelector('[data-cd-sr]')) as (HTMLElement & { _k?: string }) | null;
       if (sr && (+p[1] !== lastMin || sr._k !== (sr.getAttribute('data-cd-sr') || ''))) {
         lastMin = +p[1]; sr._k = sr.getAttribute('data-cd-sr') || '';
         sr.textContent = sr._k ? spokenCountdown(sr._k, +p[0], +p[1]) : t('d.next.sr', { h: +p[0], m: +p[1] });
       }
+      if (fmt === 'weekly') el.toggleAttribute('data-urgent', s < 86400);
       if (fmt === 'clock') { const sp = $$('span', el); sp[0].textContent = p[0]; sp[1].textContent = p[1]; sp[2].textContent = p[2]; }
-      else if (fmt === 'dh') el.textContent = t('k.dh', { d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600) });
-      else digits(el, p.join(':'));
+      else if (fmt === 'weekly' && s >= 86400) {
+        const label = t('k.dh', { d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600) });
+        if (el.textContent !== label) el.textContent = label;
+      } else {
+        digits(el, p.join(':'));
+      }
       if (s === 0 && !zero) { zero = true; el.dispatchEvent(new CustomEvent('cd:zero', { bubbles: true })); }
     };
     tick();
