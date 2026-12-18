@@ -1,3 +1,4 @@
+import {parseScores,scoreSource} from './score-feeds.mjs';
 import assert from 'node:assert/strict';
 const H=3600000;
 const date=t=>new Date(t).toISOString().slice(0,10);
@@ -36,11 +37,13 @@ function parse(key,doc,final){
       homeId:a.team.id,awayId:b.team.id,a:a.score,b:b.score}];
   });
 }
-export async function competition(key,day,read,archive=false){
-  const url=provider(key,day);
+export async function competition(key,day,read,archive=false,feed='primary'){
+  const [preferred,endpoint]=scoreSource(key,day);
+  const primary=feed==='primary';
+  const url=primary?endpoint:provider(key,day);
   const [name,,group]=leagues[key];
-  const source=group?'NAVER Sports':'ESPN';
-  const games=parse(key,await read.json(url),archive);
+  const source=primary?preferred:group?'NAVER Sports':'ESPN';
+  const games=primary?parseScores(key,day,await read.raw(url),archive):parse(key,await read.json(url),archive);
   return games.filter(g=>g.id&&g.homeId&&g.awayId&&g.homeId!==g.awayId&&clean(g.home)&&clean(g.away)&&
     g.t>=day-8*H&&g.t<day+22*H).map(g=>{
     const {t,home,away,homeId,awayId}=g,baseball=['kbo','npb'].includes(key);
@@ -48,7 +51,8 @@ export async function competition(key,day,read,archive=false){
     const at=t+(baseball?5:3)*H,when=name+' '+stamp(t);
     const line=(title,left,right,rule)=>({title,left,right,rule:source+' · '+rule,settle:stamp(at)});
     // For Korean feeds retain the provider's team names and explicit team codes in other locales.
-    const h=group?home+' ('+homeId+')':home,a=group?away+' ('+awayId+')':away;
+    const codes=group&&source!=='NPB'&&source!=='LiveScore';
+    const h=codes?home+' ('+homeId+')':home,a=codes?away+' ('+awayId+')':away;
     const text={
       ko:line(when+' · '+home+' vs '+away+', 홈팀이 이길까요?','아니요','예',baseball?'연장 포함 · 무승부는 아니요':'무승부는 아니요'),
       en:line(when+' · Will '+h+' beat '+a+' at home?','No','Yes',baseball?'Includes extra innings · Tie counts as No':'Draw counts as No'),
@@ -56,12 +60,14 @@ export async function competition(key,day,read,archive=false){
       vi:line(when+' · Chủ nhà '+h+' có thắng '+a+' không?','Không','Có',baseball?'Tính cả hiệp phụ · Hòa tính là “Không”':'Hòa tính là “Không”')
     };
     return {category:'sports',symbol:key,route:'competition',gameId:String(g.id),homeId,awayId,home,away,
-      source,sourceUrl:url,day,t,at,threshold:0,level:'0',price:null,votes:[0,0],text};
+      source,sourceUrl:url,day,t,at,feed,threshold:0,level:'0',price:null,votes:[0,0],text};
   });
 }
 export async function scoreCompetition(m,read){
-  assert(provider(m.symbol,m.day)===m.sourceUrl,'wrong_schedule');
-  const rows=parse(m.symbol,await read.json(m.sourceUrl),true).filter(g=>String(g.id)===m.gameId);
+  const primary=m.feed==='primary';
+  assert((primary?scoreSource(m.symbol,m.day)[1]:provider(m.symbol,m.day))===m.sourceUrl,'wrong_schedule');
+  const games=primary?parseScores(m.symbol,m.day,await read.raw(m.sourceUrl),true):parse(m.symbol,await read.json(m.sourceUrl),true);
+  const rows=games.filter(g=>String(g.id)===m.gameId);
   assert(rows.length===1,'not_final');
   const g=rows[0];
   assert(g.t===m.t&&g.homeId===m.homeId&&g.awayId===m.awayId&&g.home===m.home&&g.away===m.away,'fixture_changed');
@@ -71,6 +77,9 @@ export async function scoreCompetition(m,read){
   return {value,detail:{home:m.home,away:m.away,homeScore:+g.a,awayScore:+g.b}};
 }
 export async function competitions(day,read){
-  const results=await Promise.allSettled(Object.keys(leagues).map(key=>competition(key,day,read)));
+  const results=await Promise.allSettled(Object.keys(leagues).map(async key=>{
+    try{return await competition(key,day,read)}
+    catch{return competition(key,day,read,false,'secondary')}
+  }));
   return results.flatMap(r=>r.status==='fulfilled'?r.value:[]);
 }

@@ -18,7 +18,7 @@ test('KBO scheduled, final, tie, suspended, swapped team and conflicting winner'
   const game={gameId:'45',gameDateTime:'2026-12-10T17:00:00',statusCode:'BEFORE',categoryId:'kbo',cancel:false,suspended:false,
     homeTeamName:'한화',awayTeamName:'키움',homeTeamCode:'HH',awayTeamCode:'WO'};
   const get=()=>stub({success:true,code:200,result:{games:[game]}});
-  const [m]=await competition('kbo',day,get());
+  const [m]=await competition('kbo',day,get(),false,'secondary');
   assert(m.text.vi.rule&&m.text.ja.title);
   await assert.rejects(scoreCompetition(m,get()),/not_final/);
   Object.assign(game,{statusCode:'RESULT',homeTeamScore:3,awayTeamScore:3,winner:'DRAW'});
@@ -34,7 +34,7 @@ test('ESPN rejects moved games and absent final scores',async()=>{
   const pair=['home','away'].map((homeAway,i)=>({homeAway,team:{id:String(i+1),shortDisplayName:i?'B':'A'}}));
   const g={id:'15',date:new Date(day+H).toISOString(),status:{type:{state:'pre',name:'STATUS_SCHEDULED'}},competitions:[{competitors:pair}]};
   const get=()=>stub({leagues:[{slug:'ita.1'}],events:[g]});
-  const [m]=await competition('serie-a',day,get());
+  const [m]=await competition('serie-a',day,get(),false,'secondary');
   g.status.type={state:'post',name:'STATUS_FULL_TIME',completed:true};
   await assert.rejects(scoreCompetition(m,get()),/missing_score/);
   pair[0].score='3';pair[1].score='2';
@@ -88,4 +88,35 @@ test('person questions only use seven complete days and localize the metric',asy
   assert.equal(m.threshold,103);
   assert.match(topicVi(m).title,/Elon Musk/);
   await assert.rejects(interest('tech',day,3,stub({items:rows.slice(1)})),/missing_baseline/);
+});
+test('new football feed binds the original league, fixture, kickoff and sides',async()=>{
+  const g={Eid:'501',Esd:20261210120000,Eps:'NS',T1:[{Nm:'A',ID:'1'}],T2:[{Nm:'B',ID:'2'}]};
+  const get=()=>stub({Stages:[{Cnm:'Japan',Snm:'J1 League',Events:[g]}]});
+  const [m]=await competition('j-league',day,get());
+  assert.equal(m.source,'LiveScore');
+  assert.equal(m.t,day+12*H);
+  g.Eps='HT';g.Tr1='2';g.Tr2='1';
+  await assert.rejects(scoreCompetition(m,get()),/not_final/);
+  g.Eps='FT';
+  assert.equal((await scoreCompetition(m,get())).value,1);
+  g.Esd=20261210130000;
+  await assert.rejects(scoreCompetition(m,get()),/fixture_changed/);
+});
+test('official KBO requires a recorded final and normal game status',async()=>{
+  const g={G_DT:'20261210',G_TM:'17:00',G_ID:'abcd',LE_ID:1,SR_ID:0,CANCEL_SC_ID:'0',GAME_STATE_SC:'1',GAME_RESULT_CK:0,HOME_NM:'LG',AWAY_NM:'KT',HOME_ID:'LG',AWAY_ID:'KT'};
+  const get=()=>stub({game:[g]});
+  const [m]=await competition('kbo',day,get());
+  assert.equal(m.source,'KBO');
+  Object.assign(g,{T_SCORE_CN:'2',B_SCORE_CN:'1',GAME_STATE_SC:'3',GAME_RESULT_CK:1});
+  assert.equal((await scoreCompetition(m,get())).value,-1);
+  g.CANCEL_SC_ID='1';
+  await assert.rejects(scoreCompetition(m,get()),/not_final/);
+});
+test('NPB never infers a result from an in-progress or postponed schedule row',async()=>{
+  const row=(a,b,proof)=>stub(()=>'<tr id="date1210" class=""><div class="team1">広島</div><a href="/scores/2026/1210/c-g-02/"><div class="score1">'+a+'</div><div class="state">-</div><div class="score2">'+b+'</div></a><div class="team2">巨人</div><div class="time">14:00</div>'+proof+'</tr>');
+  const [m]=await competition('npb',day,row('&nbsp;','&nbsp;',''));
+  assert.equal(m.source,'NPB');
+  await assert.rejects(scoreCompetition(m,row(1,0,'')),/not_final/);
+  await assert.rejects(scoreCompetition(m,row(1,0,'中止')),/not_final/);
+  assert.equal((await scoreCompetition(m,row(1,0,'勝：投手'))).value,1);
 });

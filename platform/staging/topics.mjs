@@ -1,3 +1,4 @@
+import {scoreHosts,requestSpec} from './score-feeds.mjs';
 // Data-only adapters. Candidate IDs, dates, sides and sources are chosen here, never by remote text.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -25,12 +26,13 @@ const fpl='https://fantasy.premierleague.com/api/fixtures/';
 const fplTeams='https://fantasy.premierleague.com/api/bootstrap-static/';
 const mlb=t=>'https://statsapi.mlb.com/api/v1/schedule?sportId=1&date='+date(t);
 const box=id=>'https://api-web.nhle.com/v1/gamecenter/'+id+'/boxscore';
-const domains=new Set([...metricHosts,'https://api-gw.sports.naver.com',fpl,mlb(0),forecast,ecb,white,fed,hockey(0),espn('soccer/eng.1',0),votes(0),wiki('AI',0,0),fx(0,'USD')].map(u=>new URL(u).hostname));
+const domains=new Set([...metricHosts,...scoreHosts,'https://api-gw.sports.naver.com',fpl,mlb(0),forecast,ecb,white,fed,hockey(0),espn('soccer/eng.1',0),votes(0),wiki('AI',0,0),fx(0,'USD')].map(u=>new URL(u).hostname));
 export async function fetchSource(url){
   const u=new URL(url);
   assert(u.protocol==='https:'&&domains.has(u.hostname)&&!u.port&&!u.username&&!u.password,'bad_origin');
-  const res=await fetch(url,{signal:AbortSignal.timeout(12000),redirect:'error',
-    headers:{'User-Agent':'CojamDaily/1.0 (https://cojam.app; public prediction verification)'}});
+  const [endpoint,spec]=requestSpec(url);
+  const res=await fetch(endpoint,{...spec,signal:AbortSignal.timeout(12000),redirect:'error',
+    headers:{...spec.headers,'User-Agent':'CojamDaily/1.0 (https://cojam.app; public prediction verification)'}});
   if(!res.ok)throw Error('http_'+res.status);
   let size=0;const chunks=[];
   for await(const c of res.body){size+=c.length;if(size>5000000)throw Error('too_large');chunks.push(c)}

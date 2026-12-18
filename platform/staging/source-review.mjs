@@ -8,7 +8,7 @@ import {database,settle,status} from './extra-engine.mjs';
 const dates={
   'k-league':'2026-05-02',npb:'2026-06-13',kbo:'2026-06-13','j-league':'2026-12-12',
   'serie-a':'2026-12-12',bundesliga:'2026-12-12','la-liga':'2026-12-12',
-  'ligue-1':'2026-12-12',mls:'2026-05-16',saudi:'2026-05-07'
+  'ligue-1':'2026-12-12',mls:'2026-05-16',saudi:'2026-12-12'
 };
 export async function review(now=Date.now()){
   const read=reader(),day=Math.floor(now/D)*D,checked=[],missing=[];
@@ -26,7 +26,7 @@ export async function review(now=Date.now()){
       await settle(db,m.at+1000,async()=>evidence);
       const row=status(db).questions.find(q=>q.id===id);
       if(row?.paidPoints!==15||row?.recipients!==1||row?.correct!==1)throw Error('credit_mismatch');
-      checked.push({label,value:evidence.value,detail:evidence.detail,hashes:evidence.sources.map(x=>x.sha256),answer:row.answer,points:row.paidPoints});
+      checked.push({label,source:m.source??new URL(m.sourceUrl).hostname,value:evidence.value,detail:evidence.detail,hashes:evidence.sources.map(x=>x.sha256),answer:row.answer,points:row.paidPoints});
     }catch(e){missing.push({label,error:String(e.message).slice(0,50)})}
   }
   // Historic outcomes use a simulated settlement clock immediately after due.
