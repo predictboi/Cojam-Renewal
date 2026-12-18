@@ -18,9 +18,15 @@ projects:
               npm --prefix platform/app ci --ignore-scripts --no-audit --no-fund &&
               VITE_QA_ROUND=1 VITE_API_MOCK=1 VITE_WALLET_MOCK=1 VITE_NETWORK=local NODE_OPTIONS=--max-old-space-size=4096 npm --prefix platform/app run build:mock
             startCommand: node platform/staging/serve.mjs platform/app/dist
+            disk:
+              name: cojam-daily-history
+              mountPath: /var/data
+              sizeGB: 1
             envVars:
               - fromGroup: cojam-ai-staging
               - key: AI_MODEL
                 value: claude-opus-5-5
+              - key: QA_SCHEDULE
+                value: daily-v1
               - key: NODE_VERSION
                 value: "24.22.3"
