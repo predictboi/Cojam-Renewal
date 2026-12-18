@@ -1,5 +1,5 @@
 // The app's API: the HTTP client, or the mock adapter when VITE_API_MOCK=1. Reads go through TanStack Query.
-import { QueryClient, useQuery } from '@tanstack/react-query';
+import { QueryClient, skipToken, useQuery } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import { CONFIG } from '../config';
 import { httpApi, type Api } from './client';
@@ -33,7 +33,11 @@ export const useMe = (enabled = true) => useQuery({ queryKey: useKey('me'), quer
 export const useToday = (enabled = true) => useQuery({ queryKey: useKey('today'), queryFn: api.today, refetchInterval: q => QA_ROUND && q.state.data?.completed && q.state.data.state === 'open' ? 15_000 : 60_000, enabled });
 export const useWallet = (enabled = true) => useQuery({ queryKey: useKey('wallet'), queryFn: api.wallet, refetchInterval: 30_000, enabled });
 export const useResults = (enabled = true) => useQuery({ queryKey: useKey('results'), queryFn: () => api.results(), enabled, ...(QA_ROUND ? {refetchInterval:qaRefresh} : {}) });
-export const useRanking = (week: 'current' | 'last') => useQuery({ queryKey: useKey('ranking', week), queryFn: () => api.ranking(week), refetchInterval: 30_000 });
+export const useRanking = (week: 'current' | number | undefined) => useQuery({
+  queryKey: useKey('ranking', week),
+  queryFn: week === undefined ? skipToken : () => api.ranking(week),
+  refetchInterval: week === 'current' ? 30_000 : 300_000,
+});
 /** The server's quote for an amount and lock (capacity: the caps and the interest the contract can still cover). */
 export const useQuote = (amount: number, lock: number, enabled: boolean) =>
   useQuery({ queryKey: useKey('quote', amount, lock), queryFn: () => api.stakingQuote(amount, lock), enabled, staleTime: 30_000, retry: 0 });

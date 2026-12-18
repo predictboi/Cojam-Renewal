@@ -178,6 +178,8 @@
 /* Weekly deadline follows the title. Keep the date and the challenge action on their own row. */
 .app.sc-rank main>.ph>.rank-title{min-height:0;flex-wrap:nowrap}
 .sc-rank .rank-title h1{flex:none}
+.rank-final{font-size:14px;font-weight:800;line-height:1.35;color:var(--accent);text-align:right}
+.sc-rank .rank-actions>span{font-variant-numeric:tabular-nums;text-wrap:balance}
 .rank-clock,.rank-actions{font-size:14px;font-weight:600;color:var(--ink-2)}
 .rank-clock .cd{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:0 8px;font-size:13px;line-height:1.4;white-space:nowrap}
 .rank-clock b{font-size:16px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}

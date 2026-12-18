@@ -19,9 +19,14 @@ const gap = (g: number) => t(g > 0 ? 'k.gap.up' : g < 0 ? 'k.gap.down' : 'k.gap.
 
 export default function Ranking() {
   const st = usePreset();
-  const [week, setWeek] = useState<'current' | 'last'>(st === 'lastweek' || st === 'sent' ? 'last' : 'current');
-  const q = useRanking(week);
-  const cur = useRanking('current');   // the header always counts down to this week’s deadline
+  const startOnLast = st === 'lastweek' || st === 'sent';
+  const [requestedWeek, setWeek] = useState<'current' | 'last'>(startOnLast ? 'last' : 'current');
+  // Warm the previous table by its actual ID. Keep the visible week intact on a slow first switch.
+  const cur = useRanking('current');
+  const previousId = cur.data ? cur.data.weekId - 1 : undefined;
+  const previous = useRanking(previousId);
+  const week = requestedWeek === 'last' && previous.isPending && !startOnLast ? 'current' : requestedWeek;
+  const q = week === 'last' && previousId !== undefined ? previous : cur;
   const cfgQ = useConfig();
   const held = useHold() || st === 'hold';
   const loading = st === 'loading' || q.isPending;
@@ -48,23 +53,20 @@ export default function Ranking() {
   };
 
   /* one row pattern for the whole table: rank, player, points, prize. Ranks 1 to 3 take the larger setting. */
-  let rowN = 0;
   function row(r: RankRow & { gap?: number }) {
     const lead = r.prize !== undefined && r.rank <= 3;
-    return '<li style="--i:' + rowN++ + '" class="krow' + (lead ? ' krow--lead' : '') + (lead && r.rank === 1 ? ' krow--first' : '') + (r.me ? ' is-me' : '') + '" data-rank="' + r.rank + '"><span class="krow-rank">' + rankNo(r.rank) + '</span>' +
+    return '<li class="krow' + (lead ? ' krow--lead' : '') + (lead && r.rank === 1 ? ' krow--first' : '') + (r.me ? ' is-me' : '') + '" data-rank="' + r.rank + '"><span class="krow-rank">' + rankNo(r.rank) + '</span>' +
       '<p class="krow-name">' + rankName(r.me && displayName ? displayName : r.name) + (r.me ? tag(t('k.you'), 'ink') : '') + '</p><p class="krow-pts">' + F.pts(r.points) + '</p>' +
       (r.prize === undefined ? '' : '<p class="krow-prize"><span data-prize="' + r.prize + '">' + F.prize(r.prize) + '</span><small>CT</small></p>') +
       (r.gap === undefined ? '' : '<p class="krow-gap krow-gap--one">' + (r.me ? '' : gap(r.gap)) + '</p>') + '</li>';
   }
   function pool(): string {
     if (loading || !d) return '<section class="sec pool" aria-busy="true">' + skel('120px') + skel('180px', '44px') + '</section>';
-    // the time left is in the heading; beside the pool sits the way to the rules (or, for a closed week, its state)
-    const how = '<button type="button" class="linkish" id="how">' + t('k.split.q') + icon('chev', 16) + '</button>';
-    const right = '<div class="end">' + (w === 'last' && d.state !== 'sent' ? tag(t('k.final.h'), 'ink') : '') + how + '</div>';
+    const right = '<div class="end"><button type="button" class="linkish" id="how">' + t('k.split.q') + icon('chev', 16) + '</button></div>';
     const when = d.state === 'sent'
       ? t('k.sent') + (d.airdropTx ? ' <a href="' + (cfgQ.data?.explorer || CONFIG.chain.explorer) + '/tx/' + d.airdropTx + '" target="_blank" rel="noopener">' + t('w.scan') + '</a>' : '')
       : t('k.closed', { time: t('k.final.time') });
-    return '<section class="sec pool"><div class="pool-top"><div class="mhero"><p class="lbl">' + t(w === 'last' ? 'k.lastweek' : 'k.pool') + '</p><p class="fig fig--xl">' + F.int(d.pool.ct) + '<small>CT</small></p></div>' + right + '</div>' + '<p class="pool-when">' + when + '</p></section>';
+    return '<section class="sec pool"><div class="pool-top"><div class="mhero"><p class="lbl">' + t('k.pool') + '</p><p class="fig fig--xl">' + F.int(d.pool.ct) + '<small>CT</small></p></div>' + right + '</div>' + '<p class="pool-when">' + when + '</p></section>';
   }
   function list(): string {
     const colsHead = '<p class="cols" aria-hidden="true"><span>' + t('pp.rank.col') + '</span><span>' + t('pp.player.col') + '</span><span>' + t('pp.pts.col') + '</span><span>' + t('k.col.prize') + '</span></p>';
@@ -83,7 +85,6 @@ export default function Ranking() {
   }
   function view(): string {
     let n = '';
-    rowN = 0;
     if (held) n = hold(t('hold.rank'));
     else if (w === 'this' && d?.lastWeek) n = note('ok', t('k.last', { rank: d.lastWeek.rank, amount: F.prize(d.lastWeek.amount) }));
     return n + pool() + '<section class="sec sec-rule"><div class="sh"><h2>' + t('k.top') + '</h2>' + (loading || w === 'last' ? '' : stamp(12)) + '</div>' +
@@ -102,28 +103,19 @@ export default function Ranking() {
   };
   const html = view();
   const viewRef = useRef<HTMLElement>(null);
-  /* the prizes of the first three roll up as their rows set; a week change turns like a page (the new table is in place at once) */
-  const lastWeek = useRef(week);
   useEffect(() => {
-    const v = viewRef.current; if (!v || loading || !d) return;
-    if (!reduceMotion()) {
-      v.querySelectorAll<HTMLElement>('#top10 .krow--lead [data-prize]').forEach((el, i) => {
-        const to = +el.getAttribute('data-prize')!; el.textContent = F.prize(0);
-        setTimeout(() => { const t0 = performance.now(); const step = (now: number) => { const k = Math.min(1, (now - t0) / 560), e = 1 - Math.pow(1 - k, 4); el.textContent = F.prize(to * e); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }, 120 + i * 90);
-      });
-      if (lastWeek.current !== week && v.animate) { const dir = week === 'last' ? -1 : 1; v.animate([{ opacity: 0, transform: 'translateX(' + dir * -18 + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }); }
-    }
-    lastWeek.current = week;
+    const v = viewRef.current;
+    if (!v) return;
     // while the player's own row is on screen the pinned own bar steps aside: the same line is never shown twice
     const own = v.querySelector('#around .is-me');
     if (!own || !window.IntersectionObserver) return;
     const io = new IntersectionObserver((en) => { document.getElementById('pin')?.classList.toggle('is-away', en[0].isIntersecting); }, { rootMargin: '0px 0px -130px 0px', threshold: 0.6 });
     io.observe(own);
     return () => io.disconnect();
-  }, [week, loading, q.dataUpdatedAt]); // eslint-disable-line
+  }, [html]);
   useEffect(() => { if (st === 'how' && d) howSheet(d); }, [!!d]); // eslint-disable-line
   let pin: React.ReactNode = null;
-  if (!loading && d && !q.isError && st !== 'error') {
+  if (!loading && d && st !== 'error') {
     const identity = <b className="rank-identity">
       {displayName ? <bdi translate="no">{displayName}</bdi> : <span className="skel" aria-hidden="true" />}
       <span className="rank-you">{t('k.you')}</span>
@@ -143,11 +135,14 @@ export default function Ranking() {
   }
   const onClick = (e: React.MouseEvent) => { if ((e.target as Element).closest('#how') && d) howSheet(d); };
   const ends = cur.data?.endsAt;
+  const rangeId = previous.data?.weekId ?? previousId;
   const heading = (
     <>
       <div className="ph-top rank-title">
         <h1>{t('k.title')}</h1>
-        {ends != null && (
+        {week === 'last' ? (
+          <span className="rank-final">{t('k.final.h')}</span>
+        ) : ends != null && (
           <span className="rank-clock" key={ends}>
             <span className="cd" aria-hidden="true">
               <span>{t('k.ends')}</span>
@@ -158,14 +153,14 @@ export default function Ranking() {
         )}
       </div>
       <div className="rank-actions">
-        <span>{F.weekday(issue().date)}</span>
+        <span>{week === 'current' ? F.weekday(issue().date) : rangeId !== undefined ? F.rankingWeek(rangeId) : null}</span>
         <a className="battle-link" href="/friends">{t('battle.title')}</a>
       </div>
     </>
   );
   return (
     <Shell tab="rank" cls="sc-rank" docTitle={t('k.title')} head={heading} pin={pin}>
-      {st === 'error' || q.isError ? <Html as="div" style={{ display: 'contents' }} html={errorNote()} /> : (
+      {st === 'error' || (q.isError && !d) ? <Html as="div" style={{ display: 'contents' }} html={errorNote()} /> : (
         <>
           <Seg<'current' | 'last'> label={t('k.week')} value={week} onChange={setWeek} items={[{ label: t('r.week'), value: 'current' }, { label: t('k.lastweek'), value: 'last' }]} />
           <Html className="pg-view" id="view" html={html} onClick={onClick} ref={viewRef} />

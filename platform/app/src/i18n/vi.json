@@ -209,7 +209,7 @@
  "r.fe.set": "Chưa có câu nào có kết quả.",
  "k.title": "Xếp hạng tuần",
  "k.sub": "Xếp theo số điểm kiếm được trong tuần này.",
- "k.pool": "Quỹ thưởng tuần này",
+ "k.pool": "Quỹ thưởng",
  "k.pool.line": "Mỗi người đủ điều kiện giúp quỹ thưởng tăng thêm 1 CT. Quỹ hiện có {n} CT, tối đa 10.000 CT.",
  "k.ends": "Còn",
  "k.endat": "09:00 KST thứ Hai",

@@ -835,12 +835,6 @@ button.pin:focus-visible { outline-color: var(--on-ink); outline-offset: -4px; }
 .rrow-clip::after { content: ""; width: 100%; margin-top: var(--s-4); border-top: var(--hair); }
 .rrow-clip .linkish { margin: calc(var(--s-8) * -1) 0; }
 
-/* ---------- ranking: the table sets like type, the own bar comes up like a ticker strip ---------- */
-.sc-rank .klist .krow { animation: type-set 240ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 34ms); }
-@keyframes type-set { from { opacity: 0; transform: translateY(-10px); } }
-.sc-rank > .pin { animation: ticker-up 320ms var(--ease-drawer) backwards; animation-delay: 240ms; }
-@keyframes ticker-up { from { transform: translateY(100%); } }
-
 /* ---------- sections: a page turn on the content only, under 200 ms, input live from the first frame ---------- */
 main[data-in="fwd"] { animation: page-fwd 180ms var(--ease-out) backwards; }
 main[data-in="back"] { animation: page-back 180ms var(--ease-out) backwards; }

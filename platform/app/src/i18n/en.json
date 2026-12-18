@@ -208,7 +208,7 @@
  "r.fe.set": "No confirmed results yet.",
  "k.title": "Weekly ranking",
  "k.sub": "Ranked by points earned this week.",
- "k.pool": "This week’s prize pool",
+ "k.pool": "Prize pool",
  "k.pool.line": "The prize pool grows by 1 CT per eligible player, up to 10,000 CT. Current pool · {n} CT",
  "k.ends": "Ends in",
  "k.endat": "Monday 09:00 KST",

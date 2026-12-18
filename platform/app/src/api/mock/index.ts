@@ -3,6 +3,7 @@
 // A small "chain" lives in sessionStorage (picks made today, the completion reward, stakes, conversions), so a walk
 // through the app behaves like the prototype: picks made on Home show on Done, a stake shows on My stakes.
 import { QA_ROUND, CACHE_ID, ROUND_DAY, getRound, qaToday, qaHits, qaResults, qaData } from './qaRound';
+import { currentDayId, weekEnd, weekOf } from '../../../../shared/src/time.ts';
 import { presetOf } from '../../lib/preset';
 import { ApiError } from '../errors';
 import type { Api } from '../client';
@@ -31,7 +32,6 @@ const ahead = (d: number) => now() + d * DAY;
 const dayStart = (t = now()) => Math.floor(t / DAY) * DAY;
 const dayId = () => QA_ROUND ? ROUND_DAY : Math.floor(now() / DAY);
 const nextOpen = () => dayStart() + DAY;
-function nextMonday() { const n = new Date(); const dow = n.getUTCDay(); const add = (8 - dow) % 7 || 7; return Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + add, 0, 0, 0); }
 
 type QM = { n?: number; img?: string; cat: string } & Record<Lang, QText>;
 const QS = M.questions as unknown as Record<string, QM>;
@@ -161,7 +161,9 @@ function positions(): Positions {
 }
 
 function ranking(week: 'current' | 'last' | number): Ranking {
-  const st = guard(/^\/ranking/), last = week === 'last';
+  const current = weekOf(currentDayId(now()));
+  const weekId = typeof week === 'number' ? week : current - (week === 'last' ? 1 : 0);
+  const st = guard(/^\/ranking/), last = weekId < current;
   let rows: RankRow[] = M.ranking.map((r) => ({ rank: r.rank, name: r.name, points: r.pts, prize: r.prize }));
   if (last) rows = rows.map((r, i) => ({ ...r, points: r.points + 900 - i * 10, prize: +((1196 * M.pool.split[i]) / 100).toFixed(2) }));
   else {
@@ -173,7 +175,7 @@ function ranking(week: 'current' | 'last' | number): Ranking {
   const held = st === 'hold';
   const meRank = last ? 31 : st === 'top10' ? 7 : st === 'unranked' || held ? null : M.me.rank;
   return {
-    weekId: Math.floor((dayId() + 3) / 7) - (last ? 1 : 0), state: last ? (st === 'sent' ? 'sent' : 'final') : 'live', endsAt: nextMonday(),
+    weekId, state: last ? (st === 'sent' ? 'sent' : 'final') : 'live', endsAt: weekEnd(weekId) * 1000,
     pool: { ct: last ? 1196 : M.pool.ct, players: M.pool.players, splitPct: M.pool.split },
     top: rows,
     me: { rank: meRank, points: last ? 1200 : st === 'top10' ? 1150 : M.me.pts, gap: st === 'top10' ? null : M.me.gap, prize: st === 'top10' ? 51.36 : null, held },

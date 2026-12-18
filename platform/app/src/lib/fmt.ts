@@ -1,4 +1,5 @@
 // One formatter for every screen (port of App.fmt in platform/design/assets/components.js).
+import { weekStart, weekEnd } from '../../../shared/src/time.ts';
 import { currentLang, t } from '../i18n';
 
 export function esc(s: unknown): string {
@@ -24,6 +25,9 @@ export const F = {
     const day = new Intl.DateTimeFormat(currentLang(), { month: 'short', day: 'numeric', timeZone: TZ }).format(d);
     return withTime ? day + (currentLang() === 'ko' ? ' ' : ', ') + F.time(d) : day;
   },
+  // Label the seven prediction days, ending with Sunday's opening date (not Monday's cutoff).
+  rankingWeek: (weekId: number): string =>
+    F.date(weekStart(weekId) * 1000) + ' – ' + F.date((weekEnd(weekId) - 86400) * 1000),
   dateLong: (d: Date | number) => new Intl.DateTimeFormat(currentLang(), { year: 'numeric', month: 'short', day: 'numeric', timeZone: TZ }).format(d),
   weekday: (d: Date | number) => new Intl.DateTimeFormat(currentLang(), { weekday: 'short', month: 'short', day: 'numeric', timeZone: TZ }).format(d),
   /** the day of the week and the clock: "Sat 07:00 KST", "토 오전 7시" */
