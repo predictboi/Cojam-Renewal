@@ -191,7 +191,11 @@ export default function Login() {
         </form>
         {!CONFIG.mockWallet&&<LoginOptions disabled={off||sending} onBusy={setAltBusy} onSuccess={beginSetup}/>}
         {!ready&&slow&&<p role="alert">{tr('Privy에 연결하지 못했어요. 네트워크와 허용 도메인을 확인해 주세요.','Privy is unavailable. Check your connection and allowed domains.','Privyに接続できません。ネットワークと許可ドメインをご確認ください。','Không thể kết nối với Privy. Hãy kiểm tra kết nối mạng và danh sách tên miền được phép.')}</p>}
-        <Html as="div" style={{ display: 'contents' }} html={help(t('a.help.q'), '<p>' + t('a.help.a') + '</p>') + '<p class="fine">' + t('a.fine', { terms: '<a href="' + legalUrl('terms',lang) + '" target="_blank" rel="noopener noreferrer">' + t('a.terms') + '</a>', privacy: '<a href="' + legalUrl('privacy',lang) + '" target="_blank" rel="noopener noreferrer">' + t('a.privacy') + '</a>' }) + '</p>'} />
+        <Html as="div" style={{ display: 'contents' }} html={help(t('a.help.q'), '<p>' + t('a.help.a') + '</p>')}/>
+        <div className="fine legal-links">
+          {(['terms','privacy'] as const).map(kind=>
+            <a key={kind} href={legalUrl(kind,lang)} target="_blank" rel="noopener noreferrer">{t(kind+'.h')}</a>)}
+        </div>
       </>
     );
   } else if (step === 'code') {

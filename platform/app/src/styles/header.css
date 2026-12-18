@@ -170,3 +170,8 @@
 .consent a{background:var(--paper-2);color:var(--accent);padding:8px 16px;border-radius:16px}
 .consent label{padding-block:16px}
 .consent input{flex:none;width:24px;height:24px;accent-color:var(--accent)}
+
+/* The two links must never share a hit area when the translations wrap. */
+.fine.legal-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fine.legal-links a:not(.btn){display:flex;align-items:center;justify-content:center;min-height:48px;margin:0;padding:8px;border-radius:16px;text-align:center;text-wrap:balance;line-height:1.4;color:var(--accent);background:var(--paper-2);font-weight:700;text-decoration:none}
+.fine.legal-links a:hover{background:var(--accent-tint)}
