@@ -41,3 +41,20 @@ test('short clock + fixture Claude + real isolated EVM + duplicate guards',async
     writeFileSync('/tmp/cojam-qa-paid.json',JSON.stringify(state));
   }
 });
+
+import {bridge} from './relay.mjs';
+import {generateKeyPairSync,sign} from 'node:crypto';
+test('signed job never accepts an unsigned, tampered, out-of-phase or replayed message',async()=>{
+  const {publicKey,privateKey}=generateKeyPairSync('ed25519');
+  const relay=bridge(publicKey.export({type:'spki',format:'der'}).toString('base64'),'fixture',1000);
+  const msg=relay.ask('draft',{markets:[]});
+  const raw=Buffer.from(JSON.stringify({...relay.job(),model:'claude-opus-5-5',deployment:'dep-abcdefghijklmn',result:{}}));
+  const signature=sign(null,raw,privateKey).toString('base64');
+  assert(!relay.accept(raw,''));
+  assert(!relay.accept(Buffer.concat([raw,Buffer.from(' ')]),signature));
+  const other=Buffer.from(JSON.stringify({...JSON.parse(raw),stage:'oracle'}));
+  assert(!relay.accept(other,sign(null,other,privateKey).toString('base64')));
+  assert(relay.accept(raw,signature));
+  assert(!relay.accept(raw,signature));
+  assert.equal((await msg).stage,'draft');
+});

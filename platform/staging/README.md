@@ -26,3 +26,7 @@ VITE_QA_ROUND=1 VITE_API_MOCK=1 VITE_WALLET_MOCK=1 VITE_NETWORK=local npm --pref
 ```
 
 기존 6시간 리허설의 prices.py, feed.py, evm/audit.py와 round.json은 이전 검증 재현용이며 자동화 서버가 읽지 않는다.
+
+## 분리된 출제 서비스로 통합 검증
+
+웹 서비스에 Claude 환경 그룹이 없을 때에만 별도 출제 서비스와 연결하는 테스트 어댑터를 사용한다. QA_RELAY_PUBLIC_KEY는 해당 실행 전용 Ed25519 공개키다. 테스트 실행기가 /qa/model-input에서 대기 중인 요청을 읽고 Claude가 연결된 Render 테스트 빌드에서 모델을 호출한다. 실행기에서 자동 서명한 응답은 /qa/model-result로 한 번만 전송한다. 실행 번호, 단계, 난수, 제한 시간, 서명과 모델을 검사한다. 결과 가격과 정답은 서버에서 별도로 검산한다. 이 경로는 내부 실행기의 도움이 필요하며 운영에 사용하지 않는다. 직접 연결된 경우 서버가 Claude Messages API를 호출하고 서명 수신 경로는 활성화되지 않는다.

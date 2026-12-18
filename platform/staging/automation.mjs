@@ -87,7 +87,7 @@ export function view(state){
     ...(settled?{payout:{wallets:rewards.accounts.length,hits:rewards.hits,points:rewards.points,ct:rewards.ct}}:{}),
     markets:round.markets.map(m=>settled?m:{...m,price:null,outcome:undefined})};
 }
-export async function run(update){
+export async function run(update,relay){
   const {QA_RUN_ID:id,QA_KV_HOST:host,QA_START_BEFORE:until,RENDER_SERVICE_ID:sid}=process.env;
   if(sid!=='srv-dci586k0916s73ai7qjg'||!/^okx-[a-z0-9-]{4,40}$/.test(id??'')||!/^red-[a-z0-9]+$/.test(host??''))throw Error('invalid_stage_configuration');
   const redis=createClient({socket:{host,port:6379,connectTimeout:6000,reconnectStrategy:n=>n<6?1500:false},disableOfflineQueue:true});
@@ -106,7 +106,7 @@ export async function run(update){
     };
     return restore();
   }
-  if(!ready||!(Number(until)>Date.now()&&Number(until)<Date.now()+86400000)){
+  if((!ready&&!relay)||!(Number(until)>Date.now()&&Number(until)<Date.now()+86400000)){
     update({id,status:ready?'expired':'awaiting_model',events:[]});return;
   }
   if(!await redis.set(lock,owner,{NX:true,EX:604800}))throw Error('already_started');
@@ -119,5 +119,6 @@ export async function run(update){
   };
   // No remote network or production signer is passed into the EVM.
   const {default:publish}=await import('../../contracts/scenarios/automated.cjs');
-  await cycle({id,write,publish});
+  log('starting',{mode:ready?'direct':'signed-render-job'});
+  await cycle({id,write,publish,ask:ready?complete:relay.ask});
 }

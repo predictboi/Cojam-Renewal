@@ -2,20 +2,34 @@
 import {createServer} from 'node:http';
 import {readFileSync,createReadStream,statSync,realpathSync} from 'node:fs';
 import {resolve,extname,sep} from 'node:path';
+import {bridge} from './relay.mjs';
 import {run,view} from './automation.mjs';
 import {reason} from './quotes.mjs';
 const pub=realpathSync(process.argv[2]||'dist');
+const relay=process.env.QA_RELAY_PUBLIC_KEY?bridge(process.env.QA_RELAY_PUBLIC_KEY,process.env.QA_RUN_ID):null;
 let state={status:'starting',events:[]};
 const fixture=!process.env.RENDER && process.env.QA_LOCAL_FIXTURE;
 if(fixture)state=JSON.parse(readFileSync(fixture));
 const mime={'.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.html':'text/html; charset=utf-8','.woff2':'font/woff2','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.json':'application/json','.ico':'image/x-icon','.webp':'image/webp'};
-createServer((req,res)=>{
+createServer(async(req,res)=>{
   res.setHeader('X-Robots-Tag','noindex, nofollow, noarchive');
   res.setHeader('Referrer-Policy','no-referrer');
   res.setHeader('Cache-Control','no-store');
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
   const reply=(status,body='',type='text/plain')=>{res.writeHead(status,{'Content-Type':type});res.end(body);};
+  if(relay && req.url==='/qa/model-result' && req.method==='POST'){
+    if(!relay.job() || !req.headers['x-qa-signature'])return reply(403);
+    const parts=[];let n=0;
+    try{
+      for await(const chunk of req){
+        if((n+=chunk.length)>16384)return reply(413);
+        parts.push(chunk);
+      }
+      return reply(relay.accept(Buffer.concat(parts),req.headers['x-qa-signature'])?204:403);
+    }catch{return reply(400)}
+  }
+  if(relay && req.method==='GET' && req.url==='/qa/model-input')return reply(200,JSON.stringify(relay.job()),'application/json');
   if(!['GET','HEAD'].includes(req.method))return reply(405);
   try{
     const path=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
@@ -38,7 +52,7 @@ createServer((req,res)=>{
   }catch{return reply(404);}
 }).listen(Number(process.env.PORT||3000),'0.0.0.0',()=>{
   console.log('COJAM read-only QA ready');
-  if(!fixture)run(s=>{state=s}).catch(e=>{
+  if(!fixture)run(s=>{state=s},relay).catch(e=>{
     console.log('COJAM_AUTO setup '+reason(e));
     state={...state,status:'held'};
   });
