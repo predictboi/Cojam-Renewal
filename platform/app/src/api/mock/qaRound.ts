@@ -43,7 +43,7 @@ type Question = {
   observed?:boolean;
   outcome?:1|2;
   focus?:Localized<string>;
-  detail?:{homeScore?:number;awayScore?:number};
+  detail?:{winner?:string;goals?:number;homeScore?:number;awayScore?:number};
   threshold: number;
   price: number | null;
   votes: [number, number];

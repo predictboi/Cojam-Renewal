@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chooseArt} from './art-choice.mjs';
 import {competition,scoreCompetition} from './competitions.mjs';
-import {interest,reader,observe,D,H} from './topics.mjs';
+import {reader,observe,D,H} from './topics.mjs';
 import {readMetric,releaseMarket,indexMarket,nature,top10} from './metrics.mjs';
 import {chainQuestion,readChain} from './eth-events.mjs';
 import {topicVi} from './topic-vi.mjs';
@@ -81,13 +81,13 @@ test('Ethereum requires matching finalized block and log evidence from both node
     const r=await rpc(...args);if(r.hash&&args[0].includes('cloudflare'))r.hash='0x'+'b'.repeat(64);return r;
   }),/source_conflict/);
 });
-test('person questions only use seven complete days and localize the metric',async()=>{
-  const rows=Array.from({length:7},(_,i)=>({article:'Elon_Musk',access:'all-access',agent:'user',granularity:'daily',
-    project:'en.wikipedia',timestamp:new Date(day+(i-10)*D).toISOString().slice(0,10).replaceAll('-','')+'00',views:100+i}));
-  const m=await interest('tech',day,3,stub({items:rows}));
-  assert.equal(m.threshold,103);
+test('published legacy traffic questions still require the exact day and article',async()=>{
+  const row={article:'Elon_Musk',access:'all-access',agent:'user',granularity:'daily',
+    project:'en.wikipedia',timestamp:'2026121000',views:104};
+  const m={symbol:'views-tech',key:row.article,sourceUrl:'legacy',t:day,at:day+30*H,threshold:103};
+  assert.equal((await observe(m,day+2*D,stub({items:[row]}))).value,104);
   assert.match(topicVi(m).title,/Elon Musk/);
-  await assert.rejects(interest('tech',day,3,stub({items:rows.slice(1)})),/missing_baseline/);
+  await assert.rejects(observe(m,day+2*D,stub({items:[{...row,timestamp:'2026120900'}]})),/incomplete_day/);
 });
 test('new football feed binds the original league, fixture, kickoff and sides',async()=>{
   const g={Eid:'501',Esd:20261210120000,Eps:'NS',T1:[{Nm:'A',ID:'1'}],T2:[{Nm:'B',ID:'2'}]};

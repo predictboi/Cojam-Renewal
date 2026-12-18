@@ -78,6 +78,11 @@ function answer(db,user,id,side,now){
     db.prepare('INSERT INTO picks VALUES(?,?,?,?,?,?)').run(user,id,side,now,dayKey(now),reward(n+1));
   });
 }
+function resultFields(raw){
+  if(!raw)return {};
+  const {value,detail}=JSON.parse(raw);
+  return {value,winner:detail?.winner,goals:detail?.goals,homeScore:detail?.homeScore,awayScore:detail?.awayScore};
+}
 export function interact(db,rounds,user,input,now=Date.now()){
   const {action,roundId,id}=input;
   const round=rounds.find(r=>r.id===roundId);
@@ -99,7 +104,7 @@ export function interact(db,rounds,user,input,now=Date.now()){
       FROM picks p JOIN questions q ON q.id=p.id LEFT JOIN credits c ON c.id=p.id AND c.player=p.player
       WHERE p.player=? ORDER BY p.at DESC LIMIT 50`).all(user).map(({market,evidence,...row})=>{
         const {text,source}=JSON.parse(market);
-        return {...row,text,source,value:evidence?JSON.parse(evidence).value:undefined};
+        return {...row,text,source,...resultFields(evidence)};
       });
   }
   requireThat(round,409);
@@ -136,7 +141,7 @@ export function interact(db,rounds,user,input,now=Date.now()){
       const {category,text,source,symbol,key,coin,c,variant}=JSON.parse(q.market);
       return {...info(q.id,q.choice?q.opinion:null),category,text,source,symbol,key,coin,c,variant,closes:q.closes,due:q.due,opened:q.published,
         choice:q.choice,picked:q.picked,reward:q.reward,answer:q.answer,amount:q.amount??0,day:q.day,
-        value:q.evidence?JSON.parse(q.evidence).value:undefined};
+        ...resultFields(q.evidence)};
     })};
 }
 const limits=new Map();

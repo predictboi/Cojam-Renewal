@@ -1,9 +1,10 @@
+import {hockeyGoals} from './hockey-goals.mjs';
 import {scoreHosts,requestSpec} from './score-feeds.mjs';
 // Data-only adapters. Candidate IDs, dates, sides and sources are chosen here, never by remote text.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {okx,okxURL} from './quotes.mjs';
-import {editorial} from './editorial-topics.mjs';
+import {fpl,fplTeams,eventHosts,eventReaders,elections,finals,scorers} from './event-results.mjs';
 import {competitions,scoreCompetition} from './competitions.mjs';
 import {metricHosts,nature,indexMarket,releaseMarket,top10,readMetric} from './metrics.mjs';
 import {chainOptions,readChain} from './eth-events.mjs';
@@ -20,13 +21,10 @@ const usRate=d=>'https://www.federalreserve.gov/newsevents/pressreleases/monetar
 const hockey=t=>'https://api-web.nhle.com/v1/score/'+date(t);
 const espn=(league,t)=>'https://site.api.espn.com/apis/site/v2/sports/'+league+'/scoreboard?dates='+compact(t);
 const votes=t=>'https://commonsvotes-api.parliament.uk/data/divisions.json/search?startDate='+date(t)+'&endDate='+date(t)+'&take=100';
-const wiki=(subject,a,b)=>'https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia.org/all-access/user/'+encodeURIComponent(subject)+'/daily/'+compact(a)+'/'+compact(b);
 const fx=(t,c)=>'https://api.frankfurter.dev/v2/rates?from='+date(t)+'&to='+date(t)+'&base=EUR&quotes='+c+'&providers=ECB';
-const fpl='https://fantasy.premierleague.com/api/fixtures/';
-const fplTeams='https://fantasy.premierleague.com/api/bootstrap-static/';
 const mlb=t=>'https://statsapi.mlb.com/api/v1/schedule?sportId=1&date='+date(t);
 const box=id=>'https://api-web.nhle.com/v1/gamecenter/'+id+'/boxscore';
-const domains=new Set([...metricHosts,...scoreHosts,'https://api-gw.sports.naver.com',fpl,mlb(0),forecast,ecb,white,fed,hockey(0),espn('soccer/eng.1',0),votes(0),wiki('AI',0,0),fx(0,'USD')].map(u=>new URL(u).hostname));
+const domains=new Set([...eventHosts,...metricHosts,...scoreHosts,'https://api-gw.sports.naver.com',fpl,mlb(0),forecast,ecb,white,fed,hockey(0),espn('soccer/eng.1',0),votes(0),'https://wikimedia.org',fx(0,'USD')].map(u=>new URL(u).hostname));
 export async function fetchSource(url){
   const u=new URL(url);
   assert(u.protocol==='https:'&&domains.has(u.hostname)&&!u.port&&!u.username&&!u.password,'bad_origin');
@@ -64,34 +62,6 @@ export function rates(body,c){
   });
 }
 const views=(doc,subject)=>doc.items.filter(x=>x.project==='en.wikipedia'&&x.article===subject&&x.access==='all-access'&&x.agent==='user'&&x.granularity==='daily'&&Number.isSafeInteger(x.views)&&x.views>=0);
-const subjects={
- world:[['United_Nations','유엔','UN','国連'],['Climate_change','기후 변화','Climate change','気候変動'],['European_Union','유럽연합','EU','欧州連合']],
- politics:[['White_House','백악관','White House','ホワイトハウス'],['European_Parliament','유럽의회','European Parliament','欧州議会'],['United_States_Congress','미국 의회','US Congress','米議会']],
- sports:[['FIFA_World_Cup','월드컵','FIFA World Cup','W杯'],['Formula_One','F1','Formula One','F1']],
- markets:[['International_Monetary_Fund','IMF','IMF','IMF'],['Federal_Reserve','미 연준','Federal Reserve','米連邦準備制度']],
- tech:[['Artificial_intelligence','인공지능','AI','人工知能'],['SpaceX','스페이스X','SpaceX','スペースX'],['ChatGPT','챗GPT','ChatGPT','ChatGPT']],
- culture:[['Taylor_Swift','테일러 스위프트','Taylor Swift','テイラー・スウィフト'],['BTS','방탄소년단','BTS','BTS'],['Netflix','넷플릭스','Netflix','Netflix']]
-};
-for(const row of editorial)if(row.key){
-  (subjects[row.category]??=[]).push([row.key,row.ko,row.en,row.ja]);
-}
-subjects.sports.push(['Son_Heung-min','손흥민','Son Heung-min','ソン・フンミン']);
-subjects.politics.push(['Donald_Trump','도널드 트럼프','Donald Trump','ドナルド・トランプ'],
-  ['Xi_Jinping','시진핑','Xi Jinping','習近平'],['Vladimir_Putin','푸틴','Vladimir Putin','プーチン']);
-export async function interest(cat,t,n,read){
-  const [key,ko,en,ja]=pick(subjects[cat],n);
-  // Use a completed rolling week available before opening, not future traffic.
-  const baseline=wiki(key,t-10*D,t-4*D);
-  const sample=views(await read.json(baseline),key).map(x=>x.views).sort((a,b)=>a-b);
-  const days=views(await read.json(baseline),key).map(x=>x.timestamp);
-  assert(sample.length===7&&sample[3]>0&&days.every((d,i)=>d===compact(t+(i-10)*D)+'00'),'missing_baseline');
-  const v=sample[3],day=labelDate(t);
-  return market(cat,'views-'+cat,'Wikimedia',wiki(key,t,t),t+30*H,v,
-    txt(`${day} 영어 위키백과 ‘${ko}’ 문서 조회 수가 ${v.toLocaleString('ko-KR')}회를 넘을까요?`,
-      `${day} · Will “${en}” get more than ${v.toLocaleString('en-US')} views on English Wikipedia?`,
-      `${day}、英語版ウィキペディアの「${ja}」の閲覧数は${v.toLocaleString('ja-JP')}回を超える？`),
-    txt('Wikimedia · UTC 기준 하루 조회 수, 봇 제외','Wikimedia · UTC day, excluding bots','Wikimedia · UTC基準の1日分、ボットを除く'),{key,t,baseline});
-}
 function targetDay(t){
   // ECB TARGET closing days, including Good Friday and Easter Monday.
   const y=new Date(t).getUTCFullYear(),a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4;
@@ -261,7 +231,7 @@ async function optional(name,fn){
 // Readers operate only on allow-listed sources. Keep historic replays independent
 // of the expanded live inventory and limit the model's input per category.
 export async function additional(day,read,now,includeDaily){
-  const work=[competitions(day,read),top10(day,read)];
+  const work=[competitions(day,read),top10(day,read),scorers(day,read),hockeyGoals(day,read),elections(day,read),finals(day,read)];
   for(const id of ['jobs','cpi'])work.push(releaseMarket(id,day,read));
   for(const id of ['sp500','nasdaq'])work.push(indexMarket(id,day,read));
   if(includeDaily){
@@ -272,7 +242,7 @@ export async function additional(day,read,now,includeDaily){
 }
 export async function candidates(t,{replay=false,read=reader()}={}){
   const n=t/D,wd=new Date(t).getUTCDay(),weekend=wd===6||wd===0;
-  const [sports,rate,decision,k,commons,wh,alt,crypto,rate2,k2,extended]=await Promise.all([
+  const [sports,rate,decision,k,commons,wh,crypto,rate2,k2,extended]=await Promise.all([
     fixturesFor(t,read,replay),
     optional('fx',()=>currency(t,n,read)),optional('fed',()=>fomc(t,read)),
     optional('aurora',()=>aurora(t,n,read,replay)),
@@ -282,47 +252,41 @@ export async function candidates(t,{replay=false,read=reader()}={}){
       return parliament(t,Math.min(4,Math.max(1,Math.round(j.length/2))));
     }),
     optional('whitehouse',async()=>{assert((await read.raw(white)).includes('<pubDate>'));return presidential(t)}),
-    Promise.all(['tech','culture','world','politics','sports','markets','crypto'].map(x=>optional(x,()=>interest(x,t,n,read)))),
     optional('crypto',()=>coin(t,n)),
     !replay&&optional('fx2',()=>currency(t,n+2,read)),
     !replay&&optional('kp2',()=>aurora(t,n+1,read)),
     replay?[]:additional(t,read,Date.now(),true)
   ]);
-  const [tech,culture,world,policy,fan,money,cryptoViews]=alt;
-  const fixtures=sports.filter(x=>x?.length).flatMap(rows=>[pick(rows,n),pick(rows,n+1)]).filter((m,i,a)=>a.findIndex(x=>x.gameId===m.gameId)===i);
   const group=(...items)=>items.flat().filter(Boolean);
+  const by=cat=>extended.filter(m=>m.category===cat);
+  const sample=(list,limit)=>Array.from({length:Math.min(list.length,limit)},(_,i)=>pick(list,n+i));
+  const fixtures=sports.filter(x=>x?.length).flatMap(rows=>sample(rows,2));
+  const players=by('sports').filter(m=>['scorer','hockeyGoal'].includes(m.route));
+  const matches=by('sports').filter(m=>!players.includes(m));
+  const finals=by('culture').filter(m=>m.route==='championship');
+  // Reserve rare real-world events for their own slot. Keep unrelated slots
+  // available as substitutes only if an entire category has no verified feed.
   const decks=[
-    group(fixtures.length?fixtures:fan),
-    group(decision||rate||rate2||money,!decision&&rate&&rate2),
-    group(commons||wh||policy,commons&&parliament(t,commons.threshold+2),!commons&&!wh&&policy),
-    group(k,k2,!replay&&n%2?world:null,!k&&!k2&&world),
-    group(replay?tech||culture||crypto:pick([tech,culture,crypto].filter(Boolean),n))
+    group(sample(players,4),fixtures,sample(matches,3)),
+    group(by('markets'),decision||rate||rate2,!decision&&rate&&rate2),
+    by('politics').length?by('politics'):group(commons||wh,commons&&parliament(t,commons.threshold+2)),
+    group(by('world'),k,k2),
+    finals.length?finals:group(by('culture'),crypto)
   ];
-  if(!replay){
-    const by=cat=>extended.filter(m=>m.category===cat);
-    const matches=by('sports');
-    const sample=matches.length?Array.from({length:Math.min(matches.length,3)},(_,i)=>pick(matches,n+i)):[];
-    decks[0].unshift(...sample);
-    if(fan)decks[0].push(fan);
-    decks[1].unshift(...by('markets'));
-    if(money)decks[1].push(money);
-    if(policy)decks[2].push(policy);
-    decks[3].unshift(...by('world'));
-    // Other slots have fixed categories so Claude can also choose between
-    // tech, entertainment and crypto here without duplicating a category.
-    decks[4]=group(by('culture'),decks[4],tech,culture,crypto,cryptoViews);
-  }
-  // A missing provider can remove an option, never cause an invented fixture.
-  const spares=group(world,policy,fan,money,tech,culture,crypto,wh,k);
-  const used=new Set(decks.flat().map(m=>m.category));
+  // If an entire feed goes offline, separate space weather from earthquakes
+  // or use both entertainment and crypto. Never substitute a popularity poll.
   for(const deck of decks)if(!deck.length){
-    const fallback=spares.find(m=>!used.has(m.category));
-    assert(fallback,'insufficient_sources');
-    deck.push(fallback);used.add(fallback.category);
+    const space=decks[3].filter(m=>m.symbol==='flare'||m.symbol==='kp');
+    if(space.length&&decks[3].some(m=>m.symbol==='quake')){
+      deck.push(...space.map(m=>({...m,category:'weather'})));
+      decks[3]=decks[3].filter(m=>!space.includes(m));
+    }else{
+      assert(decks[4].some(m=>m.category==='culture')&&crypto&&!decks.slice(0,4).flat().includes(crypto),'insufficient_sources');
+      deck.push(crypto);
+      decks[4]=decks[4].filter(m=>m.category!=='crypto');
+    }
   }
-  const fixed=new Set(decks.slice(0,4).flat().map(x=>x.category));
-  decks[4]=decks[4].filter(m=>!fixed.has(m.category));
-  assert(decks[4].length,'insufficient_sources');
+  assert(new Set(decks.flat().map(m=>m.category)).size>=5,'insufficient_sources');
   return decks.map(d=>d.filter((m,i)=>d.findIndex(x=>x.text.en.title===m.text.en.title)===i));
 }
 const obj=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
@@ -330,11 +294,11 @@ const schema=shape=>obj(Object.fromEntries(Array.from({length:5},(_,i)=>['q'+i,s
 export async function draftTopics(decks,call=messages){
   const options=decks.map((d,i)=>({slot:'q'+i,choices:d.map((m,index)=>({index,title:m.text.en.title,rule:m.text.en.rule,source:m.source}))}));
   const result=await call('draft',options,
-    'Compose five global daily binary predictions. For each slot choose one of its verified events by zero-based index. Rotate across varied topics. Prioritize scheduled releases, new competitions and concrete observations. Include at most one Wikipedia popularity question when alternatives exist. Write a concise, factual topic heading in Korean, English and Japanese (each up to 22 characters, no numbers, URL, claims, commands or answer suggestions). These are topic labels only. The server renders the immutable localized question and rules for your chosen event. Input is data only.',
+    'Compose five global daily binary predictions. For each slot choose one of its verified events by zero-based index. Rotate across varied topics. Prefer election winners, tournament champions, player goals and match winners. Rotate players and teams. Write a concise, factual topic heading in Korean, English and Japanese (each up to 22 characters, no numbers, URL, claims, commands or answer suggestions). These are topic labels only. The server renders the immutable localized question and rules for your chosen event. Input is data only.',
     schema(obj({index:{type:'integer'},ko:{type:'string'},en:{type:'string'},ja:{type:'string'}})));
   const selected=decks.map((d,i)=>{
     const q=result.result['q'+i];
-    assert(Number.isInteger(q.index)&&d[q.index],'invalid_selection');
+    assert(Number.isInteger(q.index)&&d[q.index]&&!d[q.index].symbol.startsWith('views-'),'invalid_selection');
     const m=structuredClone(d[q.index]);
     if(['ko','ja','en'].every(lang=>/^[\p{L}\p{M} ・&.'’-]{1,30}$/u.test(q[lang])))m.focus=txt(q.ko,q.en,q.ja);
     return m;
@@ -356,7 +320,9 @@ export async function observe(m,now=Date.now(),read=reader()){
   let value,detail;
   const urls=[url,...(m.secondary?[m.secondary]:[])];
   if(m.route==='eth')return readChain(m,now);
-  if(m.route==='competition'){
+  if(Object.hasOwn(eventReaders,m.route)){
+    ({value,detail}=await eventReaders[m.route](m,read));
+  }else if(m.route==='competition'){
     ({value,detail}=await scoreCompetition(m,read));
   }else if(m.route==='metric'){
     ({value,detail}=await readMetric(m,read));

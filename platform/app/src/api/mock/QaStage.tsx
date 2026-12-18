@@ -112,11 +112,15 @@ export function QaPlay({children}:{children:ReactNode}) {
     {archived&&<a className="btn btn-primary" href={'/?topics=1&lang='+lang}>{tr('오늘의 예측','Today’s predictions','今日の予想','Dự đoán hôm nay')}</a>}
     <div className="qa-grid">{round.data?.map(q=>{
       const result=outcome(q);
+      const {winner,goals,homeScore,awayScore}=q.detail??{};
+      const score=homeScore!=null&&awayScore!=null?homeScore+' – '+awayScore:undefined;
+      const actual=goals!=null?goals+tr('골',goals===1?' goal':' goals','得点',' bàn'):
+        [winner,score].filter(Boolean).join(' · ')||(q.symbol==='fed'?q.text[lang][result===2?'right':'left']:q.price?.toLocaleString(lang,{maximumFractionDigits:10}));
       return <section key={q.symbol} className="qa-price">
         <h2>{i18n.t('cat.'+q.category)}<b>{result?q.text[lang][result===2?'right':'left']:tr('판정 대기','Pending','判定待ち','Chờ kết quả')}</b></h2>
         <h3>{q.text[lang].title}</h3>
         <p>{q.text[lang].rule}</p>
-        <p className="qa-result">{result?tr('확인 결과','Verified result','確認結果','Kết quả ghi nhận'):tr('확인 예정 시각','Expected','確認予定','Dự kiến xác minh')} <strong>{result?(q.detail?.homeScore!=null?q.detail.homeScore+' – '+q.detail.awayScore:q.symbol==='fed'?q.text[lang][result===2?'right':'left']:q.price?.toLocaleString(lang,{maximumFractionDigits:10})):q.text[lang].settle}</strong></p>
+        <p className="qa-result">{result?tr('확인 결과','Verified result','確認結果','Kết quả ghi nhận'):tr('확인 예정 시각','Expected','確認予定','Dự kiến xác minh')} <strong>{result?actual:q.text[lang].settle}</strong></p>
       </section>
     })}</div>
   </Shell>;

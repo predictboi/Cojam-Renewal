@@ -20,12 +20,15 @@ function QuestionTitle({title}:{title:string}){
 
 function RecordRow({item:q,interactive=false}:{item:Item;interactive?:boolean}){
   const {lang}=useLang(),tr=inlineText(lang),text=q.text[lang];
+  const score=q.homeScore!=null&&q.awayScore!=null?q.homeScore+' – '+q.awayScore:undefined;
+  const actual=q.goals!=null?q.goals+tr('골',q.goals===1?' goal':' goals','得点',' bàn'):
+    [q.winner,score].filter(Boolean).join(' · ')||q.value;
   return <article className="ex-record">
     <div className="ex-line"><b>{tr('내 답','My pick','自分の回答','Đã chọn')} · {q.choice===2?text.right:text.left}</b>
       <strong>{q.answer===null?tr('판정 대기','Pending','判定待ち','Chờ kết quả'):q.answer===0?tr('무효','Void','無効','Đã hủy'):
         q.amount?'+'+q.amount+'P':tr('오답','Miss','不正解','Sai')}</strong></div>
     <QuestionTitle title={text.title}/>
-    <small>{q.source} · {q.answer?tr('결과','Result','結果','Kết quả')+' '+(q.answer===2?text.right:text.left)+' ('+q.value+')':F.date(q.due,true)}</small>
+    <small>{q.source} · {q.answer?tr('결과','Result','結果','Kết quả')+' '+(q.answer===2?text.right:text.left)+' · '+actual:F.date(q.due,true)}</small>
     {interactive&&<Discussion item={q}/>}
   </article>;
 }
