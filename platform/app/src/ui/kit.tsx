@@ -1,7 +1,7 @@
 import { inlineText } from '../i18n/inline';
 // React parts of the shell (port of App.mount, C.header, C.tabbar, toasts, sheet and live region in components.js).
 // Markup and class names match the prototype, so tokens.css and components.css style them unchanged.
-import { createElement, forwardRef, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createElement, forwardRef, isValidElement, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { currentLang, t, LANGS, LANG_NAMES, setLang, useLang } from '../i18n';
 import { CONFIG } from '../config';
@@ -23,6 +23,14 @@ export const Html = forwardRef<HTMLElement, HtmlProps>(function Html({ as = 'div
 export const Icon = ({ name, size = 18, cls }: { name: string; size?: number; cls?: string }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className={cls} dangerouslySetInnerHTML={{ __html: icon(name, size).replace(/^<svg[^>]*>|<\/svg>$/g, '') }} />
 );
+
+// Keep each step mounted when a pick is queued, confirmed or undone.
+export function DaySteps({ states }: { states: string[] }) {
+  const n = states.filter(s => s === 'pend' || s === 'done').length;
+  return <div className="day5" id="day5" role="img" aria-label={t('h.prog.sr', { n })}>
+    {[0, 1, 2, 3, 4].map(i => <i key={i} className={states[i] ? 'is-' + states[i] : undefined} />)}
+  </div>;
+}
 
 /** The same last choice is shown while undo is available on the deck and after the fifth pick. */
 export function LastChoice({ n, dir, answer }: { n: number; dir?: 'l' | 'r' | null; answer?: string }) {
@@ -164,6 +172,7 @@ function PageHeading({back,title}:{back:string;title?:string}) {
 export function Header({ pts = '', points }: { pts?: PtsState; points?: number }) {
   const loc = useLocation();
   const bar = useScrollHeader(loc.pathname);
+  const menuOpen = useUi(s => isValidElement(s.sheet?.content) && s.sheet.content.type === AppMenu);
   const w = useWallet();
   const wd = w.data ?? latest<WalletInfo>('wallet');
   const loading = pts === 'loading' || (points === undefined && !wd);
@@ -188,9 +197,9 @@ export function Header({ pts = '', points }: { pts?: PtsState; points?: number }
               )}
             </span>
           </Link>
-          <button className="menu-toggle" type="button" aria-label={t('hd.menu')} aria-haspopup="dialog" aria-controls="sheet"
+          <button className="menu-toggle" type="button" aria-label={t('hd.menu')} aria-haspopup="dialog" aria-controls="sheet" aria-expanded={menuOpen}
             onClick={() => sheet.open(<AppMenu/>,{label:t('hd.menu')})}>
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg>
           </button>
         </div>
       </div>

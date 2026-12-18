@@ -200,23 +200,32 @@ export function installBehaviours() {
 
   document.addEventListener('click', async (e) => {
     const target = e.target as Element;
-    const c = target.closest?.('[data-copy]') as (HTMLElement & { _old?: string | null }) | null;
+    const c = target.closest?.('[data-copy]') as HTMLElement | null;
     if (c) {
       const text = c.getAttribute('data-copy')!;
       try { await navigator.clipboard.writeText(text); } catch { toast(t('earn.copy'));return; }
+      if (!c.isConnected || c.getAttribute('data-copy') !== text) return;
       if (c.hasAttribute('data-toast')) toast(c.getAttribute('data-toast')!);
-      const dn = c.getAttribute('data-done'), lab = $('span', c);
-      if (dn && lab && !c._old) {
-        const chip = c.classList.contains('addr-chip'), svg = chip ? $('svg', c) : null, was = svg?.outerHTML;
-        if (chip) { c.style.minWidth = c.offsetWidth + 'px'; if (svg) svg.outerHTML = icon('check', 16); live(dn); }
-        if (c.classList.contains('code-block')) live(dn);
-        c._old = lab.textContent; lab.textContent = dn; c.classList.add('is-done');
-        setTimeout(() => {
-          lab.textContent = c._old ?? ''; c._old = null; c.classList.remove('is-done');
-          if (chip) { const s2 = $('svg', c); if (s2 && was) s2.outerHTML = was; c.style.minWidth = ''; }
-        }, 2000);
+      if (c.classList.contains('is-done')) return;
+      const dn = c.getAttribute('data-done'), lab = $('span', c), old = lab?.textContent;
+      const chip = c.classList.contains('addr-chip');
+      // Code blocks already have both icons. Keep the original size on compact address chips.
+      const svg = c.classList.contains('code-block') ? null : $('svg', c);
+      const was = svg?.outerHTML;
+      if (chip) c.style.minWidth = c.offsetWidth + 'px';
+      if (svg) svg.outerHTML = icon('check', chip ? 16 : 18);
+      if (dn && lab) {
+        lab.textContent = dn;
+        if (!c.hasAttribute('data-toast')) live(dn);
       }
-      if (c.classList.contains('btn-icon')) { const old = c.innerHTML; c.classList.add('is-done'); c.innerHTML = icon('check', 18); setTimeout(() => { c.classList.remove('is-done'); c.innerHTML = old; }, 1600); }
+      c.classList.add('is-done');
+      setTimeout(() => {
+        if (dn && lab) lab.textContent = old ?? '';
+        c.classList.remove('is-done');
+        const check = $('svg', c);
+        if (check && was) check.outerHTML = was;
+        if (chip) c.style.minWidth = '';
+      }, 2000);
       return;
     }
     if (target.closest?.('[data-sheet-scrim]') && sheet.closable()) { sheet.close(); return; }

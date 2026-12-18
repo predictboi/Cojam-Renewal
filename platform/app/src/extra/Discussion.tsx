@@ -55,7 +55,17 @@ export function Discussion({item}:{item?:Detail}){
           <div className="ex-line"><b>{c.mine?tr('나','Me','自分','Tôi'):c.author} · {side(c.choice)}</b><small>{hm(c.at)} KST</small></div>
           <p>{c.body}</p>
           <div className="ex-line">
-            <button disabled={busy||c.mine} aria-pressed={!!c.liked} onClick={()=>void send(c.liked?'unlike':'like',{n:c.n})}>{c.liked?'♥':'♡'} {tr('공감','Like','いいね','Thích')} {c.likes}</button>
+            <button className="ex-like" disabled={busy||c.mine} aria-pressed={!!c.liked} onClick={async e=>{
+              const button=e.currentTarget;
+              if(await send(c.liked?'unlike':'like',{n:c.n}) && !c.liked) button.classList.add('has-burst');
+            }} onAnimationEnd={e=>e.currentTarget.classList.remove('has-burst')}>
+              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="2 5.85" />
+                <path d="M12 21C10 19 2 14 2 8.5A5.5 5.5 0 0 1 12 5.3 5.5 5.5 0 0 1 22 8.5C22 14 14 19 12 21Z"
+                  stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/>
+              </svg>
+              {tr('공감','Like','いいね','Thích')} <span>{c.likes}</span>
+            </button>
             <button disabled={busy} onClick={()=>void send(c.mine?'delete':'report',{n:c.n})}>
               {c.mine?tr('삭제','Delete','削除','Xóa'):tr('신고 및 숨기기','Report & hide','通報・非表示','Báo cáo và ẩn')}</button>
           </div>

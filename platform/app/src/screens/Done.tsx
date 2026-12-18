@@ -13,8 +13,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMe, useToday, useWallet, useConfig } from '../api';
 import { t } from '../i18n';
 import { esc, reduceMotion } from '../lib/fmt';
-import { btn, count as countCell, datelineInner, day5, pick, qbtn, rstamp, skel } from '../ui/h';
-import { LastChoice, Html, Shell, Icon, latest } from '../ui/kit';
+import { btn, count as countCell, datelineInner, pick, qbtn, rstamp, skel } from '../ui/h';
+import { DaySteps, LastChoice, Html, Shell, Icon, latest } from '../ui/kit';
 import { qOf } from '../ui/qcard';
 import { usePreset } from '../state/app';
 import { live, toast } from '../state/ui';
@@ -188,13 +188,22 @@ export default function Done() {
   // the row under the figure has one height in every phase: Undo's countdown, then "Saving your last pick", then the "Paid" stamp
   const row = shownPhase === 'undo'
     ? '<p class="done-st" id="reward"><span>' + t('h.end.in', { n: '<b id="fin-n">' + Math.max(1, Math.ceil(undoLeft / 1000)) + '</b>' }) + '</span></p>'
-    : shownPhase === 'saving' ? '<p class="done-st" id="reward"><span class="spin"></span>' + t('d.saving.st') + '</p>'
+    : shownPhase === 'saving' ? '<p class="done-st" id="reward">' + t('d.saving.st') + '</p>'
       : '<span class="seal" id="seal" aria-hidden="true">' + rstamp('hit', t('pp.paid')) + '</span>' + (wel ? '<p class="done-st" id="reward">' + t('d.wel.st', { n: reward + W }) + '</p>' : '<p class="sr-only" id="reward">' + t('toast.paid',{n:reward}) + '</p>');
   const segs = shownPhase === 'paid' ? ['done', 'done', 'done', 'done', 'done'] : ['done', 'done', 'done', 'done', 'pend'];
   const heroCls = 'done-hero' + (animate ? ' is-moment' : '') + (shownPhase !== 'paid' ? ' is-saving' : '') + (animate && shownPhase === 'paid' ? ' is-paid' : '') + (mode === 'settled' && animate ? ' is-settled' : '');
   const [figInit] = useState(() => num(reward));
   const hero = (
     <section className={heroCls} id="hero" ref={heroRef}>
+      <div className="done-mark" aria-hidden="true" data-phase={shownPhase}>
+        {shownPhase === 'paid' ? <Icon name="check" size={40} /> : <>
+          <svg className="done-ring" viewBox="0 0 64 64" fill="none">
+            <circle cx="32" cy="32" r="29" strokeWidth="4" stroke="currentColor" strokeLinecap="round"
+              pathLength="100" strokeDasharray="100" strokeDashoffset={shownPhase === 'undo' ? 100 * (1 - undoLeft / UNDO_MS) : 68} />
+          </svg>
+          <Icon name={shownPhase === 'undo' ? 'undo' : 'clock'} size={28} />
+        </>}
+      </div>
       <div className="extra" id="extra"><span className="extra-run" aria-hidden="true" /><p className="extra-ink"><b>{t('pp.extra')}</b></p></div>
       <h1 aria-label={t('d.h1')} dangerouslySetInnerHTML={{ __html: letters(t('d.h1')) }} />
       <div className="done-figs">
@@ -202,7 +211,7 @@ export default function Done() {
         {wel && <p className="done-wel" id="done-wel" aria-hidden="true"><b>+{W}P</b><span>{t('d.wel.tag')}</span></p>}
       </div>
       <Html className="done-row" aria-live="polite" id="reward-wrap" html={row} />
-      <Html className="ph-line" html={day5(segs, { id: 'day5', label: '5/5' })} />
+      <div className="ph-line"><DaySteps states={segs} /></div>
     </section>
   );
   // while the last pick can be undone the primary action is "Finish now"; then it gives its place to the way on

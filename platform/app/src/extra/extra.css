@@ -75,3 +75,18 @@
  .ex-next,.ex-alert,.ex small,.ex-card>.ex-line{font-size:12px}
  .ex-title,.ex-next{row-gap:0}
 }
+.ex-comment .ex-like{display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.ex-like svg{fill:transparent;overflow:visible}
+.ex-like circle{opacity:0;transform-origin:center;transform:scale(.72)}
+.ex-like[aria-pressed=true] svg{fill:currentColor}
+@media(prefers-reduced-motion:no-preference){
+ .ex-comment .ex-like{transition:color 160ms ease}
+ .ex-like svg{transition:fill 160ms,transform 180ms ease}
+ .ex-like:active:not(:disabled) svg{transform:scale(.82)}
+ .ex-like[aria-pressed=true] svg{transform:scale(1.12);transition:fill 160ms,transform 350ms cubic-bezier(.3,2.8,.4,1)}
+ .ex-like.has-burst circle{animation:like-rays 380ms ease-out}
+ .ex-thread .ex-body{animation:thread-open 210ms ease-out}
+ .ex-alert span::after{transition:transform 260ms cubic-bezier(.25,1.36,.4,1)}
+}
+@keyframes thread-open{from{opacity:.4;transform:translateY(-6px)}}
+@keyframes like-rays{30%{opacity:1}to{transform:scale(1.7);opacity:0}}

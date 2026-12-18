@@ -8,8 +8,8 @@ import { useNavigate } from 'react-router-dom';
 import { useToday, useConfig } from '../api';
 import { t, useLang } from '../i18n';
 import { esc, reduceMotion } from '../lib/fmt';
-import { btn, closes, count as countCell, day5, empty, errorNote, icon, pick, skel, banner } from '../ui/h';
-import { LastChoice, Html, Shell, Icon } from '../ui/kit';
+import { btn, closes, count as countCell, empty, errorNote, icon, pick, skel, banner } from '../ui/h';
+import { DaySteps, LastChoice, Html, Shell, Icon } from '../ui/kit';
 import { qcard, qOf, viewSwitch, type Q } from '../ui/qcard';
 import { createDeck, type DeckApi, type Dir } from '../deck/engine';
 import { useHold, useOffline, usePreset } from '../state/app';
@@ -27,7 +27,6 @@ import type { Market, Today } from '../api/types';
 export const LEFT_KEY = 'cjp.left';
 export function takeLeft(): number { try { const n = +(sessionStorage.getItem(LEFT_KEY) || 0); sessionStorage.removeItem(LEFT_KEY); return n; } catch { return 0; } }
 export function noteLeft(n: number) { if (!n) return; try { sessionStorage.setItem(LEFT_KEY, String(+(sessionStorage.getItem(LEFT_KEY) || 0) + n)); } catch { /* */ } }
-const NUDGED = 'cjp.nudged';
 
 /** "?state=fresh": the explicit reset of the mock day (dropped from the address once used) */
 export function useFreshReset(st: string) {
@@ -78,7 +77,11 @@ export function HomeHead({ view, count, segs, loading, live }: { live: string; v
     <>
       <Html className="ph-top" html={'<h1>' + t('h.title') + '</h1><div class="home-clock">' + live + '</div>'} />
       <Html className="daily-switch" html={viewSwitch(view)} />
-      <Html className="ph-line" html={'<strong>' + progress + '</strong><span class="daily-count"><span id="cnt">' + (loading ? 0 : count) + '</span>/5</span>' + day5(loading ? ['', '', '', '', ''] : [0, 1, 2, 3, 4].map((i) => segs[i] || ''), { id: 'day5' })} />
+      <div className="ph-line">
+        <Html as="strong" html={progress} />
+        <span className="daily-count"><span id="cnt">{loading ? 0 : count}</span>/5</span>
+        <DaySteps states={loading ? [] : segs} />
+      </div>
     </>
   );
 }
@@ -180,7 +183,6 @@ export default function HomeCards() {
         // after a pick made with the keyboard or a screen reader, Undo is where the focus goes next
         const byKey = src === 'key' || (!!ae && (ae.id === 'undo' || card.contains(ae)));
         focusUndo.current = byKey;
-        stopNudge();
         live(t(byKey ? 'pp.live.key' : 'pp.live.picked', { choice: s.q[dir] }));
         (card as HTMLElement & { _dir?: Dir })._dir = dir;
         const fifth = live$.current.count + 1 >= 5 && remaining === 0;
@@ -192,29 +194,7 @@ export default function HomeCards() {
         });
       },
     });
-    // the very first card a player ever sees leans right, then left, once: each lean shows that answer as a proof stamp
-    let nudge: Animation[] = [], nudgeT: ReturnType<typeof setTimeout>[] = [];
-    const stopNudge = () => { nudge.forEach((a) => { try { a.cancel(); } catch { /* */ } }); nudge = []; nudgeT.forEach(clearTimeout); nudgeT = []; el.querySelectorAll('.choice.is-hot').forEach((b) => b.classList.remove('is-hot')); el.removeAttribute('data-nudge'); };
-    let seen = '1'; try { seen = localStorage.getItem(NUDGED) || ''; } catch { /* */ }
-    const nt = !st && live$.current.count === 0 && !reduceMotion() && !live$.current.offline && seen !== '1' ? setTimeout(() => {
-      const card = el.querySelector('.qcard[data-pos="0"]') as HTMLElement | null;
-      if (!card || live$.current.count || card.classList.contains('is-drag') || !card.animate) return;
-      try { localStorage.setItem(NUDGED, '1'); } catch { /* */ }
-      el.setAttribute('data-nudge', '1');
-      const STEP = 'steps(1, end)', PR = 'rotate(-7deg) scale(0.86)', PL = 'rotate(7deg) scale(0.86)';
-      const o = { duration: 1500, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' };
-      nudge = [
-        card.animate([{ transform: 'none' }, { transform: 'translateX(34px) rotate(2.6deg)', offset: 0.24 }, { transform: 'translateX(34px) rotate(2.6deg)', offset: 0.4 }, { transform: 'translateX(-34px) rotate(-2.6deg)', offset: 0.68 }, { transform: 'translateX(-34px) rotate(-2.6deg)', offset: 0.82 }, { transform: 'none' }], o),
-        card.querySelector('.qstamp--r')!.animate([{ opacity: 0, transform: PR, easing: STEP }, { opacity: 1, transform: PR, offset: 0.12, easing: STEP }, { opacity: 0, transform: PR, offset: 0.46, easing: STEP }, { opacity: 0, transform: PR }], { duration: 1500 }),
-        card.querySelector('.qstamp--l')!.animate([{ opacity: 0, transform: PL, easing: STEP }, { opacity: 1, transform: PL, offset: 0.58, easing: STEP }, { opacity: 0, transform: PL, offset: 0.9, easing: STEP }, { opacity: 0, transform: PL }], { duration: 1500 }),
-      ];
-      const cr = card.querySelector('.choice[data-dir="r"]'), cl = card.querySelector('.choice[data-dir="l"]');
-      nudgeT = [setTimeout(() => cr?.classList.add('is-hot'), 180), setTimeout(() => cr?.classList.remove('is-hot'), 690), setTimeout(() => cl?.classList.add('is-hot'), 870), setTimeout(() => cl?.classList.remove('is-hot'), 1350)];
-      nudge[0].onfinish = stopNudge;
-    }, 700) : undefined;
-    el.addEventListener('pointerdown', stopNudge, true);
-    document.addEventListener('keydown', stopNudge, true);
-    return () => { clearTimeout(nt); stopNudge(); el.removeEventListener('pointerdown', stopNudge, true); document.removeEventListener('keydown', stopNudge, true); deck.current?.destroy(); deck.current = null; };
+    return () => { deck.current?.destroy(); deck.current = null; };
   }, [deckKey, !!today.data]); // eslint-disable-line
 
   // leaving Home inside an undo window sends the held picks at once (4.3.1); coming back says "Pick saved"
@@ -371,7 +351,7 @@ function PickBar({ held, items, slots, count, offline, onUndo, focusUndo, sendin
     const s = slots[p.slot]; const dir: Dir = p.choice === 1 ? 'l' : 'r';
     content = (
       <>
-        <LastChoice n={p.slot + 1} dir={dir} answer={s?.q[dir]} />
+        <LastChoice key={p.id} n={p.slot + 1} dir={dir} answer={s?.q[dir]} />
         <button type="button" className="undo" id="undo" ref={undoRef} aria-label={t('h.undo.aria', { n: p.slot + 1, choice: s ? s.q[dir] : '' })} onClick={onUndo} onFocus={onFocus} onBlur={onBlur}>
           <span className="fuse fuse--fill" aria-hidden="true"><i key={p.id + ':' + p.sendAfter} style={{ ['--gone' as string]: '-' + gone + 'ms', animationPlayState: isPaused ? 'paused' : undefined }} /></span>
           <Icon name="undo" size={18} /><span>{t('h.undo')}</span><kbd aria-hidden="true">Z</kbd>
@@ -389,7 +369,7 @@ function PickBar({ held, items, slots, count, offline, onUndo, focusUndo, sendin
     content = <span className={'pickbar-msg is-quiet' + (out ? ' is-out' : '')} role="status"><Icon name="check" size={16} /><span dangerouslySetInnerHTML={{ __html: t('h.saved') + ' ' + label(recent) }} /></span>;
   } else if (!offline) {
     const left = 5 - count;
-    if (count === 0) content = <span className="pickbar-hint is-swipe"><Icon name="left" size={16} /><span>{t(canHover ? 'h.hint.keys' : 'h.hint.touch')}</span><Icon name="right" size={16} /></span>;
+    if (count === 0) content = <span className="pickbar-hint is-swipe"><Icon name="left" size={16} /><span className="gesture-help">{t(canHover ? 'h.hint.keys' : 'h.hint.touch')}</span><span className="pick-help">{t('h.final')}</span><Icon name="right" size={16} /></span>;
     else if (left) content = <span className="pickbar-hint"><span>{t('h.left', { n: left })}</span></span>;
   }
   return <div className="pin pickbar" id="pickbar">{content}</div>;
