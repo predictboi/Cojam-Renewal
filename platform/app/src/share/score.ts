@@ -1,3 +1,4 @@
+import type { Lang } from '../i18n/langs';
 import type { ResultDay, ResultRow } from '../api/types';
 
 export type Mark = 'hit' | 'miss' | 'wait' | 'void' | 'none';
@@ -25,8 +26,10 @@ export function publicScore(day: ResultDay): Score {
 export function optInCode(checked:boolean, held:boolean, code?:string) {
   return checked && !held && code && /^[A-Z0-9]{4,12}$/i.test(code) ? code : '';
 }
-export function summary(score:Score, ko:boolean) {
+export function summary(score:Score, lang: Lang) {
   const {correct,decided,waiting} = score;
-  return ko ? `판정된 ${decided}문제 중 ${correct}문제 적중` + (waiting ? `, ${waiting}문제 대기 중` : '') :
+  if (lang === 'ja') return `判定済みの${decided}問中${correct}問正解` + (waiting ? `、${waiting}問は判定待ち` : '');
+  if (lang === 'vi') return `Đúng ${correct}/${decided} câu đã có kết quả` + (waiting ? `, còn ${waiting} câu đang chờ` : '');
+  return lang === 'ko' ? `판정된 ${decided}문제 중 ${correct}문제 적중` + (waiting ? `, ${waiting}문제 대기 중` : '') :
     `${correct} of ${decided} resolved predictions correct` + (waiting ? `, ${waiting} pending` : '');
 }

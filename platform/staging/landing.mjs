@@ -22,7 +22,7 @@ const html = readFileSync(new URL('index.html',site),'utf8')
 export function landing(path,res,reply,mime){
   if(path==='/launch'){res.setHeader('Location','/launch/');return reply(302)}
   if(path==='/launch/'||path==='/launch/index.html'){
-    res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+    res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net; connect-src 'self' https://public-en.node.kaia.io; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
     return reply(200,html,mime['.html']);
   }
   const key=path.slice('/launch/'.length);

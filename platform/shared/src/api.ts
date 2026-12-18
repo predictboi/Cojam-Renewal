@@ -5,7 +5,7 @@
 
 import type { DataSplit } from "./dataRoom.ts";
 
-export type Lang = "en" | "ko" | "ja";
+export type Lang = "en" | "ko" | "ja" | "vi";
 export type Address = `0x${string}`;
 
 export interface MarketText {
@@ -16,7 +16,7 @@ export interface MarketText {
   /** Settle time phrase written for this language (for example "09:00 tomorrow"). */
   settle: string;
 }
-export type MarketTexts = Record<Lang, MarketText>;
+export type MarketTexts = Record<Exclude<Lang, "vi">, MarketText> & { vi?: MarketText };
 
 // ---------------------------------------------------------------- public
 

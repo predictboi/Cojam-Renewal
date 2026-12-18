@@ -1,3 +1,4 @@
+import { inlineText } from '../i18n/inline';
 // G1 Gate (platform/design-variants/paper/gate.html, DEV-PLAN 9.4): the newsstand copy. In a browser tab the platform shows
 // the nameplate, a headline, how to get the paper on this device, today's lead story as an example and the link to the swap;
 // play happens only in the installed app. An invite link (/i/{code} or ?invite=) leads with the code.
@@ -93,7 +94,7 @@ export default function Gate() {
   const raw = '<div class="auth gate"><p class="gate-top" role="note">' + icon('shield', 16) + '<span>' + t('g.top') + '</span></p>' +
     '<header class="gate-bar">' + plate(true) + langSelect(currentLang(), ENABLED_LANG_NAMES) + '</header><div class="oxford" aria-hidden="true"></div>' + dateline('<span>' + t('d.next.at') + '</span>', 'dateline--cover') +
     '<div class="gate-cols"><div class="gate-col"><div class="stack-12"><h1>' + h1 + '</h1><p class="auth-lede">' + t('g.lede') + '</p></div></div>' +
-    '<div class="gate-col"><section class="panel" aria-live="polite" id="panel">' + btn(currentLang()==='ko'?'로그인':currentLang()==='ja'?'ログイン':'Log in',{kind:'primary',block:true,href:'/login'}) + panel + '</section>' + demo +
+    '<div class="gate-col"><section class="panel" aria-live="polite" id="panel">' + btn(inlineText(currentLang())('로그인','Sign in','ログイン','Đăng nhập'),{kind:'primary',block:true,href:'/login'}) + panel + '</section>' + demo +
     '<ul class="facts"><li>' + t('g.fact.1') + '</li><li>' + t('g.fact.2') + '</li><li>' + t('g.fact.3') + '</li></ul>' +
     '<section class="gate-swap"><h2>' + t('g.swap.h') + '</h2><p>' + t('g.swap.body') + '</p>' + btn(t('g.swap.btn'), { href: CONFIG.swapUrl, ext: true, iconEnd: 'ext' }) + '</section></div></div>' +
     '<footer class="gate-foot"><a href="https://cojam.app" target="_blank" rel="noopener">' + t('hd.home') + '</a><span>© 2026 Cojam</span></footer></div>' +

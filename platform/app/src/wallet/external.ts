@@ -24,7 +24,7 @@ export function returnPage(origin:string,lang:string,wallet:AppId,invite:string|
   const url=new URL('/login',origin);
   if(url.protocol!=='https:')throw Error('HTTPS required');
   url.searchParams.set('wallet',wallet);
-  if(['ko','en','ja'].includes(lang))url.searchParams.set('lang',lang);
+  if(['ko','en','ja','vi'].includes(lang))url.searchParams.set('lang',lang);
   if(invite && /^[a-z0-9]{4,32}$/i.test(invite))url.searchParams.set('invite',invite);
   if(topics)url.searchParams.set('topics','1');
   if(fromSite)url.searchParams.set('from','site');

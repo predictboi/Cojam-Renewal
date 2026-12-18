@@ -1,3 +1,4 @@
+import { inlineText } from '../i18n/inline';
 // A1 Log in, the cover of the paper (platform/design-variants/paper/login.html): email (allow listed providers, typo help), the six digit code, then
 // "Setting up your game": create the wallet (Privy createWallet), register the account (POST /v1/session, wait for the
 // operator's registerPlayer), and get this device ready (play key + setPlayKey signed by the Privy wallet, sponsored).
@@ -13,6 +14,7 @@ import { useOffline, usePreset } from '../state/app';
 import { useWalletStore, walletApi } from '../wallet/wallet';
 import { ensurePlayKey, setChainConfig } from '../chain/chain';
 import InstallOffer from './InstallOffer';
+import { legalUrl } from '../wallet/consentPolicy';
 import { LoginOptions } from '../wallet/LoginOptions';
 import { qaLogin } from '../config';
 import { QA_ROUND } from '../api/mock/qaRound';
@@ -32,7 +34,7 @@ function dist(a: string, b: string) {
 
 export default function Login() {
   const {lang}=useLang();
-  const tr=(ko:string,en:string,ja:string)=>lang==='ko'?ko:lang==='ja'?ja:en;
+  const tr=inlineText(lang);
   const [altBusy,setAltBusy]=useState(false);
   const [slow,setSlow]=useState(false);
   const ready=useWalletStore(s=>s.ready);
@@ -156,7 +158,7 @@ export default function Login() {
     const f = factsRef.current; if (!f) return;
     f.hidden = false;
   });
-  const headline = step === 'email' ? (fromSite?tr('코잼 로그인','Sign in to COJAM','COJAMにログイン'):tr('오늘의 예측','Daily predictions','今日の予想')) : step === 'code' ? t('a.code.h1') : t('a.setup.h1');
+  const headline = step === 'email' ? (fromSite?tr('COJAM 로그인','Sign in to COJAM','COJAMにログイン','Đăng nhập vào COJAM'):tr('오늘의 예측','Daily predictions','今日の予想','Dự đoán hôm nay')) : step === 'code' ? t('a.code.h1') : t('a.setup.h1');
 
   let panel: React.ReactNode;
   if (step === 'email') {
@@ -188,8 +190,8 @@ export default function Login() {
           <button type="submit" id="send" className={'btn btn-primary btn-block' + (sending ? ' is-loading' : '')} disabled={off || !!noteProv || !ready || sending || altBusy || (authed && !CONFIG.mockWallet)}>{sending && <span className="spin" />}<span>{t(sending ? 'a.email.sending' : 'a.email.btn')}</span></button>
         </form>
         {!CONFIG.mockWallet&&<LoginOptions disabled={off||sending} onBusy={setAltBusy} onSuccess={beginSetup}/>}
-        {!ready&&slow&&<p role="alert">{tr('Privy에 연결하지 못했어요. 네트워크와 허용 도메인을 확인해 주세요.','Privy is unavailable. Check your connection and allowed domains.','Privyに接続できません。ネットワークと許可ドメインをご確認ください。')}</p>}
-        <Html as="div" style={{ display: 'contents' }} html={help(t('a.help.q'), '<p>' + t('a.help.a') + '</p>') + '<p class="fine">' + t('a.fine', { terms: '<a href="/terms">' + t('a.terms') + '</a>', privacy: '<a href="/privacy">' + t('a.privacy') + '</a>' }) + '</p>'} />
+        {!ready&&slow&&<p role="alert">{tr('Privy에 연결하지 못했어요. 네트워크와 허용 도메인을 확인해 주세요.','Privy is unavailable. Check your connection and allowed domains.','Privyに接続できません。ネットワークと許可ドメインをご確認ください。','Không thể kết nối với Privy. Hãy kiểm tra kết nối mạng và danh sách tên miền được phép.')}</p>}
+        <Html as="div" style={{ display: 'contents' }} html={help(t('a.help.q'), '<p>' + t('a.help.a') + '</p>') + '<p class="fine">' + t('a.fine', { terms: '<a href="' + legalUrl('terms',lang) + '" target="_blank" rel="noopener noreferrer">' + t('a.terms') + '</a>', privacy: '<a href="' + legalUrl('privacy',lang) + '" target="_blank" rel="noopener noreferrer">' + t('a.privacy') + '</a>' }) + '</p>'} />
       </>
     );
   } else if (step === 'code') {
@@ -259,16 +261,16 @@ export default function Login() {
           <Html as="header" className="gate-bar" html={(QA_ROUND ? '<a data-rr="" class="to-landing" href="/launch/?lang='+lang+'">'+plate()+'</a>' : plate()) + langSelect(currentLang(), ENABLED_LANG_NAMES)} />
           <div className="login-title">
             <h1 id="h1">{headline}</h1>
-            {step==='email'&&<p>{fromSite?tr('한 번 로그인하면 예측 앱에서도 이어서 이용할 수 있어요.','Sign in once to continue to the app.','ログインすると、予想アプリでもそのまま続けられます。'):tr('로그인하고 매일 다섯 문제에 도전하세요.','Sign in to make five predictions a day.','ログインして毎日5問に挑戦しましょう。')}</p>}
+            {step==='email'&&<p>{fromSite?tr('여기서 로그인하면 예측 앱에서도 그대로 이용할 수 있어요.','Sign in here to stay signed in when you open the app.','ログインすると、予想アプリでもそのまま続けられます。','Đăng nhập tại đây để vào ứng dụng mà không cần đăng nhập lại.'):tr('로그인하고 매일 다섯 문제에 도전하세요.','Sign in to make five predictions a day.','ログインして毎日5問に挑戦しましょう。','Đăng nhập để thử sức với 5 câu dự đoán mỗi ngày.')}</p>}
           </div>
         </div>
         <div className="auth-main">
           {step==='email'&&!fromSite&&!authed&&ready&&<InstallOffer/>}
           {step==='email'&&(!ready&&!slow||authed)&&!CONFIG.mockWallet
-            ? <div className="login-check" role="status"><span className="spin"/>{tr('로그인 상태를 확인하고 있어요.','Checking your session…','ログイン状態を確認しています。')}</div>
+            ? <div className="login-check" role="status"><span className="spin"/>{tr('로그인 상태를 확인하고 있어요.','Checking your session…','ログイン状態を確認しています。','Đang kiểm tra phiên đăng nhập…')}</div>
             : <section className="panel" id="panel">{panel}</section>}
-          {fromSite&&<a className="login-demo" data-rr="" href={'/launch/?lang='+lang}>{tr('홈페이지로 돌아가기','Back to website','サイトに戻る')}</a>}
-          {QA_ROUND && !fromSite && <a className="login-demo" data-rr="" href="/?demo=1&topics=1">{tr('로그인 없이 데모 보기','View demo without signing in','ログインせずにデモを見る')}</a>}
+          {fromSite&&<a className="login-demo" data-rr="" href={'/launch/?lang='+lang}>{tr('홈페이지로 돌아가기','Back to website','サイトに戻る','Quay lại trang web')}</a>}
+          {QA_ROUND && !fromSite && <a className="login-demo" data-rr="" href="/?demo=1&topics=1">{tr('로그인 없이 데모 보기','Try the demo without signing in','ログインせずにデモを見る','Dùng thử không cần đăng nhập')}</a>}
           {/* three plain lines between hairlines: no icon row */}
           {!QA_ROUND && <Html as="ul" className="facts" id="facts" ref={factsRef} html={'<li>' + t('a.fact.1') + '</li><li>' + t('a.fact.2') + '</li><li>' + t('a.fact.3') + '</li>'} />}
         </div>

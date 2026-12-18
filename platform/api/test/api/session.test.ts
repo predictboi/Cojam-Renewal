@@ -100,6 +100,8 @@ describe("/v1/me", () => {
     const p = await k.app.inject({ method: "PATCH", url: "/v1/me", headers: auth(u), payload: { language: "ko", displayName: "다나", onboarded: true } });
     expect(p.statusCode).toBe(200);
     expect(p.json()).toMatchObject({ language: "ko", displayName: "다나", onboarded: true });
+    const vi = await k.app.inject({ method: "PATCH", url: "/v1/me", headers: auth(u), payload: { language: "vi" } });
+    expect(vi.json()).toMatchObject({ language: "vi" });
     const bad = await k.app.inject({ method: "PATCH", url: "/v1/me", headers: auth(u), payload: { language: "fr" } });
     expect(bad.statusCode).toBe(400);
     const unknown = await k.app.inject({ method: "PATCH", url: "/v1/me", headers: auth(u), payload: { frozen: false } });

@@ -24,7 +24,7 @@ describe('Daily completion calendar',()=>{
     expect(a.slice(-2).map(d=>d.date)).toEqual([31,1]);
   });
   it('exports a daily alarm at the actual next UTC open',()=>{
-    const s=dailyCalendar(Date.UTC(2027,0,1),true);
+    const s=dailyCalendar(Date.UTC(2027,0,1),'ko');
     expect(s).toContain('DTSTART:20270101T000000Z\r\n');
     expect(s).toContain('RRULE:FREQ=DAILY');
     expect(s).toContain('BEGIN:VALARM');

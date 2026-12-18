@@ -30,7 +30,7 @@ describe('config', () => {
     expect(c.krwPerCt).toBe(210);
     expect(c.userTxFeeKaia).toBe(0.004);
     expect(c.flags).toMatchObject({ maintenance: true, maintenanceUntil: new Date(1795800000 * 1000).toISOString(), stakingPaused: true });
-    expect(c.flags.maintenanceMessage).toEqual({ en: 'Upgrading', ko: '점검 중', ja: 'Upgrading' });
+    expect(c.flags.maintenanceMessage).toEqual({ en: 'Upgrading', ko: '점검 중', ja: 'Upgrading', vi: 'Upgrading' });
     expect(c.emailProviders).toEqual(['naver.com', 'gmail.com', 'proton.me']);
     expect(c.providerNames).toBe('Gmail, Naver, Proton'); // the design's order first
     expect(c.params.maxOpenPositions).toBe(12);

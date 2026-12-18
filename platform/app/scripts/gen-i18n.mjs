@@ -20,7 +20,10 @@ const dict = sandbox.window.CJ_I18N.dict;
 // strings of the app only (new keys and reviewed wording), merged last; a null Japanese entry keeps the existing Japanese, or reuses the English for a new key
 const { S: APP } = await import('./app-i18n.mjs');
 for (const [k, v] of Object.entries(APP)) { dict.en[k] = v[0]; dict.ko[k] = v[1]; dict.ja[k] = v[2] ?? (k in dict.ja ? dict.ja[k] : v[0]); }
+const { reviewed } = await import('./reviewed-i18n.mjs');
+// Vietnamese is maintained directly in vi.json. Parity is enforced in test/langs.test.ts.
 for (const l of ['en', 'ko', 'ja']) {
+  Object.assign(dict[l], reviewed[l]);
   const sorted = Object.fromEntries(Object.entries(dict[l]));
   writeFileSync(new URL(`../src/i18n/${l}.json`, import.meta.url), JSON.stringify(sorted, null, 1) + '\n');
   console.log(l, Object.keys(sorted).length, 'keys');

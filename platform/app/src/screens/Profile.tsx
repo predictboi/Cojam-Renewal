@@ -1,3 +1,4 @@
+import { inlineText } from '../i18n/inline';
 // P1 Profile (platform/design-variants/paper/profile.html): a sub page. The name is the headline, then rank, this week and
 // points as three figures, then sections between rules: account, display name, language and view, one Help row, log out. The invite code can be added once, within 24 hours of sign up (DECISIONS "Invite code entry").
 import { useEffect, useRef, useState } from 'react';
@@ -148,7 +149,7 @@ export default function Profile() {
   }
 
   const login=useWalletStore(state=>state.loginKind);
-  const label=login==='telegram'?'Telegram':login==='wallet'?(lang==='ko'?'외부 지갑':lang==='ja'?'外部ウォレット':'External wallet'):d?.email;
+  const label=login==='telegram'?'Telegram':login==='wallet'?inlineText(lang)('외부 지갑','External wallet','外部ウォレット','Ví ngoài'):d?.email;
   const a = d?.wallet || w.data?.address || '';
   const nm = current || (a ? F.short(a) : '');
   const rank = d?.stats.weekRank ?? null;
@@ -201,7 +202,7 @@ export default function Profile() {
         <section className="sec">
           <Html as="div" style={{display:'contents'}} html={account} />
           <ExportWallet/>
-          {QA_ROUND && CONFIG.mockWallet && <a className="btn btn-block" href="/login?topics=1" data-rr="">{lang==='ko'?'로그인':lang==='ja'?'ログイン':'Log in'}</a>}
+          {QA_ROUND && CONFIG.mockWallet && <a className="btn btn-block" href="/login?topics=1" data-rr="">{inlineText(lang)('로그인','Sign in','ログイン','Đăng nhập')}</a>}
         </section>
         <section className="sec">
           <div className="field">

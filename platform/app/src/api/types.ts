@@ -6,7 +6,8 @@
 import type { DataSplit } from '../../../shared/src/dataRoom.ts';
 export type { DataDay, DataMarket, DataOutside, DataRoom, DataSide, DataSplit } from '../../../shared/src/dataRoom.ts';
 
-export type Lang = 'en' | 'ko' | 'ja';
+import type { Lang } from '../i18n/langs';
+export type { Lang };
 export type Address = `0x${string}`;
 export type Dir = 'l' | 'r';
 export interface QText { title: string; left: string; right: string; rule?: string; settle?: string }

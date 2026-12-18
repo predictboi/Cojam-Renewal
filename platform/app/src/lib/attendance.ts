@@ -1,3 +1,4 @@
+import type { Lang } from '../i18n/langs';
 import type { ResultDay, Today } from '../api/types';
 
 export function attendance(today: Today, days: Pick<ResultDay,'dayId'|'completed'>[]) {
@@ -10,11 +11,11 @@ export function attendance(today: Today, days: Pick<ResultDay,'dayId'|'completed
 }
 
 // Stable UID makes repeated calendar imports refer to the same series.
-export function dailyCalendar(next: number, ko:boolean) {
+export function dailyCalendar(next: number, lang: Lang) {
   const stamp = (ms:number) => new Date(ms).toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
   return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Cojam//Daily//EN','BEGIN:VEVENT',
     'UID:daily-picks@cojam.app','DTSTAMP:'+stamp(Date.now()),'DTSTART:'+stamp(next),
-    'DURATION:PT5M','RRULE:FREQ=DAILY','SUMMARY:'+(ko?'코잼 오늘의 예측':'Cojam daily predictions'),
+    'DURATION:PT5M','RRULE:FREQ=DAILY','SUMMARY:'+({ko:'COJAM 오늘의 예측',en:'COJAM Daily predictions',ja:'COJAM 今日の予想',vi:'COJAM · Dự đoán hôm nay'})[lang],
     'BEGIN:VALARM','TRIGGER:PT0S','ACTION:DISPLAY','DESCRIPTION:Cojam Daily',
     'END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n');
 }

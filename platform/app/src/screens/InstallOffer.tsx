@@ -1,3 +1,4 @@
+import { inlineText } from '../i18n/inline';
 import {useEffect,useState} from 'react';
 import {useLang} from '../i18n';
 import {Icon} from '../ui/kit';
@@ -39,7 +40,7 @@ function hidden(){
 }
 export default function InstallOffer(){
   const {lang}=useLang();
-  const tr=(ko:string,en:string,ja:string)=>lang==='ko'?ko:lang==='ja'?ja:en;
+  const tr=inlineText(lang);
   const [closed,close]=useState(hidden),[help,explain]=useState(false);
   const [,refresh]=useState(0);
   const standalone=matchMedia('(display-mode: standalone)');
@@ -62,15 +63,15 @@ export default function InstallOffer(){
     else explain(true);
   }
   const instructions=ios
-    ?tr('Safari에서 공유 버튼을 누른 다음 ‘홈 화면에 추가’를 선택하세요.','In Safari, tap Share, then Add to Home Screen.','Safariで「共有」→「ホーム画面に追加」を選択してください。')
-    :tr('Chrome이나 Edge에서 브라우저 메뉴를 열고 ‘앱 설치’ 또는 ‘홈 화면에 추가’를 선택하세요.','In Chrome or Edge, open the browser menu and choose Install app or Add to Home screen.','ChromeまたはEdgeのメニューで「アプリをインストール」または「ホーム画面に追加」を選択してください。');
+    ?tr('Safari에서 공유 버튼을 누른 다음 ‘홈 화면에 추가’를 선택하세요.','In Safari, tap Share, then Add to Home Screen.','Safariで「共有」→「ホーム画面に追加」を選択してください。','Trong Safari, chạm vào Chia sẻ rồi chọn Thêm vào Màn hình chính.')
+    :tr('Chrome이나 Edge에서 브라우저 메뉴를 열고 ‘앱 설치’ 또는 ‘홈 화면에 추가’를 선택하세요.','In Chrome or Edge, open the browser menu and choose Install app or Add to Home screen.','ChromeまたはEdgeのメニューで「アプリをインストール」または「ホーム画面に追加」を選択してください。','Mở trình đơn của Chrome hoặc Edge rồi chọn Cài đặt ứng dụng hoặc Thêm vào màn hình chính.');
   return <aside className="install-offer">
     <button type="button" className="install-open" onClick={()=>void install()}>
       <Icon name="download" size={20}/>
-      {tr('코잼 앱 설치','Install COJAM','COJAMをインストール')}
-      <span>{pending?tr('설치','Install','インストール'):tr('설치 방법','How to install','手順')}</span>
+      {tr('COJAM 앱 설치','Install COJAM','COJAMをインストール','Cài đặt COJAM')}
+      <span>{pending?tr('설치','Install','インストール','Cài đặt'):tr('설치 방법','How to install','手順','Hướng dẫn')}</span>
     </button>
-    <button type="button" className="install-dismiss" onClick={dismiss} aria-label={tr('설치 안내 닫기','Dismiss install prompt','案内を閉じる')}><Icon name="x" size={18}/></button>
+    <button type="button" className="install-dismiss" onClick={dismiss} aria-label={tr('설치 안내 닫기','Dismiss install prompt','案内を閉じる','Đóng hướng dẫn cài đặt')}><Icon name="x" size={18}/></button>
     {help&&<p role="status">{instructions}</p>}
   </aside>;
 }

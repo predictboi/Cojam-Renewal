@@ -3,7 +3,8 @@
 // as innerHTML by React; interactive parts are React components (kit.tsx). Copy, sheet close, "?" sheets, press feedback and
 // the language select are handled by delegated listeners (behaviours.ts), as in the prototype.
 // Everything inserted from data (names, addresses, question text) goes through esc().
-import { currentLang, t } from '../i18n';
+import { currentLang, t, type Lang } from '../i18n';
+import { LANG_CODES } from '../i18n/langs';
 import { F, esc } from '../lib/fmt';
 import { IC } from './icons';
 import { CONFIG } from '../config';
@@ -94,8 +95,8 @@ export function thumb(img: string | null | undefined, cat: string, focus?: strin
   return '<span class="thumb' + (img ? '' : ' thumb--none') + '" aria-hidden="true">' + (img ? '<span class="ht"><img src="' + esc(img) + '" alt="" width="64" height="64" loading="lazy" decoding="async" draggable="false" style="--f:' + esc(focus || '50% 15%') + '"></span>' : icon(CAT_ICON[cat] || 'spark', 28)) + '</span>';
 }
 /** the language control on the cover screens: a globe and a two letter code that opens the native list */
-export function langSelect(lang: string, names: Record<string, string>): string {
-  return '<label class="select select--code">' + icon('globe', 18) + '<span class="select-v" aria-hidden="true">' + (lang==='ko'?'KR':lang==='ja'?'JP':lang.toUpperCase()) + '</span><select data-lang aria-label="' + esc(t('lang.label')) + '">' +
+export function langSelect(lang: Lang, names: Record<string, string>): string {
+  return '<label class="select select--code">' + icon('globe', 18) + '<span class="select-v" aria-hidden="true">' + LANG_CODES[lang] + '</span><select data-lang aria-label="' + esc(t('lang.label')) + '">' +
     Object.keys(names).map((l) => '<option value="' + l + '" lang="' + l + '"' + (l === lang ? ' selected' : '') + '>' + names[l] + '</option>').join('') + '</select></label>';
 }
 export function seg(items: { label: string; value?: string; on?: boolean; href?: string }[], o: { label?: string; name?: string; disabled?: boolean } = {}): string {
@@ -134,4 +135,4 @@ export function datelineInner(liveHtml?: string): string {
 export const dateline = (liveHtml?: string, cls = '') => '<div class="dateline' + (cls ? ' ' + cls : '') + '">' + datelineInner(liveHtml) + '</div>';
 /** a short wallet address is always set in the data face (no "0x" turned into a multiplication sign) */
 export const nameHtml = (n: string) => (/^0x/i.test(n) ? '<span class="mono" translate="no">' + esc(n) + '</span>' : '<span translate="no">' + esc(n) + '</span>');
-export const isCjk = () => currentLang() !== 'en';
+export const isCjk = () => ['ja','ko'].includes(currentLang());

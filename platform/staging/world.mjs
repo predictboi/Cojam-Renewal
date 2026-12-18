@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {journal} from './daily.mjs';
 import {model} from './claude.mjs';
+import {topicVi} from './topic-vi.mjs';
 import {candidates,draftTopics,observe,judgeTopics,D,H,date,iso} from './topics.mjs';
 
 export const replayId='replay-2026-12-16';
@@ -40,7 +41,10 @@ export function snapshot(s,now=Date.now()){
   const paid=s.status==='settled';
   return {...s.round,kind:s.kind,status:paid?'settled':now>=s.cutoff?'closed':'open',stage:s.status,
     ...(paid?{payout:{wallets:s.rewards.accounts.length,hits:s.rewards.hits,points:s.rewards.points,ct:s.rewards.ct}}:{}),
-    markets:s.round.markets.map((m,i)=>({...m,price:paid?s.final[i].value:null,outcome:paid?s.outcomes[i]:undefined,
+    markets:s.round.markets.map((m,i)=>({...m,
+      // Add a translation on read, leaving the original publication and its hash intact.
+      text:m.text && {...m.text,vi:m.text.vi ?? topicVi(m)},
+      price:paid?s.final[i].value:null,outcome:paid?s.outcomes[i]:undefined,
       detail:paid?s.final[i].detail:undefined,observed:!!s.final?.[i]}))};
 }
 export async function advance(record,{now=Date.now,pool=candidates,draft=draftTopics,judge=judgeTopics,read=observe,chain=sandbox}={}){

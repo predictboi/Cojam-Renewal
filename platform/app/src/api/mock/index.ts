@@ -11,7 +11,7 @@ import type {
   SessionState, Today, WalletInfo, Address, Localized,
 } from '../types';
 import RAW from './design-mock.json';
-import { MOCK_QUESTIONS, MOCK_RESULTS_DAY0 } from './questions';
+import { MOCK_QUESTIONS, MOCK_RESULTS_DAY0, mockText } from './questions';
 import { devQuestionsForDay, type DevQuestion } from '../../../../shared/src/devQuestions.ts';
 import { DATA_MIN_PLAYERS, DATA_MIN_TOP_PLAYERS, type DataDay, type DataMarket, type DataRoom, type DataSide, type DataSplit } from '../../../../shared/src/dataRoom.ts';
 
@@ -35,7 +35,7 @@ function nextMonday() { const n = new Date(); const dow = n.getUTCDay(); const a
 
 type QM = { n?: number; img?: string; cat: string } & Record<Lang, QText>;
 const QS = M.questions as unknown as Record<string, QM>;
-const text = (id: string): Localized<QText> => ({ en: QS[id].en, ko: QS[id].ko, ja: QS[id].ja });
+const text = (id: string): Localized<QText> => ({ en: QS[id].en, ko: QS[id].ko, ja: QS[id].ja, vi: QS[id].vi });
 
 /* ---------- the mock chain (sessionStorage, one daily set) ---------- */
 export interface MockChain {
@@ -122,7 +122,7 @@ function today(): Today {
     const q = QS[id];
     const mid = marketId(slot);
     const chain = fixed ? (fixed.includes(slot + 1) ? 2 : 0) : c.picks[mid] || 0;
-    return { marketId: mid, slot, n: slot + 1, category: q.cat as Market['category'], imageUrl: st === 'noimage' && slot === 0 ? null : q.img || null, closesAt: nextOpen(), text: live.text, ...(chain ? {split:TODAY_SPLIT[id]} : {}), choice: { chain: chain as 0 | 1 | 2 } };
+    return { marketId: mid, slot, n: slot + 1, category: q.cat as Market['category'], imageUrl: st === 'noimage' && slot === 0 ? null : q.img || null, closesAt: nextOpen(), text: mockText(live,dayId()), ...(chain ? {split:TODAY_SPLIT[id]} : {}), choice: { chain: chain as 0 | 1 | 2 } };
   });
   return {
     dayId: dayId(), opensAt: dayStart(), nextOpenAt: nextOpen(),
@@ -217,7 +217,7 @@ function results(): Results {
       const chain = mockChain(), day = out[idx];
       day.rows = day.rows.flatMap((row, i) => {
         const c = chain.picks[marketId(i)];
-        return !c ? [] : [{ ...row, text: devQuestionsForDay(dayId()).today[i].text, choice:c===1?'l':'r',
+        return !c ? [] : [{ ...row, text: mockText(devQuestionsForDay(dayId()).today[i],dayId()), choice:c===1?'l':'r',
           split: TODAY_SPLIT[M.set[i]], expectedAt:nextOpen()+devQuestionsForDay(dayId()).today[i].resolveAfterMin*60_000, answer:undefined, outcome:'wait' as const }];
       });
       day.answered = day.rows.length;
@@ -273,12 +273,12 @@ const DATA_DAYS: { back: number; pool: 'yesterday' | 'earlier' | 'today'; rows: 
 function dataDay(d: (typeof DATA_DAYS)[number]): DataDay {
   const id = dayId() - d.back, set: DevQuestion[] = devQuestionsForDay(id)[d.pool];
   const markets = d.rows.map(([players, right, top, outcome, pm], slot): DataMarket => {
-    const q = set[slot % set.length];
-    const txt = (l: Lang) => ({ title: q.text[l].title, a: q.text[l].left, b: q.text[l].right });
+    const q = set[slot % set.length], tx = mockText(q,id);
+    const txt = (l: Lang) => ({ title: tx[l].title, a: tx[l].left, b: tx[l].right });
     const shown = players >= DATA_MIN_PLAYERS ? right : null;
     const larger: DataSide | null = shown === null || shown === 50 ? null : shown > 50 ? 2 : 1;
     return {
-      marketId: String(id * 5 + slot), slot, category: q.category, text: { en: txt('en'), ko: txt('ko'), ja: txt('ja') },
+      marketId: String(id * 5 + slot), slot, category: q.category, text: { en: txt('en'), ko: txt('ko'), ja: txt('ja'), vi: txt('vi') },
       split: { players, rightShare: shown, topRightShare: shown === null || players < DATA_MIN_TOP_PLAYERS * 5 ? null : top },
       ...(pm === undefined ? {} : { outside: { source: 'polymarket' as const, url: 'https://polymarket.com/event/' + q.key, rightPrice: pm, takenAt: (id + 1) * 86400 } }),
       outcome, crowdRight: outcome === null || larger === null ? null : outcome === larger,

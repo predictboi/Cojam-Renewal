@@ -1,3 +1,4 @@
+import { inlineText } from '../i18n/inline';
 // I1 Invite friends (platform/design-variants/paper/invite.html): the offer is the headline ("10%" in the slab), worked once
 // as two figures divided by a rule; then the code, the action, and the results. How it works and the rules are behind "?".
 import { useEffect, useRef } from 'react';
@@ -22,7 +23,8 @@ export default function Invite() {
   const held = useHold() || st === 'hold';
   const loading = st === 'loading' || q.isPending;
   const V = q.data;
-  const ko = useLang().lang === 'ko';
+  const { lang } = useLang();
+  const tr = inlineText(lang);
   const active = V ? Math.min(V.stats.joined, V.stats.firstDay) : 0;
   const target = [5, 10, 30].find(n => n > active) ?? 30;
   const rate = V ? V.referralBps / 100 : DESIGN.invite.rate, welcome = V?.welcomePoints ?? DESIGN.invite.welcome;
@@ -74,12 +76,13 @@ export default function Invite() {
     <Shell cls="is-invite" back={back} title={t('inv.title')} pts={loading ? 'loading' : ''}>
       <Html as="div" style={{ display: 'contents' }} html={(loading ? '<section class="sec earn-load" aria-busy="true">'+skel('60%','56px')+skel('100%','88px')+'</section>' : V ? hero : '') + codeSec + (loading || V ? results : '')} onClick={onClick} />
       {!loading && V && !held && !q.isError && st !== 'error' && <aside className="fc-stack fc-mark fc-rule">
-        <h2>{ko ? '첫날 예측을 마친 친구' : 'Friends who finished their first day'}</h2>
-        <strong>{ko ? active + '명' : active}{active < target && ' / ' + target + (ko ? '명' : '')}</strong>
-        <progress max={target} value={Math.min(active, target)} aria-label={ko ? '첫날 완료 목표' : 'First-day goal'} />
-        <p>{active < target ? (ko ? '친구 ' + (target - active) + '명이 더 완료하면 이번 목표를 달성해요.' :
-          (target - active) + ' more to reach your goal.') : (ko ? '친구 30명과 함께 목표를 달성했어요!' : 'You reached your goal of 30 friends!')}</p>
-        {back !== '/friends' && <Btn block to="/friends">{ko ? '친구와 주간 챌린지 시작하기' : 'Start a weekly challenge'}</Btn>}
+        <h2>{tr('첫날 예측을 마친 친구','Friends who completed day one','初日の予想を終えた友達','Bạn bè đã hoàn thành ngày đầu')}</h2>
+        <strong>{active + tr('명','','人','')}{active < target && ' / ' + target + tr('명','','人','')}</strong>
+        <progress max={target} value={Math.min(active, target)} aria-label={tr('첫날 완료 목표','First-day goal','初日の目標人数','Mục tiêu hoàn thành ngày đầu')} />
+        <p>{active < target ? tr('친구 ' + (target - active) + '명이 더 완료하면 이번 목표를 달성해요.',
+          (target - active) + ' more to reach your goal.', 'あと'+(target-active)+'人が完了すると目標達成です。', 'Cần thêm '+(target-active)+' người hoàn thành để đạt mục tiêu.')
+          : tr('친구 30명이 첫날 예측을 마쳐 목표를 달성했어요!', 'You reached your goal of 30 friends!', '目標の30人を達成しました！', 'Đã đạt mục tiêu 30 người hoàn thành ngày đầu!')}</p>
+        {back !== '/friends' && <Btn block to="/friends">{tr('친구와 주간 챌린지 시작하기','Start a weekly challenge','週間チャレンジを始める','Bắt đầu thử thách tuần')}</Btn>}
       </aside>}
     </Shell>
   );

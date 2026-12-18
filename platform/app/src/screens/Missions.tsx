@@ -1,3 +1,4 @@
+import { inlineText } from '../i18n/inline';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { queryClient, useMe, useToday } from '../api';
@@ -11,7 +12,7 @@ import '../missions/missions.css';
 
 export default function Missions() {
   const {lang}=useLang();
-  const tr=(ko:string,en:string)=>lang==='ko'?ko:en;
+  const tr=inlineText(lang);
   const me=useMe(), today=useToday(), held=useHold(), offline=useOffline();
   const wallet=me.data?.wallet;
   const queryKey=['missions',wallet,today.data?.dayId,today.data?.completed];
@@ -22,10 +23,10 @@ export default function Missions() {
     mutationFn:(task:Mission)=>claimMission(wallet!,task.key),
     onSuccess:(data,task)=>{
       queryClient.setQueryData(queryKey,data);
-      toast(tr('미션 보너스 +','Mission bonus +')+task.reward+'P');
+      toast(tr('미션 보너스 +','Mission bonus +','ミッションボーナス +','Thưởng nhiệm vụ +')+task.reward+'P');
     },
     onError:()=>{
-      toast(tr('보너스 지급 내역을 다시 확인해 주세요.','Please check your bonus balance and try again.'));
+      toast(tr('보너스 지급 내역을 확인한 뒤 다시 시도해 주세요.','Check your bonus history and try again.','ボーナスの獲得履歴を確認してから、もう一度お試しください。','Vui lòng kiểm tra lịch sử nhận thưởng rồi thử lại.'));
       void query.refetch();
     },
   });
@@ -37,59 +38,59 @@ export default function Missions() {
     return ()=>clearTimeout(timer);
   },[today.data?.nextOpenAt,offline]);
 
-  const title=tr('미션','Missions');
-  const tabs={day:tr('오늘','Daily'),week:tr('이번 주','Weekly'),streak:tr('연속 참여','Streak')};
+  const title=tr('미션','Missions','ミッション','Nhiệm vụ');
+  const tabs={day:tr('오늘','Daily','今日','Hôm nay'),week:tr('이번 주','Weekly','今週','Tuần này'),streak:tr('연속 참여','Streak','連続参加','Chuỗi ngày')};
   const tasks=state?.tasks.filter(m=>period==='day'?m.kind!=='week' && m.kind!=='streak':m.kind===period)??[];
-  const labels=tr('월화수목금토일','MTWTFSS');
+  const labels=tr('월 화 수 목 금 토 일','M T W T F S S','月 火 水 木 金 土 日','T2 T3 T4 T5 T6 T7 CN').split(' ');
   const picked=today.data?.markets.filter(m=>m.choice.chain).length??0;
   function row(m:Mission) {
     const ready=m.progress>=m.goal;
-    const heading=m.kind==='briefing'?tr('AI 브리핑 읽기','Read the AI briefing'):
-      m.kind==='results'?tr('예측 결과 확인하기','Check your results'):
-      m.kind==='streak'?tr(m.goal+'일 연속 참여','Play '+m.goal+' days in a row'):
-      m.kind==='week'?tr('이번 주 '+m.goal+'일 참여','Play '+m.goal+' days this week'):
-      new Date(Number(m.key.split(':')[1])*86400000).toLocaleDateString(lang,{month:'short',day:'numeric',timeZone:'UTC'})+tr(' 5문제 모두 적중',' · All five correct');
+    const heading=m.kind==='briefing'?tr('AI 브리핑 읽기','Read the AI briefing','AIの分析を読む','Đọc bản tin AI'):
+      m.kind==='results'?tr('예측 결과 확인하기','Check your results','予想結果を確認する','Xem kết quả dự đoán'):
+      m.kind==='streak'?tr(m.goal+'일 연속 참여','Play '+m.goal+' days in a row',m.goal+'日連続で参加する','Tham gia '+m.goal+' ngày liên tiếp'):
+      m.kind==='week'?tr('이번 주 '+m.goal+'일 참여','Play '+m.goal+' days this week','今週は'+m.goal+'日参加する','Tham gia '+m.goal+' ngày trong tuần này'):
+      new Date(Number(m.key.split(':')[1])*86400000).toLocaleDateString(lang,{month:'short',day:'numeric',timeZone:'UTC'})+tr(' 5문제 모두 적중',' · All five correct',' · 全5問的中',' · Đúng cả 5 câu');
     return <div className="ms-row" key={m.key}>
       <div><h3>{heading}</h3><span>+{m.reward}P</span>
-        {m.goal>1 && <small>{m.progress} / {m.goal}{tr('일',' days')}</small>}</div>
-      {m.claimed?<b className="ms-paid">{tr('받음','Claimed')} ✓</b>:
-       ready?<button className="ms-action" aria-label={heading+' · '+tr('보너스 받기','Claim bonus')} disabled={offline||held||claim.isPending}
-         onClick={()=>claim.mutate(m)}>{claim.isPending&&claim.variables?.key===m.key?'…':tr('받기','Claim')}</button>:
-       m.goal===1?<a className="ms-action secondary" href={m.kind==='briefing'?'/insights':'/results'} aria-label={heading}>{tr('보기','View')}</a>:
+        {m.goal>1 && <small>{m.progress} / {m.goal}{tr('일',' days','日',' ngày')}</small>}</div>
+      {m.claimed?<b className="ms-paid">{tr('받음','Claimed','獲得済み','Đã nhận')} ✓</b>:
+       ready?<button className="ms-action" aria-label={heading+' · '+tr('보너스 받기','Claim bonus','ボーナスを受け取る','Nhận điểm thưởng')} disabled={offline||held||claim.isPending}
+         onClick={()=>claim.mutate(m)}>{claim.isPending&&claim.variables?.key===m.key?'…':tr('받기','Claim','受け取る','Nhận')}</button>:
+       m.goal===1?<a className="ms-action secondary" href={m.kind==='briefing'?'/insights':'/results'} aria-label={heading}>{tr('보기','View','見る','Xem')}</a>:
        <b className="ms-meter" aria-hidden="true"><i style={{transform:'scaleX('+m.progress/m.goal+')'}}/></b>}
     </div>;
   }
   const invite = state && !held ? <div className="pin invite-tray">
-    <a className="btn" href="/invite?from=missions">{tr('친구 초대하기','Invite friends')}</a>
+    <a className="btn" href="/invite?from=missions">{tr('친구 초대하기','Invite friends','友達を招待','Mời bạn bè')}</a>
   </div> : undefined;
   return <Shell pin={invite} tab="missions"  cls="is-missions" docTitle={title} head={<div className="ph-top"><h1>{title}</h1>
-    <a href="/rewards" className="rewards-link">{tr('보상 안내','Rewards guide')}</a></div>}>
+    <a href="/rewards" className="rewards-link">{tr('보상 안내','Rewards guide','報酬ガイド','Hướng dẫn nhận thưởng')}</a></div>}>
     {!state ? query.isError || me.isError ?
       <button className="btn" onClick={()=>void (wallet?query.refetch():me.refetch())}>{t('common.retry')}</button>:
       <div className="ms-loading" role="status" aria-label={t('common.loading')}><i className="skel"/><i className="skel"/><i className="skel"/></div>:
     <>
       <section className="ms-check">
-        <div className="ms-top"><h2>{state.streak?tr(state.streak+'일 연속 참여',state.streak+'-day streak'):tr('오늘부터 1일 차','Start a streak')}</h2>
-          <div><span>{tr('미션 보너스','Mission bonus')}</span><strong key={state.balance}>{state.balance.toLocaleString()}P</strong></div></div>
-        <ol aria-label={tr('이번 주 참여 기록','This week’s activity')}>{state.week.map((done,i)=>{
+        <div className="ms-top"><h2>{state.streak?tr(state.streak+'일 연속 참여',state.streak+'-day streak',state.streak+'日連続で参加中',state.streak+' ngày liên tiếp'):tr('오늘부터 연속 참여','Start a streak','今日から連続参加','Bắt đầu chuỗi ngày')}</h2>
+          <div><span>{tr('미션 보너스','Mission bonus','ミッションボーナス','Thưởng nhiệm vụ')}</span><strong key={state.balance}>{state.balance.toLocaleString(lang)}P</strong></div></div>
+        <ol aria-label={tr('이번 주 참여 기록','This week’s activity','今週の参加記録','Hoạt động tuần này')}>{state.week.map((done,i)=>{
           const current=state.day===i+state.monday;
           return <li key={i} aria-current={current?'date':undefined} className={done?'done':''}>
-            <span>{current?tr('오늘','Today'):labels[i]}</span>
-            <b aria-label={done?tr('완료','Complete'):tr('미완료','Incomplete')}>{done?'✓':current?'•':''}</b></li>;
+            <span>{current?tr('오늘','Today','今日','Nay'):labels[i]}</span>
+            <b aria-label={done?tr('완료','Complete','完了','Hoàn thành'):tr('미완료','Incomplete','未完了','Chưa hoàn thành')}>{done?'✓':current?'•':''}</b></li>;
         })}</ol>
-        <p>{tr('하루 5문제를 다 풀면 참여 기록이 남아요.','Finish all five picks to count a day.')}</p>
-        {state.week[state.day-state.monday] ? <b className="ms-finished">{tr('오늘의 예측 완료','Today’s set complete')} ✓</b>:
-          !held && <a className="btn btn-primary" href="/">{picked?tr('이어서 예측하기','Continue predicting'):tr('오늘의 예측 시작','Start today’s picks')} · {picked}/5</a>}
+        <p>{tr('하루 5문제를 모두 풀면 참여한 날로 기록돼요.','Complete all five predictions for the day to count.','5問すべてに回答すると、参加日として記録されます。','Mỗi ngày trả lời đủ 5 câu được tính là một ngày tham gia.')}</p>
+        {state.week[state.day-state.monday] ? <b className="ms-finished">{tr('오늘의 예측 완료','Today’s set complete','今日の予想は完了です','Đã hoàn thành 5 câu hôm nay')} ✓</b>:
+          !held && <a className="btn btn-primary" href="/">{picked?tr('이어서 예측하기','Continue predicting','予想を続ける','Dự đoán tiếp'):tr('오늘의 예측 시작','Start today’s picks','今日の予想を始める','Bắt đầu dự đoán')} · {picked}/5</a>}
       </section>
       <section className="ms-tasks">
-        <nav aria-label={tr('미션 기간','Mission period')}>{(Object.keys(tabs) as Array<keyof typeof tabs>).map(key=>
+        <nav aria-label={tr('미션 기간','Mission period','ミッション期間','Thời gian nhiệm vụ')}>{(Object.keys(tabs) as Array<keyof typeof tabs>).map(key=>
           <button key={key} aria-pressed={period===key} onClick={()=>setPeriod(key)}>{tabs[key]}</button>)}</nav>
         <div key={period} className="ms-list">{tasks.map(row)}</div>
-        <p>{period==='day'?tr('매일 오전 9시 갱신 · 5문제 모두 적중 시 +100P','Resets at 09:00 KST · Get all five right for +100P.'):
-          period==='week'?tr('매주 월요일 오전 9시까지 보너스를 받아 주세요.','Claim weekly bonuses before Monday at 09:00 KST.'):
-          tr('연속 기록이 끊기기 전에 달성한 보너스를 받아 주세요.','Claim milestones before your streak ends.')}</p>
-        <p>{tr('미션 보너스는 별도 적립되며 CT로 바꿀 수 없어요.','Mission bonuses are separate and cannot convert to CT.')}</p>
-        {held && <p role="status">{tr('계정이 보류되어 보너스를 받을 수 없어요.','Claims are unavailable while your account is on hold.')}</p>}
+        <p>{period==='day'?tr('매일 오전 9시 갱신 · 5문제 모두 적중 시 +100P','Resets at 09:00 KST · Get all five right for +100P.','毎朝9時に更新 · 全5問的中で+100P','Đặt lại lúc 9 giờ KST mỗi ngày · Đúng cả 5 câu được +100P'):
+          period==='week'?tr('매주 월요일 오전 9시까지 보너스를 받아 주세요.','Claim weekly bonuses before Monday at 09:00 KST.','週間ボーナスは月曜の午前9時までにお受け取りください。','Nhận thưởng tuần trước 9 giờ KST thứ Hai.'):
+          tr('연속 기록이 끊기기 전에 달성한 보너스를 받아 주세요.','Claim milestones before your streak ends.','連続記録が途切れる前に、達成したボーナスをお受け取りください。','Nhận thưởng cho các mốc đã đạt trước khi chuỗi ngày bị gián đoạn.')}</p>
+        <p>{tr('미션 보너스는 별도 적립되며 CT로 바꿀 수 없어요.','Mission bonuses are tracked separately and can’t be converted to CT.','ミッションボーナスは別に貯まり、CTには交換できません。','Điểm thưởng nhiệm vụ được tính riêng và không thể đổi sang CT.')}</p>
+        {held && <p role="status">{tr('계정이 보류되어 보너스를 받을 수 없어요.','Claims are unavailable while your account is on hold.','アカウントが保留中のため、ボーナスを受け取れません。','Bạn không thể nhận thưởng khi tài khoản đang bị tạm giữ.')}</p>}
       </section>
     </>}
   </Shell>;

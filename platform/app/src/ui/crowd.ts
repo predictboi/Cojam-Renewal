@@ -1,3 +1,4 @@
+import { inlineText } from '../i18n/inline';
 import type { Market } from '../api/types';
 import { currentLang, t } from '../i18n';
 import { esc, F } from '../lib/fmt';
@@ -17,13 +18,13 @@ export function crowdLine(m: Market): string {
 
 export function crowdDetails(m: Market) {
   if (!m.split || !m.choice.chain) return;
-  const ko = currentLang()==='ko', q = qOf(m);
+  const tr = inlineText(currentLang()), q = qOf(m);
   const bar = (label:string, right:number|null) =>
     '<div class="crowd15-group"><h3>'+label+'</h3>'+(right==null ?
-    '<p>'+(ko?'참여자가 충분히 모이면 비율을 공개해요.':'Percentages appear once enough people have answered.')+'</p>' :
+    '<p>'+tr('참여자가 충분히 모이면 비율을 공개해요.','Percentages appear once enough people have answered.','回答が十分に集まると割合が表示されます。','Tỷ lệ sẽ hiển thị khi có đủ người trả lời.')+'</p>' :
     '<div class="crowd15-meter" aria-hidden="true"><i style="width:'+(100-right)+'%"></i></div><div class="crowd15-values"><span>'+esc(q.l)+' <b>'+(100-right)+'%</b></span><span>'+esc(q.r)+' <b>'+right+'%</b></span></div>')+'</div>';
-  sheet.open('<h2>'+esc(q.title)+'</h2><p class="crowd15-mine">'+(ko?'내 선택':'My pick')+' · '+esc(m.choice.chain===1?q.l:q.r)+'</p>'+
-    bar((ko?'전체 참여자 ':'All players · ')+F.int(m.split.players)+(ko?'명':''),m.split.rightShare)+
+  sheet.open('<h2>'+esc(q.title)+'</h2><p class="crowd15-mine">'+tr('내 선택','My pick','自分の予想','Lựa chọn của bạn')+' · '+esc(m.choice.chain===1?q.l:q.r)+'</p>'+
+    bar(tr('전체 참여자 ','All players · ','参加者数 ','Số người tham gia · ')+F.int(m.split.players)+tr('명','','人',''),m.split.rightShare)+
     (m.split.topRightShare!=null ? bar(t('dr.x.top'),m.split.topRightShare) : '')+
     '<div class="sheet-acts">'+btn(t('common.close'),{block:true,attrs:'data-sheet-close'})+'</div>');
 }

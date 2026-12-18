@@ -39,7 +39,7 @@ export function config(c: W.ConfigResponse): AppConfig {
     minAppVersion: c.minAppVersion,
     flags: {
       maintenance: !!c.maintenance?.on,
-      maintenanceMessage: c.maintenance?.message ? { en: c.maintenance.message.en || '', ko: c.maintenance.message.ko || c.maintenance.message.en || '', ja: c.maintenance.message.ja || c.maintenance.message.en || '' } : undefined,
+      maintenanceMessage: c.maintenance?.message ? { en: c.maintenance.message.en || '', ko: c.maintenance.message.ko || c.maintenance.message.en || '', vi: c.maintenance.message.vi || c.maintenance.message.en || '', ja: c.maintenance.message.ja || c.maintenance.message.en || '' } : undefined,
       maintenanceUntil: c.maintenance?.backAt ? new Date(c.maintenance.backAt * 1000).toISOString() : undefined,
       stakingPaused: !c.features.staking || !!c.stakingLimits?.paused, convertPaused: !c.features.conversion,
     },
@@ -78,7 +78,7 @@ export function me(r: W.MeResponse, email: string | null, extra: { invite?: W.In
 export function today(r: W.TodayResponse): Today {
   const now = Date.now();
   const markets: Market[] = r.markets.map((m) => ({
-    marketId: String(m.marketId), slot: m.slot, n: m.slot + 1, category: m.category as Market['category'], imageUrl: m.imageUrl, closesAt: ms(m.closesAt), resolvesAt: ms(m.resolvesAt) || undefined, text: m.text,
+    marketId: String(m.marketId), slot: m.slot, n: m.slot + 1, category: m.category as Market['category'], imageUrl: m.imageUrl, closesAt: ms(m.closesAt), resolvesAt: ms(m.resolvesAt) || undefined, text: { ...m.text, vi: m.text.vi ?? m.text.en },
     ...(m.myChoice && m.split ? { split: m.split } : {}),
     choice: { chain: (m.myChoice || m.pendingChoice || 0) as 0 | 1 | 2 },
   }));
@@ -110,7 +110,7 @@ export function results(r: W.ResultsResponse): Results {
     points: d.completionPoints + d.hitPointsCredited + d.hitPointsPending, pendingPoints: d.hitPointsPending, welcomeBonus: d.welcomePoints || undefined,
     inviteBonus: d.inviteBonus ? { points: d.inviteBonus, friends: d.inviteFriends ?? 0 } : undefined,
     rows: d.rows.map((x) => ({
-      marketId: String(x.marketId), category: x.category as Market['category'], text: x.text, choice: dir(x.myChoice), outcome: outcome(x),
+      marketId: String(x.marketId), category: x.category as Market['category'], text: { ...x.text, vi: x.text.vi ?? x.text.en }, choice: dir(x.myChoice), outcome: outcome(x),
       landsAt: ms(x.landsAt) || undefined, expectedAt: ms(x.resolvesAt) || undefined, answer: dir((x.correctedOutcome || x.outcome) as 1 | 2 | null) || undefined, setAt: ms(x.resolvedAt) || undefined, evidenceUrl: x.evidenceUrl || undefined,
       split: splitOf(x),
     })),

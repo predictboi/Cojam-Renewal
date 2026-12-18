@@ -1,5 +1,5 @@
 // The easy line of the data room (DECISIONS "Data room"), checked against the real English and Korean strings:
-// "Cojam says 62% Yes", "7 points above Polymarket", "Same as Polymarket", Counting below the minimum, and a 50:50 split
+// "62% chose Yes", "7 points above Polymarket", "Same as Polymarket", Counting below the minimum, and a 50:50 split
 // that picks neither side ("50% : 50%"). A share is never called a probability.
 import { describe, expect, it } from 'vitest';
 import en from '../src/i18n/en.json';
@@ -16,11 +16,11 @@ describe('the split line', () => {
   it('names the larger side with its own word', () => {
     const v = splitView({ players: 1284, rightShare: 62, topRightShare: 71 });
     expect(v).toEqual({ kind: 'side', side: 'r', share: 62 });
-    expect(saysText(v, yesNo, EN)).toBe('Cojam says 62% Yes');
+    expect(saysText(v, yesNo, EN)).toBe('62% chose Yes');
     expect(shareText(v, yesNo, EN)).toBe('62% Yes');
-    expect(saysText(v, yeAni, KO)).toBe('Cojam 플레이어 62% 예');
+    expect(saysText(v, yeAni, KO)).toBe('참여자의 62%가 예 선택');
     const l = splitView({ players: 900, rightShare: 42, topRightShare: null });
-    expect(saysText(l, yesNo, EN)).toBe('Cojam says 58% No');
+    expect(saysText(l, yesNo, EN)).toBe('58% chose No');
     expect(shareText(l, { l: '2 goals or fewer', r: '3 or more' }, EN)).toBe('58% 2 goals or fewer');
   });
   it('shows Counting below the minimum of players, or without a share', () => {
@@ -36,16 +36,16 @@ describe('the split line', () => {
     const v = splitView({ players: 903, rightShare: 50, topRightShare: 58 });
     expect(v).toEqual({ kind: 'even' });
     expect(shareText(v, yesNo, EN)).toBe('50% : 50%');
-    expect(saysText(v, yesNo, EN)).toBe('Cojam says 50% : 50%');
+    expect(saysText(v, yesNo, EN)).toBe('Even split · 50% each');
     expect(saysText(v, yeAni, KO)).not.toMatch(/예 쪽|아니요 쪽/);
-    expect(saysText(v, yeAni, KO)).toContain('50% : 50%');
+    expect(saysText(v, yeAni, KO)).toBe('양쪽 모두 50%');
   });
   it('the top players line follows the same rule, and is absent without enough of them', () => {
     expect(topView({ players: 1284, rightShare: 62, topRightShare: 71 })).toEqual({ kind: 'side', side: 'r', share: 71 });
     expect(topView({ players: 1284, rightShare: 62, topRightShare: null })).toBeNull();
   });
   it('a share can be wrapped so the figure keeps its unit', () => {
-    expect(saysText(viewOf(62), yesNo, EN, (n) => '<b>' + n + '%</b>')).toBe('Cojam says <b>62%</b> Yes');
+    expect(saysText(viewOf(62), yesNo, EN, (n) => '<b>' + n + '%</b>')).toBe('<b>62%</b> chose Yes');
   });
 });
 

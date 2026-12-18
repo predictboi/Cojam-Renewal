@@ -258,7 +258,7 @@ export function registerSessionRoutes(app: FastifyInstance, kit: RouteKit): void
 
   const patchBody = z
     .object({
-      language: z.enum(["en", "ko", "ja"]).optional(),
+      language: z.enum(["en", "ko", "ja", "vi"]).optional(),
       displayName: z
         .string()
         .trim()

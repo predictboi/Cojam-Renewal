@@ -1,10 +1,11 @@
-// i18next seeded from the design copy (scripts/gen-i18n.mjs). English for everyone by default; Korean (and Japanese once enabled in ./langs)
+// i18next seeded from the design copy (scripts/gen-i18n.mjs). English for everyone by default; other languages
 // only by the player's choice, remembered on the device (and in users.language). The device language is never read.
 import i18next from 'i18next';
 import { initReactI18next, useTranslation } from 'react-i18next';
 import en from './en.json';
 import ko from './ko.json';
 import ja from './ja.json';
+import vi from './vi.json';
 
 import { ENABLED_LANGS, isEnabledLang, resolveLang, type Lang } from './langs';
 export type { Lang } from './langs';
@@ -18,8 +19,7 @@ function initialLang(): Lang {
   let saved: string | null = null;
   try { saved = localStorage.getItem(KEY); } catch { /* storage off */ }
   const l = resolveLang(q, saved);
-  // remember a request only when it was honoured (?lang=ja while hidden is not saved)
-  if (q && q === l) { try { localStorage.setItem(KEY, l); } catch { /* */ } }
+  if (q && (q.toLowerCase() === 'en' || l !== 'en')) { try { localStorage.setItem(KEY, l); } catch { /* */ } }
   return l;
 }
 
@@ -35,7 +35,7 @@ document.documentElement.lang = lang;
 loadFonts(lang);
 
 void i18next.use(initReactI18next).init({
-  resources: { en: { t: en }, ko: { t: ko }, ja: { t: ja } },
+  resources: { en: { t: en }, ko: { t: ko }, ja: { t: ja }, vi: { t: vi } },
   lng: lang,
   fallbackLng: 'en',
   ns: ['t'],
@@ -51,6 +51,12 @@ void i18next.use(initReactI18next).init({
 export function setLang(l: Lang) {
   if (!isEnabledLang(l)) return;
   try { localStorage.setItem(KEY, l); } catch { /* */ }
+  // Keep an explicit language link in sync without losing the invite or wallet handoff.
+  const url = new URL(location.href);
+  if (url.searchParams.has('lang')) {
+    url.searchParams.set('lang', l);
+    history.replaceState(history.state, '', url);
+  }
   document.documentElement.lang = l;
   loadFonts(l);
   void i18next.changeLanguage(l);

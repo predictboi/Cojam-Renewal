@@ -1,3 +1,4 @@
+import { inlineText } from '../../i18n/inline';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -9,32 +10,33 @@ import { Shell } from '../../ui/kit';
 import { multi, archived, stage, roundKind, clock, payout, CLOSE, OPEN, RESOLVE, getRound, outcome, split } from './qaRound';
 
 export function stagingCopy() {
-  const copy:Record<string,string[]>={
-    'h.ai':['{time} 이후 판정','Checked after {time}','{time}以降に判定'],
-    'h.ai.h':['판정 방법','How the price is checked','判定方法'],
-    'h.ai.1':['한국 시간 '+clock(CLOSE)+'에 참여를 마감해요.','Entries close at '+clock(CLOSE)+' KST.',clock(CLOSE)+'（日本時間）に締め切ります。'],
-    'h.ai.2':['마감 직후 시작하는 OKX 현물 1분봉의 종가를 확인해요.','We use the OKX spot one-minute candle that starts at the cutoff.','締切と同時に始まるOKX現物の1分足の終値を使います。'],
-    'h.ai.3':['종가가 기준가보다 높아야 ‘예’예요. 같거나 낮으면 ‘아니요’예요.','Only a close above the threshold counts as Yes. A tie counts as No.','基準値を上回れば「超える」、同じか下回れば「超えない」です。'],
-    'd.next':['마감까지','Closes in','締切まで'],
-    'h.fin.b':['결과는 마감 후에 확인할 수 있어요.','Check back after the round closes.','締切後に結果を確認できます。'],
-    'dr.says':['테스트 지갑 {share} {side}','Test wallets · {share} {side}','テストウォレット {share} {side}'],
-    'dr.says.even':['테스트 지갑 50% : 50%','Test wallets · 50% : 50%','テストウォレット 50% : 50%'],
-    'dr.empty.h':['마감 후 테스트 지갑의 선택을 공개해요.','Test wallet picks appear after closing.','締切後にテストウォレットの集計を公開します。'],
+  const copy:Record<string,[string,string,string,string]>={
+    'h.ai':['{time} 이후 판정','Result after {time}','{time}以降に判定','Xác minh sau {time}'],
+    'h.ai.h':['판정 방법','How the price is checked','判定方法','Cách xác minh giá'],
+    'h.ai.1':['한국 시간 '+clock(CLOSE)+'에 참여를 마감해요.','Entries close at '+clock(CLOSE)+' KST.',clock(CLOSE)+'（日本時間）に締め切ります。','Đóng dự đoán lúc '+clock(CLOSE)+' KST.'],
+    'h.ai.2':['마감 직후 시작하는 OKX 현물 1분봉의 종가를 확인해요.','We use the closing price of the one-minute OKX spot candle that starts at the cutoff.','締切と同時に始まるOKX現物の1分足の終値を使います。','Dùng giá đóng cửa của nến 1 phút trên thị trường giao ngay OKX bắt đầu ngay khi hết thời gian dự đoán.'],
+    'h.ai.3':['종가가 기준가를 넘으면 ‘예’, 같거나 낮으면 ‘아니요’로 판정해요.','The answer is “Yes” if the close is above the threshold. An equal or lower close counts as “No”.','終値が基準値を上回れば「はい」、同じか下回れば「いいえ」です。','Kết quả là “Có” nếu giá đóng cửa cao hơn giá mốc. Nếu bằng hoặc thấp hơn, kết quả là “Không”.'],
+    'd.next':['마감까지','Closes in','締切まで','Đóng sau'],
+    'h.fin.b':['결과는 마감 후에 확인할 수 있어요.','Check back after the round closes.','締切後に結果を確認できます。','Xem kết quả sau khi kết thúc vòng dự đoán.'],
+    'dr.says':['테스트 지갑 {share} {side}','Test wallets · {share} {side}','テスト用ウォレット {share} {side}','Ví thử nghiệm · {share} {side}'],
+    'dr.says.even':['테스트 지갑 50% : 50%','Test wallets · 50% : 50%','テスト用ウォレット 50% : 50%','Ví thử nghiệm · 50% : 50%'],
+    'dr.empty.h':['마감 후 테스트 지갑의 선택을 공개해요.','Test wallet picks appear after closing.','締切後にテスト用ウォレットの集計を公開します。','Lựa chọn của các ví thử nghiệm sẽ được công bố khi vòng kết thúc.'],
   };
   if(multi)Object.assign(copy,{
-    'cat.world':['글로벌 이슈','Global issues','国際トピック'],
-    'cat.politics':['정치','Politics','政治'],
-    'cat.tech':['기술','Technology','テクノロジー'],
-    'h.ai.h':['판정 기준과 출처','Rules and sources','判定基準と出典'],
-    'h.ai.2':['문제마다 정해 둔 출처에서 결과를 확인해요. 발표가 늦어지면 판정도 기다려요.','We check each named source and wait for delayed results.','各問題の指定された出典で、結果の公表を待って確認します。'],
-    'h.ai.3':['AI 판정과 서버 계산이 일치하면 다섯 문제를 함께 정산해요.','We settle the set once the AI and the server agree on all five answers.','全5問でAIの判定とサーバーの計算が一致すると、報酬が確定します。'],
+    'cat.world':['글로벌 이슈','Global issues','国際トピック','Thế giới'],
+    'cat.politics':['정치','Politics','政治','Chính trị'],
+    'cat.tech':['기술','Technology','テクノロジー','Công nghệ'],
+    'h.ai.h':['판정 기준과 출처','Rules and sources','判定基準と出典','Tiêu chí và nguồn xác minh'],
+    'h.ai.2':['문제별로 지정한 출처에서 결과를 확인해요. 발표가 늦어지면 판정도 미뤄져요.','We check the source listed for each question. If the result is delayed, we wait for it.','問題ごとに指定された出典で結果を確認します。発表が遅れた場合、判定も延期されます。','Mỗi câu có nguồn xác minh riêng. Nếu nguồn công bố muộn, chúng tôi sẽ chờ kết quả.'],
+    'h.ai.3':['AI 판정과 서버 계산이 일치하면 다섯 문제를 함께 정산해요.','We settle all five questions together once the AI and the server agree on each answer.','全5問でAIの判定とサーバーの計算が一致すると、報酬が確定します。','Phần thưởng được chốt khi kết luận của AI khớp với kết quả của máy chủ ở cả 5 câu.'],
   });
-  for(const [key,values] of Object.entries(copy)) ['ko','en','ja'].forEach((lang,i)=>i18n.addResource(lang,'t',key,values[i]));
+  for(const [key,values] of Object.entries(copy)) ['ko','en','ja','vi'].forEach((lang,i)=>i18n.addResource(lang,'t',key,values[i]));
 }
 
 export function QaStyles() {
   return <style>{`
     .app>main::before{content:'TEST  ·  Demo balances only. Do not send funds.';display:block;flex:none;background:#d6ff3d;color:#0b1530;font-size:12px;line-height:16px;text-align:center;font-weight:750;padding:4px 8px}
+    :lang(vi) .app>main::before{content:'Bản thử nghiệm · Không gửi tiền thật'}
     :lang(ko) .app>main::before{content:'테스트 전용 · 실제 자산을 보내지 마세요'}
     :lang(ja) .app>main::before{content:'テスト専用 · 実際の資産は送金しないでください'}
     .qa-archive{display:grid;gap:8px;margin-top:24px}
@@ -72,7 +74,7 @@ export function QaPlay({children}:{children:ReactNode}) {
   const today=useToday(home && status==='open');
   const client=useQueryClient();
   const {lang}=useLang();
-  const tr=(ko:string,en:string,ja:string)=>lang==='ko'?ko:lang==='ja'?ja:en;
+  const tr=inlineText(lang);
   const round=useQuery({queryKey:['qaRound'],queryFn:getRound,enabled:status!=='open',
     refetchInterval:q=>(multi&&status==='pending'||status==='post') && !q.state.data?.every(m=>outcome(m))?15000:false,
     networkMode:'always',retry:1});
@@ -94,25 +96,25 @@ export function QaPlay({children}:{children:ReactNode}) {
   if(status==='open' && home && readyForTrends(today.data))return <Trends day={today.data}/>;
   if(status==='open') return <>{children}</>;
   const count=round.data?.filter(q=>outcome(q)).length || 0;
-  const title=status==='early'?tr('오픈 전입니다','Not open yet','受付開始前です'):tr('예측을 마감했어요','Round closed','受付を終了しました');
+  const title=status==='early'?tr('아직 예측을 시작하지 않았어요','Not open yet','受付開始前です','Chưa mở dự đoán'):tr('예측을 마감했어요','Round closed','受付を終了しました','Đã đóng dự đoán');
   if(multi)return <Shell tab="home" cls="qa-close" badges={{home:0}} docTitle={title}>
     <section className="qa-clock">
       <strong>COJAM · {new Date(OPEN+9*3600000).toISOString().slice(0,10)} · {clock(CLOSE)} KST</strong>
-      <h1>{roundKind==='replay'?tr('지난 기록으로 판정 검수','Historical replay','過去データで検証'):title}</h1>
-      <p>{stage==='held'?tr('출처 또는 판정 검증을 통과하지 못해 지급을 보류했어요.','Payout on hold pending verification.','検証が完了せず、付与を保留しています。'):count===5?
-        tr('다섯 문제의 출처와 판정 결과를 확인하세요.','Check the results and sources for all five questions.','全5問の結果と出典を確認できます。'):
-        tr('각 출처의 발표를 기다리고 있어요. 다섯 문제의 판정이 끝나면 보상을 지급해요.','We settle after all five sources report their results.','全5問の判定後に報酬を付与します。')}</p>
-      <strong role="status">{round.data?.filter(q=>q.observed).length||0}/5 · {tr('자료 확인','Sources checked','資料確認済み')}</strong>
-      {payout&&<p>{payout.points.toLocaleString('en-US')}P · {payout.ct.toLocaleString('en-US')} {tr('테스트 CT','test CT','テストCT')}</p>}
+      <h1>{roundKind==='replay'?tr('지난 판정 다시 확인하기','Review past results','過去データで検証','Đối chiếu dữ liệu cũ'):title}</h1>
+      <p>{stage==='held'?tr('출처나 판정 결과를 확인할 수 없어 보상 지급을 보류했어요.','Rewards are on hold while we verify the sources and results.','検証が完了せず、付与を保留しています。','Tạm hoãn trả thưởng để xác minh nguồn và kết quả.'):count===5?
+        tr('다섯 문제의 출처와 판정 결과를 확인하세요.','Check the results and sources for all five questions.','全5問の結果と出典を確認できます。','Xem kết quả và nguồn của cả 5 câu.'):
+        tr('각 출처의 발표를 기다리고 있어요. 다섯 문제의 판정이 끝나면 보상을 지급해요.','We’ll issue rewards once all five results are verified.','全5問の判定後に報酬を付与します。','Đang chờ các nguồn công bố kết quả. Phần thưởng sẽ được trao sau khi xác minh đủ 5 câu.')}</p>
+      <strong role="status">{round.data?.filter(q=>q.observed).length||0}/5 · {tr('자료 확인','Sources checked','出典を確認','Đã kiểm tra nguồn')}</strong>
+      {payout&&<p>{payout.points.toLocaleString(lang)}P · {payout.ct.toLocaleString(lang)} {tr('테스트 CT','test CT','テストCT','CT thử nghiệm')}</p>}
     </section>
-    {archived&&<a className="btn btn-primary" href={'/?topics=1&lang='+lang}>{tr('오늘의 예측','Today’s predictions','今日の予想')}</a>}
+    {archived&&<a className="btn btn-primary" href={'/?topics=1&lang='+lang}>{tr('오늘의 예측','Today’s predictions','今日の予想','Dự đoán hôm nay')}</a>}
     <div className="qa-grid">{round.data?.map(q=>{
       const result=outcome(q);
       return <section key={q.symbol} className="qa-price">
-        <h2>{i18n.t('cat.'+q.category)}<b>{result?q.text[lang][result===2?'right':'left']:tr('판정 대기','Pending','判定待ち')}</b></h2>
+        <h2>{i18n.t('cat.'+q.category)}<b>{result?q.text[lang][result===2?'right':'left']:tr('판정 대기','Pending','判定待ち','Chờ kết quả')}</b></h2>
         <h3>{q.text[lang].title}</h3>
         <p>{q.text[lang].rule}</p>
-        <p className="qa-result">{result?tr('확인 결과','Recorded result','確認結果'):tr('확인 예정','Expected','確認予定')} <strong>{result?(q.detail?.homeScore!=null?q.detail.homeScore+' – '+q.detail.awayScore:q.symbol==='fed'?q.text[lang][result===2?'right':'left']:q.price?.toLocaleString('en-US',{maximumFractionDigits:10})):q.text[lang].settle}</strong></p>
+        <p className="qa-result">{result?tr('확인 결과','Verified result','確認結果','Kết quả ghi nhận'):tr('확인 예정 시각','Expected','確認予定','Dự kiến xác minh')} <strong>{result?(q.detail?.homeScore!=null?q.detail.homeScore+' – '+q.detail.awayScore:q.symbol==='fed'?q.text[lang][result===2?'right':'left']:q.price?.toLocaleString(lang,{maximumFractionDigits:10})):q.text[lang].settle}</strong></p>
       </section>
     })}</div>
   </Shell>;
@@ -121,26 +123,26 @@ export function QaPlay({children}:{children:ReactNode}) {
       <strong>OKX · {clock(OPEN)} – {clock(CLOSE)} KST</strong>
       <h1>{title}</h1>
       <p>{tr('OKX 현물 1분봉 종가가 기준가를 넘으면 ‘예’, 같거나 낮으면 ‘아니요’입니다.',
-        'Yes if the OKX spot one-minute candle closes above the threshold. A tie counts as No.',
-        'OKX現物の1分足終値が基準値を上回れば「はい」、同値以下なら「いいえ」です。')}</p>
-      <strong role="status">{count}/5 · {count===5?tr('판정 완료','Resolved','判定完了'):tr(clock(RESOLVE)+'부터 종가 확인 중','Checking from '+clock(RESOLVE)+' KST',clock(RESOLVE)+'から終値を確認中')}</strong>
-      {count===5&&payout&&<p>{tr('테스트 지갑 '+payout.wallets+'개에 지급 완료','Paid to '+payout.wallets+' test wallets','テスト用ウォレット'+payout.wallets+'件に付与済み')}<br/>{payout.points.toLocaleString('en-US')}P · {payout.ct.toLocaleString('en-US')} {tr('테스트 CT','test CT','テストCT')}</p>}
+        'The answer is “Yes” if the one-minute OKX spot candle closes above the threshold. An equal or lower close counts as “No”.',
+        'OKX現物の1分足終値が基準値を上回れば「はい」、同値以下なら「いいえ」です。','Kết quả là “Có” nếu giá đóng cửa nến 1 phút trên thị trường giao ngay OKX cao hơn giá mốc. Nếu bằng hoặc thấp hơn, kết quả là “Không”.')}</p>
+      <strong role="status">{count}/5 · {count===5?tr('판정 완료','Resolved','判定完了','Đã xác định kết quả'):tr(clock(RESOLVE)+'부터 종가 확인 중','Checking from '+clock(RESOLVE)+' KST',clock(RESOLVE)+'から終値を確認中','Kiểm tra giá đóng cửa từ '+clock(RESOLVE)+' KST')}</strong>
+      {count===5&&payout&&<p>{tr('테스트 지갑 '+payout.wallets+'개에 지급 완료','Paid to '+payout.wallets+' test wallets','テスト用ウォレット'+payout.wallets+'件に付与済み','Đã trả thưởng cho '+payout.wallets+' ví thử nghiệm')}<br/>{payout.points.toLocaleString(lang)}P · {payout.ct.toLocaleString(lang)} {tr('테스트 CT','test CT','テストCT','CT thử nghiệm')}</p>}
     </section>
-    <Link className="btn btn-primary" to="/results">{tr('내 예측 결과','My results','自分の結果')}</Link>
-    {round.isError && <button className="btn" onClick={()=>void round.refetch()}>{tr('가격 다시 불러오기','Retry','再読み込み')}</button>}
+    <Link className="btn btn-primary" to="/results">{tr('내 예측 결과','My results','自分の結果','Kết quả của tôi')}</Link>
+    {round.isError && <button className="btn" onClick={()=>void round.refetch()}>{tr('가격 다시 불러오기','Reload prices','再読み込み','Tải lại giá')}</button>}
     <div className="qa-grid">{round.data?.map(q=>{
-      const price=(v:number)=>v.toLocaleString('en-US',{maximumFractionDigits:10})+' USDT';
+      const price=(v:number)=>v.toLocaleString(lang,{maximumFractionDigits:10})+' USDT';
       const answer=outcome(q);
       const votes=split(q);
       return <section key={q.symbol} className="qa-price">
-        <h2>{q.symbol}/USDT <b>{answer?q.text[lang][answer===1?'left':'right']:tr('판정 대기','Pending','判定待ち')}</b></h2>
-        <p>{tr('기준가','Threshold','基準値')}<strong>{price(q.threshold)}</strong></p>
-        <p>{tr('종가','Close','終値')}<strong>{answer?price(q.price!):'—'}</strong></p>
-        {status!=='early' && votes.rightShare!==null && <p>{tr('테스트 지갑','Test wallets','テストウォレット')} {votes.players}
+        <h2>{q.symbol}/USDT <b>{answer?q.text[lang][answer===1?'left':'right']:tr('판정 대기','Pending','判定待ち','Chờ kết quả')}</b></h2>
+        <p>{tr('기준가','Threshold','基準値','Giá mốc')}<strong>{price(q.threshold)}</strong></p>
+        <p>{tr('종가','Close','終値','Giá đóng cửa')}<strong>{answer?price(q.price!):'—'}</strong></p>
+        {status!=='early' && votes.rightShare!==null && <p>{tr('테스트 지갑','Test wallets','テスト用ウォレット','Ví thử nghiệm')} {votes.players}
           <strong>{q.text[lang].right} {votes.rightShare}%</strong></p>}
       </section>;
     })}</div>
-    <Link className="btn" to="/data">{tr('테스트 지갑 응답 분포','Test wallet breakdown','テストウォレットの集計')}</Link>
+    <Link className="btn" to="/data">{tr('테스트 지갑 응답 분포','Test wallet breakdown','テスト用ウォレットの集計','Tỷ lệ lựa chọn của các ví thử nghiệm')}</Link>
   </Shell>;
 }
 
@@ -151,11 +153,11 @@ export function QaArchive(){
     if(!r.ok)return [];
     return (await r.json()).filter((x:{id:string;closesAt:string})=>/^world-\d{4}-\d{2}-\d{2}$/.test(x.id)&&Date.parse(x.closesAt)<=Date.now()).slice(0,7);
   },staleTime:30000});
-  const tr=(ko:string,en:string,ja:string)=>lang==='ko'?ko:lang==='ja'?ja:en;
+  const tr=inlineText(lang);
   return rows.data?.length?<section className="qa-archive">
-    <h2>{tr('지난 문제와 판정 근거','Past rounds and sources','過去の問題と出典')}</h2>
+    <h2>{tr('지난 문제와 판정 근거','Past rounds and sources','過去の問題と出典','Các vòng trước và nguồn xác minh')}</h2>
     {rows.data.map(row=><a key={row.id} href={'/?round='+row.id+'&lang='+lang}>{row.id.slice(6)}
-      <span>{row.status==='settled'?tr('판정 완료','Settled','判定済み'):row.status==='held'?tr('보류','On hold','保留'):tr('판정 대기','Pending','判定待ち')} ↗</span>
+      <span>{row.status==='settled'?tr('판정 완료','Settled','判定済み','Đã chốt'):row.status==='held'?tr('보류','On hold','保留','Tạm hoãn'):tr('판정 대기','Pending','判定待ち','Chờ kết quả')} ↗</span>
     </a>)}
   </section>:null;
 }

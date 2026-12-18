@@ -1,14 +1,15 @@
+import { inlineText } from '../i18n/inline';
 // React parts of the shell (port of App.mount, C.header, C.tabbar, toasts, sheet and live region in components.js).
 // Markup and class names match the prototype, so tokens.css and components.css style them unchanged.
 import { createElement, forwardRef, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { currentLang,t } from '../i18n';
+import { currentLang, t, LANGS, LANG_NAMES, setLang, useLang } from '../i18n';
 import { CONFIG } from '../config';
 import { QA_ROUND } from '../api/mock/qaRound';
 import { F, reduceMotion } from '../lib/fmt';
 import { datelineInner, icon, skel } from './h';
 import { dropToast, sheet, useUi } from '../state/ui';
-import { queryClient, useMe, usePositions, useToday, useWallet } from '../api';
+import { api, queryClient, useMe, usePositions, useToday, useWallet } from '../api';
 import { useOffline } from '../state/app';
 import { useOutbox } from '../chain/outbox/runner';
 import { useScrollHeader } from './useScrollHeader';
@@ -50,7 +51,7 @@ export function Btn(p: BtnProps) {
 
 export function Seg<V extends string>({ items, value, onChange, label, disabled, lang }: { items: { label: string; value: V }[]; value: V; onChange: (v: V) => void; label: string; disabled?: boolean; lang?: boolean }) {
   return (
-    <div className="seg" role="group" aria-label={label}>
+    <div className={lang ? "seg lang-options" : "seg"} role="group" aria-label={label}>
       {items.map((it) => (
         <button key={it.value} type="button" className="seg-btn" data-value={it.value} aria-pressed={it.value === value} disabled={disabled} lang={lang ? it.value : undefined} onClick={() => onChange(it.value)}>{it.label}</button>
       ))}
@@ -123,6 +124,7 @@ export function latest<T>(name: string): T | undefined {
 /* ---------- masthead ---------- */
 export type PtsState = '' | 'loading' | 'pending' | 'hits' | 'stale';
 function AppMenu() {
+  const { lang } = useLang();
   const stake = useStakeTab();
   const links = [
     ['/profile','user','hd.profile'],['/results','list','daily.history'],
@@ -133,8 +135,13 @@ function AppMenu() {
     <div className="menu-title"><h2>{t('hd.menu')}</h2>
       <button type="button" aria-label={t('common.close')} onClick={()=>sheet.close()}><Icon name="x" size={22}/></button>
     </div>
+    <div className="menu-languages">
+      <span><Icon name="globe" size={18}/>{t('lang.label')}</span>
+      <Seg lang label={t('lang.label')} value={lang} items={LANGS.map(value => ({value, label:LANG_NAMES[value]}))}
+        onChange={value => { setLang(value); void api.patchMe({ language:value }).catch(() => {}); }}/>
+    </div>
     <nav className="quick-menu" aria-label={t('hd.menu')}>
-      {QA_ROUND && CONFIG.mockWallet && <a href="/login?topics=1" data-rr=""><Icon name="lock" size={22}/>{currentLang()==='ko'?'로그인':currentLang()==='ja'?'ログイン':'Log in'}</a>}
+      {QA_ROUND && CONFIG.mockWallet && <a href="/login?topics=1" data-rr=""><Icon name="lock" size={22}/>{inlineText(currentLang())('로그인','Sign in','ログイン','Đăng nhập')}</a>}
       {links.map(([href,icon,key])=><Link key={href} to={href} onClick={()=>sheet.close()}><Icon name={icon} size={22}/>{t(key)}</Link>)}
     </nav>
   </>;

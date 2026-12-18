@@ -62,7 +62,7 @@ const subjects={
  world:[['United_Nations','유엔','UN','国連'],['Climate_change','기후 변화','Climate change','気候変動'],['European_Union','유럽연합','EU','欧州連合']],
  politics:[['White_House','백악관','White House','ホワイトハウス'],['European_Parliament','유럽의회','European Parliament','欧州議会'],['United_States_Congress','미국 의회','US Congress','米議会']],
  sports:[['FIFA_World_Cup','월드컵','FIFA World Cup','W杯'],['Formula_One','F1','Formula One','F1']],
- markets:[['International_Monetary_Fund','IMF','IMF','IMF'],['Federal_Reserve','미 연준','Fed','米連銀']],
+ markets:[['International_Monetary_Fund','IMF','IMF','IMF'],['Federal_Reserve','미 연준','Federal Reserve','米連邦準備制度']],
  tech:[['Artificial_intelligence','인공지능','AI','人工知能'],['SpaceX','스페이스X','SpaceX','スペースX'],['ChatGPT','챗GPT','ChatGPT','ChatGPT']],
  culture:[['Taylor_Swift','테일러 스위프트','Taylor Swift','テイラー・スウィフト'],['BTS','방탄소년단','BTS','BTS'],['Netflix','넷플릭스','Netflix','Netflix']]
 };
@@ -74,8 +74,10 @@ async function interest(cat,t,n,read){
   assert(sample.length===7&&sample[3]>0,'missing_baseline');
   const v=sample[3],day=labelDate(t);
   return market(cat,'views-'+cat,'Wikimedia',wiki(key,t,t),t+30*H,v,
-    txt(day+' 영어 위키백과 ‘'+ko+'’ 조회 수가 '+v+'회를 넘을까요?',day+' · Will '+en+' top '+v+' English Wikipedia views?',day+'、英語版ウィキの「'+ja+'」は'+v+'閲覧を超える？'),
-    txt('Wikimedia · UTC 하루, 봇 제외','Wikimedia · UTC day, users only','Wikimedia · UTC基準、ボット除外'),{key,t,baseline});
+    txt(`${day} 영어 위키백과 ‘${ko}’ 문서 조회 수가 ${v.toLocaleString('ko-KR')}회를 넘을까요?`,
+      `${day} · Will “${en}” get more than ${v.toLocaleString('en-US')} views on English Wikipedia?`,
+      `${day}、英語版ウィキペディアの「${ja}」の閲覧数は${v.toLocaleString('ja-JP')}回を超える？`),
+    txt('Wikimedia · UTC 기준 하루 조회 수, 봇 제외','Wikimedia · UTC day, excluding bots','Wikimedia · UTC基準の1日分、ボットを除く'),{key,t,baseline});
 }
 function targetDay(t){
   // ECB TARGET closing days, including Good Friday and Easter Monday.
@@ -92,8 +94,10 @@ async function currency(t,n,read){
   // Do not reuse Monday's fixing for multiple sets with the same currency.
   const target=targetDay(t),day=labelDate(target),v=ref.value;
   return market('markets','ecb','ECB',ecb,target+17*H,v,
-    txt(day+' ECB 기준으로 1유로가 '+v+({USD:'달러',GBP:'파운드',JPY:'엔',KRW:'원'})[c]+(['USD','GBP'].includes(c)?'를':'을')+' 넘을까요?',day+' · Will the ECB value €1 above '+v+' '+c+'?',day+'、ECBの基準レートで1ユーロは'+v+' '+c+'を超える？'),
-    txt('ECB 기준환율 · 같으면 아니요','ECB fixing · ties count as No','ECB基準レート · 同値はいいえ'),{t:target,c,secondary:fx(target,c),referenceDate:ref.day});
+    txt(`ECB가 발표할 ${day} 환율이 1유로당 ${v}${({USD:'달러를',GBP:'파운드를',JPY:'엔을',KRW:'원을'})[c]} 넘을까요?`,
+      `${day} · Will €1 be worth more than ${v} ${c} at the ECB reference rate?`,
+      `${day}、ECBの基準レートで1ユーロは${v} ${c}を上回る？`),
+    txt('ECB 기준 환율 · 같으면 ‘아니요’','ECB reference rate · An exact match counts as “No”','ECB基準レート · 同値なら「いいえ」'),{t:target,c,secondary:fx(target,c),referenceDate:ref.day});
 }
 export function fedDirection(html){
   const s=html.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ');
@@ -110,8 +114,8 @@ async function fomc(t,read){
   if(Number(d)!==new Date(t).getUTCDate())return null;
   const day=labelDate(t);
   return market('markets','fed','Federal Reserve',usRate(compact(t)),t+21*H,0,
-    txt('미 연준이 '+day+' 회의에서 기준금리를 바꿀까요?', 'Will the Fed change rates at its '+day+' meeting?',day+'の会合でFRBは政策金利を変更する？'),
-    txt('미국 날짜 · 연방기금금리 목표 범위 변경','US date · change in target range','米国日付 · 誘導目標レンジの変更'),{t,secondary:fed});
+    txt(`미 연준이 ${day} 회의에서 기준금리를 변경할까요?`, `Will the Fed change interest rates at its ${day} meeting?`,`${day}の会合でFRBは政策金利を変更する？`),
+    txt('미국 현지 날짜 기준 · 연방기금금리 목표 범위 변경 여부','US date · Change to the federal funds target range','米国現地時間 · FF金利の誘導目標レンジの変更'),{t,secondary:fed});
 }
 const stats=(s,team)=>s.competitions[0].competitors.find(x=>x.homeAway===team);
 function fixture(league,sourceUrl,id,t,home,away,meta={}){
@@ -121,9 +125,13 @@ function fixture(league,sourceUrl,id,t,home,away,meta={}){
   const pair=home+' vs '+away;
   const draw=league==='EPL';
   return market('sports',league,meta.provider??(meta.secondary?'NHL':'ESPN'),sourceUrl,t+4*H,0,
-    txt(label+' '+stamp+' · '+pair+', 홈팀이 이길까요?',label+' '+stamp+' KST · '+pair+'. Will '+home+' win?',label+' '+stamp+'、'+pair+'。ホームが勝つ？'),
-    draw?txt((meta.provider??'ESPN')+' · 무승부는 아니요',(meta.provider??'ESPN')+' · draw = No',(meta.provider??'ESPN')+' · 引き分けはいいえ'):
-    txt(league+' · 연장 포함 최종 승패',league+' · final, including overtime',league+' · 延長を含む最終結果'),{gameId:String(id),t,home,away,...meta});
+    txt(`${label} ${stamp} KST · ${pair}, 홈팀이 이길까요?`,
+      `${label} · ${stamp} KST · Will ${home} beat ${away} at home?`,
+      `${label} ${stamp} KST、${pair}。ホームチームが勝つ？`),
+    draw?txt((meta.provider??'ESPN')+' · 무승부는 ‘아니요’',(meta.provider??'ESPN')+' · A draw counts as “No”',(meta.provider??'ESPN')+' · 引き分けは「いいえ」'):
+    league==='MLB'?txt('MLB · 연장전 포함 최종 결과','MLB · Final result including extra innings','MLB · 延長戦を含む最終結果'):
+    league==='NHL'?txt('NHL · 연장전과 승부치기 포함','NHL · Includes overtime and shootouts','NHL · 延長戦とシュートアウトを含む'):
+    txt(league+' · 연장전 포함 최종 결과',league+' · Final result including overtime',league+' · 延長戦を含む最終結果'),{gameId:String(id),t,home,away,...meta});
 }
 const within=(x,t)=>Date.parse(x)>=t-8*H&&Date.parse(x)<t+22*H;
 async function official(t,league,read,replay){
@@ -200,14 +208,18 @@ async function sport(t,league,read,replay){
 function parliament(t,k){
   const day=labelDate(t);
   return market('politics','commons','UK Parliament',votes(t),t+29*H,k-1,
-    txt(day+' 영국 하원에서 표결이 '+k+'건 이상 열릴까요?',day+' · Will the UK Commons hold at least '+k+' votes?',day+'、英下院の採決は'+k+'件以上になる？'),
-    txt('영국 날짜 · 하원 기록 표결 수','UK date · recorded divisions','英国日付 · 下院の記名投票数'),{t});
+    txt(`${day} 영국 하원에서 기명 표결이 ${k}건 이상 진행될까요?`,
+      `${day} · Will the UK House of Commons hold at least ${k} recorded ${k===1?'vote':'votes'}?`,
+      `${day}、英下院の記名投票は${k}件以上になる？`),
+    txt('영국 현지 날짜 기준 · 하원 기명 표결 수','UK date · Recorded divisions only','英国現地時間 · 下院の記名投票のみ'),{t});
 }
 function presidential(t){
   const day=labelDate(t);
   return market('politics','whitehouse','White House',white,t+26*H,0,
-    txt(day+' 미국 백악관이 대통령 조치 문서를 새로 공개할까요?',day+' · Will the White House post a new presidential action?',day+'、米ホワイトハウスは新たな大統領措置を公表する？'),
-    txt('백악관 Presidential Actions · UTC 기준','Presidential Actions feed · UTC day','大統領措置の公式配信 · UTC基準'),{t});
+    txt(`${day} 백악관이 ‘대통령 조치’ 항목에 새 글을 올릴까요?`,
+      `${day} · Will the White House publish a new presidential action?`,
+      `${day}、米ホワイトハウスは新たな大統領措置を公表する？`),
+    txt('백악관 Presidential Actions 게시물 · UTC 기준','White House Presidential Actions feed · UTC day','ホワイトハウスの大統領措置の公式配信 · UTC基準'),{t});
 }
 async function aurora(t,n,read,replay){
   const hour=pick([0,3,6,9],n),stamp=t+hour*H;
@@ -215,15 +227,19 @@ async function aurora(t,n,read,replay){
   if(!replay)assert(f&&Number.isFinite(f.kp),'missing_forecast');
   const v=Math.min(8,Math.max(1,Math.round(f?.kp??2))),when=labelDate(t)+' '+(hour+9)+'시';
   return market('world','kp','NOAA SWPC',kp,stamp+6*H,v,
-    txt(when+'부터 3시간, 지구 자기장 활동 지수(Kp)가 '+v+'를 넘을까요?',labelDate(t)+' · Will the '+(hour+9)+':00 KST planetary Kp exceed '+v+'?',labelDate(t)+'の'+(hour+9)+'時から3時間、地磁気指数Kpは'+v+'を超える？'),
-    txt('NOAA 관측값 · 같으면 아니요','NOAA observed 3h Kp · ties count as No','NOAAの観測値 · 同値はいいえ'),{t:stamp});
+    txt(`${when}부터 3시간 동안의 지자기 활동 지수(Kp)가 ${v}보다 높을까요?`,
+      `${labelDate(t)} · Will the 3-hour geomagnetic Kp index starting at ${hour+9}:00 KST exceed ${v}?`,
+      `${labelDate(t)}の${hour+9}時から3時間の地磁気指数Kpは${v}を超える？`),
+    txt('NOAA 관측값 · 같으면 ‘아니요’','NOAA measurement · An exact match counts as “No”','NOAAの観測値 · 同値なら「いいえ」'),{t:stamp});
 }
 async function coin(t,n){
   const symbol=pick(['BTC','ETH','SOL'],n),stamp=t+9*H;
   const base=await okx(symbol,t-2*D);
   return market('crypto','okx','OKX',okxURL(symbol,stamp),stamp+60000,base.close,
-    txt(labelDate(t)+' 18시 1분 '+symbol+' 종가가 '+base.close+' USDT를 넘을까요?',labelDate(t)+' · Will '+symbol+' close above '+base.close+' USDT at 18:01 KST?',labelDate(t)+'の18時1分、'+symbol+'の終値は'+base.close+' USDTを超える？'),
-    txt('OKX 현물 18:00 봉 · 동률은 아니요','OKX spot 18:00 KST candle · tie = No','OKX現物18時の1分足 · 同値はいいえ'),{coin:symbol,t:stamp});
+    txt(`${labelDate(t)} 18시 1분, ${symbol} 종가가 ${base.close} USDT를 넘을까요?`,
+      `${labelDate(t)} · Will ${symbol} close above ${base.close} USDT at 18:01 KST?`,
+      `${labelDate(t)}の18時1分、${symbol}の終値は${base.close} USDTを超える？`),
+    txt('OKX 현물 18:00에 시작한 1분봉 종가 · 같으면 ‘아니요’','OKX spot · 18:00 KST one-minute candle · Ties count as “No”','OKX現物18時の1分足終値 · 同値なら「いいえ」'),{coin:symbol,t:stamp});
 }
 
 async function optional(name,fn){

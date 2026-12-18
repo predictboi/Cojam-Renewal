@@ -1,6 +1,7 @@
 // Only the explicit staging demo reads this public snapshot. There are no credentials or write requests.
 import type { DataMarket, DataRoom, DataSplit, Lang, Localized, Market, QText, ResultRow, Results, Today } from '../types';
 import { DATA_MIN_PLAYERS } from '../../../../shared/src/dataRoom.ts';
+import { topicVi, priceVi } from '../../../../staging/topic-vi.mjs';
 import { ApiError } from '../errors';
 
 export const QA_ROUND = import.meta.env.MODE === 'mock' && import.meta.env.VITE_API_MOCK === '1' && import.meta.env.VITE_QA_ROUND === '1';
@@ -50,6 +51,11 @@ const fmt = (v: number) => v.toLocaleString('en-US',{maximumFractionDigits:10});
 export function qaSource(id:string){return multi?last?.find((_,i)=>marketId(i)===id):undefined}
 const isPrice = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
 
+function suppliedVi(text: Localized<QText>): QText | undefined {
+  const vi = text.vi;
+  return vi && [vi.title, vi.left, vi.right, vi.rule, vi.settle].every(v => typeof v === 'string' && v.trim()) ? vi : undefined;
+}
+
 function parseSnapshot(payload: unknown): Question[] {
   const input=payload as {stage:string;openedAt:string;closesAt:string;resolvesAt:string;source:string;quote:string;payout?:typeof payout;markets:Question[]};
   const bad=()=>new ApiError('BAD_RESPONSE','Wrong QA round');
@@ -64,7 +70,9 @@ function parseSnapshot(payload: unknown): Question[] {
       for(const lang of ['ko','en','ja'] as Lang[])if(!q.text[lang]?.title||!q.text[lang].rule)throw bad();
       if(q.outcome && (stage!=='settled'||!Number.isFinite(q.price)||q.outcome!==(q.price!>q.threshold?2:1)))throw bad();
     }
-    return input.markets;
+    // A cached or archived publication may predate Vietnamese. Derive its display
+    // text from the structured event so the signed payload stays untouched.
+    return input.markets.map(q => ({...q, text:{...q.text, vi:suppliedVi(q.text) ?? topicVi(q) ?? q.text.en}}));
   }
   return symbols.map(symbol=>{
     const raw=input.markets.find(m=>m?.symbol===symbol);
@@ -76,7 +84,7 @@ function parseSnapshot(payload: unknown): Question[] {
       const t=raw.text?.[lang];
       if(!t||!t.title?.includes(symbol)||!t.left||!t.right||!t.rule)throw bad();
     }
-    return {symbol,threshold:raw.threshold,price,votes,text:raw.text};
+    return {symbol,threshold:raw.threshold,price,votes,text:{...raw.text,vi:suppliedVi(raw.text) ?? priceVi(raw,CANDLE)}};
   });
 }
 let last: Question[] | undefined;
@@ -179,7 +187,7 @@ export function qaData(): DataRoom {
     const tx=(lang:Lang)=>({title:q.text[lang].title,a:q.text[lang].left,b:q.text[lang].right});
     const count=split(q), result=outcome(q);
     const crowdRight=!result || count.rightShare===null || count.rightShare===50 ? null : (count.rightShare>50)===(result===2);
-    return {marketId:marketId(slot),slot,category:q.category??'crypto',text:{ko:tx('ko'),en:tx('en'),ja:tx('ja')},split:count,outcome:result,crowdRight};
+    return {marketId:marketId(slot),slot,category:q.category??'crypto',text:{ko:tx('ko'),en:tx('en'),ja:tx('ja'),vi:tx('vi')},split:count,outcome:result,crowdRight};
   });
   const judged=markets.filter(m=>m.crowdRight!==null);
   return {crowd:{questions:judged.length,rightPercent:judged.length?Math.round(judged.filter(m=>m.crowdRight).length/judged.length*100):null},

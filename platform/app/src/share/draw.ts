@@ -1,18 +1,20 @@
+import type { Lang } from '../i18n/langs';
+import { inlineText } from '../i18n/inline';
 import type { Score, Mark, Format } from './score';
 
 const white='#fff', blue='#124cc4', lime='#d6ff3d', sky='#97dbff', navy='#0b1530';
-const names:Record<Mark,[string,string]> = {
-  hit:['적중','Hit'], miss:['미적중','Miss'], wait:['대기','Pending'], none:['미응답','Skipped'], void:['무효','Void'],
+const names:Record<Mark,[string,string,string,string]> = {
+  hit:['적중','Hit','的中','Đúng'], miss:['미적중','Miss','外れ','Sai'], wait:['대기','Pending','判定待ち','Đang chờ'], none:['미응답','Skipped','未回答','Bỏ qua'], void:['무효','Void','無効','Đã hủy'],
 };
-export const face='"Pretendard Variable", Pretendard, system-ui, sans-serif';
+export const face='"Pretendard Variable", "Pretendard JP Variable", Pretendard, system-ui, sans-serif';
 
-export function drawScore(canvas:HTMLCanvasElement, score:Score, format:Format, ko:boolean, code:string, mock:boolean) {
+export function drawScore(canvas:HTMLCanvasElement, score:Score, format:Format, lang: Lang, code:string, mock:boolean) {
   const w=1080, story=format==='story', h=story?1920:1080, top=story?324:0;
   canvas.width=w;
   canvas.height=h;
   const ctx=canvas.getContext('2d');
   if (!ctx) throw new Error('No drawing context');
-  const labels = (a:string,b:string) => ko?a:b;
+  const labels = inlineText(lang);
   const line = (x1:number,y1:number,x2:number,y2:number,stroke:string,width:number) => {
     ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();
   };
@@ -41,12 +43,12 @@ export function drawScore(canvas:HTMLCanvasElement, score:Score, format:Format, 
   text(score.date.replaceAll('-','.'),1008,126,42,white,700,'right');
   line(72,189,1008,189,'#ffffff66',3);
   const titleY=story?321:290;
-  text(labels('나의 예측 결과','My predictions'),72,titleY,62,white,800);
-  if (mock) text(labels('데모','DEMO'),1008,titleY,34,sky,800,'right');
+  text(labels('나의 예측 결과','My predictions','予想結果','Kết quả dự đoán'),72,titleY,62,white,800);
+  if (mock) text(labels('데모','DEMO','デモ','DEMO'),1008,titleY,34,sky,800,'right');
   const mid=story?540:464, base=mid+125;
   text(String(score.correct),60,base,342,lime,900);
   text('/ '+score.decided,304,base-10,132,white,750);
-  text(labels('판정된 문제 중 적중','Correct on resolved picks'),76,base+71,42,white,650);
+  text(labels('판정된 문제 중 적중','Correct on resolved picks','判定済みの予想のうち正解した数','Số câu đúng trong các câu đã có kết quả'),76,base+71,42,white,650);
   // Orbit is decorative. The numeric score is always based on resolved rows.
   ctx.save();ctx.translate(846,mid+3);ctx.rotate(-.26);
   ctx.strokeStyle=sky;ctx.lineWidth=5;
@@ -70,10 +72,10 @@ export function drawScore(canvas:HTMLCanvasElement, score:Score, format:Format, 
       ctx.beginPath();ctx.arc(cx,cy,30,0,Math.PI*2);ctx.strokeStyle=navy;ctx.lineWidth=8;ctx.stroke();
       line(cx,cy,cx,cy-17,navy,7);line(cx,cy,cx+14,cy+6,navy,7);
     }else line(cx-23,cy,cx+23,cy,navy,9);
-    text(names[m][ko?0:1],cx,y+141,36,navy,750,'center',width-24);
+    text(labels(...names[m]),cx,y+141,36,navy,750,'center',width-24);
   });
   const foot=story?1168:1004;
   if(story)line(72,1080,1008,1080,'#ffffff66',3);
   text('cojam.app',72,foot,44,white,850);
-  text(code?labels('초대 코드 ','Invite code ')+code:labels('매일 새로운 예측 5개','Five new picks each day'),1008,foot,36,code?lime:white,700,'right',630);
+  text(code?labels('초대 코드 ','Invite code ','招待コード ','Mã mời ')+code:labels('매일 새로운 예측 5개','Five new picks each day','毎日新しい予想が5問','5 câu dự đoán mới mỗi ngày'),1008,foot,36,code?lime:white,700,'right',630);
 }

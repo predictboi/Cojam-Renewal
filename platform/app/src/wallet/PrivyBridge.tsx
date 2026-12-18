@@ -9,6 +9,7 @@ import {
 import { defineChain, toHex, type Address, type Hex } from 'viem';
 import { signInExternal } from './external';
 import { CONFIG } from '../config';
+import { ConsentBoundary } from './Consent';
 import { useWalletStore } from './wallet';
 
 const chain = defineChain({
@@ -103,8 +104,10 @@ export function PrivyRoot({ children }: { children: ReactNode }) {
         appearance: { theme: 'light', accentColor: '#124CC4', showWalletLoginFirst: false },
       }}
     >
-      <Bridge />
-      {children}
+      <ConsentBoundary>
+        <Bridge />
+        {children}
+      </ConsentBoundary>
     </PrivyProvider>
   );
 }

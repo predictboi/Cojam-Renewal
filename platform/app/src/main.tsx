@@ -2,7 +2,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
-import './i18n';
+import { currentLang } from './i18n';
+import { inlineText } from './i18n/inline';
 import './styles/fonts/base.css';
 import './styles/tokens.css';
 import './styles/components.css';
@@ -30,12 +31,17 @@ async function boot() {
     msg.style.cssText='max-width:520px;margin:15vh auto;padding:24px;border-radius:24px;background:#124cc4;color:white;font:700 17px/1.7 sans-serif;text-align:center;white-space:pre-line';
     msg.setAttribute('role','status');
     el.replaceChildren(msg);
+    const tr = inlineText(currentLang());
     for(;;){
-      msg.textContent='COJAM · DAILY\n테스트 라운드를 불러오는 중입니다.';
+      msg.textContent='COJAM · DAILY\n'+tr('테스트 라운드를 불러오고 있어요.','Loading the test round…','テストラウンドを読み込んでいます…','Đang tải vòng dự đoán thử nghiệm…');
       let phase='offline';
       try{phase=await connectRound()}catch{/* retry an interrupted cold start */}
       if(phase==='connected')break;
-      msg.textContent='COJAM · DAILY\n'+(['held','expired','awaiting_model'].includes(phase)?'테스트 라운드가 보류 중입니다.':phase==='offline'?'서버에 다시 연결하고 있습니다.':'새 예측 문제를 준비하고 있습니다.');
+      msg.textContent='COJAM · DAILY\n'+(['held','expired','awaiting_model'].includes(phase)
+        ? tr('테스트 라운드가 보류 중이에요.','The test round is on hold.','テストラウンドは保留中です。','Vòng thử nghiệm đang tạm hoãn.')
+        : phase==='offline'
+          ? tr('서버에 다시 연결하고 있어요.','Reconnecting to the server…','サーバーに再接続しています…','Đang kết nối lại với máy chủ…')
+          : tr('새 예측 문제를 준비하고 있어요.','Preparing new questions…','次の問題を準備しています…','Đang chuẩn bị câu hỏi mới…'));
       await new Promise(resolve=>setTimeout(resolve,5000));
     }
     stagingCopy();

@@ -1,3 +1,4 @@
+import { inlineText } from '../i18n/inline';
 import { useEffect, useState } from 'react';
 import { markVisit } from '../missions/visit';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -16,7 +17,7 @@ type Evidence = { marketId: string; answer: string; summary: string; quote: stri
 type Report = ReturnType<typeof reportFor>;
 function useLabels() {
   const { lang } = useLang();
-  return { lang, tr: (ko: string, en: string) => lang === 'ko' ? ko : en };
+  return { lang, tr: inlineText(lang) };
 }
 
 function safeUrl(link?: string) {
@@ -33,17 +34,17 @@ function EvidenceRow({ pick, item, expanded }: { pick: PickResult; item?: Eviden
   const url = safeUrl(item?.url ?? pick.evidenceUrl);
   return <details open={expanded}>
     <summary>
-      <span className="in-meta">{t('cat.' + pick.category)} · <b className={pick.hit ? 'in-hit' : ''}>{pick.hit ? tr('적중','Hit') : tr('빗나감','Miss')}</b></span>
+      <span className="in-meta">{t('cat.' + pick.category)} · <b className={pick.hit ? 'in-hit' : ''}>{pick.hit ? tr('적중','Hit','的中','Đúng') : tr('빗나감','Miss','不的中','Sai')}</b></span>
       <span>{text.title}</span>
     </summary>
     <div className="in-body">
       <div className="in-pair">
-        <div>{tr('내 예측','My pick')}<strong>{label(pick.choice)}</strong></div>
-        <div>{tr('결과','Outcome')}<strong>{label(pick.answer)}</strong></div>
+        <div>{tr('내 예측','My pick','自分の予想','Tôi chọn')}<strong>{label(pick.choice)}</strong></div>
+        <div>{tr('결과','Outcome','結果','Kết quả')}<strong>{label(pick.answer)}</strong></div>
       </div>
-      {item && <><strong>{tr('AI 판정 요약','AI decision summary')}</strong><p dir="auto">{item.summary}</p><blockquote dir="auto">{item.quote}</blockquote></>}
-      {text.rule && <><strong>{tr('판정 기준','Decision rule')}</strong><p>{text.rule}</p></>}
-      {url && <a href={url.href} rel="noopener noreferrer" target="_blank">{tr('출처','Source')} · {url.hostname.replace(/^www\./,'')} ↗</a>}
+      {item && <><strong>{tr('AI 판정 요약','AI decision summary','AI判定の要約','Tóm tắt kết luận của AI')}</strong><p dir="auto">{item.summary}</p><blockquote dir="auto">{item.quote}</blockquote></>}
+      {text.rule && <><strong>{tr('판정 기준','Decision rule','判定基準','Tiêu chí xác định kết quả')}</strong><p>{text.rule}</p></>}
+      {url && <a href={url.href} rel="noopener noreferrer" target="_blank">{tr('출처','Source','出典','Nguồn')} · {url.hostname.replace(/^www\./,'')} ↗</a>}
     </div>
   </details>;
 }
@@ -64,24 +65,24 @@ function Briefing({ report }: { report: Report }) {
   const verified = details.findIndex(d => d.item);
   const { count, hits } = score(picks);
   const missed = picks.filter(p => !p.hit).map(p => t('cat.' + p.category));
-  const headline = missed.length === 0 ? tr('모든 예측을 맞혔어요.','Every pick was right.')
+  const headline = missed.length === 0 ? tr('모든 예측을 맞혔어요.','You got every prediction right.','すべての予想が的中しました。','Bạn đã dự đoán đúng tất cả các câu.')
     : tr(`${missed.join(' · ')} 예측이 빗나갔어요. 판정 기준을 다시 살펴보세요.`,
-      `Review the rules for your missed picks in ${missed.join(', ')}.`);
+      `Review the rules for your missed picks in ${missed.join(', ')}.`,missed.join('・')+'の予想が外れました。判定基準を確認してみましょう。','Xem lại tiêu chí của các câu bạn dự đoán sai ở '+missed.join(', ')+'.');
   return <>
     <section className="in-hero" key={day.dayId}>
       <div className="in-row">
-        {report.settled.length > 1 ? <select aria-label={tr('예측 날짜','Prediction date')} value={day.dayId} onChange={e => select(Number(e.target.value))}>
+        {report.settled.length > 1 ? <select aria-label={tr('예측 날짜','Prediction date','予想日','Ngày dự đoán')} value={day.dayId} onChange={e => select(Number(e.target.value))}>
           {report.settled.map(d => <option key={d.day.dayId} value={d.day.dayId}>{F.date(d.day.date)}</option>)}
         </select> : <b>{F.date(day.date)}</b>}
-        <span>{CONFIG.mockApi ? tr('브리핑 예시','Sample briefing') : verified >= 0 ? tr('AI 오라클','AI oracle') : tr('결과 집계','Result stats')}</span>
+        <span>{CONFIG.mockApi ? tr('브리핑 예시','Sample briefing','分析の例','Bản tin mẫu') : verified >= 0 ? tr('AI 오라클','AI oracle','AIオラクル','Oracle AI') : tr('결과 집계','Results summary','結果集計','Thống kê kết quả')}</span>
       </div>
-      <h2>{tr(`${count}개 중 ${hits}개 적중`,`${hits} of ${count} correct`)}</h2>
+      <h2>{tr(`${count}개 중 ${hits}개 적중`,`${hits} of ${count} correct`,count+'問中'+hits+'問的中','Đúng '+hits+'/'+count+' câu')}</h2>
       <div className="in-markers" aria-hidden>{picks.map(p => <i key={p.marketId} className={p.hit ? 'is-hit' : ''}>{p.hit ? '✓' : '×'}</i>)}</div>
       <p>{headline}</p>
     </section>
     <section className="in-list">
-      <h2>{tr('예측별 판정 근거','How each pick was decided')}</h2>
-      {!CONFIG.mockApi && verified < 0 && <p className="in-note">{evidence.isFetching ? tr('AI 판정 근거를 불러오는 중이에요.','Loading AI decisions…') : tr('AI 요약이 없어 확정된 결과만 표시해요.','AI summary unavailable. Showing recorded outcomes.')}</p>}
+      <h2>{tr('예측별 판정 근거','How each pick was decided','各問題の判定根拠','Căn cứ cho từng kết quả')}</h2>
+      {!CONFIG.mockApi && verified < 0 && <p className="in-note">{evidence.isFetching ? tr('AI 판정 근거를 불러오는 중이에요.','Loading AI decisions…','AIの判定根拠を読み込んでいます…','Đang tải kết luận của AI…') : tr('AI 요약이 없어 확정된 결과만 표시해요.','The AI summary is unavailable. Only confirmed results are shown.','AIの要約がないため、確定結果のみ表示しています。','Chưa có tóm tắt của AI. Chỉ hiển thị kết quả đã xác nhận.')}</p>}
       {details.map((d,i) => <EvidenceRow key={day.dayId + '-' + d.pick.marketId} {...d} expanded={i === Math.max(0, verified)}/>)}
     </section>
   </>;
@@ -91,26 +92,28 @@ function Performance({ report }: { report: Report }) {
   const { tr } = useLabels();
   const { totals, groups } = report;
   const tier = tiers[totals.tier];
+  const tierJA = ['ルーキー', 'シルバー', 'ゴールド', 'マスター'];
+  const tierVI = ['Tân binh', 'Bạc', 'Vàng', 'Cao thủ'];
   return <>
     <section className="in-hero">
-      <div className="in-row"><b>{tr('최근 참여일 기준 · 최대 7일','Last 7 days played')}</b><span>{tr(tier.name[0],tier.name[1])}</span></div>
-      <h2>{tr('적중률','Accuracy')} {totals.rate}%</h2>
+      <div className="in-row"><b>{tr('최근 참여일 기준 · 최대 7일','Last 7 days played','直近の参加7日間','7 ngày tham gia gần nhất')}</b><span>{tr(tier.name[0],tier.name[1],tierJA[totals.tier],tierVI[totals.tier])}</span></div>
+      <h2>{tr('적중률','Accuracy','的中率','Tỷ lệ đúng')} {totals.rate}%</h2>
       <div className="in-track" aria-hidden><i style={{ width: totals.rate + '%' }}/></div>
-      <p>{tr(`결과가 나온 예측 ${totals.count}개 중 ${totals.hits}개를 맞혔어요.`,`You got ${totals.hits} of ${totals.count} resolved picks right.`)}</p>
+      <p>{tr(`결과가 나온 예측 ${totals.count}개 중 ${totals.hits}개를 맞혔어요.`,`You got ${totals.hits} of ${totals.count} resolved picks right.`,'判定済みの'+totals.count+'問中、'+totals.hits+'問が的中しました。','Bạn dự đoán đúng '+totals.hits+'/'+totals.count+' câu đã có kết quả.')}</p>
     </section>
     <section className="in-list">
-      <h2>{tr('분야별 적중률','Accuracy by category')}</h2>
+      <h2>{tr('분야별 적중률','Accuracy by category','カテゴリ別の的中率','Tỷ lệ đúng theo chủ đề')}</h2>
       {groups.map(g => <div className="in-chart" key={g.category}>
         <div className="in-row"><b>{t('cat.' + g.category)}</b><span>{g.hits}/{g.count} · <b>{g.rate}%</b></span></div>
         <div className="in-track" aria-hidden><i style={{width:g.rate+'%'}}/></div>
       </div>)}
       <details>
-        <summary>{tr('예측 등급 산정 기준','How tiers work')}</summary>
+        <summary>{tr('예측 등급 산정 기준','How tiers work','ランクの決まり方','Cách xếp hạng')}</summary>
         <div className="in-body">
-          <p>{tr('최근 참여한 7일 동안의 예측 중 결과가 나온 것만 집계해요. 무효 처리된 예측은 빼고, 정정된 결과는 최종 판정을 따라요. 두 조건을 모두 충족하는 가장 높은 등급이 적용돼요.', 'Only resolved picks from your last seven days played count. Void picks are excluded and corrections replace earlier outcomes. You earn the highest tier where you meet both minimums.')}</p>
+          <p>{tr('최근 참여한 7일 동안의 예측 중 결과가 확정된 것만 집계해요. 무효 처리된 예측은 빼고, 정정된 결과는 최종 판정을 따라요. 두 조건을 모두 충족하는 가장 높은 등급이 적용돼요.', 'Only resolved picks from your last seven days played count. Void picks are excluded and corrections replace earlier outcomes. You earn the highest tier where you meet both minimums.','直近の参加7日間のうち、判定済みの予想だけを集計します。無効な予想は除外し、訂正があれば最新の判定を使います。両方の条件を満たす最も高いランクが適用されます。','Chỉ tính các dự đoán đã có kết quả trong 7 ngày tham gia gần nhất. Câu bị hủy không được tính. Kết quả đính chính sẽ thay thế kết quả cũ. Bạn được xếp vào hạng cao nhất mà bạn đạt cả hai điều kiện.')}</p>
           {tiers.map((v,i) => <div key={v.count} className="in-row">
-            <b className={i === totals.tier ? 'in-hit' : ''}>{tr(v.name[0], v.name[1])}</b>
-            <span>{i === 0 ? tr('기본 등급','Starting tier') : tr(`${v.count}개 이상 · ${v.rate}% 이상`,`${v.count}+ picks · ${v.rate}%+`)}</span>
+            <b className={i === totals.tier ? 'in-hit' : ''}>{tr(v.name[0], v.name[1],tierJA[i],tierVI[i])}</b>
+            <span>{i === 0 ? tr('기본 등급','Starting tier','初期ランク','Hạng khởi đầu') : tr(`${v.count}개 이상 · ${v.rate}% 이상`,`${v.count}+ picks · ${v.rate}%+`,v.count+'問以上 · '+v.rate+'%以上','Từ '+v.count+' câu · ≥ '+v.rate+'%')}</span>
           </div>)}
         </div>
       </details>
@@ -125,23 +128,23 @@ export default function Insights() {
   const results = useResults();
   const loading = usePreset() === 'loading' || results.isPending;
   const report = reportFor(results.data?.days ?? []);
-  const title = tr('인사이트','Insights');
+  const title = tr('인사이트','Insights','インサイト','Phân tích');
   const path = (view: string) => {
     const search = new URLSearchParams(params);
     if (view) search.set('view',view); else search.delete('view');
     return { pathname: '/insights', search: search.toString() };
   };
-  return <Shell tab="insights" cls="is-insights" noDateline docTitle={title} head={<div className="ph-top"><h1>{title}</h1><Link to="/results">{tr('결과 내역','History')} →</Link></div>}>
+  return <Shell tab="insights" cls="is-insights" noDateline docTitle={title} head={<div className="ph-top"><h1>{title}</h1><Link to="/results">{tr('결과 내역','History','結果履歴','Lịch sử')} →</Link></div>}>
     <nav className="in-nav" aria-label={title}>
-      <Link to={path('')} aria-current={!showReport ? 'page' : undefined}>{tr('AI 브리핑','AI briefing')}</Link>
-      <Link to={path('report')} aria-current={showReport ? 'page' : undefined}>{tr('내 성적표','My report')}</Link>
+      <Link to={path('')} aria-current={!showReport ? 'page' : undefined}>{tr('AI 브리핑','AI briefing','AI分析','Bản tin AI')}</Link>
+      <Link to={path('report')} aria-current={showReport ? 'page' : undefined}>{tr('내 성적표','My report','成績表','Thành tích')}</Link>
     </nav>
-    {loading ? <div className="in-load" role="status" aria-label={tr('불러오는 중','Loading')}><i/><i/><i/></div>
-      : results.isError && !results.data ? <section className="in-list"><p>{tr('결과를 불러오지 못했어요.','Unable to load results.')}</p><button onClick={() => void results.refetch()}>{tr('다시 시도','Try again')}</button></section>
-      : !report.settled.length ? <section className="in-list"><h2>{tr('아직 확정된 결과가 없어요','No results yet')}</h2><p>{tr('참여한 예측의 결과가 나오면 여기서 확인할 수 있어요.','Your picks will appear here once resolved.')}</p><Link to="/">{tr('오늘의 예측','Today’s picks')} →</Link></section>
+    {loading ? <div className="in-load" role="status" aria-label={tr('불러오는 중','Loading','読み込み中','Đang tải')}><i/><i/><i/></div>
+      : results.isError && !results.data ? <section className="in-list"><p>{tr('결과를 불러오지 못했어요.','Unable to load results.','結果を読み込めませんでした。','Không thể tải kết quả.')}</p><button onClick={() => void results.refetch()}>{tr('다시 시도','Try again','再試行','Thử lại')}</button></section>
+      : !report.settled.length ? <section className="in-list"><h2>{tr('아직 확정된 결과가 없어요','No results yet','確定した結果はまだありません','Chưa có kết quả')}</h2><p>{tr('참여한 예측의 결과가 나오면 여기서 확인할 수 있어요.','Your picks will appear here once resolved.','予想の結果が確定すると、ここに表示されます。','Kết quả dự đoán của bạn sẽ hiện ở đây sau khi được xác nhận.')}</p><Link to="/">{tr('오늘의 예측','Today’s picks','今日の予想','Dự đoán hôm nay')} →</Link></section>
       : showReport ? <Performance report={report}/> : <Briefing report={report}/>}
-    <nav className="in-links" aria-label={tr('더 보기','Explore')}>
-      {(showReport ? [['/share',tr('결과 공유','Share results')],['/friends',tr('친구 순위','Friend rankings')]] : [['/oracle',tr('AI 오라클','AI oracle')],['/data',tr('참여 통계','Data room')]]).map(([url,label]) => <Link to={url} key={url}>{label} →</Link>)}
+    <nav className="in-links" aria-label={tr('더 보기','Explore','もっと見る','Xem thêm')}>
+      {(showReport ? [['/share',tr('결과 공유','Share results','結果をシェア','Chia sẻ kết quả')],['/friends',tr('친구 순위','Friend rankings','友達ランキング','Xếp hạng bạn bè')]] : [['/oracle',tr('AI 오라클','AI oracle','AIオラクル','Oracle AI')],['/data',tr('참여 통계','Participation stats','参加データ','Thống kê tham gia')]]).map(([url,label]) => <Link to={url} key={url}>{label} →</Link>)}
     </nav>
   </Shell>;
 }

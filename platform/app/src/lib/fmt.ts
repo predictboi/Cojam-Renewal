@@ -8,14 +8,15 @@ let krwPerCt = 195;
 const TZ = 'Asia/Seoul';
 export function setKrwPerCt(v: number) { if (v > 0) krwPerCt = v; }
 
+const numberLocale = () => currentLang() === 'vi' ? 'vi-VN' : 'en-US';
 export const F = {
-  int: (n: number) => Math.round(n).toLocaleString('en-US'),
+  int: (n: number) => Math.round(n).toLocaleString(numberLocale()),
   pts: (n: number) => F.int(n) + 'P',
-  dec: (n: number, d?: number) => Number(n).toLocaleString('en-US', { maximumFractionDigits: d === undefined ? 4 : d }),
+  dec: (n: number, d?: number) => Number(n).toLocaleString(numberLocale(), { maximumFractionDigits: d === undefined ? 4 : d }),
   ct: (n: number, d?: number) => F.dec(n, d) + ' CT',
   kaia: (n: number) => F.dec(n, 4) + ' KAIA',
-  fix4: (n: number) => Number(n).toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 }),
-  prize: (n: number) => Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  fix4: (n: number) => Number(n).toLocaleString(numberLocale(), { minimumFractionDigits: 4, maximumFractionDigits: 4 }),
+  prize: (n: number) => Number(n).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
   krw: (ct: number) => t('common.krw', { krw: F.int(ct * krwPerCt) }),
   /* Every date and clock time is Korean time (the daily set runs 09:00 to 09:00 KST), one rule on every screen: English
      writes the clock as 21:40 with "KST" after it, Korean writes 오후 9시 40분 (Korean time is the reader's own). */
@@ -32,7 +33,7 @@ export const F = {
     const h = +p.hour % 24, m = +p.minute;
     if (currentLang() === 'ko') return (h < 12 ? '오전 ' : '오후 ') + ((h % 12) || 12) + '시' + (m ? ' ' + m + '분' : '');
     const hm = (h < 10 ? '0' : '') + h + ':' + p.minute;
-    return currentLang() === 'en' ? hm + ' KST' : hm;
+    return ['en','vi'].includes(currentLang()) ? hm + ' KST' : hm;
   },
   hms: (s: number) => {
     const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
@@ -48,7 +49,12 @@ export const F = {
 
 /** forgiving amount parser (App.parseAmount) */
 export function parseAmount(s: string): { empty?: true; bad?: true; value?: number; decimals?: number } {
-  s = String(s).replace(/[\uFF10-\uFF19\uFF0E\uFF0C]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).trim().replace(/\s*(ct|p|kaia)$/i, '').replace(/,/g, '');
+  s = String(s).replace(/[\uFF10-\uFF19\uFF0E\uFF0C]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).trim().replace(/\s*(ct|p|kaia)$/i, '');
+  if (currentLang() === 'vi') {
+    if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '');
+    else if (s.includes('.')) return { bad:true };
+    s = s.replace(',', '.');
+  } else s = s.replace(/,/g, '');
   if (s === '') return { empty: true };
   if (!/^\d*\.?\d+$|^\d+\.$/.test(s)) return { bad: true };
   const dec = (s.split('.')[1] || '').length;
