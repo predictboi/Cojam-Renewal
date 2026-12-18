@@ -112,7 +112,7 @@ body{background:var(--stage);letter-spacing:-.012em}
  .app.is-home .qcard .qcard-body{padding-inline:11px}.app.is-home .qcard .qcard-top{margin-inline:11px}
  .mtabs a,.period button,.seg .seg-btn{font-size:13px}
 }
-@media(min-width:660px){:root{--app-w:600px;--gutter:24px}.app{box-shadow:0 0 40px #143b8512}}
+@media(min-width:660px){:root,:root:lang(ja){--app-w:600px;--gutter:24px}.app{box-shadow:0 0 40px #143b8512}}
 .qbtn span{border-radius:50%;color:var(--ink);background:white}
 .ph-top .qbtn span{color:var(--accent);border:0}
 .is-done main>.dateline .dateline-live>span:not(.sr-only){display:grid;justify-items:center;gap:5px}

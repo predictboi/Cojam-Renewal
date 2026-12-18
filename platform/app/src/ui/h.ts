@@ -95,7 +95,7 @@ export function thumb(img: string | null | undefined, cat: string, focus?: strin
 }
 /** the language control on the cover screens: a globe and a two letter code that opens the native list */
 export function langSelect(lang: string, names: Record<string, string>): string {
-  return '<label class="select select--code">' + icon('globe', 18) + '<span class="select-v" aria-hidden="true">' + lang.toUpperCase() + '</span><select data-lang aria-label="' + esc(t('lang.label')) + '">' +
+  return '<label class="select select--code">' + icon('globe', 18) + '<span class="select-v" aria-hidden="true">' + (lang==='ko'?'KR':lang==='ja'?'JP':lang.toUpperCase()) + '</span><select data-lang aria-label="' + esc(t('lang.label')) + '">' +
     Object.keys(names).map((l) => '<option value="' + l + '" lang="' + l + '"' + (l === lang ? ' selected' : '') + '>' + names[l] + '</option>').join('') + '</select></label>';
 }
 export function seg(items: { label: string; value?: string; on?: boolean; href?: string }[], o: { label?: string; name?: string; disabled?: boolean } = {}): string {

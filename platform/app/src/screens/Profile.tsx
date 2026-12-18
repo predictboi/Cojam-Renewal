@@ -138,7 +138,7 @@ export default function Profile() {
     sheet.close(true);
     // held picks are sent before the key is revoked (4.3.1), then the key revokes itself (4.2)
     try { if (hasOutbox()) await outbox().flush(); await revokePlayKey(); } catch { /* */ }
-    try { await walletApi().logout(); } catch { /* */ }
+    try { await walletApi().logout(); if(QA_ROUND)localStorage.removeItem('cjp.qa.signed-in'); } catch { /* */ }
     qc.clear();
     if (QA_ROUND && CONFIG.mockWallet) location.assign('/login?topics=1');
     else nav('/login');

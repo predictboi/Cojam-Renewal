@@ -34,7 +34,7 @@ export default defineConfig({
         name: 'Cojam',
         short_name: 'Cojam',
         description: 'Predict five questions a day. Earn points, convert them to CT.',
-        start_url: '/?source=pwa',
+        start_url: '/login?source=pwa&topics=1',
         scope: '/',
         display: 'standalone',
         orientation: 'any',
@@ -57,7 +57,7 @@ export default defineConfig({
         }],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/v1\//, /^\/admin\//, /^\/dev\//],
+        navigateFallbackDenylist: [/^\/launch(\/|$)/, /^\/v1\//, /^\/admin\//, /^\/dev\//],
         runtimeCaching: [
           // API and chain answers are never cached (fresh balances, picks and receipts): network only
           { urlPattern: ({ url }) => /\/(v1|admin\/v1|dev\/rpc)(\/|$)/.test(url.pathname) || /(^|\.)kaia\.io$|kaiascan\.io$/.test(url.hostname), handler: 'NetworkOnly' },

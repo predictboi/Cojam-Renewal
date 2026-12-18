@@ -21,3 +21,32 @@
 .login-main .btn:disabled,.wallet-option:disabled{opacity:.58}
 .auth.login-main .login-demo{min-height:48px;text-align:center;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--accent)}
 @media(prefers-reduced-motion:no-preference){.login-options #wallets:not([hidden]){animation:wallet-in .2s ease-out}@keyframes wallet-in{from{opacity:0;transform:translateY(-8px)}}}
+.auth.login-main{min-height:auto;padding:0 0 24px}
+.login-main .login-cover{background:var(--grid),var(--accent);background-size:48px 48px;padding:env(safe-area-inset-top) 16px 40px;color:white}
+.login-main .gate-bar{min-height:64px}
+.login-main .gate-bar .plate{min-height:0;gap:8px;background:white;border-radius:24px;padding:4px 16px 4px 4px;font-size:16px;letter-spacing:-.025em}
+.login-main .gate-bar .select{background:white;color:var(--ink);border:0;border-radius:24px}
+.login-main .login-title{display:grid;gap:8px;margin-top:16px}
+.login-main .login-title p{color:#edf3ff;font-size:15px;line-height:1.5;text-wrap:pretty}
+.auth.login-main .auth-main{margin-top:-24px;border-radius:24px 24px 0 0;padding:16px;background:var(--paper);gap:16px}
+.auth.login-main .panel{border:0;background:transparent;padding:0;box-shadow:none}
+.login-main .field-label{font-size:15px}
+.login-main .field-box{border-radius:16px}
+.login-main .field-label .qbtn{margin-block:-12px}
+.login-main #email-fb:empty{display:none}
+.auth.login-main .login-demo{font-weight:700;background:var(--paper-2);border-radius:24px;text-decoration:none}
+.install-offer{display:grid;grid-template-columns:minmax(0,1fr) 48px;align-items:center;gap:8px;background:var(--accent-tint);color:var(--accent);border-radius:16px}
+.install-offer button{display:flex;gap:8px;align-items:center;min-height:48px;font-size:14px;line-height:1.35;font-weight:700;border:0;background:none;cursor:pointer;padding:0}
+.install-offer button.install-open{padding:8px 0 8px 16px;text-align:left}
+.install-offer .install-open span{font-size:13px;margin-left:auto;white-space:nowrap}
+.install-offer button svg{flex:none}
+.install-offer .install-dismiss{justify-content:center}
+.install-offer p{grid-column:1/-1;font-size:14px;line-height:1.5;color:var(--ink);padding:0 16px 16px}
+.login-main .login-options #wallet-login{scroll-margin-top:16px}
+.login-main .login-options p[role=status]{text-align:center;font-size:13px}
+@media (min-width:415px) and (hover:hover) and (pointer:fine){
+  .login-main button:enabled:hover,.login-main a:hover{filter:brightness(.96)}
+  .login-main .wallet-option:hover{background:var(--accent-tint)}
+}
+.login-main .to-landing{display:inline-flex;align-items:center;min-height:48px}
+.login-main .login-check{display:flex;align-items:center;justify-content:center;color:var(--ink-2);font-size:15px;gap:8px;min-height:112px}

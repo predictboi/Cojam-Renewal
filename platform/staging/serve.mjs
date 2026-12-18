@@ -1,4 +1,5 @@
 // One-way staging web view. Credentials and signing keys never reach the client.
+import {landing} from './landing.mjs';
 import {createServer} from 'node:http';
 import {readFileSync,createReadStream,statSync,realpathSync} from 'node:fs';
 import {resolve,extname,sep} from 'node:path';
@@ -79,6 +80,7 @@ createServer(async(req,res)=>{
       return reply(round?200:202,JSON.stringify(round??{status:state.status}),mime['.json']);
     }
     if(path.includes('..')||path.includes('\\')||path.includes('/.')||path.includes('\0'))return reply(404);
+    if(path==='/launch'||path.startsWith('/launch/'))return landing(path,res,reply,mime);
     const staticPath=extname(path)?path:'/index.html';
     if(!mime[extname(staticPath)]||staticPath.startsWith('/.'))return reply(404);
     const file=realpathSync(resolve(pub,'.'+staticPath));

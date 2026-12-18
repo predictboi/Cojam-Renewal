@@ -12,6 +12,7 @@ import { Html, Shell } from '../ui/kit';
 import { qrSvg } from '../lib/qr';
 import { presetOf } from '../lib/preset';
 import { CONFIG } from '../config';
+import {canPrompt,promptInstall} from './InstallOffer';
 import { DESIGN } from '../api/mock';
 import type { Market } from '../api/types';
 
@@ -19,9 +20,6 @@ const INVITE_KEY = 'cjp.invite';
 export function savedInvite(): string | null { try { return localStorage.getItem(INVITE_KEY); } catch { return null; } }
 export function saveInvite(c: string) { try { localStorage.setItem(INVITE_KEY, c); } catch { /* */ } }
 
-type BIPEvent = Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
-let deferred: BIPEvent | null = null;
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e as BIPEvent; });
 
 function detect(): string {
   const ua = navigator.userAgent;
@@ -30,7 +28,7 @@ function detect(): string {
   if (inapp) return ios ? 'inapp-ios' : 'inapp';
   if (ios) return /CriOS|FxiOS|EdgiOS/i.test(ua) ? 'ios-other' : 'ios';
   if (matchMedia('(min-width: 900px) and (pointer: fine)').matches) return 'desktop';
-  if (/Android/i.test(ua)) return deferred ? 'android' : 'android-manual';
+  if (/Android/i.test(ua)) return canPrompt() ? 'android' : 'android-manual';
   return 'generic';
 }
 
@@ -54,7 +52,7 @@ export default function Gate() {
   const [inappMore, setInappMore] = useState(false);
   void params;
   useEffect(() => { if (invCode) { saveInvite(invCode); void api.inviteLookup(invCode).then((r) => setInviter(r.valid ? r.inviterName || null : null)).catch(() => {}); } }, [invCode]);
-  useEffect(() => { const h = () => { deferred = null; setPanelOverride(note('ok', t('g.installed'))); }; window.addEventListener('appinstalled', h); return () => window.removeEventListener('appinstalled', h); }, []);
+  useEffect(() => { const h = () => { setPanelOverride(note('ok', t('g.installed'))); }; window.addEventListener('appinstalled', h); return () => window.removeEventListener('appinstalled', h); }, []);
 
   const wide = matchMedia('(min-width: 900px) and (pointer: fine)').matches;
   const inv = /^invited/.test(v);
@@ -111,8 +109,8 @@ export default function Gate() {
   const onClick = async (e: React.MouseEvent) => {
     const el = e.target as Element;
     if (el.closest('#install')) {
-      if (deferred) { const d = deferred; await d.prompt(); const r = await d.userChoice; deferred = null; setV(r.outcome === 'accepted' ? 'accepted' : 'dismissed'); if (r.outcome === 'accepted') setTimeout(() => setV('installed'), 2200); }
-      else { setPanelOverride(note('ok', t('g.android.accepted'))); setTimeout(() => setPanelOverride(note('ok', t('g.installed'))), 2200); }
+      const result=await promptInstall();
+      setV(result==='accepted'?'accepted':result==='dismissed'?'dismissed':'android-manual');
     }
     if (el.closest('#openext')) {
       // Android in app browsers: try to hand the page to Chrome; show the manual steps if nothing happened

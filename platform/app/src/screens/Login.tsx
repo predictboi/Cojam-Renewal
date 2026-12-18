@@ -12,6 +12,7 @@ import { Html, Shell } from '../ui/kit';
 import { useOffline, usePreset } from '../state/app';
 import { useWalletStore, walletApi } from '../wallet/wallet';
 import { ensurePlayKey, setChainConfig } from '../chain/chain';
+import InstallOffer from './InstallOffer';
 import { LoginOptions } from '../wallet/LoginOptions';
 import { qaLogin } from '../config';
 import { QA_ROUND } from '../api/mock/qaRound';
@@ -38,6 +39,7 @@ export default function Login() {
   useEffect(()=>{if(ready)return;const id=setTimeout(()=>setSlow(true),10000);return ()=>clearTimeout(id)},[ready]);
   const st0 = usePreset();
   const [sp] = useSearchParams();
+  const fromSite=qaLogin && sp.get('from')==='site';
   const loc = useLocation();
   useEffect(()=>{
     const code=sp.get('invite');
@@ -48,6 +50,9 @@ export default function Login() {
   const cfg = useConfig();
   const off = useOffline();
   const authed = useWalletStore((s) => s.authenticated);
+  useEffect(()=>{
+    if(qaLogin && ready && !authed){try{localStorage.removeItem('cjp.qa.signed-in')}catch{}}
+  },[ready,authed]);
   const providers: string[] = cfg.data?.emailProviders || DESIGN.emailProviders;
   const providerNames = '<span translate="no">' + esc(cfg.data?.providerNames || DESIGN.providerNames) + '</span>';
   const initialEmail = ({ bademail: 'minji@naver', unsupported: 'minji@proton.me', typo: 'minji@gmial.com', empty: '', '': '', offline: '' } as Record<string, string>)[st0] ?? DESIGN.user.email;
@@ -113,6 +118,8 @@ export default function Login() {
       if(qaLogin){
         setDone(3);
         qc.clear();
+        try{localStorage.setItem('cjp.qa.signed-in','1')}catch{}
+        if(fromSite){location.replace('/launch/?lang='+lang);return}
         nav(sp.has('topics')?'/?topics=1':'/',{replace:true});
         return;
       }
@@ -149,7 +156,7 @@ export default function Login() {
     const f = factsRef.current; if (!f) return;
     f.hidden = false;
   });
-  const headline = step === 'email' ? t('a.h1') : step === 'code' ? t('a.code.h1') : t('a.setup.h1');
+  const headline = step === 'email' ? (fromSite?tr('코잼 로그인','Sign in to COJAM','COJAMにログイン'):tr('오늘의 예측','Daily predictions','今日の予想')) : step === 'code' ? t('a.code.h1') : t('a.setup.h1');
 
   let panel: React.ReactNode;
   if (step === 'email') {
@@ -248,12 +255,20 @@ export default function Login() {
   return (
     <Shell bare docTitle={headline} raw={
       <div className="auth login-main">
-        <Html as="header" className="gate-bar" html={plate(true) + langSelect(currentLang(), ENABLED_LANG_NAMES)} />
-        <div className="oxford" aria-hidden="true" />
+        <div className="login-cover">
+          <Html as="header" className="gate-bar" html={(QA_ROUND ? '<a data-rr="" class="to-landing" href="/launch/?lang='+lang+'">'+plate()+'</a>' : plate()) + langSelect(currentLang(), ENABLED_LANG_NAMES)} />
+          <div className="login-title">
+            <h1 id="h1">{headline}</h1>
+            {step==='email'&&<p>{fromSite?tr('한 번 로그인하면 예측 앱에서도 이어서 이용할 수 있어요.','Sign in once to continue to the app.','ログインすると、予想アプリでもそのまま続けられます。'):tr('로그인하고 매일 다섯 문제에 도전하세요.','Sign in to make five predictions a day.','ログインして毎日5問に挑戦しましょう。')}</p>}
+          </div>
+        </div>
         <div className="auth-main">
-          <div className="stack-12"><h1 id="h1">{headline}</h1><p className="auth-lede" id="lede" hidden={step !== 'email'}>{tr('이메일, 텔레그램 또는 지갑으로 시작하세요.','Use your email, Telegram or wallet.','メール、Telegram、ウォレットで始めましょう。')}</p></div>
-          <section className="panel" id="panel">{panel}</section>
-          {QA_ROUND && <a className="login-demo" data-rr="" href="/?demo=1&topics=1">{tr('로그인 없이 데모 보기','View demo without signing in','ログインせずにデモを見る')}</a>}
+          {step==='email'&&!fromSite&&!authed&&ready&&<InstallOffer/>}
+          {step==='email'&&(!ready&&!slow||authed)&&!CONFIG.mockWallet
+            ? <div className="login-check" role="status"><span className="spin"/>{tr('로그인 상태를 확인하고 있어요.','Checking your session…','ログイン状態を確認しています。')}</div>
+            : <section className="panel" id="panel">{panel}</section>}
+          {fromSite&&<a className="login-demo" data-rr="" href={'/launch/?lang='+lang}>{tr('홈페이지로 돌아가기','Back to website','サイトに戻る')}</a>}
+          {QA_ROUND && !fromSite && <a className="login-demo" data-rr="" href="/?demo=1&topics=1">{tr('로그인 없이 데모 보기','View demo without signing in','ログインせずにデモを見る')}</a>}
           {/* three plain lines between hairlines: no icon row */}
           {!QA_ROUND && <Html as="ul" className="facts" id="facts" ref={factsRef} html={'<li>' + t('a.fact.1') + '</li><li>' + t('a.fact.2') + '</li><li>' + t('a.fact.3') + '</li>'} />}
         </div>

@@ -143,3 +143,13 @@
 .sc-rank .pin .pin-pts{white-space:nowrap}
 .sc-rank .krow.is-me .krow-name{gap:8px}
 .sc-rank .pin--wide .pin-main{min-width:0}
+
+/* One shared measure for the app, tab bar, undo tray and modal sheets.
+   Wide touch-only displays retain the unfolded layout. */
+@media (min-width: 415px) and (pointer: fine) and (hover: hover) {
+  :root,:root:lang(ja){--app-w:414px;--gutter:16px}
+  .app:not(.is-gate){box-shadow:0 0 0 1px #0b153015,0 16px 48px #0b153014}
+}
+@media (min-width: 540px) and (pointer: fine) and (hover: hover) {
+  body{background-color:#eaf0fc;background-image:linear-gradient(#124cc40a 1px,transparent 1px),linear-gradient(90deg,#124cc40a 1px,transparent 1px);background-size:48px 48px}
+}
