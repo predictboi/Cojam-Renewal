@@ -85,7 +85,7 @@ export default function Results() {
     let m = '';
     const ans = r.answer || (r.outcome === 'miss' ? (r.choice === 'r' ? 'l' : 'r') : r.choice) || 'r';
     // the evidence of the deciding run (GET /v1/results evidenceUrl) as a link; the design's sentence without one
-    const ev = r.evidenceUrl && /^https:\/\//.test(r.evidenceUrl)
+    const ev = QA_ROUND ? esc(tx.rule || '—') : r.evidenceUrl && /^https:\/\//.test(r.evidenceUrl)
       ? '<a class="linkish" href="' + esc(r.evidenceUrl) + '" target="_blank" rel="noopener" translate="no">' + esc(new URL(r.evidenceUrl).hostname.replace(/^www\./, '')) + icon('ext', 16) + '</a>'
       : t('p.evidence');
     if (set) m += '<span><b>' + t('r.x.answer') + ':</b> ' + esc(ans === 'l' ? tx.left : tx.right) + '</span><span><b>' + t('r.x.evidence') + ':</b> ' + ev + '</span><span><b>' + t('r.x.setat') + ':</b> ' + F.date(r.setAt || date, true) + '</span>';

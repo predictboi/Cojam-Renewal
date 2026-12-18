@@ -81,6 +81,7 @@ export interface Market {
   choice: { chain: 0 | 1 | 2 };         // 1 = left (choice A), 2 = right (choice B)
 }
 export interface Today {
+  checkedAt?: number;                   // last successful round read in staging, never a cache fallback
   dayId: number;
   opensAt: number; nextOpenAt: number;  // unix ms
   state: 'open' | 'empty' | 'closed';   // NEW: empty = no set published yet; closed = the set closed while open

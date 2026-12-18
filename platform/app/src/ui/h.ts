@@ -107,11 +107,9 @@ export function seg(items: { label: string; value?: string; on?: boolean; href?:
 /** "?": an explanation is never on the surface of a screen; it is one tap away, in a short sheet (see ui/info.ts) */
 export const qbtn = (id: string, topic = '') => '<button type="button" class="qbtn" data-info="' + id + '" aria-haspopup="dialog" aria-label="' + esc(t('pp.more', { topic })) + '"><span aria-hidden="true">?</span></button>';
 /** the steps of the "how answers are set" sheet, opened from the source line of a question */
-export function aiSheetHtml(rule: string, when: string, source?:{sourceUrl?:string;source?:string;secondary?:string;focus?:Record<string,string>}): string {
+export function aiSheetHtml(rule: string, when: string, source?:{focus?:Record<string,string>}): string {
   return '<h2>' + esc(source?.focus?.[currentLang()]||t('h.ai.h')) + '</h2><ol class="txsteps txsteps--plain">' + ['h.ai.1', 'h.ai.2', 'h.ai.3'].map((k, i) => '<li><span class="n">' + (i + 1) + '</span><span>' + t(k) + '</span></li>').join('') + '</ol>' +
     (rule || when ? rows([rule ? [t('h.ai.src'), esc(rule)] : null, when ? [t('h.ai.when'), when] : null]) : '') +
-    (source?.sourceUrl ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="'+esc(source.sourceUrl)+'">'+esc(source.source||'')+' ↗</a>' : '') +
-    (source?.secondary ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="'+esc(source.secondary)+'">'+esc(new URL(source.secondary).hostname)+' ↗</a>' : '') +
     '<p class="sheet-warn">' + icon('undo', 18) + '<span>' + t('pp.rule.final') + '</span></p>' +
     '<div class="sheet-acts">' + btn(t('common.close'), { block: true, attrs: 'data-sheet-close' }) + '</div>';
 }

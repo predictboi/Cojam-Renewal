@@ -48,7 +48,6 @@ type Picks = Record<string, 1 | 2>;
 export const marketId = (i: number) => String(ROUND_DAY * 5 + i);
 const fmt = (v: number) => v.toLocaleString('en-US',{maximumFractionDigits:10});
 export function qaSource(id:string){return multi?last?.find((_,i)=>marketId(i)===id):undefined}
-export const evidence = (coin: string) => last?.find(q=>q.symbol===coin)?.sourceUrl ?? 'https://www.okx.com/api/v5/market/history-candles?instId='+coin+'-USDT&bar=1m&after='+RESOLVE+'&limit=1';
 const isPrice = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
 
 function parseSnapshot(payload: unknown): Question[] {
@@ -61,7 +60,7 @@ function parseSnapshot(payload: unknown): Question[] {
     if(new Set(input.markets.map(m=>m.category)).size!==5)throw bad();
     for(const q of input.markets){
       if(!q.category||!q.source||!q.sourceUrl?.startsWith('https://')||q.secondary&&!q.secondary.startsWith('https://')||
-        !q.at||q.at<=CLOSE||!Number.isFinite(q.threshold)||!q.votes.every(v=>Number.isInteger(v)&&v>=0)||q.votes[0]+q.votes[1]!==30)throw bad();
+        !q.at||q.at<=CLOSE||!Number.isFinite(q.threshold)||q.votes.length!==2||!q.votes.every(v=>Number.isSafeInteger(v)&&v>=0)||q.votes[0]+q.votes[1]!==30)throw bad();
       for(const lang of ['ko','en','ja'] as Lang[])if(!q.text[lang]?.title||!q.text[lang].rule)throw bad();
       if(q.outcome && (stage!=='settled'||!Number.isFinite(q.price)||q.outcome!==(q.price!>q.threshold?2:1)))throw bad();
     }
@@ -108,6 +107,7 @@ async function freshRound() {
     throw new ApiError('NETWORK','Starting the next round');
   }
   const questions=parseSnapshot(snapshot);
+  readAt=Date.now();
   const safe={openedAt:new Date(OPEN),closesAt:new Date(CLOSE),resolvesAt:new Date(RESOLVE),source:multi?'MULTI':'OKX',stage,quote:'USDT',payout,markets:questions};
   try { localStorage.setItem(CACHE_ID,JSON.stringify(safe)); } catch { /* private mode */ }
   return questions;
@@ -116,7 +116,7 @@ async function freshRound() {
 export function getRound(): Promise<Question[]> {
   // Share one request among the mounted queries. Always recheck on crossing the price publication time.
   if (last && Date.now()-readAt<5000 && !(readAt<RESOLVE && Date.now()>=RESOLVE)) return Promise.resolve(last);
-  if (!inflight) inflight=freshRound().then(q=>{last=q;readAt=Date.now();return q;}).finally(()=>{inflight=undefined;});
+  if (!inflight) inflight=freshRound().then(q=>{last=q;return q;}).finally(()=>{inflight=undefined;});
   return inflight;
 }
 
@@ -150,7 +150,7 @@ export function qaToday(picks: Picks, paid: boolean): Today {
     return {marketId:id,slot,n:slot+1,category:q.category??'crypto',imageUrl:null,closesAt:CLOSE,resolvesAt:q.at??RESOLVE,
             text:q.text,choice:{chain:choice},...(choice?{split:split(q)}:{})};
   });
-  return {dayId:ROUND_DAY,opensAt:OPEN,nextOpenAt:CLOSE,state:canPick()?'open':'closed',
+  return {dayId:ROUND_DAY,checkedAt:readAt,opensAt:OPEN,nextOpenAt:CLOSE,state:canPick()?'open':'closed',
     markets,completed:paid,welcomePaid:false,inviterName:null};
 }
 
@@ -165,7 +165,7 @@ export function qaResults(picks: Picks, paid: boolean): Results {
     const answer=outcome(q);
     rows.push({marketId:id,category:q.category??'crypto',text:q.text,choice:choice===1?'l':'r',
       outcome:answer===null?'wait':answer===choice?'hit':'miss',expectedAt:q.at??RESOLVE,split:split(q),
-      ...(answer===null?{}:{answer:answer===1?'l':'r',setAt:RESOLVE,evidenceUrl:evidence(q.symbol)})});
+      ...(answer===null?{}:{answer:answer===1?'l':'r',setAt:RESOLVE})});
   }
   const hits=qaHits(picks), points=(paid?100:0)+hits*50, answered=rows.length;
   const settled=rows.filter(r=>r.answer).length;

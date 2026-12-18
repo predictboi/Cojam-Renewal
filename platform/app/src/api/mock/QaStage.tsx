@@ -1,9 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useToday } from '..';
+import { Trends } from '../../insights/Trends';
+import { readyForTrends } from '../../insights/trendStats';
 import i18n, { useLang } from '../../i18n';
 import { Shell } from '../../ui/kit';
-import { multi, archived, stage, roundKind, clock, payout, CLOSE, OPEN, RESOLVE, getRound, outcome, evidence, split } from './qaRound';
+import { multi, archived, stage, roundKind, clock, payout, CLOSE, OPEN, RESOLVE, getRound, outcome, split } from './qaRound';
 
 export function stagingCopy() {
   const copy:Record<string,string[]>={
@@ -49,7 +52,8 @@ export function QaStyles() {
     .qa-price h2 b{font-size:13px;color:var(--accent);background:var(--accent-tint);padding:4px 8px;border-radius:16px}
     .qa-price p{font-size:14px;color:var(--ink-2)}
     .qa-price p strong{color:var(--ink);font-variant-numeric:tabular-nums}
-    .qa-price a{min-height:48px;display:flex;align-items:center;color:var(--accent);font-weight:700}
+    .qa-price .qa-result{border-top:1px solid var(--line);padding-top:8px}
+    .qa-price .qa-result strong{font-size:16px}
     .qa-close .btn{display:flex;justify-content:center;align-items:center;min-height:48px;text-decoration:none}
     .app.sc-results .history-next{display:none}
     .app.sc-results .battle-link{margin-left:auto}
@@ -64,6 +68,8 @@ const phase=()=>Date.now()<OPEN?'early':Date.now()<CLOSE?'open':Date.now()<RESOL
 // Show all five results after close even if the visitor made no picks.
 export function QaPlay({children}:{children:ReactNode}) {
   const [status,change]=useState(phase);
+  const home=useLocation().pathname!=='/done';
+  const today=useToday(home && status==='open');
   const client=useQueryClient();
   const {lang}=useLang();
   const tr=(ko:string,en:string,ja:string)=>lang==='ko'?ko:lang==='ja'?ja:en;
@@ -85,6 +91,7 @@ export function QaPlay({children}:{children:ReactNode}) {
     if(!round.data?.some(q=>outcome(q))) return;
     for(const key of ['wallet','results','data','me']) void client.invalidateQueries({queryKey:[key]});
   },[round.data,client]);
+  if(status==='open' && home && readyForTrends(today.data))return <Trends day={today.data}/>;
   if(status==='open') return <>{children}</>;
   const count=round.data?.filter(q=>outcome(q)).length || 0;
   const title=status==='early'?tr('오픈 전입니다','Not open yet','受付開始前です'):tr('예측을 마감했어요','Round closed','受付を終了しました');
@@ -105,9 +112,7 @@ export function QaPlay({children}:{children:ReactNode}) {
         <h2>{i18n.t('cat.'+q.category)}<b>{result?q.text[lang][result===2?'right':'left']:tr('판정 대기','Pending','判定待ち')}</b></h2>
         <h3>{q.text[lang].title}</h3>
         <p>{q.text[lang].rule}</p>
-        <p>{result?tr('확인 결과','Recorded result','確認結果'):tr('확인 예정','Expected','確認予定')} <strong>{result?(q.detail?.homeScore!=null?q.detail.homeScore+' – '+q.detail.awayScore:q.symbol==='fed'?q.text[lang][result===2?'right':'left']:q.price?.toLocaleString('en-US',{maximumFractionDigits:10})):q.text[lang].settle}</strong></p>
-        <a href={q.sourceUrl} target="_blank" rel="noreferrer">{q.source} ↗</a>
-        {q.secondary&&<a href={q.secondary} target="_blank" rel="noreferrer">{new URL(q.secondary).hostname} ↗</a>}
+        <p className="qa-result">{result?tr('확인 결과','Recorded result','確認結果'):tr('확인 예정','Expected','確認予定')} <strong>{result?(q.detail?.homeScore!=null?q.detail.homeScore+' – '+q.detail.awayScore:q.symbol==='fed'?q.text[lang][result===2?'right':'left']:q.price?.toLocaleString('en-US',{maximumFractionDigits:10})):q.text[lang].settle}</strong></p>
       </section>
     })}</div>
   </Shell>;
@@ -133,7 +138,6 @@ export function QaPlay({children}:{children:ReactNode}) {
         <p>{tr('종가','Close','終値')}<strong>{answer?price(q.price!):'—'}</strong></p>
         {status!=='early' && votes.rightShare!==null && <p>{tr('테스트 지갑','Test wallets','テストウォレット')} {votes.players}
           <strong>{q.text[lang].right} {votes.rightShare}%</strong></p>}
-        {answer && <a href={evidence(q.symbol)} target="_blank" rel="noreferrer">{tr('OKX 원본 확인','OKX candle data','OKXのデータ')} ↗</a>}
       </section>;
     })}</div>
     <Link className="btn" to="/data">{tr('테스트 지갑 응답 분포','Test wallet breakdown','テストウォレットの集計')}</Link>

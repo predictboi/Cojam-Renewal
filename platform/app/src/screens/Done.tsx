@@ -1,3 +1,5 @@
+import { QA_ROUND, roundKind } from '../api/mock/qaRound';
+import { readyForTrends } from '../insights/trendStats';
 import { crowdLine } from '../ui/crowd';
 import { useOnLeave } from '../lib/useOnLeave';
 // H3 Day done: an extra edition (platform/design-variants/paper/done.html, MOTION.md section 2). It opens the moment the
@@ -171,6 +173,13 @@ export default function Done() {
     if (st === 'zero') setTimeout(() => toast(t('h.new')), 600);
     return () => document.removeEventListener('cd:zero', z);
   }, [st]);
+
+  // Keep the fifth pick's undo and reward animation. Once credited, Home owns the breakdown.
+  useEffect(() => {
+    if (QA_ROUND && mode === 'settled' && readyForTrends(today.data)) {
+      nav(roundKind === 'preview' ? '/?topics=1' : '/', { replace: true });
+    }
+  }, [mode, today.data, nav]);
 
   /* ---------- the page ---------- */
   const shownPhase: 'undo' | 'saving' | 'paid' = !animate ? (phase === 'saving' ? 'saving' : 'paid') : mode === 'undo' ? 'undo' : mode === 'saving' ? 'saving' : 'paid';

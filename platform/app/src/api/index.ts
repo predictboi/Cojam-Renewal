@@ -30,7 +30,7 @@ export function useConfig() {
   });
 }
 export const useMe = (enabled = true) => useQuery({ queryKey: useKey('me'), queryFn: api.me, enabled });
-export const useToday = (enabled = true) => useQuery({ queryKey: useKey('today'), queryFn: api.today, refetchInterval: 60_000, enabled });
+export const useToday = (enabled = true) => useQuery({ queryKey: useKey('today'), queryFn: api.today, refetchInterval: q => QA_ROUND && q.state.data?.completed && q.state.data.state === 'open' ? 15_000 : 60_000, enabled });
 export const useWallet = (enabled = true) => useQuery({ queryKey: useKey('wallet'), queryFn: api.wallet, refetchInterval: 30_000, enabled });
 export const useResults = (enabled = true) => useQuery({ queryKey: useKey('results'), queryFn: () => api.results(), enabled, ...(QA_ROUND ? {refetchInterval:qaRefresh} : {}) });
 export const useRanking = (week: 'current' | 'last') => useQuery({ queryKey: useKey('ranking', week), queryFn: () => api.ranking(week), refetchInterval: 30_000 });
