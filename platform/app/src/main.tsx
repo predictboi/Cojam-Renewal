@@ -14,13 +14,19 @@ import './styles/v15.css';
 import './styles/header.css';
 import { CONFIG } from './config';
 import { queryClient } from './api';
-import { App } from './App';
+import { App, isStandalone } from './App';
 import { installBehaviours } from './ui/behaviours';
 import { installTxHandlers } from './ui/tx';
 import { installMockWallet } from './wallet/mockWallet';
 
 import {QA_ROUND,connectRound,watchRollover} from './api/mock/qaRound';
 import {stagingCopy} from './api/mock/QaStage';
+// Browser and wallet tabs already provide their own system-bar clearance.
+if (isStandalone()) {
+  document.documentElement.setAttribute('data-standalone', '');
+  document.querySelector('meta[name="viewport"]')?.setAttribute('content',
+    'width=device-width, initial-scale=1, viewport-fit=cover');
+}
 installBehaviours();
 installTxHandlers();
 

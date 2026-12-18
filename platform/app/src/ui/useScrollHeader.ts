@@ -18,7 +18,7 @@ export function useScrollHeader(path: string) {
       frame = 0;
       const y = position(), delta = y - last;
       last = y;
-      if (y <= 8 || bar.querySelector(':focus-visible')) return reveal();
+      if (y < bar.offsetHeight || bar.querySelector(':focus-visible')) return reveal();
       if (sheet.isOpen() || !delta) return;
       travel = Math.sign(delta) === Math.sign(travel) ? travel + delta : delta;
       if (travel <= -8) reveal();

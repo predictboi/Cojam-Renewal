@@ -224,7 +224,7 @@
  "k.play": "Try today’s questions",
  "k.void": "Not awarded",
  "k.tied": "Tied",
- "k.closed": "Last week’s round is over. Results confirmed by {time} can still earn points. Prizes go out afterward.",
+ "k.closed": "Payouts after {time}",
  "k.last": "You ranked #{rank} last week. We sent {amount} CT to your wallet.",
  "k.rank.sr": "Rank {n}",
  "k.rankth": "#{n}",

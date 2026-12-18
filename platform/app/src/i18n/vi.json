@@ -225,7 +225,7 @@
  "k.play": "Dự đoán hôm nay",
  "k.void": "Không trao thưởng",
  "k.tied": "Đồng hạng",
- "k.closed": "Đã kết thúc tuần. Các câu có kết quả muộn vẫn được tính điểm đến {time}. Sau đó, phần thưởng sẽ được gửi.",
+ "k.closed": "Trả thưởng sau {time}",
  "k.last": "Tuần trước bạn xếp hạng {rank}. Đã gửi {amount} CT vào ví của bạn.",
  "k.rank.sr": "Hạng {n}",
  "k.rankth": "#{n}",

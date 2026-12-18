@@ -61,9 +61,10 @@ export default function Ranking() {
     // the time left is on the dateline; beside the pool sits the way to the rules (or, for a closed week, its state)
     const how = '<button type="button" class="linkish" id="how">' + t('k.split.q') + icon('chev', 16) + '</button>';
     const right = '<div class="end">' + (w === 'last' && d.state !== 'sent' ? tag(t('k.final.h'), 'ink') : '') + how + '</div>';
-    // when the prizes go out: a short labelled fact under the pool (a week already sent says so in its notice)
-    const when = d.state === 'sent' ? '' : '<p class="fact pool-when"><b>' + t('k.sent.lbl') + '</b>' + t('k.final.time') + '</p>';
-    return '<section class="sec pool"><div class="pool-top"><div class="mhero"><p class="lbl">' + t(w === 'last' ? 'k.lastweek' : 'k.pool') + '</p><p class="fig fig--xl">' + F.int(d.pool.ct) + '<small>CT</small></p></div>' + right + '</div>' + when + '</section>';
+    const when = d.state === 'sent'
+      ? t('k.sent') + (d.airdropTx ? ' <a href="' + (cfgQ.data?.explorer || CONFIG.chain.explorer) + '/tx/' + d.airdropTx + '" target="_blank" rel="noopener">' + t('w.scan') + '</a>' : '')
+      : t('k.closed', { time: t('k.final.time') });
+    return '<section class="sec pool"><div class="pool-top"><div class="mhero"><p class="lbl">' + t(w === 'last' ? 'k.lastweek' : 'k.pool') + '</p><p class="fig fig--xl">' + F.int(d.pool.ct) + '<small>CT</small></p></div>' + right + '</div>' + '<p class="pool-when">' + when + '</p></section>';
   }
   function list(): string {
     const colsHead = '<p class="cols" aria-hidden="true"><span>' + t('pp.rank.col') + '</span><span>' + t('pp.player.col') + '</span><span>' + t('pp.pts.col') + '</span><span>' + t('k.col.prize') + '</span></p>';
@@ -84,8 +85,7 @@ export default function Ranking() {
     let n = '';
     rowN = 0;
     if (held) n = hold(t('hold.rank'));
-    else if (w === 'last' && d) n = d.state === 'sent' ? note('ok', t('k.sent') + ' <a href="' + (cfgQ.data?.explorer || CONFIG.chain.explorer) + '/tx/' + (d.airdropTx || '') + '" target="_blank" rel="noopener">' + t('w.scan') + '</a>') : note('', t('k.closed', { time: t('k.final.time') }));
-    else if (d?.lastWeek) n = note('ok', t('k.last', { rank: d.lastWeek.rank, amount: F.prize(d.lastWeek.amount) }));
+    else if (w === 'this' && d?.lastWeek) n = note('ok', t('k.last', { rank: d.lastWeek.rank, amount: F.prize(d.lastWeek.amount) }));
     return n + pool() + '<section class="sec sec-rule"><div class="sh"><h2>' + t('k.top') + '</h2>' + (loading || w === 'last' ? '' : stamp(12)) + '</div>' +
       '<div class="ktable">' + list() + '</div></section>' + around();
   }
@@ -122,31 +122,6 @@ export default function Ranking() {
     return () => io.disconnect();
   }, [week, loading, q.dataUpdatedAt]); // eslint-disable-line
   useEffect(() => { if (st === 'how' && d) howSheet(d); }, [!!d]); // eslint-disable-line
-  /* At rest the pinned own bar never cuts through a row: the table is set down by the few pixels it takes for a row to end
-     exactly at the bar's top edge (on load, once the bar has come in, on resize, fonts and week change) */
-  useEffect(() => {
-    const wholeRows = () => {
-      const sec = document.querySelector('#view .sec-rule') as HTMLElement | null, p = document.getElementById('pin'); if (!sec) return;
-      // measured with transitions off (under reduced motion every property still transitions for a moment, so a read in the same frame would be stale)
-      const v = document.getElementById('view'); v?.classList.add('is-measuring'); requestAnimationFrame(() => v?.classList.remove('is-measuring'));
-      sec.style.marginTop = '';
-      if (!p || p.classList.contains('is-flow') || p.classList.contains('is-away') || window.scrollY > 0) return;
-      // the bar's resting edge (it may still be sliding up as a ticker strip): the top of the tab bar minus its own height
-      const tb = document.querySelector('.tb'); const top = (tb ? tb.getBoundingClientRect().top : innerHeight) - p.offsetHeight;
-      for (const r of Array.from(document.querySelectorAll('#top10 .krow, #view .sh, #view .cols'))) {
-        const q = r.getBoundingClientRect();
-        // the exact (fractional) offset: a whole pixel rounded up would leave up to 1 px of the row above under the bar
-        if (q.top < top - 0.5 && q.bottom > top + 0.5) { sec.style.marginTop = (Math.ceil((top - q.top) * 100) / 100) + 'px'; break; }
-      }
-    };
-    wholeRows();
-    const tms = [setTimeout(wholeRows, 400), setTimeout(wholeRows, 800)];
-    window.addEventListener('resize', wholeRows); void document.fonts?.ready.then(wholeRows); document.fonts?.addEventListener?.('loadingdone', wholeRows);
-    // rows change height as late font subsets arrive: measure again whenever the table changes size (idempotent, so it settles)
-    const ro = new ResizeObserver(() => wholeRows()); const v = document.getElementById('top10'); if (v) ro.observe(v);
-    return () => { ro.disconnect(); tms.forEach(clearTimeout); window.removeEventListener('resize', wholeRows); document.fonts?.removeEventListener?.('loadingdone', wholeRows); };
-  }, [week, loading, q.dataUpdatedAt]); // eslint-disable-line
-
   let pin: React.ReactNode = null;
   if (!loading && d && !q.isError && st !== 'error') {
     const identity = <b className="rank-identity">

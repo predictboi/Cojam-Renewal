@@ -13,7 +13,7 @@ body{background:var(--stage);letter-spacing:-.012em}
 .mast,.app main>.dateline,.app main>.ph>.ph-top{
  background-color:var(--accent);background-image:var(--grid);background-size:54px 48px;color:white;
 }
-.mast{padding-top:env(safe-area-inset-top)}
+.mast{padding-top:var(--safe-top)}
 .mast .plate{background:white;padding:4px 13px 4px 4px;border-radius:44px;gap:6px;font-size:17px}
 .pts-in,.me-in,.me[aria-current] .me-in{border:1px solid #ffffff77;background:#ffffff23;color:white;border-radius:40px}
 .pts-in{padding:0 13px;height:34px}
@@ -102,7 +102,7 @@ body{background:var(--stage);letter-spacing:-.012em}
 .is-done .pg{order:2}
 .sheet,.panel,.toast,.note,.amt,.field-in,.amount,.code-block,.setup,.dr-crowd{border-radius:16px}
 @media(max-height:730px){
- .mast{--mast-h:48px}.app main>.ph>.ph-top{padding-block:3px 8px}.ph-top p{display:none}
+ .app main>.ph>.ph-top{padding-block:3px 8px}.ph-top p{display:none}
  .daily-switch{margin-top:8px}.ph .ph-line{margin-top:6px;gap:3px}
  .app.is-home .qcard .qcard-top{margin-top:8px}
  .app.is-home .qcard .qcard-body{padding-block:5px 10px;gap:5px}

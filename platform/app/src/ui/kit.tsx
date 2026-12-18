@@ -295,6 +295,10 @@ export function OffBar() {
 /** the dateline: date, issue and one live fact of the screen */
 export const Dateline = ({ live, cls }: { live?: string; cls?: string }) => <div className={'dateline' + (cls ? ' ' + cls : '')} dangerouslySetInnerHTML={{ __html: datelineInner(live) }} />;
 
+// These pairs navigate to a new screen, so the old switch does not survive the route.
+let previousPath = '';
+const pairedViews: Record<string,string> = {'/':'/list', '/list':'/', '/staking':'/stakes', '/stakes':'/staking'};
+
 /* ---------- the screen shell (App.mount) ---------- */
 export interface ShellProps {
   tab?: string; back?: string; title?: string; docTitle?: string; head?: ReactNode; pin?: ReactNode; bare?: boolean; offline?: boolean;
@@ -315,6 +319,10 @@ export function Shell(p: ShellProps) {
   /* a section change is a quick page turn (under 200 ms, on the content only, never on the chrome): a tab further right comes
      from the right, a sub page comes from the right, going back comes from the left; the same section again only settles */
   useLayoutEffect(() => {
+    if (pairedViews[loc.pathname] === previousPath && !reduceMotion()) {
+      mainRef.current?.querySelector('.mtabs')?.setAttribute('data-slide-in', '');
+    }
+    previousPath = loc.pathname;
     const now = { i: p.tab && TAB_ORDER[p.tab] !== undefined && !p.back ? TAB_ORDER[p.tab] : 5, sub: !!p.back || !!p.bare };
     let was: { i: number; sub: boolean } | null = null;
     try { was = JSON.parse(sessionStorage.getItem('cjp.nav') || 'null'); sessionStorage.setItem('cjp.nav', JSON.stringify(now)); } catch { /* */ }

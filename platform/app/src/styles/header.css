@@ -1,9 +1,8 @@
 /* Global navigation occupies one line. Screen titles and timing scroll with the content. */
-.app{--mast-h:56px}
-.app>.mast{flex:none;--mast-h:56px;transform:translateY(0)}
+.app>.mast{flex:none;transform:translateY(0)}
 .app>.mast[data-hidden]{transform:translateY(-101%);pointer-events:none}
 .app.is-home>.mast{position:absolute;inset:0 0 auto}
-.app.is-home>main{padding-top:calc(var(--mast-h) + env(safe-area-inset-top));scroll-padding-top:var(--mast-h)}
+.app.is-home>main{padding-top:calc(var(--mast-h) + var(--safe-top));scroll-padding-top:var(--mast-h)}
 .app .mast-in{gap:8px}
 .app .mast .plate{font-size:16px;font-weight:900;letter-spacing:-.025em;padding:4px 12px 4px 4px}
 .app .mast .mast-home{flex:initial}
@@ -175,3 +174,43 @@
 .fine.legal-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .fine.legal-links a:not(.btn){display:flex;align-items:center;justify-content:center;min-height:48px;margin:0;padding:8px;border-radius:16px;text-align:center;text-wrap:balance;line-height:1.4;color:var(--accent);background:var(--paper-2);font-weight:700;text-decoration:none}
 .fine.legal-links a:hover{background:var(--accent-tint)}
+
+/* Keep the settlement time with the pool and a stable gap before the leaderboard. */
+.sc-rank .pg,.sc-rank .pg-view{gap:16px}
+.sc-rank .pool{padding:16px;gap:8px}
+.sc-rank .pool-when{color:#d7e3ff;font-size:14px;line-height:1.45;text-wrap:pretty}
+.sc-rank .pool-when a{color:inherit}
+.sc-rank .pool .end .linkish{margin-bottom:0}
+.sc-rank .pool-top{align-items:center;gap:8px}
+.sc-rank .pg-view>.sec-rule{padding-top:16px}
+
+/* One sliding surface moves behind the labels. Its bounds follow the first grid cell,
+   so changes in label length or viewport width need no measurement. */
+@supports selector(:has(*)){
+ .app :is(.seg:not(.lang-options),.period,.mtabs,.ms-tasks nav){
+   display:grid;position:relative;isolation:isolate;grid-auto-flow:column;
+   grid-template-columns:none;grid-auto-columns:minmax(0,1fr);gap:8px;
+   --step:calc(100% + 8px);--slot:0;--slide:280ms cubic-bezier(.22,.76,.24,1);
+ }
+ .app :is(.seg:not(.lang-options),.period,.mtabs,.ms-tasks nav):has(> :nth-child(2):is([aria-pressed=true],[aria-current])){--slot:1}
+ .app :is(.seg:not(.lang-options),.period,.ms-tasks nav):has(> :nth-child(3)[aria-pressed=true]){--slot:2}
+ .app :is(.seg:not(.lang-options),.period):has(> :nth-child(4)[aria-pressed=true]){--slot:3}
+ .app :is(.seg:not(.lang-options),.period,.mtabs,.ms-tasks nav)::before{
+   content:"";position:absolute;grid-area:1/1/2/2;inset:0;pointer-events:none;z-index:-1;
+   background:var(--lime);border-radius:999px;box-shadow:inset 0 0 0 1.5px var(--ink);
+   transform:translateX(calc(var(--slot) * var(--step)));
+ }
+ .app :is(.seg:not(.lang-options),.period,.mtabs,.ms-tasks nav)>:is(button,a){
+   background:transparent;box-shadow:none;margin-block:0;min-width:0;
+ }
+ .app .daily-switch .mtabs a[aria-current],.app .ms-tasks nav button[aria-pressed=true]{
+   background:transparent;box-shadow:none;border:1px solid transparent;
+ }
+ .app :is(.daily-switch .mtabs,.ms-tasks nav)::before{box-shadow:inset 0 0 0 2px var(--ink)}
+ .app .cs15-settings .seg::before{border-radius:12px}
+ @media(prefers-reduced-motion:no-preference){
+   .app :is(.seg:not(.lang-options),.period,.ms-tasks nav)::before{transition:transform var(--slide)}
+   .app .mtabs[data-slide-in]::before{animation:switch-view var(--slide)}
+   @keyframes switch-view{from{transform:translateX(calc((1 - var(--slot)) * var(--step)))}}
+ }
+}
