@@ -53,6 +53,7 @@ export interface TestUser {
   name: string;
   token: string;
   privyUserId: string;
+  verifiedLogin?: "telegram" | "wallet";
   email: string;
   key: Hex;
   wallet: Address;
@@ -74,7 +75,7 @@ export function stubVerifier(users: Map<string, TestUser>): AuthVerifier {
     async profile(id) {
       const u = [...users.values()].find((x) => x.privyUserId === id);
       if (!u) throw new AuthFailed("unknown user");
-      return { email: u.email, wallet: u.wallet };
+      return { email: u.email || null, wallet: u.wallet, verifiedLogin: u.verifiedLogin };
     },
   };
 }

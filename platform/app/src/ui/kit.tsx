@@ -2,7 +2,9 @@
 // Markup and class names match the prototype, so tokens.css and components.css style them unchanged.
 import { createElement, forwardRef, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { t } from '../i18n';
+import { currentLang,t } from '../i18n';
+import { CONFIG } from '../config';
+import { QA_ROUND } from '../api/mock/qaRound';
 import { F, reduceMotion } from '../lib/fmt';
 import { datelineInner, icon, skel } from './h';
 import { dropToast, sheet, useUi } from '../state/ui';
@@ -132,6 +134,7 @@ function AppMenu() {
       <button type="button" aria-label={t('common.close')} onClick={()=>sheet.close()}><Icon name="x" size={22}/></button>
     </div>
     <nav className="quick-menu" aria-label={t('hd.menu')}>
+      {QA_ROUND && CONFIG.mockWallet && <a href="/login?topics=1" data-rr=""><Icon name="lock" size={22}/>{currentLang()==='ko'?'로그인':currentLang()==='ja'?'ログイン':'Log in'}</a>}
       {links.map(([href,icon,key])=><Link key={href} to={href} onClick={()=>sheet.close()}><Icon name={icon} size={22}/>{t(key)}</Link>)}
     </nav>
   </>;

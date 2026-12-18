@@ -14,7 +14,9 @@ import { live, sheet, toast } from '../state/ui';
 import { loadPlayKey } from '../chain/playKey';
 import { revokePlayKey } from '../chain/chain';
 import { outbox, hasOutbox } from '../chain/outbox/runner';
-import { walletApi } from '../wallet/wallet';
+import { ExportWallet } from '../wallet/ExportWallet';
+import { QA_ROUND } from '../api/mock/qaRound';
+import { useWalletStore, walletApi } from '../wallet/wallet';
 import { CONFIG } from '../config';
 import { DESIGN } from '../api/mock';
 
@@ -138,12 +140,15 @@ export default function Profile() {
     try { if (hasOutbox()) await outbox().flush(); await revokePlayKey(); } catch { /* */ }
     try { await walletApi().logout(); } catch { /* */ }
     qc.clear();
-    nav('/login');
+    if (QA_ROUND && CONFIG.mockWallet) location.assign('/login?topics=1');
+    else nav('/login');
   }
   function logout() {
     sheet.open(<><h2>{t('p.logout.h')}</h2><p className="sheet-lead">{t('p.logout.b')}</p><div className="sheet-acts"><button type="button" className="btn btn-block" onClick={doLogout}><span>{t('p.logout')}</span></button><button type="button" className="btn btn-ghost btn-block" data-sheet-close=""><span>{t('common.cancel')}</span></button></div></>);
   }
 
+  const login=useWalletStore(state=>state.loginKind);
+  const label=login==='telegram'?'Telegram':login==='wallet'?(lang==='ko'?'외부 지갑':lang==='ja'?'外部ウォレット':'External wallet'):d?.email;
   const a = d?.wallet || w.data?.address || '';
   const nm = current || (a ? F.short(a) : '');
   const rank = d?.stats.weekRank ?? null;
@@ -164,7 +169,7 @@ export default function Profile() {
   const explorer = cfg.data?.explorer || CONFIG.chain.explorer;
   const account = '<h2>' + t('p.account') + '</h2><div class="list">' +
     (held ? '<a class="rowlink" id="hold-row" href="/system/blocked"><span><b>' + t('hold.t') + '</b></span>' + tag(t('hold.tag'), '', 'pause') + icon('chev', 18) + '</a>' : '') +
-    '<div class="prow">' + icon('mail', 18) + '<p class="grow"><b translate="no">' + esc(d?.email || '') + '</b></p></div>' +
+    '<div class="prow">' + icon(login==='wallet'?'wallet':login==='telegram'?'user':'mail', 18) + '<p class="grow"><b translate="no">' + esc(label || '') + '</b></p></div>' +
     '<div id="code-slot">' + codeRow + '</div>' +
     '<div class="prow-addr"><p class="lbl">' + t('pp.addr') + '</p>' + (a ? addr(a) : '') + '</div>' +
     linkRow('Kaiascan', explorer + '/address/' + a, true) +
@@ -193,7 +198,11 @@ export default function Profile() {
           <div className="stack-8"><p className="small">{t('p.view')}</p>
             <Seg<'card' | 'term'> label={t('p.view')} value={view} onChange={(v) => { setView(v); try { localStorage.setItem('cjp.view', v); } catch { /* */ } }} items={[{ label: t('h.view.card'), value: 'card' }, { label: t('h.view.term'), value: 'term' }]} /></div>
         </section>
-        <Html as="section" className="sec" html={account} />
+        <section className="sec">
+          <Html as="div" style={{display:'contents'}} html={account} />
+          <ExportWallet/>
+          {QA_ROUND && CONFIG.mockWallet && <a className="btn btn-block" href="/login?topics=1" data-rr="">{lang==='ko'?'로그인':lang==='ja'?'ログイン':'Log in'}</a>}
+        </section>
         <section className="sec">
           <div className="field">
             <div className="field-label"><label htmlFor="name"><b>{t('p.name')}</b></label><span style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: qbtn('name', t('p.name')) }} /></div>

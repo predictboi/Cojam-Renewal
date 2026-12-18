@@ -1,0 +1,23 @@
+.auth.login-main .auth-main{gap:16px;padding-top:16px}
+.auth.login-main h1{font-size:clamp(24px,7vw,32px);line-height:1.25;letter-spacing:-.04em;text-transform:none}
+.auth.login-main .panel{margin:0;display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding:16px;border-radius:16px}
+.auth.login-main .stack{gap:16px}
+.auth.login-main .gate-bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.login-options,.login-options #wallets:not([hidden]){display:grid;gap:8px;grid-template-columns:minmax(0,1fr);min-width:0}
+.login-options .login-alt,.wallet-option,.auth.login-main #send{min-height:48px;gap:8px;border-radius:32px;white-space:normal;line-height:1.4;padding:8px 16px}
+.login-options .login-alt{justify-content:center;display:flex;align-items:center}
+.login-options .login-alt[aria-expanded=true]{background:var(--accent-tint)}
+.login-alt[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.login-options .login-alt svg{flex-shrink:0}
+.login-or{display:flex;align-items:center;gap:16px;font-size:13px;color:var(--ink-2);margin-bottom:8px}
+.login-or:before,.login-or:after{content:"";height:1px;flex:1;background:var(--line)}
+.login-options h2{font-size:15px;font-weight:750;margin:8px 0 0;letter-spacing:-.02em}
+.login-options p,.auth.login-main .login-info{font-size:13px;line-height:1.55;color:var(--ink-2);word-break:keep-all;overflow-wrap:anywhere}
+.login-options p[role=alert],.auth.login-main [role=alert]{color:var(--bad,#ad1836)}
+.wallet-option{background:var(--paper-2);border:1px solid var(--line);color:var(--ink);display:flex;align-items:center;text-decoration:none;text-align:start}
+.wallet-option img{width:24px;height:24px;object-fit:contain}
+.wallet-option b{flex:1;font-size:15px;overflow-wrap:anywhere}
+.wallet-option:active{background:var(--accent-tint)}
+.login-main .btn:disabled,.wallet-option:disabled{opacity:.58}
+.auth.login-main .login-demo{min-height:48px;text-align:center;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--accent)}
+@media(prefers-reduced-motion:no-preference){.login-options #wallets:not([hidden]){animation:wallet-in .2s ease-out}@keyframes wallet-in{from{opacity:0;transform:translateY(-8px)}}}

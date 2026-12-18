@@ -95,7 +95,7 @@ export default function Gate() {
   const raw = '<div class="auth gate"><p class="gate-top" role="note">' + icon('shield', 16) + '<span>' + t('g.top') + '</span></p>' +
     '<header class="gate-bar">' + plate(true) + langSelect(currentLang(), ENABLED_LANG_NAMES) + '</header><div class="oxford" aria-hidden="true"></div>' + dateline('<span>' + t('d.next.at') + '</span>', 'dateline--cover') +
     '<div class="gate-cols"><div class="gate-col"><div class="stack-12"><h1>' + h1 + '</h1><p class="auth-lede">' + t('g.lede') + '</p></div></div>' +
-    '<div class="gate-col"><section class="panel" aria-live="polite" id="panel">' + panel + '</section>' + demo +
+    '<div class="gate-col"><section class="panel" aria-live="polite" id="panel">' + btn(currentLang()==='ko'?'로그인':currentLang()==='ja'?'ログイン':'Log in',{kind:'primary',block:true,href:'/login'}) + panel + '</section>' + demo +
     '<ul class="facts"><li>' + t('g.fact.1') + '</li><li>' + t('g.fact.2') + '</li><li>' + t('g.fact.3') + '</li></ul>' +
     '<section class="gate-swap"><h2>' + t('g.swap.h') + '</h2><p>' + t('g.swap.body') + '</p>' + btn(t('g.swap.btn'), { href: CONFIG.swapUrl, ext: true, iconEnd: 'ext' }) + '</section></div></div>' +
     '<footer class="gate-foot"><a href="https://cojam.app" target="_blank" rel="noopener">' + t('hd.home') + '</a><span>© 2026 Cojam</span></footer></div>' +

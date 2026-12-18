@@ -42,7 +42,12 @@ export interface MockChain {
   past?: Record<string,boolean>; carry?: number; day: number; picks: Record<string, 1 | 2>; paid: boolean; stakes: { amount: number; days: number; rate: number; start: number }[];
   closed: string[]; convertedPts: number; ctDelta: number; name: string | null; inviter: string | null; registered: boolean; playKey: { key: Address; expiresAt: number } | null;
 }
-const KEY = () => QA_ROUND ? CACHE_ID+'.player' : 'cjm.chain';
+import { useWalletStore } from '../../wallet/wallet';
+const KEY = () => {
+  if (!QA_ROUND) return 'cjm.chain';
+  const w=useWalletStore.getState();
+  return CACHE_ID+'.player'+(w.kind==='privy'?'.'+(w.address?.toLowerCase()||'pending'):'');
+};
 const storage = () => QA_ROUND ? localStorage : sessionStorage;
 export function mockChain(): MockChain {
   let d: MockChain | null = null;
@@ -90,7 +95,7 @@ function me(): Me {
   const c = mockChain(), st = where().st;
   const code = /^code-/.test(st) && st !== 'code-linked';
   return {
-    wallet: M.user.address as Address, email: M.user.email, name: c.name, language: 'en', onboarded: true, registration: 'registered',
+    wallet: useWalletStore.getState().address || M.user.address as Address, email: useWalletStore.getState().kind==='privy' ? useWalletStore.getState().email || '' : M.user.email, name: c.name, language: 'en', onboarded: true, registration: 'registered',
     frozen: frozen(), signedUpAt: new Date(code ? now() - 3.2 * 3600000 : ago(20)).toISOString(),
     referrer: st === 'code-linked' ? { name: 'dalgona' } : c.inviter ? { name: c.inviter } : code ? null : null,
     stats: { weekRank: st === 'unranked' || st === 'hold' ? null : M.around[2].rank, weekPoints: M.around[2].pts, points: points(), newAnswers: QA_ROUND ? qaResults(c.picks,c.paid).days[0]?.rows.filter(r=>!!r.answer).length||0 : 2 },
@@ -134,7 +139,7 @@ function wallet(): WalletInfo {
   if ((st === 'big' || st === 'review') && /staking/.test(path)) ct = 25000;
   const kaia = st === 'zero' && /wallet/.test(path) ? 0 : (st === 'nokaia' || st === 'hold-nokaia') ? 0.0004 : M.user.kaia;
   return {
-    address: M.user.address as Address, ct: Math.round(ct * 1e4) / 1e4, kaia, points: points(),
+    address: useWalletStore.getState().address || M.user.address as Address, ct: Math.round(ct * 1e4) / 1e4, kaia, points: points(),
     staked: zero ? 0 : M.user.staked + c.stakes.reduce((a, s) => a + s.amount, 0), openStakes: st === 'max20' ? 20 : M.stakes.length + c.stakes.length,
     pendingHit: QA_ROUND ? null : { points: M.user.pendingHit, landsAt: todayAt(21, 40) },
     convert: { pointsPerCT: 1000, min: 1000, capLeftCt: st === 'cap' ? 0 : 50, capPerDayCt: 50, globalCapLeft: st === 'capglobal' ? 0 : 20000, firstConvertAt: st === 'wait' || (st === 'short' && /convert/.test(path)) ? ahead(3.4) : null, paused: st === 'paused' && /convert/.test(path) },

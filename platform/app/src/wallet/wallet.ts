@@ -19,6 +19,11 @@ export interface WalletApi {
   warmUp(): Promise<void>;
 }
 export interface WalletState extends Partial<WalletApi> {
+  loginTelegram?: () => Promise<void>;
+  loginExternal?: (provider:import('./external').Injected) => Promise<void>;
+  exportEmbedded?: () => Promise<void>;
+  loginKind?: 'email'|'telegram'|'wallet';
+
   ready: boolean;
   authenticated: boolean;
   address: Address | null;

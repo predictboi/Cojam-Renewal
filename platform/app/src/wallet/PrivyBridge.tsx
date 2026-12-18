@@ -4,9 +4,10 @@
 // showWalletUIs off. Publishes the wallet into useWalletStore.
 import { useEffect, useRef, type ReactNode } from 'react';
 import {
-  PrivyProvider, usePrivy, useWallets, useLoginWithEmail, useCreateWallet, useSendTransaction, type ConnectedWallet,
+  PrivyProvider, usePrivy, useLoginWithSiwe, useLoginWithTelegram, useWallets, useLoginWithEmail, useCreateWallet, useSendTransaction, type ConnectedWallet,
 } from '@privy-io/react-auth';
 import { defineChain, toHex, type Address, type Hex } from 'viem';
+import { signInExternal } from './external';
 import { CONFIG } from '../config';
 import { useWalletStore } from './wallet';
 
@@ -19,17 +20,29 @@ const chain = defineChain({
 });
 
 function Bridge() {
-  const { ready, authenticated, user, logout, getAccessToken } = usePrivy();
+  const { ready, authenticated, user, logout, getAccessToken, exportWallet } = usePrivy();
   const { wallets, ready: walletsReady } = useWallets();
   const { createWallet } = useCreateWallet();
   const { sendTransaction } = useSendTransaction();
   const email = useLoginWithEmail();
+  const telegram = useLoginWithTelegram();
+  const siwe = useLoginWithSiwe();
   const embedded: ConnectedWallet | undefined = wallets.find((w) => w.walletClientType === 'privy');
+  const active=useRef<string|null>(null);
+  active.current=authenticated && user && embedded ? user.id+':'+embedded.address : null;
   const warmed = useRef<string | null>(null);
 
   useEffect(() => {
+    const session=active.current;
     useWalletStore.setState({
       kind: 'privy',
+      loginKind: user?.email ? 'email' : user?.telegram ? 'telegram' : 'wallet',
+      loginTelegram: async () => { await telegram.login(); },
+      loginExternal: async provider => { await signInExternal(provider,siwe); },
+      exportEmbedded: session && embedded && authenticated && user?.email?.address ? async () => {
+        if (active.current!==session) throw Error('Account changed');
+        await exportWallet({address:embedded.address});
+      } : undefined,
       ready: ready && (!authenticated || walletsReady),
       authenticated,
       address: (embedded?.address as Address) || null,
@@ -46,11 +59,13 @@ function Bridge() {
       getAccessToken: () => getAccessToken(),
       signHash: async (hash: Hex) => {
         if (!embedded) throw new Error('No embedded wallet yet');
+        if (CONFIG.mockApi) throw Error('Test mode');
         const provider = await embedded.getEthereumProvider();
         return (await provider.request({ method: 'secp256k1_sign', params: [hash] })) as Hex;
       },
       sendTransaction: async (tx) => {
         if (!embedded) throw new Error('No embedded wallet yet');
+        if (CONFIG.mockApi) throw Error('Test mode');
         const out = await sendTransaction(
           { to: tx.to, data: tx.data, value: tx.value !== undefined ? toHex(tx.value) : undefined, chainId: tx.chainId },
           { uiOptions: { showWalletUIs: false }, address: embedded.address },
@@ -63,7 +78,7 @@ function Bridge() {
         await p.request({ method: 'eth_chainId' }).catch(() => {});
       },
     });
-  }, [ready, authenticated, walletsReady, embedded, user, email, logout, createWallet, sendTransaction, getAccessToken, wallets]);
+  }, [ready, authenticated, walletsReady, embedded, user, email, logout, createWallet, sendTransaction, getAccessToken, wallets, telegram.login, siwe.generateSiweMessage, siwe.loginWithSiwe, exportWallet]);
 
   // Warm the wallet iframe up in the background after launch: the first signature after a cold start took 1.3 s
   // on the phone (spike RESULTS run 2). Loading the provider and one cheap read costs no Privy signature.
@@ -81,7 +96,7 @@ export function PrivyRoot({ children }: { children: ReactNode }) {
     <PrivyProvider
       appId={CONFIG.privyAppId}
       config={{
-        loginMethods: ['email'],
+        loginMethods: ['email', 'telegram', 'wallet'],
         defaultChain: chain,
         supportedChains: [chain],
         embeddedWallets: { ethereum: { createOnLogin: 'users-without-wallets' }, showWalletUIs: false },

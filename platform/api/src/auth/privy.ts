@@ -14,6 +14,7 @@ export interface VerifiedToken {
 export interface PrivyProfile {
   email: string | null;
   wallet: Address | null;
+  verifiedLogin?: "telegram" | "wallet";
 }
 export interface AuthVerifier {
   verify(token: string): Promise<VerifiedToken>;
@@ -29,7 +30,16 @@ export function profileFromPrivyUser(user: { linked_accounts?: any[] }): PrivyPr
   const embedded = accounts.find(
     (a) => a?.type === "wallet" && a.chain_type === "ethereum" && (a.wallet_client_type === "privy" || a.connector_type === "embedded"),
   );
-  return { email, wallet: embedded?.address ? (getAddress(embedded.address).toLowerCase() as Address) : null };
+  // Trust only Privy's verified linked accounts, never a method, ID or address from the browser.
+  // The player address remains the embedded EVM wallet used by Kaia fee delegation.
+  const verified = (a: any) => Number.isFinite(a?.verified_at) && a.verified_at > 0;
+  const telegram = accounts.some(a => verified(a) && a.type === "telegram" &&
+    typeof a.telegram_user_id === "string" && /^[1-9][0-9]*$/.test(a.telegram_user_id));
+  const external = accounts.some(a => verified(a) && a.type === "wallet" && a.chain_type === "ethereum" &&
+    a.connector_type !== "embedded" && a.wallet_client_type !== "privy" && a.wallet_client !== "privy" &&
+    /^0x[0-9a-f]{40}$/i.test(a.address) && a.address.toLowerCase() !== embedded?.address?.toLowerCase());
+  const verifiedLogin = telegram ? "telegram" : external ? "wallet" : undefined;
+  return { email, ...(!email && verifiedLogin ? { verifiedLogin } : {}), wallet: embedded?.address ? (getAddress(embedded.address).toLowerCase() as Address) : null };
 }
 
 export function createPrivyVerifier(opts: { appId: string; appSecret?: string; verificationKey?: string; cacheMs?: number }): AuthVerifier {

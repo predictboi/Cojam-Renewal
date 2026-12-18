@@ -8,11 +8,14 @@ import { api, useConfig } from '../api';
 import { ENABLED_LANG_NAMES, currentLang, t, useLang } from '../i18n';
 import { esc, sleep } from '../lib/fmt';
 import { btn, contact, help, icon, langSelect, plate, qbtn } from '../ui/h';
-import { Dateline, Html, Shell } from '../ui/kit';
+import { Html, Shell } from '../ui/kit';
 import { useOffline, usePreset } from '../state/app';
 import { useWalletStore, walletApi } from '../wallet/wallet';
 import { ensurePlayKey, setChainConfig } from '../chain/chain';
-import { savedInvite } from './Gate';
+import { LoginOptions } from '../wallet/LoginOptions';
+import { qaLogin } from '../config';
+import { QA_ROUND } from '../api/mock/qaRound';
+import { savedInvite, saveInvite } from './Gate';
 import { DESIGN } from '../api/mock';
 import { CONFIG } from '../config';
 
@@ -27,10 +30,19 @@ function dist(a: string, b: string) {
 }
 
 export default function Login() {
-  useLang();
+  const {lang}=useLang();
+  const tr=(ko:string,en:string,ja:string)=>lang==='ko'?ko:lang==='ja'?ja:en;
+  const [altBusy,setAltBusy]=useState(false);
+  const [slow,setSlow]=useState(false);
+  const ready=useWalletStore(s=>s.ready);
+  useEffect(()=>{if(ready)return;const id=setTimeout(()=>setSlow(true),10000);return ()=>clearTimeout(id)},[ready]);
   const st0 = usePreset();
   const [sp] = useSearchParams();
   const loc = useLocation();
+  useEffect(()=>{
+    const code=sp.get('invite');
+    if(code && /^[A-Za-z0-9]{4,32}$/.test(code))saveInvite(code.toUpperCase());
+  },[sp]);
   const nav = useNavigate();
   const qc = useQueryClient();
   const cfg = useConfig();
@@ -48,6 +60,11 @@ export default function Login() {
   const [resendAt, setResendAt] = useState(CODE_ST.includes(st0) && st0 !== 'expired' ? Date.now() + 60_000 : 0);
   const [, tick] = useState(0);
   const running = useRef(false);
+  const beginSetup=()=>{ setStep('setup');setS('setup');setDone(0) };
+  useEffect(()=>{
+    if(!CONFIG.mockWallet && ready && authed && step==='email' && !altBusy)beginSetup();
+    else if(!CONFIG.mockWallet && ready && !authed && step==='setup' && S==='returning'){setStep('email');setS('')}
+  },[ready,authed,step,altBusy,S]);
 
   function emailErr(v: string): { text?: string; typo?: string; fixed?: string; note?: boolean } | null {
     if (!v) return { text: t('a.email.empty') };
@@ -92,6 +109,13 @@ export default function Login() {
       setDone(0); setS((x) => (x === 'returning' ? x : 'setup'));
       let address = useWalletStore.getState().address;
       if (!address) { address = await walletApi().createWallet(); for (let i = 0; i < 20 && !useWalletStore.getState().address; i++) await sleep(150); }
+      if(!address || useWalletStore.getState().address?.toLowerCase()!==address.toLowerCase())throw Error('Wallet not ready');
+      if(qaLogin){
+        setDone(3);
+        qc.clear();
+        nav(sp.has('topics')?'/?topics=1':'/',{replace:true});
+        return;
+      }
       await sleep(fromPreset || CONFIG.mockApi ? 900 : 0);
       setDone(1);
       // 2. registration: queued by the server, sent by the operator within about 10 s
@@ -113,11 +137,11 @@ export default function Login() {
       const firstTime = s.isNew || (me && !me.onboarded);
       setTimeout(() => nav(S === 'returning' || !firstTime ? ((loc.state as { from?: string } | null)?.from || '/') : '/welcome', { replace: true }), 500);
     } catch (e) {
-      console.warn('setup failed', e);
+
       setS(done === 0 ? 'walletfail' : 'devicefail');
     } finally { running.current = false; }
   }
-  useEffect(() => { if (step === 'setup' && (S === 'setup' || S === 'returning') && (authed || CONFIG.mockWallet)) void runSetup(); }, [step, S, authed]);
+  useEffect(() => { if (step === 'setup' && (S === 'setup' || S === 'returning') && (authed || CONFIG.mockWallet) && ready) void runSetup(); }, [step, S, authed, ready]);
 
   // the three facts fill the quiet lower part; they step aside when the form needs the room
   const factsRef = useRef<HTMLUListElement>(null);
@@ -137,7 +161,7 @@ export default function Login() {
     panel = (
       <>
         <form className="stack" id="f-email" noValidate onSubmit={(e) => {
-          e.preventDefault(); const v = email.trim(); const er = emailErr(v);
+          e.preventDefault(); if (!ready || off || sending || altBusy) return; const v = email.trim(); const er = emailErr(v);
           if (er) { setEmail(v); setS(er.typo ? 'typo' : er.note ? 'unsupported' : v ? 'bademail' : 'empty'); return; }
           void send(v);
         }}>
@@ -145,8 +169,8 @@ export default function Login() {
             <div className="field-label"><label htmlFor="email"><b>{t('a.email.label')}</b></label><span style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: qbtn('email', t('pp.i.email')) }} /></div>
             <div className={'field-box field-box--text' + (bad ? ' is-error' : '') + (off ? ' is-off' : '')}>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icon('mail', 18).replace(/^<svg[^>]*>|<\/svg>$/g, '') }} />
-              <input id="email" name="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="off" spellCheck={false} enterKeyHint="send" placeholder="you@gmail.com" value={email} autoFocus
-                aria-describedby="email-msg" aria-invalid={bad ? 'true' : undefined} disabled={off || sending} onChange={(e) => { setEmail(e.target.value); if (S) setS(''); }} />
+              <input id="email" name="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="off" spellCheck={false} enterKeyHint="send" placeholder="you@gmail.com" value={email}
+                aria-describedby="email-msg" aria-invalid={bad ? 'true' : undefined} disabled={off || sending || altBusy} onChange={(e) => { setEmail(e.target.value); if (S) setS(''); }} />
             </div>
             <div id="email-fb" aria-live="polite" onClick={(e) => { const fx = (e.target as Element).closest('[data-fix-email]'); if (fx) { e.preventDefault(); void send(fx.getAttribute('data-fix-email')!); } }}>
               {msg && <div className={'field-msg' + (bad ? ' is-error' : '')} id="email-msg"><span>{msg}</span></div>}
@@ -154,8 +178,10 @@ export default function Login() {
               {noteProv && <Html className="note note-warn" role="alert" id="prov-note" html={icon('warn', 18) + '<div class="note-body"><b>' + t('a.email.unsupported') + '</b><span>' + t('a.email.supported', { list: providerNames }) + '</span></div>'} />}
             </div>
           </div>
-          <button type="submit" id="send" className={'btn btn-primary btn-block' + (sending ? ' is-loading' : '')} disabled={off || !!noteProv}>{sending && <span className="spin" />}<span>{t(sending ? 'a.email.sending' : 'a.email.btn')}</span></button>
+          <button type="submit" id="send" className={'btn btn-primary btn-block' + (sending ? ' is-loading' : '')} disabled={off || !!noteProv || !ready || sending || altBusy || (authed && !CONFIG.mockWallet)}>{sending && <span className="spin" />}<span>{t(sending ? 'a.email.sending' : 'a.email.btn')}</span></button>
         </form>
+        {!CONFIG.mockWallet&&<LoginOptions disabled={off||sending} onBusy={setAltBusy} onSuccess={beginSetup}/>}
+        {!ready&&slow&&<p role="alert">{tr('Privy에 연결하지 못했어요. 네트워크와 허용 도메인을 확인해 주세요.','Privy is unavailable. Check your connection and allowed domains.','Privyに接続できません。ネットワークと許可ドメインをご確認ください。')}</p>}
         <Html as="div" style={{ display: 'contents' }} html={help(t('a.help.q'), '<p>' + t('a.help.a') + '</p>') + '<p class="fine">' + t('a.fine', { terms: '<a href="/terms">' + t('a.terms') + '</a>', privacy: '<a href="/privacy">' + t('a.privacy') + '</a>' }) + '</p>'} />
       </>
     );
@@ -192,11 +218,12 @@ export default function Login() {
     // a refused or failed setup also names the way to support
     const support = <Html as="div" style={{ display: 'contents' }} html={contact()} />;
     const refused = (key: string, btns: React.ReactNode) => <><div className="setup"><div className="sheet-ic is-bad" dangerouslySetInnerHTML={{ __html: icon('warn', 28) }} /><h2>{t('a.refused.h')}</h2><p className="muted" role="alert" dangerouslySetInnerHTML={{ __html: t(key, { list: providerNames }) }} /></div>{btns}{support}</>;
-    if (S === 'refused-used') panel = refused('a.refused.used', out);
+    if (qaLogin && S!=='walletfail' && S!=='devicefail') panel=<div className="setup" role="status"><span className="spin"/><h2>{t('a.setup.s1')}</h2></div>;
+    else if (S === 'refused-used') panel = refused('a.refused.used', out);
     else if (S === 'refused-provider') panel = refused('a.refused.provider', out);
     else if (S === 'refused-many') panel = refused('a.refused.many', <>{retry}{out}</>);
     else if (S === 'refused') panel = refused('a.setup.refused', out);
-    else if (S === 'walletfail' || S === 'devicefail') panel = <><div className="setup"><div className="sheet-ic is-bad" dangerouslySetInnerHTML={{ __html: icon('x', 28) }} /><h2 role="alert">{t(S === 'walletfail' ? 'a.setup.fail' : 'a.setup.devicefail')}</h2></div>{retry}{support}</>;
+    else if (S === 'walletfail' || S === 'devicefail') panel = <><div className="setup"><div className="sheet-ic is-bad" dangerouslySetInnerHTML={{ __html: icon('x', 28) }} /><h2 role="alert">{t(S === 'walletfail' ? 'a.setup.fail' : 'a.setup.devicefail')}</h2></div>{retry}{out}{support}</>;
     else {
       const back = S === 'returning';
       panel = (
@@ -220,15 +247,15 @@ export default function Login() {
   }
   return (
     <Shell bare docTitle={headline} raw={
-      <div className="auth">
+      <div className="auth login-main">
         <Html as="header" className="gate-bar" html={plate(true) + langSelect(currentLang(), ENABLED_LANG_NAMES)} />
         <div className="oxford" aria-hidden="true" />
-        <Dateline cls="dateline--cover" live={'<span>' + t('d.next.at') + '</span>'} />
         <div className="auth-main">
-          <div className="stack-12"><h1 id="h1">{headline}</h1><p className="auth-lede" id="lede" hidden={step !== 'email'}>{t('pp.lede')}</p></div>
+          <div className="stack-12"><h1 id="h1">{headline}</h1><p className="auth-lede" id="lede" hidden={step !== 'email'}>{tr('이메일, 텔레그램 또는 지갑으로 시작하세요.','Use your email, Telegram or wallet.','メール、Telegram、ウォレットで始めましょう。')}</p></div>
           <section className="panel" id="panel">{panel}</section>
+          {QA_ROUND && <a className="login-demo" data-rr="" href="/?demo=1&topics=1">{tr('로그인 없이 데모 보기','View demo without signing in','ログインせずにデモを見る')}</a>}
           {/* three plain lines between hairlines: no icon row */}
-          <Html as="ul" className="facts" id="facts" ref={factsRef} html={'<li>' + t('a.fact.1') + '</li><li>' + t('a.fact.2') + '</li><li>' + t('a.fact.3') + '</li>'} />
+          {!QA_ROUND && <Html as="ul" className="facts" id="facts" ref={factsRef} html={'<li>' + t('a.fact.1') + '</li><li>' + t('a.fact.2') + '</li><li>' + t('a.fact.3') + '</li>'} />}
         </div>
       </div>
     } />

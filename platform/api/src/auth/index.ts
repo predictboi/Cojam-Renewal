@@ -17,6 +17,7 @@ export interface AuthedUser {
   privyUserId: string;
   email: string | null;
   wallet: Address | null;
+  verifiedLogin?: "telegram" | "wallet";
 }
 export interface AuthedAdmin {
   privyUserId: string;
@@ -51,7 +52,7 @@ async function verifyWith(v: AuthVerifier, token: string, fresh = false): Promis
   } catch {
     throw new ApiError("INTERNAL", "Could not read the Privy user record; try again shortly");
   }
-  return { privyUserId: t.privyUserId, email: profile.email, wallet: profile.wallet };
+  return { privyUserId: t.privyUserId, email: profile.email, wallet: profile.wallet, verifiedLogin: profile.verifiedLogin };
 }
 
 export function makeUserAuth(deps: Deps) {

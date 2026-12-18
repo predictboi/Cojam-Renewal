@@ -113,6 +113,7 @@ function Guard({ children }: { children: ReactNode }) {
   useEffect(() => { if (cfg.data && w.authenticated && keyOk) { setChainConfig(cfg.data); startPlay(cfg.data); } }, [cfg.data, w.authenticated, keyOk]);
   if (!w.ready) return null;
   if (!w.authenticated) return <Navigate to="/login" replace state={{ from: loc.pathname }} />;
+  if (!w.address) return <Navigate to="/login?setup=1" replace />;
   if (keyOk === null) return null;
   if (!keyOk || me.data?.registration === 'pending') return <Navigate to="/login?setup=1" replace />;
   return <>{children}</>;
@@ -123,7 +124,18 @@ export function App() {
   const online = useNet((s) => s.online);
   const loc = useLocation();
   useEffect(() => { if (cfg.data) setChainConfig(cfg.data); }, [cfg.data]);
-  const sa = QA_ROUND || isStandalone();
+  // Login links must continue inside a wallet webview without asking to install the PWA.
+  const [webLogin,setWebLogin] = useState(()=>{
+    try{return sessionStorage.getItem('cjp.browser-login')==='1'}catch{return false}
+  });
+  useEffect(()=>{
+    setTokenSource(() => walletApi().getAccessToken());
+    if(loc.pathname==='/login'){
+      setWebLogin(true);
+      try{sessionStorage.setItem('cjp.browser-login','1')}catch{}
+    }
+  },[loc.pathname]);
+  const sa = QA_ROUND || isStandalone() || webLogin || loc.pathname==='/login';
   const gateRoute = /^\/gate/.test(loc.pathname);
 
   let content: ReactNode;

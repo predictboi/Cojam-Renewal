@@ -107,12 +107,12 @@ async function createOrLoad(kit: RouteKit, auth: AuthedUser, ip: string | null, 
     }
     return { user: existing, created: false };
   }
-  if (!auth.email) throw new ApiError("EMAIL_MISSING");
+  if (!auth.email && !auth.verifiedLogin) throw new ApiError("EMAIL_MISSING");
   if (!auth.wallet) throw new ApiError("WALLET_MISSING");
   const walletOwner = await db.selectFrom("users").select("id").where("wallet", "=", auth.wallet).executeTakeFirst();
   if (walletOwner) throw new ApiError("CONFLICT", "This wallet already belongs to another account");
 
-  const check = await checkEmail(db, auth.email);
+  const check = auth.email ? await checkEmail(db, auth.email) : null;
   const hashKey = kit.deps.config.env.EMAIL_HASH_KEY ?? "dev-email-key";
   const base = {
     privy_user_id: auth.privyUserId,
@@ -129,19 +129,22 @@ async function createOrLoad(kit: RouteKit, auth: AuthedUser, ip: string | null, 
     await audit(db, { actor: "session", action: "registration.refused", target: auth.wallet, payload: { reason } });
     return { user, created: true };
   };
-  if (!check.ok) return refuse(check.reason, check.domain, null);
-  const hash = emailHash(hashKey, check.normalised);
-  const dup = await db.selectFrom("users").select("id").where("email_hash", "=", hash).where("registration", "<>", "refused").executeTakeFirst();
-  if (dup) return refuse("EMAIL_DUPLICATE", check.domain, hash);
+  let hash: string | null = null;
+  if (check) {
+    if (!check.ok) return refuse(check.reason, check.domain, null);
+    hash = emailHash(hashKey, check.normalised);
+    const dup = await db.selectFrom("users").select("id").where("email_hash", "=", hash).where("registration", "<>", "refused").executeTakeFirst();
+    if (dup) return refuse("EMAIL_DUPLICATE", check.domain, hash);
+  }
   const limits = await signupLimits(kit, ip, device);
-  if (limits.refuse) return refuse(limits.refuse, check.domain, hash);
+  if (limits.refuse) return refuse(limits.refuse, check?.domain ?? null, hash);
 
   let user: User;
   try {
     user = await db.transaction().execute(async (trx) => {
       const u = await trx
         .insertInto("users")
-        .values({ ...base, email_domain: check.domain, email_hash: hash, email_shape_hash: emailShapeHash(hashKey, check.normalised), registration: "pending" })
+        .values({ ...base, email_domain: check?.domain ?? null, email_hash: hash, email_shape_hash: check ? emailShapeHash(hashKey, check.normalised) : null, registration: "pending" })
         .returningAll()
         .executeTakeFirstOrThrow();
       await trx.insertInto("registration_requests").values({ kind: "register", wallet: auth.wallet! }).execute();
@@ -158,6 +161,7 @@ async function createOrLoad(kit: RouteKit, auth: AuthedUser, ip: string | null, 
     if ((e as { code?: string }).code === "23505") {
       const again = await userByPrivy(db, auth.privyUserId);
       if (again) return { user: again, created: false };
+      if (!check) throw new ApiError("CONFLICT");
       return refuse("EMAIL_DUPLICATE", check.domain, null);
     }
     throw e;

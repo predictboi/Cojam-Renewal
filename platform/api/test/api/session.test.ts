@@ -112,3 +112,20 @@ describe("/v1/me", () => {
     expect(r.json().error.code).toBe("NOT_REGISTERED");
   });
 });
+
+describe('verified non-email registration',()=>{
+  test.each(['telegram','wallet'] as const)('accepts verified %s without manufacturing an email', async method=>{
+    const u=k.addUser('verified-'+method,'');
+    u.verifiedLogin=method;
+    const resp=await session(auth(u),{}, {},method==='wallet'?'10.31.1.2':'10.31.1.3');
+    expect(resp.json()).toMatchObject({registration:'pending',wallet:u.wallet});
+    const row=await k.db.selectFrom('users').selectAll().where('wallet','=',u.wallet).executeTakeFirstOrThrow();
+    expect(row.email_hash).toBeNull();
+    expect(row.email_domain).toBeNull();
+  });
+  test('ignores client assertions and rejects a bare embedded wallet',async()=>{
+    const u=k.addUser('unverified','');
+    const resp=await session(auth(u),{verifiedLogin:'telegram'});
+    expect(resp.json().error.code).toBe('EMAIL_MISSING');
+  });
+});
