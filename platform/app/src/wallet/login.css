@@ -48,5 +48,6 @@
   .login-main button:enabled:hover,.login-main a:hover{filter:brightness(.96)}
   .login-main .wallet-option:hover{background:var(--accent-tint)}
 }
-.login-main .to-landing{display:inline-flex;align-items:center;min-height:48px}
+.login-main .to-landing{text-decoration:none;display:inline-flex;align-items:center;min-height:48px}
 .login-main .login-check{display:flex;align-items:center;justify-content:center;color:var(--ink-2);font-size:15px;gap:8px;min-height:112px}
+.login-options .wallet-stage{font-size:14px;background:var(--accent-tint);padding:8px 16px;border-radius:16px;text-align:center;color:var(--accent)}

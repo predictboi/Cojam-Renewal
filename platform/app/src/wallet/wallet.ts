@@ -20,7 +20,7 @@ export interface WalletApi {
 }
 export interface WalletState extends Partial<WalletApi> {
   loginTelegram?: () => Promise<void>;
-  loginExternal?: (provider:import('./external').Injected) => Promise<void>;
+  loginExternal?: (provider:import('./external').Injected,progress?:(step:import('./external').LoginPhase)=>void) => Promise<void>;
   exportEmbedded?: () => Promise<void>;
   loginKind?: 'email'|'telegram'|'wallet';
 

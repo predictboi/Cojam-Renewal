@@ -1,6 +1,6 @@
 import {describe,it,expect,vi} from 'vitest';
 import {stringToHex} from 'viem';
-import {apps,appIds,returnPage,signInExternal} from '../src/wallet/external';
+import {apps,appIds,returnPage,signInExternal,discover,failureReason,handoff,handoffWallet,type Option} from '../src/wallet/external';
 
 const address='0x1111111111111111111111111111111111111111';
 const siwe=()=>({generateSiweMessage:vi.fn(async()=>'COJAM test nonce'),loginWithSiwe:vi.fn(async()=>{})});
@@ -38,5 +38,57 @@ describe('external sign-in',()=>{
     const link=apps[id].link(url);
     expect(new URL(link).protocol).toBe('https:');
     expect(decodeURIComponent(decodeURIComponent(link))).toContain(url.slice(8));
+  });
+});
+
+describe('wallet handoff',()=>{
+  it('only uses a recent intent specifying a supported wallet',()=>{
+    const url=returnPage('https://example.org','ko','okx','ABC123',true,true);
+    const target=new URL(handoff(url,1000));
+    expect(target.searchParams.get('from')).toBe('site');
+    expect(handoffWallet(target.searchParams,60000)).toBe('okx');
+    expect(handoffWallet(new URL(url).searchParams,60000)).toBeNull();
+    expect(handoffWallet(target.searchParams,999)).toBeNull();
+    expect(handoffWallet(target.searchParams,121001)).toBeNull();
+    target.searchParams.set('wallet','unknown');
+    expect(handoffWallet(target.searchParams,2000)).toBeNull();
+  });
+  it('coalesces OKX wrappers and prefers the native bridge without dropping other wallets',()=>{
+    const request=vi.fn();
+    const direct={request};
+    const mm={request,isMetaMask:true};
+    const fake=Object.assign(new EventTarget(),{
+      okxwallet:direct,ethereum:{providers:[mm,{request,isOKExWallet:true},{request,isOkxWallet:true}]},
+      setTimeout:vi.fn(()=>1),clearTimeout:vi.fn()
+    });
+    vi.stubGlobal('window',fake);
+    let items:Option[]=[];
+    const announce=()=>fake.dispatchEvent(new CustomEvent('eip6963:announceProvider',{
+      detail:{info:{name:'OKX Wallet',rdns:'com.okex.wallet'},provider:{request}}
+    }));
+    fake.addEventListener('eip6963:requestProvider',announce);
+    try{
+      const cleanup=discover(options=>{items=options});
+      announce();
+      fake.dispatchEvent(new Event('ethereum#initialized'));
+      expect(items.map(w=>w.brand)).toEqual(['okx','mm']);
+      expect(items[0].provider).toBe(direct);
+      expect(items[1].provider).toBe(mm);
+      expect(request).not.toHaveBeenCalled();
+      cleanup();
+    }finally{vi.unstubAllGlobals()}
+  });
+  it('identifies blocked origins and avoids prompting if the SIWE message was denied',async()=>{
+    const err={code:'invalid_origin',message:'Origin not allowed'};
+    const auth=siwe(), phase=vi.fn();
+    auth.generateSiweMessage.mockRejectedValue(err);
+    const request=vi.fn().mockResolvedValueOnce([address]).mockResolvedValueOnce(1);
+    await expect(signInExternal({request},auth,phase)).rejects.toBe(err);
+    expect(phase.mock.calls.flat()).toEqual(['account','message']);
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(auth.loginWithSiwe).not.toHaveBeenCalled();
+    expect(failureReason({cause:err},'message')).toBe('origin');
+    expect(failureReason({code:4001},'signature')).toBe('cancelled');
+    expect(failureReason({code:-32002},'account')).toBe('pending');
   });
 });

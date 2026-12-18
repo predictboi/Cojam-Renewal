@@ -1,9 +1,9 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {useLang} from '../i18n';
 import {CONFIG} from '../config';
 import {Icon} from '../ui/kit';
 import {savedInvite} from '../screens/Gate';
-import {appIcon,appIds,apps,discover,returnPage,type Option} from './external';
+import {appIcon,appIds,apps,discover,returnPage,handoff,handoffWallet,failureReason,type LoginPhase,type LoginFailure,type Option} from './external';
 import {useWalletStore} from './wallet';
 import './login.css';
 
@@ -18,7 +18,12 @@ export function LoginOptions({disabled,onBusy,onSuccess}:{disabled:boolean;onBus
   const [expanded,expand]=useState(params.has('wallet'));
   const [providers,setProviders]=useState<Option[]>([]);
   const [pending,wait]=useState('');
-  const [error,show]=useState('');
+  const [error,show]=useState<LoginFailure|'tg'|'missing'|''>('');
+  const [phase,setPhase]=useState<LoginPhase>('account');
+  const busy=useRef(false);
+  const [intent,setIntent]=useState(()=>handoffWallet(params));
+  const consumed=useRef(false);
+  const mobile=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches);
   const {ready,loginTelegram,loginExternal,authenticated}=useWalletStore();
   useEffect(()=>discover(setProviders),[]);
   const [telegramOff,setTelegramOff]=useState(false);
@@ -38,21 +43,78 @@ export function LoginOptions({disabled,onBusy,onSuccess}:{disabled:boolean;onBus
     return ()=>controller.abort();
   },[]);
   const blocked=disabled||!!pending||!ready||authenticated;
+  const messages={
+    account:tr('지갑 연결을 확인해 주세요.','Confirm the connection in your wallet.','ウォレットで接続を確認してください。'),
+    message:tr('로그인 메시지를 준비하고 있어요.','Preparing the sign-in message…','ログインメッセージを準備中です。'),
+    signature:tr('지갑에서 로그인 메시지를 확인하고 서명해 주세요.','Review and sign the message in your wallet.','ウォレットでログインメッセージを確認し、署名してください。'),
+    verify:tr('서명을 확인하고 있어요.','Verifying your signature…','署名を確認中です。'),
+  };
+  const errors={
+    account:tr('지갑을 연결하지 못했어요. 잠금을 해제한 뒤 지갑을 다시 눌러 주세요.','Unlock your wallet and tap it again to connect.','ロックを解除し、ウォレットをもう一度選んでください。'),
+    message:tr('로그인 메시지를 받지 못했어요. 잠시 후 다시 시도해 주세요.','Could not get a sign-in message. Please try again.','ログインメッセージを取得できませんでした。もう一度お試しください。'),
+    signature:tr('서명 창이 열리지 않았어요. 아래 지갑을 다시 눌러 주세요.','Tap your wallet below to reopen the signing prompt.','下のウォレットを押して署名画面を開いてください。'),
+    verify:tr('서명을 확인하지 못했어요. 다시 로그인해 주세요.','Signature verification failed. Please sign in again.','署名を確認できませんでした。もう一度ログインしてください。'),
+    cancelled:tr('요청을 취소했어요. 다시 로그인하려면 지갑을 눌러 주세요.','Request cancelled. Tap a wallet to try again.','リクエストをキャンセルしました。再度ログインするにはウォレットを選んでください。'),
+    pending:tr('이미 보낸 요청이 있어요. 지갑에서 확인해 주세요.','Check the pending request in your wallet.','ウォレットで保留中のリクエストを確認してください。'),
+    origin:tr('Privy에 이 사이트 주소가 등록되지 않아 로그인할 수 없어요.','This site is not authorised for Privy sign-in.','このサイトはPrivyの許可ドメインに登録されていません。'),
+    gesture:tr('아래 지갑을 직접 눌러 로그인을 계속해 주세요.','Tap your wallet below to continue.','下のウォレットを選んでログインを続けてください。'),
+    missing:tr('선택한 지갑을 찾지 못했어요. 지갑 앱에서 다시 열어 주세요.','Wallet not detected. Reopen this page in the selected wallet.','選択したウォレットのアプリで開き直してください。'),
+    tg:tr('텔레그램 로그인을 완료하지 못했어요. 팝업을 허용한 뒤 다시 시도해 주세요.','Allow pop-ups and try signing in with Telegram again.','ポップアップを許可し、Telegramで再度お試しください。')
+  };
+  function cancelHandoff(){
+    consumed.current=true;
+    setIntent(null);
+  }
   async function login(wallet?:Option){
-    if(blocked)return;
+    if(blocked||busy.current)return;
+    busy.current=true;
+    cancelHandoff();
     show('');wait(wallet?.id??'tg');onBusy(true);
+    let step:LoginPhase='account';
+    setPhase(step);
     try{
-      if(wallet && loginExternal)await loginExternal(wallet.provider);
+      if(wallet && loginExternal)await loginExternal(wallet.provider,next=>{step=next;setPhase(next)});
       else if(!wallet && loginTelegram)await loginTelegram();
       else throw Error('Unavailable');
       onSuccess();
-    } catch {
-      show(wallet?tr('연결을 완료하지 못했어요. 지갑을 열고 로그인 서명을 확인해 주세요.','Open your wallet and confirm the sign-in request to retry.','ウォレットでログイン署名を確認し、再度お試しください。'):
-        tr('텔레그램 로그인을 완료하지 못했어요. 팝업을 허용한 뒤 다시 시도해 주세요.','Allow pop-ups and try signing in with Telegram again.','ポップアップを許可し、Telegramで再度お試しください。'));
-    } finally{wait('');onBusy(false)}
+    } catch(e) {
+      show(wallet?failureReason(e,step):'tg');
+    } finally{busy.current=false;wait('');onBusy(false)}
   }
+  const selected=providers.find(p=>p.brand===intent);
+  useEffect(()=>{
+    // Consume the URL marker before any wallet prompt, including refresh and history navigation.
+    if(!params.has('connect'))return;
+    const clean=new URL(location.href);
+    clean.searchParams.delete('connect');
+    history.replaceState(history.state,'',clean.href);
+  },[params]);
+  useEffect(()=>{
+    if(!intent||!mobile||consumed.current)return;
+    const cancel=()=>cancelHandoff();
+    const timeout=window.setTimeout(()=>{
+      if(!consumed.current){cancel();show('missing')}
+    },10000);
+    document.addEventListener('pointerdown',cancel,true);
+    document.addEventListener('keydown',cancel,true);
+    return ()=>{
+      window.clearTimeout(timeout);
+      document.removeEventListener('pointerdown',cancel,true);
+      document.removeEventListener('keydown',cancel,true);
+    };
+  },[intent,mobile]);
+  useEffect(()=>{
+    if(!intent||!selected||!mobile||blocked||!expanded||consumed.current)return;
+    // Allow the native provider to finish injecting. Never pick another wallet.
+    const start=()=>{
+      if(document.visibilityState!=='visible'||consumed.current||handoffWallet(params)!==intent)return;
+      void login(selected);
+    };
+    const timer=window.setTimeout(start,250);
+    document.addEventListener('visibilitychange',start);
+    return ()=>{window.clearTimeout(timer);document.removeEventListener('visibilitychange',start)};
+  },[intent,selected,mobile,blocked,expanded,params]);
   const links=appIds.filter(id=>!providers.some(p=>p.brand===id));
-  const mobile=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches);
   return <div className="login-options">
     <div className="login-or">{tr('또는','or','または')}</div>
     <button className="btn login-alt" id="telegram" disabled={blocked||telegramOff} onClick={()=>void login()}>
@@ -63,19 +125,25 @@ export function LoginOptions({disabled,onBusy,onSuccess}:{disabled:boolean;onBus
     <button className="btn login-alt" id="wallet-login" disabled={disabled||!!pending} aria-expanded={expanded} aria-controls="wallets" onClick={()=>{expand(!expanded);show('')}}>
       <Icon name="wallet" size={24}/>{tr('지갑으로 로그인','Sign in with a wallet','ウォレットでログイン')}<Icon name="down" size={16}/>
     </button>
-    {error&&<p role="alert">{error}</p>}
+    {error&&<p role="alert">{errors[error]}</p>}
+    {pending&&pending!=='tg'&&<p role="status" className="wallet-stage">{messages[phase]}</p>}
+    {intent&&mobile&&!pending&&!selected&&<p role="status">{apps[intent].name} · {tr('연결 준비 중','Connecting…','接続中')}</p>}
     <div id="wallets" hidden={!expanded}>
       {!!providers.length && <><h2>{tr('감지된 지갑','Detected wallets','検出されたウォレット')}</h2>
         {providers.map(p=><button key={p.id} type="button" className="wallet-option" disabled={blocked} onClick={()=>void login(p)}>
           {p.icon?<img alt="" src={p.icon}/>:<Icon name="wallet" size={24}/>}<b translate="no">{p.name}</b>
           {pending===p.id?<span className="spin"/>:<Icon name="chev" size={18}/>}
         </button>)}</>}
-      {!providers.length&&<p>{mobile?tr('지갑 앱에서 코잼을 연 뒤, 감지된 지갑을 눌러 서명해 주세요.','Open COJAM in your wallet app, then tap the detected wallet to sign.','ウォレットアプリでCOJAMを開き、検出されたウォレットを選んで署名してください。'):tr('감지된 지갑이 없어요. 브라우저 지갑을 활성화한 뒤 새로고침해 주세요.','No wallet detected. Enable your wallet extension and reload.','ウォレットが見つかりません。拡張機能を有効にして再読み込みしてください。')}</p>}
-      {mobile&&links.length>0&&location.protocol==='https:'&&<>
+      {!providers.length&&!intent&&<p>{mobile?tr('지갑 앱에서 코잼을 연 뒤, 감지된 지갑을 눌러 서명해 주세요.','Open COJAM in your wallet app, then tap the detected wallet to sign.','ウォレットアプリでCOJAMを開き、検出されたウォレットを選んで署名してください。'):tr('감지된 지갑이 없어요. 브라우저 지갑을 활성화한 뒤 새로고침해 주세요.','No wallet detected. Enable your wallet extension and reload.','ウォレットが見つかりません。拡張機能を有効にして再読み込みしてください。')}</p>}
+      {mobile&&!pending&&links.length>0&&location.protocol==='https:'&&<>
         <h2>{tr('지갑 앱에서 열기','Open in wallet app','アプリで開く')}</h2>
         {links.map(id=>{
-          const target=returnPage(location.origin,lang,id,params.get('invite')||savedInvite(),params.has('topics'));
-          return <a className="wallet-option" data-wallet={id} key={id} href={apps[id].link(target)} referrerPolicy="no-referrer">
+          const target=returnPage(location.origin,lang,id,params.get('invite')||savedInvite(),params.has('topics'),params.get('from')==='site');
+          return <a className="wallet-option" data-wallet={id} key={id} href={apps[id].link(target)} referrerPolicy="no-referrer"
+            onClick={event=>{
+              if(busy.current||disabled){event.preventDefault();return}
+              event.currentTarget.href=apps[id].link(handoff(target));
+            }}>
             <img src={appIcon(id)} alt=""/><b translate="no">{apps[id].name}</b><Icon name="ext" size={18}/>
           </a>;
         })}

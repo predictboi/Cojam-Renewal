@@ -38,7 +38,7 @@ function Bridge() {
       kind: 'privy',
       loginKind: user?.email ? 'email' : user?.telegram ? 'telegram' : 'wallet',
       loginTelegram: async () => { await telegram.login(); },
-      loginExternal: async provider => { await signInExternal(provider,siwe); },
+      loginExternal: async (provider,progress) => { await signInExternal(provider,siwe,progress); },
       exportEmbedded: session && embedded && authenticated && user?.email?.address ? async () => {
         if (active.current!==session) throw Error('Account changed');
         await exportWallet({address:embedded.address});
