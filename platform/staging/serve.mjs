@@ -9,7 +9,8 @@ import {run,view} from './automation.mjs';
 import {reason} from './quotes.mjs';
 const pub=realpathSync(process.argv[2]||'dist');
 const daily=process.env.QA_SCHEDULE==='daily-v1';
-let store,visible,world;
+import {checkLeagues} from './topics.mjs';
+let store,visible,world,sportsQA;
 const relay=!daily&&process.env.QA_RELAY_PUBLIC_KEY?bridge(process.env.QA_RELAY_PUBLIC_KEY,process.env.QA_RUN_ID):null;
 let state={status:'starting',events:[]};
 const fixture=!process.env.RENDER && process.env.QA_LOCAL_FIXTURE;
@@ -50,6 +51,7 @@ createServer(async(req,res)=>{
       if(path==='/topics/round.json'||(active&&path==='/round.json'))return show(latest);
       if(path==='/topics/status.json'||(active&&path==='/status.json'))return json(summary(latest));
       if(path==='/topics/history.json')return json(rows());
+      if(path==='/topics/sports.json')return json(sportsQA??{status:Date.now()<Date.UTC(2026,11,20)?'checking':'expired'},sportsQA?200:202);
       if(path==='/topics/replay.json')return audit(world.find(replayId));
       const archive=path.match(/^\/topics\/(round|audit|status)\/((?:world|replay)-\d{4}-\d{2}-\d{2})\.json$/);
       if(archive){
@@ -91,6 +93,10 @@ createServer(async(req,res)=>{
     store=startDaily(s=>{state=s;if(s.round)visible=s});
     visible??=store.current();
     world=launchWorld();
+    if(Date.now()<Date.UTC(2026,11,20))void checkLeagues().then(report=>{
+      sportsQA=report;
+      console.log('COJAM_LEAGUE_CHECK',report.matches.map(x=>x.league).join(','));
+    }).catch(()=>{sportsQA={status:'unavailable'}});
   }else if(!fixture)run(s=>{state=s},relay).catch(e=>{
     console.log('COJAM_AUTO setup '+reason(e));
     state={...state,status:'held'};

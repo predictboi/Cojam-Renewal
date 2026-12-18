@@ -136,7 +136,8 @@ export function launchWorld(){
       // Different games can finish days apart. A waiting event must not block today's publication.
       const today=dayInfo(Date.now());
       const work=[today];
-      if(Date.now()<Date.UTC(2026,11,20))work.push(historical);
+      if(Date.now()<Date.UTC(2026,11,20))work.push(historical,
+        {...historical,id:'replay-2026-12-15',target:historical.target-D,cutoff:historical.cutoff-D});
       for(const item of store.history()){
         if(item.status==='held'||item.status==='settled'||work.some(w=>w.id===item.id))continue;
         work.push({id:item.id});

@@ -72,3 +72,31 @@ test('deferred observations survive restart and settle once with original votes'
   assert.equal((await run()).status,'settled');
   await run();assert.equal(calls,5);assert.equal(payments,1);store.close();
 });
+test('Premier League draw is No only after full time with matching kickoff and teams',async()=>{
+  const m={...base,symbol:'EPL',route:'pl',gameId:'8',code:99,homeId:1,awayId:2};
+  const a=[{id:8,code:99,team_h:1,team_a:2,kickoff_time:new Date(t).toISOString(),finished:false,minutes:90,team_h_score:1,team_a_score:1}];
+  const run=()=>observe(m,t+D,stub({a}));
+  await assert.rejects(run(),/not_final/);
+  a[0].finished=true;
+  assert.equal((await run()).value,0);
+  a[0].kickoff_time=new Date(t+60000).toISOString();
+  await assert.rejects(run(),/not_final/);
+});
+test('official NHL boxscore must agree with the score feed and be final',async()=>{
+  const m={...base,symbol:'NHL',route:'nhl',secondary:'b',gameId:'10',homeId:1,awayId:2};
+  const g={id:10,startTimeUTC:new Date(t).toISOString(),gameState:'OFF',gameScheduleState:'OK',homeTeam:{id:1,score:4},awayTeam:{id:2,score:3}};
+  const run=b=>observe(m,t+D,stub({a:{games:[g]},b}));
+  await assert.rejects(run({...g,gameState:'LIVE'}),/not_final/);
+  await assert.rejects(run({...g,homeTeam:{id:1,score:2}}),/source_conflict/);
+  assert.equal((await run(g)).value,1);
+});
+test('MLB paused games and missing runs cannot pay',async()=>{
+  const m={...base,symbol:'MLB',route:'mlb',gameId:'24',homeId:1,awayId:2};
+  const g={gamePk:24,gameDate:new Date(t).toISOString(),status:{abstractGameState:'Final',detailedState:'Suspended'},teams:{home:{team:{id:1},score:3},away:{team:{id:2},score:5}}};
+  const run=()=>observe(m,t+D,stub({a:{dates:[{games:[g]}]}}));
+  await assert.rejects(run(),/not_final/);
+  g.status.detailedState='Final';
+  assert.equal((await run()).value,-2);
+  g.teams.home.score=null;
+  await assert.rejects(run(),/missing_score/);
+});

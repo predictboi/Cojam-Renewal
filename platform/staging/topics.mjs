@@ -17,7 +17,11 @@ const espn=(league,t)=>'https://site.api.espn.com/apis/site/v2/sports/'+league+'
 const votes=t=>'https://commonsvotes-api.parliament.uk/data/divisions.json/search?startDate='+date(t)+'&endDate='+date(t)+'&take=100';
 const wiki=(subject,a,b)=>'https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia.org/all-access/user/'+subject+'/daily/'+compact(a)+'/'+compact(b);
 const fx=(t,c)=>'https://api.frankfurter.dev/v2/rates?from='+date(t)+'&to='+date(t)+'&base=EUR&quotes='+c+'&providers=ECB';
-const domains=new Set([forecast,ecb,white,fed,hockey(0),espn('soccer/eng.1',0),votes(0),wiki('AI',0,0),fx(0,'USD')].map(u=>new URL(u).hostname));
+const fpl='https://fantasy.premierleague.com/api/fixtures/';
+const fplTeams='https://fantasy.premierleague.com/api/bootstrap-static/';
+const mlb=t=>'https://statsapi.mlb.com/api/v1/schedule?sportId=1&date='+date(t);
+const box=id=>'https://api-web.nhle.com/v1/gamecenter/'+id+'/boxscore';
+const domains=new Set([fpl,mlb(0),forecast,ecb,white,fed,hockey(0),espn('soccer/eng.1',0),votes(0),wiki('AI',0,0),fx(0,'USD')].map(u=>new URL(u).hostname));
 export async function fetchSource(url){
   const u=new URL(url);
   assert(u.protocol==='https:'&&domains.has(u.hostname)&&!u.port&&!u.username&&!u.password,'bad_origin');
@@ -116,10 +120,63 @@ function fixture(league,sourceUrl,id,t,home,away,meta={}){
   const label=league==='EPL'?'EPL':league;
   const pair=home+' vs '+away;
   const draw=league==='EPL';
-  return market('sports',league,meta.secondary?'NHL':'ESPN',sourceUrl,t+4*H,0,
+  return market('sports',league,meta.provider??(meta.secondary?'NHL':'ESPN'),sourceUrl,t+4*H,0,
     txt(label+' '+stamp+' · '+pair+', 홈팀이 이길까요?',label+' '+stamp+' KST · '+pair+'. Will '+home+' win?',label+' '+stamp+'、'+pair+'。ホームが勝つ？'),
-    draw?txt('ESPN · 정규시간, 무승부는 아니요','ESPN · 90 min plus stoppage, draw = No','ESPN · 90分、引き分けはいいえ'):
+    draw?txt((meta.provider??'ESPN')+' · 무승부는 아니요',(meta.provider??'ESPN')+' · draw = No',(meta.provider??'ESPN')+' · 引き分けはいいえ'):
     txt(league+' · 연장 포함 최종 승패',league+' · final, including overtime',league+' · 延長を含む最終結果'),{gameId:String(id),t,home,away,...meta});
+}
+const within=(x,t)=>Date.parse(x)>=t-8*H&&Date.parse(x)<t+22*H;
+async function official(t,league,read,replay){
+  if(league==='EPL'){
+    const games=(await read.json(fpl)).filter(x=>within(x.kickoff_time,t)&&!x.provisional_start_time&&
+      (replay?x.finished===true:x.started===false&&x.finished===false));
+    if(!games.length)return [];
+    const {teams}=await read.json(fplTeams);
+    const name=id=>teams.find(x=>x.id===id)?.name;
+    return games.map(x=>fixture('EPL',fpl,x.id,Date.parse(x.kickoff_time),name(x.team_h),name(x.team_a),
+      {provider:'Premier League',route:'pl',homeId:x.team_h,awayId:x.team_a,code:x.code}));
+  }
+  if(league==='MLB'){
+    const url=mlb(t-D);
+    return (await read.json(url)).dates.flatMap(d=>d.games).filter(g=>within(g.gameDate,t)&&g.gameType==='R'&&
+      !g.status.startTimeTBD&&g.status.detailedState===(replay?'Final':'Scheduled')).map(g=>{
+      const {home,away}=g.teams;
+      return fixture('MLB',url,g.gamePk,Date.parse(g.gameDate),home.team.name,away.team.name,
+        {provider:'MLB',route:'mlb',homeId:home.team.id,awayId:away.team.id});
+    });
+  }
+  const url=hockey(t-D);
+  return (await read.json(url)).games.filter(g=>within(g.startTimeUTC,t)&&g.gameScheduleState==='OK'&&
+    g.gameState===(replay?'OFF':'FUT')&&[2,3].includes(g.gameType)).map(g=>{
+    const name=side=>side.name?.default??side.commonName?.default;
+    return fixture('NHL',url,g.id,Date.parse(g.startTimeUTC),name(g.homeTeam),name(g.awayTeam),
+      {provider:'NHL',route:'nhl',secondary:box(g.id),homeId:g.homeTeam.id,awayId:g.awayTeam.id});
+  });
+}
+export async function fixturesFor(t,read,replay){
+  const leagues=replay?['NHL','EPL','MLB']:['EPL','NHL','MLB'];
+  const groups=await Promise.all(leagues.map(l=>optional(l+'_official',()=>official(t,l,read,replay))));
+  if(replay&&groups[0]?.length)return [groups[0]];
+  if(groups.some(rows=>rows?.length))return groups;
+  return Promise.all([...leagues,'NBA'].map(l=>optional(l,()=>sport(t,l,read,replay))));
+}
+export async function checkLeagues(){
+  // Bounded read-only data-path test. No model, wallet, picks or additional reward.
+  const out={at:iso(Date.now()),matches:[],next:[]};
+  const read=reader();
+  for(const [league,past,next] of [['NHL','2026-12-16','2026-12-20'],['EPL','2026-12-13','2026-12-20'],['MLB','2026-06-13',null]]){
+    await optional('archive_'+league,async()=>{
+      const markets=await official(Date.parse(past),league,read,true);
+      assert(markets.length,'empty_archive');
+      const m=markets[0],e=await observe(m,Date.now(),read);
+      out.matches.push({league,source:m.source,question:m.text.ko.title,fixture:m.gameId,evidence:e,answer:e.value>0?'YES':'NO'});
+    });
+    if(next)await optional('schedule_'+league,async()=>{
+      const markets=await official(Date.parse(next),league,read,false);
+      if(markets.length)out.next.push({league,count:markets.length,example:markets[0].text.ko.title,source:markets[0].sourceUrl});
+    });
+  }
+  return out;
 }
 async function sport(t,league,read,replay){
   const day=league==='EPL'?t:t-D;
@@ -174,9 +231,8 @@ async function optional(name,fn){
 }
 export async function candidates(t,{replay=false,read=reader()}={}){
   const n=t/D,wd=new Date(t).getUTCDay(),weekend=wd===6||wd===0;
-  const leagues=replay?['NHL']:['EPL','NHL','NBA','MLB'];
   const [sports,rate,decision,k,commons,wh,alt,crypto,rate2,k2]=await Promise.all([
-    Promise.all(leagues.map(l=>optional(l,()=>sport(t,l,read,replay)))),
+    fixturesFor(t,read,replay),
     optional('fx',()=>currency(t,n,read)),optional('fed',()=>fomc(t,read)),
     optional('aurora',()=>aurora(t,n,read,replay)),
     !weekend&&wd<=4&&optional('commons',async()=>{
@@ -279,6 +335,31 @@ export async function observe(m,now=Date.now(),read=reader()){
     detail=items[0];value=detail.views;
   }else if(symbol==='okx'){
     const row=await okx(m.coin,t);return {value:Number(row.close),detail:row.candle,at:iso(now),sources:[{url:row.url,sha256:hash(JSON.stringify(row.candle))}]};
+  }else if(m.route){
+    const body=await read.json(url);
+    let a,b;
+    if(m.route==='pl'){
+      const g=body.find(x=>String(x.id)===m.gameId&&x.code===m.code);
+      assert(g&&g.finished===true&&g.minutes>=90&&Date.parse(g.kickoff_time)===t&&g.team_h===m.homeId&&g.team_a===m.awayId,'not_final');
+      a=score(g.team_h_score);b=score(g.team_a_score);
+    }else if(m.route==='nhl'){
+      const g=body.games.find(x=>String(x.id)===m.gameId);
+      const boxscore=await read.json(m.secondary);
+      for(const x of [g,boxscore]){
+        assert(x&&String(x.id)===m.gameId&&Date.parse(x.startTimeUTC)===t&&x.gameState==='OFF'&&
+          x.gameScheduleState==='OK'&&x.homeTeam.id===m.homeId&&x.awayTeam.id===m.awayId,'not_final');
+      }
+      a=score(g.homeTeam.score);b=score(g.awayTeam.score);
+      assert(a===score(boxscore.homeTeam.score)&&b===score(boxscore.awayTeam.score),'source_conflict');
+    }else{
+      assert(m.route==='mlb','unknown_route');
+      const g=body.dates.flatMap(d=>d.games).find(x=>String(x.gamePk)===m.gameId);
+      assert(g&&g.status.abstractGameState==='Final'&&g.status.detailedState==='Final'&&Date.parse(g.gameDate)===t&&
+        g.teams.home.team.id===m.homeId&&g.teams.away.team.id===m.awayId,'not_final');
+      a=score(g.teams.home.score);b=score(g.teams.away.score);
+    }
+    assert(m.route==='pl'||a!==b,'not_final');
+    value=a-b;detail={home:m.home,away:m.away,homeScore:a,awayScore:b};
   }else{
     assert(['EPL','NHL','MLB','NBA'].includes(symbol),'unknown_sport');
     const game=(await read.json(m.secondary??url)).events.find(x=>x.id===(m.referenceId??m.gameId));
