@@ -88,7 +88,7 @@ const ok = (name, cond, extra) => { results.push([cond ? 'PASS' : 'FAIL', name, 
       // Terms and Privacy: real pages, marked as drafts, reachable from log in and from Profile
       for (const k of ['terms', 'privacy']) {
         await pg.goto(B + '/' + k); await sleep(900);
-        ok(L + '/' + k + ' is a page marked as a draft', (await pg.locator('#legal h1').count()) === 1 && (await pg.locator('.legal-draft').count()) === 1 && (await pg.locator('#legal section').count()) >= 4);
+        ok(L + '/' + k + ' is a page marked as a draft', (await pg.locator('.mast--detail h1').count()) === 1 && (await pg.locator('.legal-draft').count()) === 1 && (await pg.locator('#legal section').count()) >= 4);
       }
       await pg.goto(B + '/login'); await sleep(1000);
       await pg.locator('.fine a[href="/terms"]').click(); await sleep(700);
@@ -149,7 +149,7 @@ const ok = (name, cond, extra) => { results.push([cond ? 'PASS' : 'FAIL', name, 
             await p.waitForSelector('button.dr-row', { timeout: 8000 }).catch(() => {}); await sleep(900);
             const ov = await p.evaluate(() => { const w = document.documentElement.clientWidth; const bad = [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > w + 1 && !e.closest('.sheet-root:not(.is-open), .toasts, [aria-hidden="true"]') && getComputedStyle(e).position !== 'fixed'; }).slice(0, 3).map((e) => e.tagName + '.' + e.className); return { sw: document.documentElement.scrollWidth, w, bad }; });
             ok(L + 'no horizontal overflow', ov.sw <= ov.w && ov.bad.length === 0, JSON.stringify(ov));
-            ok(L + 'opens as the data room, not the gate', (await p.locator('#data h1').count()) === 1 && (await p.locator('button.dr-row').count()) >= 10);
+            ok(L + 'opens as the data room, not the gate', (await p.locator('.mast--detail h1').count()) === 1 && (await p.locator('button.dr-row').count()) >= 10);
             const text = await p.locator('#data').innerText();
             ok(L + 'the easy line is there', text.includes(X.line) && text.includes(X.gapAbove) && text.includes(X.gapBelow) && text.includes(X.same) && text.includes(X.count) && text.includes('50% : 50%'), text.slice(0, 200));
             ok(L + 'no word probability', !/probab|확률/i.test(text));
@@ -161,7 +161,7 @@ const ok = (name, cond, extra) => { results.push([cond ? 'PASS' : 'FAIL', name, 
             const pm = await p.evaluate(() => { const a = document.querySelector('.rrow-more:not([hidden]) a[data-pm]'); return a ? { rel: a.getAttribute('rel'), target: a.getAttribute('target'), href: a.getAttribute('href') } : null; });
             ok(L + 'the Polymarket link opens a new tab with rel noopener', !!pm && /noopener/.test(pm.rel || '') && pm.target === '_blank' && /^https:\/\/polymarket\.com\//.test(pm.href), JSON.stringify(pm));
             // every visible control is at least 44 px both ways
-            const small = await p.evaluate(() => [...document.querySelectorAll('.auth.dr a, .auth.dr button')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.closest('[hidden]') && (r.width < 43.5 || r.height < 43.5); }).map((e) => e.tagName + '.' + e.className + ' ' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height)));
+            const small = await p.evaluate(() => [...document.querySelectorAll('#data a, #data button')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.closest('[hidden]') && (r.width < 43.5 || r.height < 43.5); }).map((e) => e.tagName + '.' + e.className + ' ' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height)));
             ok(L + 'targets at least 44 px', small.length === 0, small.join(' | '));
             await first.tap(); await sleep(400);
             ok(L + 'a second tap closes it', (await first.getAttribute('aria-expanded')) === 'false');
@@ -171,7 +171,7 @@ const ok = (name, cond, extra) => { results.push([cond ? 'PASS' : 'FAIL', name, 
             ok(L + 'Show earlier days adds days', (await p.locator('.dr-day').count()) > n0 && (await p.locator('#dr-more').count()) === 0);
             ok(L + (mode === 'browser' ? 'one quiet link to get the app' : 'no link to get the app inside the app'), (await p.locator('#dr-getapp').count()) === (mode === 'browser' ? 1 : 0));
             if (vw === 390) {
-              await p.locator('.dr-head .qbtn').tap(); await sleep(500);
+              await p.locator('[data-info="data"]').tap(); await sleep(500);
               ok(L + 'the "?" sheet explains the figures', (await p.locator('#sheet h2').count()) === 1 && /30/.test(await p.locator('#sheet').innerText()));
               await p.screenshot({ path: path.join(OUT, lang, 'data-' + mode + '.png') });
             }

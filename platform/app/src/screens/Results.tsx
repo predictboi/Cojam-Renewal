@@ -182,7 +182,7 @@ export default function Results() {
   }
   const next = today.data?.nextOpenAt;
   return (
-    <Shell compactHeader tab="insights" back="/insights" title={t('daily.history')} cls="sc-results"
+    <Shell tab="insights" back="/insights" title={t('daily.history')} cls="sc-results"
       headerAction={<Link className="history-share" to="/share?from=results" aria-label={t('daily.share')}><Icon name="share" size={18}/><span>{t('daily.share')}</span></Link>}
       badges={{ results: 0 }}>
       {!QA_ROUND && !!next && <Html className="history-next" html={countCell('d.next',next)} />}

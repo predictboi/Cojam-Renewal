@@ -1,4 +1,4 @@
-.app.is-missions .pg{gap:24px;grid-template-columns:minmax(0,1fr)}
+.app.is-missions .pg{gap:16px;grid-template-columns:minmax(0,1fr)}
 .is-missions .ms-check,.is-missions .ms-tasks,.is-missions .ms-loading{display:grid;gap:8px;min-width:0}
 .is-missions .ms-check{padding:16px;border-radius:24px;border:2px solid var(--ink);background:var(--paper-2);box-shadow:0 4px var(--ink)}
 .is-missions .ms-top,.is-missions .ms-row{display:flex;align-items:center;gap:8px;justify-content:space-between}

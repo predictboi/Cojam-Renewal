@@ -1,5 +1,5 @@
 .app.is-insights main>.ph>.ph-top{display:flex;align-items:center;justify-content:space-between;padding:8px var(--gutter);gap:8px}
-.app.is-insights .pg{display:grid;gap:24px;padding-top:16px;grid-template-columns:minmax(0,1fr);line-height:1.5;font-size:15px;overflow-wrap:anywhere;word-break:keep-all}
+.app.is-insights .pg{display:grid;gap:16px;padding-top:8px;grid-template-columns:minmax(0,1fr);line-height:1.5;font-size:15px;overflow-wrap:anywhere;word-break:keep-all}
 .is-insights main :is(a,select,summary,button){min-height:48px;min-width:48px;font-weight:750;cursor:pointer}
 .is-insights main a,.in-list button{display:flex;align-items:center;text-decoration:none;font-size:14px}
 .is-insights main .ph-top a{color:white}

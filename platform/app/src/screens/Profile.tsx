@@ -188,7 +188,7 @@ export default function Profile() {
   const checkUpdate = () => { if (upToDate) return; setUpToDate(true); live(t('p.uptodate')); setTimeout(() => setUpToDate(false), 2000); };
   const changeLang = (l: Lang) => { setLang(l); void api.patchMe({ language: l }).catch(() => {}); };
   return (
-    <Shell compactHeader cls="is-profile" me back="/wallet" title={t('p.title')}>
+    <Shell cls="is-profile" me back="/wallet" title={t('p.title')}>
       <div style={{ display: 'contents' }} onClick={onClick}>
         <Html as="section" className="sec pid" aria-label={t('p.title')} html={ident} />
         {/* the language and the home view come before the account: the one place to change the language after log in */}

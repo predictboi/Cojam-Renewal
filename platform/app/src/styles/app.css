@@ -26,8 +26,7 @@
 .auth--onb .gate-bar #onb-exit { margin-left: auto; }
 #onb-first { margin-top: calc(var(--s-4) * -1); }
 /* Terms and Privacy: a plain page in the cover style */
-.legal { display: grid; gap: var(--s-16); align-content: start; padding-top: var(--s-16); max-width: 40rem; }
-.legal h1 { font-family: var(--font-display); font-weight: var(--fw-fig); font-size: clamp(1.75rem, 9vw, 2.5rem); line-height: 1.08; letter-spacing: var(--track-fig); text-wrap: balance; }
+.legal { display: grid; gap: var(--s-12); align-content: start; max-width: 40rem; }
 .legal-draft { display: flex; align-items: center; gap: var(--s-6); padding: var(--s-8) 0; border-top: var(--rule-heavy); border-bottom: var(--rule); color: var(--ink); font-size: var(--fs-14); font-weight: var(--fw-bold); }
 .legal-date { margin-top: calc(var(--s-8) * -1); color: var(--ink-2); font-size: var(--fs-13); }
 .legal section { display: grid; gap: var(--s-6); padding-top: var(--s-12); border-top: var(--hair); }
@@ -39,19 +38,16 @@
 button.mast-back { padding: 0; border: 0; background: none; }
 /* ---------- the data room (/data, DECISIONS "Data room"): a poll column in the cover style, rows are lines, not frames ---------- */
 .nw { white-space: nowrap; }
-.dr-page { display: grid; gap: var(--s-16); align-content: start; padding-top: var(--s-16); max-width: 40rem; min-width: 0; }
+.dr-page { display: grid; gap: var(--s-12); align-content: start; max-width: 40rem; min-width: 0; }
 .dr-page > * { min-width: 0; }
-.dr-head { display: flex; align-items: center; gap: var(--s-8); min-width: 0; }
-.dr-head h1 { min-width: 0; font-family: var(--font-display); font-weight: var(--fw-fig); font-size: clamp(1.75rem, 9vw, 2.5rem); line-height: 1.08; letter-spacing: var(--track-fig); text-wrap: balance; }
-.dr-head .qbtn { margin: 0 0 0 -4px; }
 /* the one figure: how often the larger share was right */
-.dr-crowd { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-4) var(--s-10); padding: var(--s-12) 0 var(--s-4); border-top: var(--rule-heavy); }
+.dr-crowd { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-4) var(--s-10); padding-bottom: var(--s-4); }
 .dr-crowd-l { font-size: var(--fs-15); font-weight: var(--fw-bold); }
 .dr-crowd-fig { font-family: var(--font-display); font-weight: var(--fw-fig); font-size: var(--fs-44); line-height: var(--lh-fig); letter-spacing: var(--track-fig); }
 .dr-crowd-n { color: var(--ink-2); font-size: var(--fs-13); }
 /* a day: the date as its rule heading */
-.dr-days { display: grid; gap: var(--s-24); min-width: 0; }
-.dr-day { padding-top: var(--s-12); border-top: var(--rule); }
+.dr-days { display: grid; gap: var(--s-12); min-width: 0; }
+.dr-days > div + div .dr-day, .dr-page:has(.dr-crowd) .dr-days > div:first-child .dr-day { padding-top: var(--s-12); border-top: var(--rule); }
 .dr-day h2 { font-size: var(--fs-18); }
 .dr-day .list { border-top: 0; }
 /* a row: the share in the slab with its answer's ink mark, the question in body type, the outside line small, the bar under it */

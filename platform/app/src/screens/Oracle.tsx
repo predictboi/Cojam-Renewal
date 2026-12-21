@@ -99,7 +99,7 @@ function Review({id, storage, row}:{id:string; storage:string; row?:Parameters<t
   return <div className="or-review">
     <section className="or-verdict">
       <strong>{status}</strong>
-      <h1>{text.title}</h1>
+      <h2>{text.title}</h2>
       <dl><div><dt>{t('내 선택','My pick','自分の選択','Tôi chọn')}</dt><dd>{label(r.choice)}</dd></div>
         <div><dt>{t('판정 결과','Result','判定結果','Kết quả')}</dt><dd>{r.outcome && r.outcome !== 3 ? label(r.outcome) : status}</dd></div></dl>
     </section>

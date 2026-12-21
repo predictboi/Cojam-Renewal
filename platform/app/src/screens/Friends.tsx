@@ -85,9 +85,9 @@ export default function Friends() {
     </section> : <>
       <section className="fc-intro">
         <div className="fc-stack">
-          <h1>{!active ? tr('이번 주, 누가 더 잘 맞힐까요?', 'Who’s ahead this week?','今週いちばん当てるのは誰？','Tuần này ai đoán đúng nhiều nhất?') :
+          <h2>{!active ? tr('이번 주, 누가 더 잘 맞힐까요?', 'Who’s ahead this week?','今週いちばん当てるのは誰？','Tuần này ai đoán đúng nhiều nhất?') :
             members.length < 2 ? tr('친구를 기다리고 있어요', 'Waiting for friends','友達の参加を待っています','Đang chờ bạn bè') :
-            gap ? tr('1위까지 ' + F.pts(gap), F.pts(gap) + ' behind first','1位まであと'+F.pts(gap),'Còn '+F.pts(gap)+' để bắt kịp hạng nhất') : tr('지금 1위예요!', 'You’re in first place!','現在1位です！','Bạn đang dẫn đầu!')}</h1>
+            gap ? tr('1위까지 ' + F.pts(gap), F.pts(gap) + ' behind first','1位まであと'+F.pts(gap),'Còn '+F.pts(gap)+' để bắt kịp hạng nhất') : tr('지금 1위예요!', 'You’re in first place!','現在1位です！','Bạn đang dẫn đầu!')}</h2>
           <p>{tr('매주 월요일 오전 9시에 새로 시작해요.', 'Resets Mondays at 00:00 UTC.','毎週月曜の午前9時にリセットされます。','Bắt đầu lại lúc 0 giờ UTC thứ Hai hằng tuần.')}</p>
         </div>
         <svg aria-hidden="true" width="88" height="88" viewBox="0 0 88 88" stroke="currentColor" strokeWidth="3" strokeLinejoin="round">

@@ -4,14 +4,14 @@
 // section per closed day with one easy line per question ("62% Yes", and "7 points above Polymarket" where a market is
 // linked). Everything else (players, top players, the outside price, the answer) sits behind a tap on the row.
 // Rows are not framed: an ink frame means a pressable control, and a row is a line of the paper.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useWalletStore } from '../wallet/wallet';
 import { api, useDataRoom } from '../api';
 import { currentLang, t, useLang } from '../i18n';
 import { esc, F, reduceMotion } from '../lib/fmt';
 import { gapText, outsideGap, outsideShare, shareText, sideWord, splitView, topView, type SplitView, type Words } from '../lib/dataLine';
-import { empty, errorNote, icon, qbtn, skel, plate } from '../ui/h';
-import { Html, Shell, usePlateFit } from '../ui/kit';
+import { empty, errorNote, icon, qbtn, skel } from '../ui/h';
+import { Html, Shell } from '../ui/kit';
 import { usePreset } from '../state/app';
 import type { DataDay, DataMarket } from '../api/types';
 
@@ -36,7 +36,7 @@ function barHtml(v: SplitView): string {
 
 export default function DataRoom({ inApp }: { inApp: boolean }) {
   useLang();
-  const nav = useNavigate();
+  const signedIn = useWalletStore(s => s.authenticated);
   const st = usePreset();
   const q = useDataRoom();
   const L = currentLang();
@@ -72,7 +72,6 @@ export default function DataRoom({ inApp }: { inApp: boolean }) {
   }
   const day = (d: DataDay) => '<section class="sec dr-day" data-day="' + d.dayId + '"><h2>' + F.weekday(d.dayId * 86400000) + '</h2><ul class="list">' + d.markets.map(row).join('') + '</ul></section>';
 
-  const head = '<div class="dr-head"><h1>' + t('dr.title') + '</h1>' + qbtn('data', t('dr.title')) + '</div>';
   let body: string;
   let dayHtml: [number, string][] = [];
   if (failed) body = errorNote();
@@ -90,44 +89,34 @@ export default function DataRoom({ inApp }: { inApp: boolean }) {
       dayHtml = days.map((d) => [d.dayId, day(d)]);
     }
   }
-  const page = head + body;
-
   // the detail unfolds under its row like a clipping (the Results pattern)
   const onClick = (e: React.MouseEvent) => {
     const el = e.target as Element;
-    if (el.closest('[data-back]') && (window.history.state?.idx ?? 0) > 0) { e.preventDefault(); nav(-1); return; }
     const b = el.closest('button.dr-row'); if (!b) return;
     const open = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(open));
     const m = document.getElementById(b.getAttribute('aria-controls')!) as (HTMLElement & { _h?: ReturnType<typeof setTimeout> }) | null; if (!m) return;
     clearTimeout(m._h);
     if (open) { m.hidden = false; void m.offsetHeight; m.classList.add('is-open'); } else { m.classList.remove('is-open'); m._h = setTimeout(() => { m.hidden = true; }, reduceMotion() ? 0 : 250); }
   };
-  const rootRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLElement>(null);
   // ?state=open: the first row opened in place (design review)
   useEffect(() => { if (st === 'open' && q.data) (rootRef.current?.querySelector('button.dr-row') as HTMLButtonElement | null)?.click(); }, [q.dataUpdatedAt, st]); // eslint-disable-line
-  const plateRef = useRef<HTMLElement | null>(null);
-  useLayoutEffect(() => { plateRef.current = rootRef.current?.querySelector('.gate-bar .plate') as HTMLElement | null; });
-  usePlateFit(plateRef, undefined, []);
-
   const loadMore = async () => {
     if (!next || moreBusy) return;
     setMoreBusy(true);
     try { const r = await api.getDataRoom(next); setMore((m) => [...m, ...r.days]); setCursor(r.nextCursor); } catch { /* the button stays for another try */ } finally { setMoreBusy(false); }
   };
   const back = inApp ? '/insights' : '/';
-  const bar = '<header class="gate-bar"><a class="mast-back" href="' + back + '" aria-label="' + esc(t('hd.back')) + '" data-back>' + icon('back', 22) + '</a><span class="mast-home">' + plate() + '</span></header><div class="oxford" aria-hidden="true"></div>';
   const showMore = !loading && !failed && !!q.data && (q.data.days.length + more.length) > 0 && !!next;
   return (
-    <Shell bare docTitle={t('dr.title')} raw={
-      <div className="auth dr" ref={rootRef} onClick={onClick}>
-        <Html as="div" style={{ display: 'contents' }} html={bar} />
-        <article className="dr-page" id="data">
-          <Html as="div" style={{ display: 'contents' }} html={page} />
+    <Shell bare={!inApp || !signedIn} back={back} title={t('dr.title')}
+      headerAction={<Html as="span" className="mast-help" html={qbtn('data', t('dr.title'))} />}>
+        <article className="dr-page" id="data" ref={rootRef} onClick={onClick}>
+          <Html as="div" style={{ display: 'contents' }} html={body} />
           {dayHtml.length > 0 && <div className="dr-days" id="dr-days">{dayHtml.map(([k, h]) => <Html key={k} as="div" style={{ display: 'contents' }} html={h} />)}</div>}
           {showMore && <button type="button" className="btn btn-block" id="dr-more" onClick={loadMore} disabled={moreBusy}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: '<path d="M6 9l6 6 6-6"/>' }} /><span>{t('r.more')}</span></button>}
           {!inApp && <Html as="p" className="dr-app" html={'<a class="linkish" href="/gate" id="dr-getapp">' + t('dr.getapp') + icon('chev', 16) + '</a>'} />}
         </article>
-      </div>
-    } />
+    </Shell>
   );
 }

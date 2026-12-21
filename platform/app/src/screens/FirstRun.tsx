@@ -85,7 +85,7 @@ export default function FirstRun() {
   };
   const preChecked = useRef(false);
   useEffect(() => { if (!preChecked.current && (PRESET[st] || (!st && savedInvite())) && st !== 'code-linked') { preChecked.current = true; void check(undefined, true); } }, []);
-  const go = (i: number) => { if (i < 1) return; if (i > 3) { void leave(); return; } setN(i); setTimeout(() => (document.querySelector('[data-panel="' + i + '"] h1') as HTMLElement | null)?.focus({ preventScroll: true }), 0); };
+  const go = (i: number) => { if (i < 1) return; if (i > 3) { void leave(); return; } setN(i); setTimeout(() => (document.querySelector('[data-panel="' + i + '"] [tabindex="-1"]') as HTMLElement | null)?.focus({ preventScroll: true }), 0); };
   const next = async () => {
     // a code that is not right stops Next and says why (the message under the field, announced, with the field focused)
     if (n === 1 && codeOpen && code && cs.kind !== 'ok' && cs.kind !== 'linked') {
@@ -129,21 +129,22 @@ export default function FirstRun() {
       : cs.kind === 'ok' ? icon('check', 16) + '<span>' + t('o.code.ok', { name: '<b translate="no">' + esc(cs.name || '') + '</b>', w: V.welcome }) + '</span>'
         : cs.kind === 'linked' ? icon('check', 16) + '<span>' + t('o.code.linked', { name: '<b translate="no">' + esc(cs.name || '') + '</b>' }) + '</span>'
           : icon('warn', 16) + '<div><span>' + t(cs.key!) + '</span><button type="button" class="linkish" id="code-without">' + t('o.code.without') + '</button><small class="onb-code-later">' + t('o.code.later') + '</small></div>';
+  const PanelTitle = from === 'profile' ? 'h2' : 'h1';
   const raw = (
     <div className={'auth auth--onb' + (n === 1 && codeOpen ? ' is-code' : '')} ref={rootRef}>
-      <header className="gate-bar">
+      {from !== 'profile' && <header className="gate-bar">
         {/* pages 2 and 3 have a way back to the page before (a swipe to the right does the same) */}
         {n > 1 && <button type="button" className="mast-back" id="onb-back" aria-label={t('hd.back')} onClick={() => go(n - 1)}><Icon name="back" size={22} /></button>}
         <Html as="span" className="onb-plate" html={plate()} />
-        <a className="linkish linkish--pad" id="onb-exit" href={exit} onClick={(e) => { e.preventDefault(); void leave(); }}>{t(from === 'profile' ? 'common.close' : 'o.skip')}</a>
-      </header>
+        <a className="linkish linkish--pad" id="onb-exit" href={exit} onClick={(e) => { e.preventDefault(); void leave(); }}>{t('o.skip')}</a>
+      </header>}
       <div className="oxford" aria-hidden="true" />
       <div className="onb-wrap">
         <ol id="panels" style={{ touchAction: 'pan-y' }} onPointerDown={(e) => { x0.current = e.clientX; }} onPointerUp={(e) => { if (x0.current === null) return; const d = e.clientX - x0.current; x0.current = null; if (d < -60) next(); else if (d > 60) go(n - 1); }}>
           {[1, 2, 3].map((i) => (
             <li key={i} className="onb" hidden={i !== n} data-panel={i}>
               <Html className="onb-art" html={art(i)} />
-              <div className="stack-12"><h1 tabIndex={-1}>{t('o.' + i + '.h')}</h1><p className="auth-lede">{t('pp.o' + i)}</p>
+              <div className="stack-12"><PanelTitle tabIndex={-1}>{t('o.' + i + '.h')}</PanelTitle><p className="auth-lede">{t('pp.o' + i)}</p>
                 {/* the wait before the first conversion is a fact of the reward, told here before the player meets it */}
                 {i === 3 && <p className="fact" id="onb-first"><b>{t('c.first')}</b>{t('c.first.v')}</p>}</div>
             </li>
@@ -175,5 +176,9 @@ export default function FirstRun() {
       </div>
     </div>
   );
+  if (from === 'profile') return <Shell bare back="/profile" title={t('p.how')} cls="is-guide"
+    previousStep={n > 1 ? () => go(n - 1) : undefined}
+    headerAction={<button type="button" className="guide-close" id="onb-exit" onClick={() => void leave()}>{t('common.close')}</button>}
+    raw={raw} />;
   return <Shell bare docTitle={t('o.1.h')} raw={raw} />;
 }

@@ -1,4 +1,4 @@
-.cs15,.cs15-load{display:grid;gap:16px;min-width:0;grid-template-columns:minmax(0,1fr);word-break:keep-all;overflow-wrap:anywhere}
+.cs15,.cs15-load{display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr);word-break:keep-all;overflow-wrap:anywhere}
 .cs15-load .skel{height:48px;border-radius:16px}
 .cs15-load .skel:nth-child(2){height:min(80vw,38svh);border-radius:24px}
 .cs15-day,.cs15-invite,.cs15-export{display:flex;align-items:center;gap:8px;flex-wrap:wrap}

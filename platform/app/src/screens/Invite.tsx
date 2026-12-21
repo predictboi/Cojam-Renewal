@@ -71,7 +71,7 @@ export default function Invite() {
     setTimeout(() => { lab.textContent = old; share.classList.remove('is-done'); busy.current = false; }, 2000);
   };
   return (
-    <Shell compactHeader cls="is-invite" back={back} title={t('inv.title')} pts={loading ? 'loading' : ''}>
+    <Shell cls="is-invite" back={back} title={t('inv.title')} pts={loading ? 'loading' : ''}>
       <Html as="div" style={{ display: 'contents' }} html={(loading ? '<section class="sec earn-load" aria-busy="true">'+skel('60%','56px')+skel('100%','88px')+'</section>' : V ? hero : '') + codeSec + (loading || V ? results : '')} onClick={onClick} />
       {!loading && V && !held && !q.isError && st !== 'error' && <aside className="fc-stack fc-mark fc-rule">
         <h2>{tr('첫날 예측을 마친 친구','Friends who completed day one','初日の予想を終えた友達','Bạn bè đã hoàn thành ngày đầu')}</h2>

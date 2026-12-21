@@ -32,7 +32,7 @@ export default function Rewards() {
   const potential=p.completionPoints+5*p.hitPoints;
   return <Shell tab="missions" back="/missions" title={title} cls="is-earn">
     <section className="earn">
-      <h1>{day.completed?tr('오늘도 다 풀었어요','All five complete','今日の5問は完了です','Đã trả lời đủ 5 câu'):tr('다섯 문제에 도전하세요','Make five predictions','5問に挑戦しましょう','Thử sức với 5 câu')}</h1>
+      <h2>{day.completed?tr('오늘도 다 풀었어요','All five complete','今日の5問は完了です','Đã trả lời đủ 5 câu'):tr('다섯 문제에 도전하세요','Make five predictions','5問に挑戦しましょう','Thử sức với 5 câu')}</h2>
       <p>{tr('하루 최대','Earn up to','1日最大','Nhận tối đa')} <strong>{potential}P</strong>{tr('를 받을 수 있어요.',' a day.','獲得できます。',' mỗi ngày.')}</p>
       <div className="earn-line"><b>{tr('오늘의 예측','Today’s picks','今日の予想','Dự đoán hôm nay')}</b><strong>{n}/5</strong></div>
       <progress max="5" value={n} aria-label={title}/>
