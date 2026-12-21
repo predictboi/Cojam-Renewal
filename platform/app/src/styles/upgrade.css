@@ -63,11 +63,12 @@
 .app .inv-acts,.done-more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .done-more{margin-top:8px}
 .done-more a{display:flex;align-items:center;justify-content:center;text-align:center;color:var(--accent);font-weight:750;font-size:14px;min-height:48px;text-decoration:none}
-.earn,.earn section,.earn-load{display:grid;gap:8px;min-width:0}
+.earn,.earn section,.earn-load{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
 .earn section{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
 .earn h2{font-size:20px}
 .earn>h2{font-size:22px;line-height:1.3;letter-spacing:-.025em}
 .earn p{font-size:14px;line-height:1.55;color:var(--ink-2);word-break:keep-all}
+.earn:lang(ja) p{word-break:normal;line-break:strict}
 .earn p strong{font-size:22px;color:var(--accent)}
 .earn .btn{width:100%;margin-top:8px;white-space:normal;text-align:center}
 .earn-line{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px}
