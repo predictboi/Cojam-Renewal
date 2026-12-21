@@ -37,13 +37,18 @@
 .ex-card>.ex-expand svg:last-child{transform:none}
 .ex details,.ex-archive{border-block:1px solid var(--line)}
 .ex summary,.ex-archive summary{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--ink-2)}
-.ex summary::after,.ex-archive summary::after{content:'+';font-size:20px}
-.ex details[open] summary::after,.ex-archive[open] summary::after{content:'−'}
+.ex summary::after{content:'+';font-size:20px}
+.ex details[open] summary::after{content:'−'}
 .ex details p{padding-bottom:16px;color:var(--ink-2)}
 .ex-empty,.ex-stats{padding:16px;background:var(--accent-tint);border-radius:16px}
 .ex-wait{height:96px;width:100%;border-radius:16px}
 .ex-record,.trend-home .trend-list>li:has(.ex-thread){border:1px solid var(--line);border-radius:16px;padding:16px;background:white}
 .ex-record h3{font-weight:750;font-size:16px}
+.ex-archive summary{color:var(--ink);justify-content:flex-start;list-style:none}
+.ex-archive summary::-webkit-details-marker{display:none}
+.ex-archive summary b{color:var(--accent);font-variant-numeric:tabular-nums}
+.ex-archive summary svg{margin-left:auto;flex:none;color:var(--ink-2)}
+.ex-archive[open] summary svg{transform:rotate(180deg)}
 .ex-archive .ex-record{margin-bottom:8px}
 .trend-home .trend-list>li:has(.ex-thread) .trend-card{padding:0;border:0}
 .ex-thread{border-top:1px solid var(--line);margin:8px 0 -8px}

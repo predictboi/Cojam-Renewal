@@ -30,7 +30,33 @@
 .app:not(.app--bare,.is-done) main>.dateline>span{color:var(--ink-2);border:0}
 .app:not(.app--bare,.is-done) main>.dateline b{color:var(--accent)}
 .app:not(.app--bare) main>.dateline+.ph>.ph-top{padding-top:8px}
-.app.sc-results main>.ph>.ph-top{padding-top:8px}
+/* Keep the detail title and its main action in the same sticky row. */
+.mast--detail .mast-in{min-height:var(--mast-h);height:auto}
+.mast--detail .page-heading{min-width:0;gap:0;padding:0;color:white}
+.mast--detail .mast-back{margin-left:-12px;color:inherit}
+.mast--detail .mast-back:active{background:#ffffff20;border-radius:50%}
+.app .mast--detail .page-heading h1{font-size:19px;color:inherit;line-height:1.2}
+.app .mast--detail .mast-end{gap:4px;margin-right:-4px}
+.history-share{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;min-width:48px;padding-inline:12px;color:var(--ink);font-size:14px;font-weight:750;text-decoration:none;white-space:nowrap;position:relative;isolation:isolate}
+.history-share::before{content:"";position:absolute;inset:6px 0;z-index:-1;border-radius:100px;background:var(--lime)}
+.history-share:active::before{opacity:.8}
+@media(max-width:411px){
+  .history-share:is(:lang(en),:lang(vi)) span{display:none}
+  .history-share:is(:lang(en),:lang(vi))::before{inset:6px}
+}
+@media(max-width:359px){
+  .app .mast--detail .page-heading h1{font-size:17px}
+  .history-share{padding-inline:8px}
+}
+.app:is(.is-profile,.sc-results,.is-invite) .pg{padding-top:14px;gap:12px}
+.is-profile .pid{gap:10px}
+.is-profile .pid-name{font-size:clamp(24px,7vw,28px);line-height:1.15}
+.app.is-profile .inv-row{min-height:48px;padding:6px 0}
+.is-profile .pid + .sec{margin-top:-12px}
+.is-profile .sec + .sec,.is-invite .sec + .sec{padding-top:12px}
+.sc-results .tri-lbl,.is-profile .stat>span{color:var(--ink-2)}
+.sc-results .tri-c:last-child,.is-profile .stat:last-child{padding-right:0}
+.sc-results .rs-legend{margin-top:0}
 .app.sc-results .history-next .cd{color:var(--ink-2)}
 .app.sc-results .history-next .cd b{color:var(--accent)}
 /* Waiting rows use the width that was previously reserved for the right-hand status. */
@@ -53,7 +79,7 @@
 .app .inv-acts .btn,.app a.btn[href^="/invite"],.app a.btn[href^="/friends"]{display:flex;justify-content:center;align-items:center;text-align:center;width:100%;min-height:56px;gap:8px;padding:16px 24px;line-height:1.4;font-size:16px;white-space:normal;word-break:keep-all}
 .app a.btn[href^="/invite"]{background:var(--lime);color:var(--ink);border:2px solid;border-radius:999px}
 .app .inv-row{min-height:64px;gap:8px;padding-block:16px}
-.app.is-invite .inv-code{gap:16px}
+.app.is-invite .inv-code{gap:10px}
 .app.is-invite .code-block,.app.is-invite .invite-qr summary{min-height:56px}
 @media(max-width:480px){.app .inv-acts{grid-template-columns:minmax(0,1fr);gap:8px}}
 @media(max-width:360px){
@@ -74,7 +100,8 @@
 .app.is-home{overflow:clip}
 .app .invite-tray{display:flex;align-items:center;background:var(--paper);border-top:1px solid var(--line);padding:8px var(--gutter) 16px}
 .app .invite-tray .btn{margin:0;box-shadow:0 3px 0 var(--ink)}
-.app.is-invite .inv-acts{margin-top:0}
+.app.is-invite .inv-acts{margin-top:0;gap:8px}
+.app.is-invite .inv-acts .btn{min-height:48px;padding-block:10px}
 .app.is-invite .invite-qr{margin-top:0}
 #sheet .quick-menu a{text-decoration:none}
 .pickbar-hint .pick-help{display:none}

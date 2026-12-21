@@ -37,7 +37,7 @@ export function ExtraArchive(){
   const {lang}=useLang(),tr=inlineText(lang);
   const q=useQuery({queryKey:['extraHistory',key],queryFn:({signal})=>post<Item[]>(key,{action:'history'},signal),refetchInterval:30000});
   if(!q.data?.length)return null;
-  return <details className="ex-archive"><summary>{tr('추가 예측 기록','Extra picks','追加予想の履歴','Lịch sử dự đoán thêm')} · {q.data.length}</summary>
+  return <details className="ex-archive"><summary><span>{tr('추가 예측 기록','Extra picks','追加予想の履歴','Lịch sử dự đoán thêm')}</span><b>{q.data.length}</b><Icon name="down" size={18}/></summary>
     {q.data.map(item=><RecordRow key={item.id} item={item}/>)}</details>;
 }
 export function Extra(){

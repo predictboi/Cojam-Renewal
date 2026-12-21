@@ -1,6 +1,4 @@
 import { inlineText } from '../i18n/inline';
-// I1 Invite friends (platform/design-variants/paper/invite.html): the offer is the headline ("10%" in the slab), worked once
-// as two figures divided by a rule; then the code, the action, and the results. How it works and the rules are behind "?".
 import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { qrSvg } from '../lib/qr';
@@ -33,7 +31,7 @@ export default function Invite() {
   const day=(p?.completionPoints??100)+5*(p?.hitPoints??50), cut=Math.floor((p?.completionPoints??100)*rate/100)+5*Math.floor((p?.hitPoints??50)*rate/100);
   useEffect(() => { if (st === 'shared') toast(t('inv.shared')); }, [st]);
 
-  const hero = '<section class="sec inv-hero"><h1><span class="inv-pct" aria-hidden="true">' + rate + '<small>%</small></span><span class="inv-line">' + t('inv.hero.line', { r: rate }) + qbtn('invite', t('inv.title')) + '</span></h1>' +
+  const hero = '<section class="sec inv-hero"><div class="inv-offer"><p class="inv-line">' + esc(t('inv.hero.line', { r: rate })).replace(rate + '%', '<strong>' + rate + '%</strong>') + '</p>' + qbtn('invite', t('inv.title')) + '</div>' +
     '<p class="example-caption">'+t('earn.example')+'</p><div class="inv-ex" role="img" aria-label="' + esc(t('inv.ex.sr', { a: day, b: cut })) + '"><div><span>' + t('inv.ex.friend') + '</span><b>+' + F.pts(day) + '</b></div>' + icon('right', 18) + '<div><span>' + t('inv.ex.you') + '</span><b>+' + F.pts(cut) + '</b></div></div>' +
     '<p class="fact" id="inv-gets"><span>' + t('inv.friend', { w: '<b>' + welcome + '</b>' }).replace(/\+<b>(\d+)<\/b>P/, '<b>+$1P</b>') + '</span></p></section>';
   const M = CONFIG.mockApi; // the design's sample code shows only in mock mode while the read is loading
@@ -73,7 +71,7 @@ export default function Invite() {
     setTimeout(() => { lab.textContent = old; share.classList.remove('is-done'); busy.current = false; }, 2000);
   };
   return (
-    <Shell cls="is-invite" back={back} title={t('inv.title')} pts={loading ? 'loading' : ''}>
+    <Shell compactHeader cls="is-invite" back={back} title={t('inv.title')} pts={loading ? 'loading' : ''}>
       <Html as="div" style={{ display: 'contents' }} html={(loading ? '<section class="sec earn-load" aria-busy="true">'+skel('60%','56px')+skel('100%','88px')+'</section>' : V ? hero : '') + codeSec + (loading || V ? results : '')} onClick={onClick} />
       {!loading && V && !held && !q.isError && st !== 'error' && <aside className="fc-stack fc-mark fc-rule">
         <h2>{tr('첫날 예측을 마친 친구','Friends who completed day one','初日の予想を終えた友達','Bạn bè đã hoàn thành ngày đầu')}</h2>

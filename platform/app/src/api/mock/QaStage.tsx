@@ -59,8 +59,6 @@ export function QaStyles() {
     .qa-price .qa-result{border-top:1px solid var(--line);padding-top:8px}
     .qa-price .qa-result strong{font-size:16px}
     .qa-close .btn{display:flex;justify-content:center;align-items:center;min-height:48px;text-decoration:none}
-    .app.sc-results .history-next{display:none}
-    .app.sc-results .battle-link{margin-left:auto}
     .app .wrow--addr, .app .prow-addr, .app #dep, .app .mcontract, .app .help:has(.mcontract),
     #root a[href^="/qa-disabled"], #root a[href*="kaiascan.io"], #root [data-copy^="0x"], #root a[href^="https://cojam.app"]:not([href^="https://cojam.app/terms/"],[href^="https://cojam.app/privacy/"]){display:none!important}
     .app .acts:has(#dep){grid-template-columns:1fr}

@@ -1,7 +1,6 @@
 /* Shared v1.5 control geometry. Preserve the 48px hit area in landscape. */
 .app :is(.seg,.period,.mtabs){gap:8px}
 .app :is(.rowlink,.wrow,.inv-row,.rs-inv,.help summary,.field-box input,.undo,.rrow){min-height:48px}
-.app .sc-results .ph-top,.app.sc-results .ph-top{justify-content:space-between}
 .app :is(.battle-link,.verify15){display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;min-width:48px;font-weight:750;font-size:14px}
 .app .battle-link{text-decoration:none;padding:0 16px;border:2px solid var(--ink);background:var(--lime);color:var(--ink);border-radius:999px;white-space:nowrap}
 .app .verify15{align-self:start;color:var(--accent)}
@@ -40,4 +39,3 @@
 .sc-results .history-next{font-size:14px;line-height:1.4;font-weight:650;min-width:0}
 .sc-results .history-next .cd{display:flex;flex-wrap:wrap;column-gap:8px;color:white}
 .sc-results .history-next .cd b{font-variant-numeric:tabular-nums;color:var(--lime)}
-@media(max-width:360px){.app.sc-results .battle-link{padding:0 8px;font-size:13px}}

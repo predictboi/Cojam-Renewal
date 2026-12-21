@@ -13,7 +13,8 @@ import { api } from '../api';
 import { currentLang, t } from '../i18n';
 import { esc, F, reduceMotion } from '../lib/fmt';
 import { btn, count as countCell, empty, errorNote, icon, pick, skel, aiSheetHtml } from '../ui/h';
-import { Html, Shell, Seg } from '../ui/kit';
+import { Link } from 'react-router-dom';
+import { Html, Icon, Shell, Seg } from '../ui/kit';
 import { usePreset } from '../state/app';
 import { sheet } from '../state/ui';
 import type { ResultDay, ResultRow } from '../api/types';
@@ -28,7 +29,7 @@ type Filter = 'all' | 'wait' | 'set';
 export default function Results() {
   const st = usePreset();
   const q = useResults();
-  const today = useToday();
+  const today = useToday(!QA_ROUND);
   const [filter, setFilter] = useState<Filter>(st === 'nowaiting' ? 'wait' : st === 'noset' ? 'set' : 'all');
   const [more, setMore] = useState<ResultDay[]>([]);
   const [cursorDone, setCursorDone] = useState(false);
@@ -57,7 +58,7 @@ export default function Results() {
     return '<section class="sec" aria-label="' + esc(t('r.sum.sr')) + '"><div class="tri">' +
       col(F.pts(s.week.points), t('r.week'), t('r.sum.hits', { a: s.week.hits, b: s.week.answered })) +
       col(F.pts(s.all.points), t('r.all'), t('r.sum.rate', { n: s.all.hitRate })) +
-      col('+' + F.pts(s.pending.points), t('r.pending'), s.pending.landsAt ? t('r.at', { time: F.time(s.pending.landsAt) }) : '') + '</div></section>';
+      col((s.pending.points > 0 ? '+' : '') + F.pts(s.pending.points), t('r.pending'), s.pending.landsAt ? t('r.at', { time: F.time(s.pending.landsAt) }) : '') + '</div></section>';
   };
   // what a waiting pick can pay is said once, in the legend, not on every row
   const legend = '<ul class="rs-legend" aria-label="' + esc(t('r.legend')) + '"><li>' + mark('hit') + t('r.o.hit') + '</li><li>' + mark('miss') + t('r.o.miss') + '</li><li>' + mark('wait') + t('r.f.wait') + '<small class="rs-if">' + t('r.o.ifhit') + '</small></li></ul>';
@@ -166,12 +167,11 @@ export default function Results() {
   const segEl = <Seg<Filter> label={t('r.filter')} value={filter} onChange={setFilter} items={[{ label: t('r.f.all'), value: 'all' }, { label: t('r.f.wait'), value: 'wait' }, { label: t('r.f.set'), value: 'set' }]} />;
   if (st === 'error' || q.isError) body = <Html as="div" style={{ display: 'contents' }} html={errorNote()} />;
   else if (!loading && q.data!.days.length === 0) body = <Html as="div" style={{ display: 'contents' }} html={empty({ icon: 'list', title: t('r.empty.h'), body: t('r.empty.b'), action: btn(t('r.empty.btn'), { kind: 'primary', href: '/' }) })} />;
-  else if (loading) body = (<><Html as="div" style={{ display: 'contents' }} html={summary()} />{segEl}<Html as="div" style={{ display: 'contents' }} html={[1, 2].map(() => '<section class="sec rs-day" aria-busy="true"><div class="rs-dayh">' + skel('90px', '20px') + skel('64px', '26px') + '</div>' + [1, 2, 3].map(() => '<div class="rrow"><span class="rs-main">' + skel('90%', '16px') + skel('50%', '12px') + '</span>' + skel('64px', '24px') + '</div>').join('') + '</section>').join('') + '<p class="sr-only" role="status">' + t('common.loading') + '</p>'} /></>);
+  else if (loading) body = (<>{segEl}<Html as="div" style={{ display: 'contents' }} html={[1, 2].map(() => '<section class="sec rs-day" aria-busy="true"><div class="rs-dayh">' + skel('90px', '20px') + skel('64px', '26px') + '</div>' + [1, 2, 3].map(() => '<div class="rrow"><span class="rs-main">' + skel('90%', '16px') + skel('50%', '12px') + '</span>' + skel('64px', '24px') + '</div>').join('') + '</section>').join('') + '<p class="sr-only" role="status">' + t('common.loading') + '</p>'} /></>);
   else {
     const loadMore = async () => { const r = await api.results(q.data!.nextCursor || 'more'); setMore((m) => [...m, ...r.days]); setCursorDone(!r.nextCursor); };
     body = (
       <>
-        <Html as="div" style={{ display: 'contents' }} html={summary()} />
         {segEl}
         <Html as="div" style={{ display: 'contents' }} html={legend} />
         <Html className="pg-groups" id="groups" html={groupsHtml} onClick={onClick} ref={groupsRef} />
@@ -182,9 +182,12 @@ export default function Results() {
   }
   const next = today.data?.nextOpenAt;
   return (
-    <Shell tab="insights" back="/insights" title={t('daily.history')} cls="sc-results" docTitle={t('daily.history')}
-      head={<Html className="ph-top ph-top--q" html={'<div class="history-next">' + (next ? countCell('d.next',next) : '') + '</div><a class="battle-link" href="/share?from=results">'+t('daily.share')+'</a>'} />} pts={!st ? 'hits' : loading ? 'loading' : ''} badges={{ results: 0 }}>
-      {QA_ROUND&&<ExtraArchive/>}
+    <Shell compactHeader tab="insights" back="/insights" title={t('daily.history')} cls="sc-results"
+      headerAction={<Link className="history-share" to="/share?from=results" aria-label={t('daily.share')}><Icon name="share" size={18}/><span>{t('daily.share')}</span></Link>}
+      badges={{ results: 0 }}>
+      {!QA_ROUND && !!next && <Html className="history-next" html={countCell('d.next',next)} />}
+      {st !== 'error' && !q.isError && (loading || !!q.data?.days.length) && <Html as="div" style={{ display: 'contents' }} html={summary()} />}
+      {QA_ROUND && <ExtraArchive/>}
       {body}
       {QA_ROUND&&<QaArchive/>}
     </Shell>

@@ -169,7 +169,7 @@ function PageHeading({back,title}:{back:string;title?:string}) {
   </div>;
 }
 
-export function Header({ pts = '', points }: { pts?: PtsState; points?: number }) {
+export function Header({ pts = '', points, heading, action }: { pts?: PtsState; points?: number; heading?: ReactNode; action?: ReactNode }) {
   const loc = useLocation();
   const bar = useScrollHeader(loc.pathname);
   const menuOpen = useUi(s => isValidElement(s.sheet?.content) && s.sheet.content.type === AppMenu);
@@ -184,19 +184,19 @@ export function Header({ pts = '', points }: { pts?: PtsState; points?: number }
   const plateRef = useRef<HTMLSpanElement>(null);
   usePlateFit(plateRef, '.mast-end', []);
   return (
-    <header className="mast" ref={bar}>
+    <header className={heading ? "mast mast--detail" : "mast"} ref={bar}>
       <div className="mast-in">
-        <Link className="mast-home" to={homeHref} aria-label={t('hd.home')} data-rr="">
+        {heading ?? <Link className="mast-home" to={homeHref} aria-label={t('hd.home')} data-rr="">
           <span className="plate" translate="no" ref={plateRef}><img src="/assets/cojam-mark.svg" alt="" width={28} height={28} /><span>{t('daily.brand')}</span></span>
-        </Link>
+        </Link>}
         <div className="mast-end">
-          <Link className={'pts' + (pulse ? ' is-pulse' : '')} id="pts" to="/wallet" aria-label={label} data-rr="">
+          {action ?? <Link className={'pts' + (pulse ? ' is-pulse' : '')} id="pts" to="/wallet" aria-label={label} data-rr="">
             <span className="pts-in">
               {loading ? <span dangerouslySetInnerHTML={{ __html: skel('44px', '12px') }} style={{ display: 'contents' }} /> : (
                 <>{pts === 'pending' && <span className="spin" />}<span id="pts-val">{txt}</span>{pts === 'hits' && hit && <span className="pts-tag">+{hit.points}</span>}{pts === 'stale' && <span className="pts-dot" />}</>
               )}
             </span>
-          </Link>
+          </Link>}
           <button className="menu-toggle" type="button" aria-label={t('hd.menu')} aria-haspopup="dialog" aria-controls="sheet" aria-expanded={menuOpen}
             onClick={() => sheet.open(<AppMenu/>,{label:t('hd.menu')})}>
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg>
@@ -310,6 +310,7 @@ const pairedViews: Record<string,string> = {'/':'/list', '/list':'/', '/staking'
 
 /* ---------- the screen shell (App.mount) ---------- */
 export interface ShellProps {
+  compactHeader?: boolean; headerAction?: ReactNode;
   tab?: string; back?: string; title?: string; docTitle?: string; head?: ReactNode; pin?: ReactNode; bare?: boolean; offline?: boolean;
   /** the dateline's live cell (HTML); the dateline shows on every tab root (not on sub pages, bare or raw screens) */
   live?: string; noDateline?: boolean;
@@ -352,15 +353,16 @@ export function Shell(p: ShellProps) {
     window.addEventListener('resize', fit);
     return () => { ro.disconnect(); window.removeEventListener('resize', fit); };
   });
+  const heading = p.back && !p.bare ? <PageHeading back={p.back} title={p.title}/> : null;
   const showDateline = !!p.live && !p.back && !p.bare && !p.raw && !p.noDateline;
   return (
     <>
       <a className="skip" href="#main" data-rr="">{t('nav.skip')}</a>
       <div ref={appRef} className={'app' + (p.pin ? ' app--pin' : '') + (p.bare ? ' app--bare' : '') + (p.cls ? ' ' + p.cls : '')}>
-        {!p.bare && <Header pts={p.pts} points={p.points} />}
+        {!p.bare && <Header pts={p.pts} points={p.points} heading={p.compactHeader ? heading : null} action={p.headerAction} />}
         {offline && !p.bare && <OffBar />}
         <main id="main" tabIndex={-1} ref={mainRef}>
-          {p.back && !p.bare && <PageHeading back={p.back} title={p.title}/>}
+          {!p.compactHeader && heading}
           {p.raw ?? (<>{showDateline && <Dateline live={p.live} />}{p.head && <section className="ph">{p.head}</section>}<div className="pg">{p.children}</div></>)}
         </main>
         {p.pin}

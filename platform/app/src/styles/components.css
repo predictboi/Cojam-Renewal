@@ -585,10 +585,10 @@ button.pin:focus-visible { outline-color: var(--on-ink); outline-offset: -4px; }
 
 /* ---------- invite ---------- */
 .inv-hero { display: grid; gap: var(--s-10); }
-.inv-hero h1 { display: grid; gap: var(--s-4); }
-.inv-pct { font-family: var(--font-display); font-weight: var(--fw-fig); font-size: var(--fs-88); line-height: 0.9; letter-spacing: -0.04em; }
-.inv-pct small { font-size: 0.5em; letter-spacing: 0; }
-.inv-line { font-family: var(--font-display); font-weight: var(--fw-head); font-size: var(--fs-21); line-height: 1.2; letter-spacing: var(--track-head); text-wrap: balance; }
+.inv-offer { display: flex; align-items: center; gap: 4px; }
+.inv-offer .qbtn { flex: none; margin: 0 -10px 0 auto; }
+.inv-line { font-weight: var(--fw-bold); font-size: var(--fs-18); line-height: 1.4; letter-spacing: var(--track-head); text-wrap: balance; }
+.inv-line strong { color: var(--accent); font-weight: 850; }
 .inv-sub { color: var(--ink-2); font-size: var(--fs-15); }
 .inv-ex { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--s-8); padding: var(--s-10) 0; border-top: var(--rule); border-bottom: var(--rule); }
 .inv-ex div { display: grid; gap: 2px; }
@@ -894,7 +894,6 @@ button.pin:active { background: var(--ink-2); }
 .lbl--q, .h-q, .wrow-l { display: flex; align-items: center; gap: var(--s-8); }
 .field-label .qbtn { margin-top: -14px; margin-bottom: -14px; }
 .rows dt .qbtn { margin-left: 0; }
-.inv-line .qbtn { margin-left: var(--s-4); }
 .done-wait-n { display: flex; align-items: center; gap: var(--s-8); }
 /* tags instead of sentences: a date, a rate, "No fee", "No early exit" */
 .tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-6); }
