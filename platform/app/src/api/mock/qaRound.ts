@@ -9,6 +9,7 @@ export const QA_ROUND = import.meta.env.MODE === 'mock' && import.meta.env.VITE_
 const params=new URLSearchParams(typeof location==='undefined'?'':location.search);
 const archive=params.get('round')||'';
 export const archived=/^(world|replay)-\d{4}-\d{2}-\d{2}$/.test(archive);
+export const FLASH_ENABLED=QA_ROUND && !archived;
 const endpoint=archived?'/topics/round/'+archive+'.json':params.has('topics')?'/topics/round.json':'/round.json';
 export let qaRoundId='';
 export let multi=false,stage='',roundKind='';

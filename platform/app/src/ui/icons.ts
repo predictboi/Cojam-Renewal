@@ -31,6 +31,7 @@ export const IC: Record<string, string> = {
   mail: '<rect x="3.5" y="5.500" width="17" height="13" rx="3"/><path d="M4.500 8l7.500 5 7.500-5"/>',
   globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.500 12h17"/><path d="M12 3.500c2.400 2.500 3.600 5.300 3.600 8.500s-1.200 6-3.600 8.500c-2.400-2.500-3.600-5.300-3.600-8.500s1.200-6 3.600-8.500z"/>',
   swap: '<path d="M4 8h14"/><path d="M14 4l4 4-4 4"/><path d="M20 16H6"/><path d="M10 12l-4 4 4 4"/>',
+  boltOn: '<path fill="currentColor" d="M13 3L5 13.500h6L10 21l8-10.500h-6z"/>',
   bolt: '<path d="M13 3L5 13.500h6L10 21l8-10.500h-6z"/>',
   phone: '<rect x="7" y="2.500" width="10" height="19" rx="3"/><path d="M11 18.500h2"/>',
   paste: '<rect x="6" y="5" width="12" height="15" rx="2.500"/><path d="M9.500 5V4h5v1"/><path d="M9.500 11h5M9.500 15h3"/>',

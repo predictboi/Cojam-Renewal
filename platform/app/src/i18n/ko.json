@@ -5,6 +5,8 @@
  "tab.results": "결과",
  "tab.rank": "랭킹",
  "tab.stake": "스테이킹",
+ "tab.flash": "플래시",
+ "flash.title": "플래시 마켓",
  "tab.wallet": "지갑",
  "tab.badge.home": "오늘 남은 예측이 있어요",
  "tab.badge.results": "새 결과 {n}개",

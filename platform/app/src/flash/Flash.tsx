@@ -3,7 +3,7 @@ import {Link} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
 import {ChartCandlestick, ChevronRight, Clock3, History, TrendingUp, Zap} from 'lucide-react';
 import {Shell} from '../ui/kit';
-import {useLang} from '../i18n';
+import {useLang, t as translate} from '../i18n';
 import {inlineText} from '../i18n/inline';
 import {post} from '../api/mock/extraClient';
 import {useFlash,type FlashGame} from './use-flash';
@@ -110,9 +110,9 @@ export default function Flash(){
   const history=tr('최근 내역','Recent rounds','最近の履歴','Lịch sử gần đây');
   const error=game.configError?t.errUNAVAILABLE:game.failure==='422'?t.insufficient:game.failure==='503'?t.errPRICE_UNAVAILABLE:
     game.failure==='409'?tr('라운드가 변경됐어요. 내역을 확인해 주세요.','Round changed. Check history.','ラウンドが更新されました。履歴をご確認ください。','Vòng đã thay đổi. Hãy xem lịch sử.'):game.failure?t.errUNAVAILABLE:'';
-  return <Shell tab="home" back="/" title={tr('라이브 마켓','Live Market','ライブマーケット','Thị trường trực tiếp')} points={game.balance??0}>
+  return <Shell tab="flash" docTitle={translate('flash.title')}>
     <div className="flash-dialog flash-body">
-      <div className="fm-line fm-info"><b><Zap size={16}/> Flash · 60s</b><span>{tr('참여 가능','Available','利用可能','Khả dụng')} {game.balance??'—'}P</span></div>
+      <div className="fm-line fm-info"><h1><Zap size={16}/>{translate('tab.flash')} · 60s</h1><span>{tr('참여 가능','Available','利用可能','Khả dụng')} {game.balance??'—'}P</span></div>
       <div className="fm-tabs">{[t.tabPlay,t.multi,t.tabRanking].map((title,i)=>
         <button key={i} aria-pressed={tab===i} onClick={()=>{setTab(i);game.clearFailure()}}>{title}</button>)}</div>
       {error&&<button role="alert" className="fm-error" onClick={()=>{game.clearFailure();void game.retry()}}>{error} · {t.retry}</button>}

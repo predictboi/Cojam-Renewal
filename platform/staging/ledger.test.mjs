@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {generateKeyPair,SignJWT} from 'jose';
 import {identify,appId} from './privy.mjs';
 import {database,status} from './extra-engine.mjs';
-import {interact} from './extra-api.mjs';
+import {extraRequest,interact} from './extra-api.mjs';
 import {migrate,reconcile} from './ledger.mjs';
 import {iso,H} from './topics.mjs';
 import {randomUUID} from 'node:crypto';
@@ -57,6 +57,20 @@ test('daily picks sync across sessions, survive restart, and wait for an actual 
   assert.equal(call(b,'balance').entries.length,3);
   assert.equal(status(db).daily[0].rewardedHits,2);
   assert.equal(status(db).daily[0].hitPoints,100);
+  db.close();
+});
+test('staging rejects conversion requests from older clients before any ledger operation',async()=>{
+  const db=database(':memory:');
+  const req={
+    method:'POST',url:'/qa/extra',socket:{remoteAddress:'127.0.0.1'},
+    headers:{'content-type':'application/json','x-cojam-extra':'1'},
+    async *[Symbol.asyncIterator](){
+      yield Buffer.from(JSON.stringify({action:'convert',points:1000,requestId:randomUUID()}));
+    },
+  };
+  const response=await extraRequest(db,()=>[],req,(status,body)=>[status,JSON.parse(body)]);
+  assert.deepEqual(response,[403,{error:'coming_soon'}]);
+  assert.equal(db.prepare('SELECT count(*) n FROM credits').get().n,0);
   db.close();
 });
 test('sandbox conversion is an atomic, idempotent debit restricted to a verified account',async()=>{

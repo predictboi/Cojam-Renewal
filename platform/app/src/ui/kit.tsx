@@ -5,7 +5,7 @@ import { createElement, forwardRef, isValidElement, useEffect, useLayoutEffect, 
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { currentLang, t, LANGS, LANG_NAMES, setLang, useLang } from '../i18n';
 import { CONFIG } from '../config';
-import { QA_ROUND, archived } from '../api/mock/qaRound';
+import { QA_ROUND, FLASH_ENABLED } from '../api/mock/qaRound';
 import { F, reduceMotion } from '../lib/fmt';
 import { datelineInner, icon, skel } from './h';
 import { dropToast, sheet, useUi } from '../state/ui';
@@ -150,7 +150,7 @@ function AppMenu() {
     </div>
     <nav className="quick-menu" aria-label={t('hd.menu')}>
       {QA_ROUND && CONFIG.mockWallet && <a href="/login?topics=1" data-rr=""><Icon name="lock" size={22}/>{inlineText(currentLang())('로그인','Sign in','ログイン','Đăng nhập')}</a>}
-      {QA_ROUND&&!archived&&<Link to="/live" onClick={()=>sheet.close()}><Icon name="chartRing" size={22}/>{inlineText(lang)('라이브 마켓','Live Market','ライブマーケット','Thị trường trực tiếp')}</Link>}
+      {FLASH_ENABLED&&<Link to="/live" onClick={()=>sheet.close()}><Icon name="bolt" size={22}/>{t('flash.title')}</Link>}
       {links.map(([href,icon,key])=><Link key={href} to={href} onClick={()=>sheet.close()}><Icon name={icon} size={22}/>{t(key)}</Link>)}
     </nav>
   </>;
@@ -237,10 +237,11 @@ const TABS = [
   { id: 'home', icon: 'cards', href: homePath },
   { id: 'insights', icon: 'chartRing', href: () => '/insights' },
   { id: 'rank', icon: 'podium', href: () => '/ranking' },
-  { id: 'missions', icon: 'list', href: () => '/missions' },
+  FLASH_ENABLED ? { id: 'flash', icon: 'bolt', href: () => '/live' }
+    : { id: 'missions', icon: 'list', href: () => '/missions' },
   { id: 'wallet', icon: 'wallet', href: () => '/wallet' },
 ];
-const TAB_ORDER: Record<string, number> = { home: 0, results: 1, insights: 1, rank: 2, missions: 3, stake: 4, wallet: 4 };
+const TAB_ORDER: Record<string, number> = { home: 0, results: 1, insights: 1, rank: 2, flash: 3, missions: FLASH_ENABLED ? 4 : 3, stake: 4, wallet: 4 };
 export type Badges = Partial<Record<'home' | 'results' | 'stake', 'dot' | number | 0>>;
 export const SEEN_KEY = 'cjp.seen';
 /** the player's stakes as the tab bar needs them: where the Staking tab opens, and whether any stake is unlocked (CT ready) */
@@ -273,6 +274,7 @@ export function TabBar({ current, badges }: { current?: string; badges: Badges }
   const from = new URLSearchParams(search).get('from');
   const sections: Record<string,string> = { '/invite':from==='friends'?'rank':from==='wallet'?'wallet':'missions', '/friends':'rank', '/oracle':'insights', '/share':from==='done'?'home':'insights', '/data':'insights', '/rewards':'missions' };
   current = sections[pathname] ?? (current === 'stake' ? 'wallet' : current === 'results' ? 'insights' : current);
+  if (FLASH_ENABLED && current === 'missions') current = 'wallet';
   const active = current ? TAB_ORDER[current] : undefined;
   const [previous] = useState(() => {
     try { return Number(sessionStorage.getItem('cjp.prevTab') ?? active); } catch { return active; }
@@ -311,7 +313,7 @@ export const Dateline = ({ live, cls }: { live?: string; cls?: string }) => <div
 
 // These pairs navigate to a new screen, so the old switch does not survive the route.
 let previousPath = '';
-const pairedViews: Record<string,string> = {'/':'/list', '/list':'/', '/staking':'/stakes', '/stakes':'/staking'};
+const pairedViews: Record<string,string> = {'/':'/list', '/list':'/', '/staking':'/stakes', '/stakes':'/staking', '/wallet':'/missions', '/missions':'/wallet'};
 
 /* ---------- the screen shell (App.mount) ---------- */
 export interface ShellProps {

@@ -2,6 +2,7 @@
 // lives here, one tap away (see platform/design-variants/paper/COPY.md). Figures come from the cached API reads
 // (config, ranking, invite), so the sheets say what the server says.
 import { t } from '../i18n';
+import { QA_ROUND } from '../api/mock/qaRound';
 import { F, esc } from '../lib/fmt';
 import { queryClient } from '../api';
 import type { AppConfig, InviteInfo, Ranking, WalletInfo } from '../api/types';
@@ -28,6 +29,7 @@ export const INFO: Record<string, () => string> = {
   data: () => '<h2>' + t('dr.i.h') + '</h2>' + lines(['dr.i.1', 'dr.i.2', 'dr.i.3', 'dr.i.4', 'dr.i.5'], { n: DATA_MIN_PLAYERS }) + closeBtn(),
   /* the conversion rules, with the 7 day wait before the first conversion and the daily limit, told before the player meets them */
   points: () => {
+    if (QA_ROUND) return '<h2>' + t('w.points') + '</h2>' + lines(['r.bal.note']) + closeBtn();
     const p = cached<AppConfig>('config')?.params;
     const rate = F.int(p?.pointsPerCT ?? 1000) + 'P = 1 CT', min = F.pts(p?.minConvertPoints ?? 1000);
     return '<h2>' + t('pp.i.points') + '</h2>' + rows([[t('c.rate'), rate], [t('c.minimum'), min], [t('c.first'), t('c.first.v')], [t('c.capleft'), t('c.capof', { n: capLeft(p) })], [t('c.fee'), t('c.fee.v')]]) + lines(['c.wait.rule', 'c.rank']) + closeBtn();

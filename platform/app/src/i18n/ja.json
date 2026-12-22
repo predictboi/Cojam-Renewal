@@ -5,6 +5,8 @@
  "tab.results": "結果",
  "tab.rank": "ランキング",
  "tab.stake": "ステーキング",
+ "tab.flash": "フラッシュ",
+ "flash.title": "フラッシュマーケット",
  "tab.wallet": "ウォレット",
  "tab.badge.home": "今日の予想が残っています",
  "tab.badge.results": "新しい結果{n}件",

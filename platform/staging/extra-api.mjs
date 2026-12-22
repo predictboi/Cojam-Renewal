@@ -157,6 +157,8 @@ export async function extraRequest(db,rounds,req,reply,flash){
     for await(const chunk of req){len+=chunk.length;requireThat(len<=4096,413);parts.push(chunk)}
     const input=JSON.parse(Buffer.concat(parts).toString());
     requireThat(input&&typeof input==='object');
+    // Older clients may still have the conversion form open.
+    if(input.action==='convert')return json(403,{error:'coming_soon'});
     const minute=Math.floor(Date.now()/60000);
     if(limits.get('minute')!==minute){limits.clear();limits.set('minute',minute)}
     const addr=String(req.headers['x-forwarded-for']??req.socket.remoteAddress).split(',').at(-1);

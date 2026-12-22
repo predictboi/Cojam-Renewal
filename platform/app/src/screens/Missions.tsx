@@ -5,6 +5,7 @@ import { queryClient, useMe, useToday } from '../api';
 import { useLang, t } from '../i18n';
 import { useHold, useOffline } from '../state/app';
 import { toast } from '../state/ui';
+import { WalletHeader } from './WalletHeader';
 import { Shell } from '../ui/kit';
 import { loadMissions, claimMission } from '../missions/visit';
 import type { Mission } from '../../../shared/src/missions.ts';
@@ -63,8 +64,7 @@ export default function Missions() {
   const invite = state && !held ? <div className="pin invite-tray">
     <a className="btn" href="/invite?from=missions">{tr('친구 초대하기','Invite friends','友達を招待','Mời bạn bè')}</a>
   </div> : undefined;
-  return <Shell pin={invite} tab="missions"  cls="is-missions" docTitle={title} head={<div className="ph-top"><h1>{title}</h1>
-    <a href="/rewards" className="rewards-link">{tr('보상 안내','Rewards guide','報酬ガイド','Hướng dẫn nhận thưởng')}</a></div>}>
+  return <Shell pin={invite} tab="missions"  cls="is-missions" docTitle={title} head={<WalletHeader missions/>}>
     {!state ? query.isError || me.isError ?
       <button className="btn" onClick={()=>void (wallet?query.refetch():me.refetch())}>{t('common.retry')}</button>:
       <div className="ms-loading" role="status" aria-label={t('common.loading')}><i className="skel"/><i className="skel"/><i className="skel"/></div>:

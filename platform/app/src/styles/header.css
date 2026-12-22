@@ -295,3 +295,14 @@
    @keyframes switch-view{from{transform:translateX(calc((1 - var(--slot)) * var(--step)))}}
  }
 }
+
+/* Align the two wallet views even when the rewards link is present. */
+.app:not(.app--bare) main>.ph>.wallet-title{display:flex;align-items:center;justify-content:space-between;padding-top:6px;min-height:54px}
+.app .wallet-title .rewards-link{white-space:normal;min-width:0;text-align:end}
+.app .wallet-title .rewards-link::before{flex:none}
+.app .wallet-tabs{margin:4px var(--gutter) 0}
+.app .wallet-tabs a{min-height:40px}
+.app .pg>.ex-journal{margin-block:0;border-top:var(--hair)}
+.app .convert-soon{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;min-height:48px;padding:9px 14px;border:1px solid var(--line);border-radius:16px;background:var(--paper-2);color:var(--ink-2);font:inherit;font-size:14px;font-weight:750;opacity:1;cursor:default}
+.app .convert-soon span{display:inline-flex;align-items:center;gap:6px}
+.app .convert-soon b{padding:4px 9px;border-radius:20px;color:var(--accent);background:var(--accent-tint);font-size:12px;white-space:nowrap}

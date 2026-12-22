@@ -1,6 +1,6 @@
 import {ExtraSync} from './extra/useExtra';
 import Flash from './flash/Flash';
-import { QA_ROUND, archived, qaSource } from './api/mock/qaRound';
+import { QA_ROUND, FLASH_ENABLED, qaSource } from './api/mock/qaRound';
 import { QaPlay, QaStyles } from './api/mock/QaStage';
 import Insights from "./screens/Insights";
 import Missions from "./screens/Missions";
@@ -170,7 +170,7 @@ export function App() {
       <Route path="/staking" element={<Guard><Staking /></Guard>} />
       <Route path="/stakes" element={<Guard><Stakes /></Guard>} />
       <Route path="/wallet" element={<Guard><Wallet /></Guard>} />
-      <Route path="/convert" element={<Guard><Convert /></Guard>} />
+      <Route path="/convert" element={<Guard>{QA_ROUND ? <Navigate to="/wallet" replace/> : <Convert />}</Guard>} />
       <Route path="/deposit" element={<Guard>{QA_ROUND ? <Navigate to="/wallet" replace/> : <Deposit />}</Guard>} />
       <Route path="/withdraw" element={<Guard><Withdraw /></Guard>} />
       <Route path="/profile" element={<Guard><Profile /></Guard>} />
@@ -179,7 +179,7 @@ export function App() {
       <Route path="/missions" element={<Guard><Missions /></Guard>} />
       <Route path="/oracle" element={<Guard><Oracle /></Guard>} />
       <Route path="/share" element={<Guard><Share /></Guard>} />
-      {QA_ROUND&&!archived&&<Route path="/live" element={<Guard><Flash /></Guard>} />}
+      {FLASH_ENABLED&&<Route path="/live" element={<Guard><Flash /></Guard>} />}
       <Route path="/friends" element={<Guard><Friends /></Guard>} />
       <Route path="/invite" element={<Guard><Invite /></Guard>} />
       <Route path="*" element={<System kind="notfound" />} />

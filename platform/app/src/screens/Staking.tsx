@@ -3,6 +3,7 @@
 // "No early exit"), and the action pinned with the figure beside it on short phones. How rates work is behind the "?" beside
 // the title. Every stake is reviewed in a sheet first, then approve and stake run as two sponsored transactions.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { QA_ROUND } from '../api/mock/qaRound';
 import { useConfig, useQuote, useWallet } from '../api';
 import { t, currentLang } from '../i18n';
 import { F, parseAmount } from '../lib/fmt';
@@ -121,7 +122,7 @@ export default function Staking() {
   const notes = (paused ? note('warn', t('s.paused')) : '') + (full ? note('warn', t('s.full') + ' ' + t('s.full.none')) : '') + (max20 ? note('warn', t('s.max20'), btn(t('s.mine', { n: 20 }), { sm: true, href: '/stakes' })) : '');
   const after = (offline ? note('warn', t('s.offline')) : '') +
     (held ? hold(t('hold.stake'), { action: btn(t('s.tab.mine'), { sm: true, href: '/stakes?state=hold', iconEnd: 'right', id: 'hold-mine' }) }) : '') +
-    (!loading && bal === 0 ? note('', t('s.zero'), '<div class="row">' + btn(t('w.deposit'), { sm: true, href: '/deposit' }) + btn(t('w.convert'), { sm: true, href: '/convert' }) + '</div>') : '');
+    (!loading && bal === 0 ? note('', t('s.zero'), QA_ROUND ? '' : '<div class="row">' + btn(t('w.deposit'), { sm: true, href: '/deposit' }) + btn(t('w.convert'), { sm: true, href: '/convert' }) + '</div>') : '');
   return (
     <Shell tab="stake" back="/wallet" title={t('s.title')} headerAction={help} pin={pin} pts={loading ? 'loading' : ''}>
       <div style={{ display: 'contents' }} onClick={onClick}>

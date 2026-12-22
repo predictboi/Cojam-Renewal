@@ -15,10 +15,10 @@
 .flash-dialog :where(button:not(.btn)){font:inherit;color:inherit;background:none;cursor:pointer;border:0;padding:0}
 .flash-dialog button:disabled{cursor:default}
 .flash-dialog button:active:not(:disabled){transform:translateY(1px)}
-.fm-line,.fm-info b,.fm-source span,.fm-price,.fm-assets,.fm-assets button,.fm-unlock,.fm-period,.flash-dialog summary{display:flex;align-items:center;gap:6px}
+.fm-line,.fm-info h1,.fm-source span,.fm-price,.fm-assets,.fm-assets button,.fm-unlock,.fm-period,.flash-dialog summary{display:flex;align-items:center;gap:6px}
 .fm-line,.fm-unlock{justify-content:space-between;flex-wrap:wrap}
 .fm-info{font-size:13px;color:var(--flash-muted)}
-.fm-info b{color:var(--flash-up);font-weight:850}
+.fm-info h1{color:var(--flash-up);font-weight:850;font-size:16px}
 .fm-info span{font-weight:750}
 .fm-tabs,.fm-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .fm-tabs{border:1.5px solid var(--ink);border-radius:30px;padding:3px;background:white}

@@ -5,6 +5,8 @@
  "tab.results": "Results",
  "tab.rank": "Ranking",
  "tab.stake": "Staking",
+ "tab.flash": "Flash",
+ "flash.title": "Flash Market",
  "tab.wallet": "Wallet",
  "tab.badge.home": "Predictions left today",
  "tab.badge.results": "New results ({n})",
