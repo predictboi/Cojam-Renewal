@@ -1,3 +1,4 @@
+import { WinNotice } from './WinNotice';
 import { ArrowDown, ArrowUp, Check, CornerUpLeft, Ellipsis, Equal, Minus, Plus, Repeat2, X, type LucideIcon } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 
@@ -199,6 +200,7 @@ export function FlashBoard(props: BoardProps & StakeChoice) {
   return (
     <section className="mx-board">
       <header>
+        <WinNotice key={game.key} game={game} />
         <strong>{fill(t.multiTitle, { s: config.durationSec })}</strong>
         <span>{fill(t.ongoing, { n: game.activeCount })}</span>
       </header>

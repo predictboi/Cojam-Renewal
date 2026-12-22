@@ -1,3 +1,4 @@
+import { WinNotice } from './WinNotice';
 import {useLayoutEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
@@ -89,6 +90,7 @@ function Single({game,selected,select,value,setValue}:StakeChoice & {game:FlashG
       {game.views[a.id]&&<i data-active={game.views[a.id].kind==='active'}/>}
     </button>)}</div>
     <div className="fm-quote">
+      <WinNotice key={game.key+selected} game={game} asset={selected}/>
       <div className="fm-quote-head">
         <div className="fm-instrument">
           <b>{asset.name} / USD</b>

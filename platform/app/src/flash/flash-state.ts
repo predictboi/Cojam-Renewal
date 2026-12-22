@@ -42,3 +42,13 @@ export function latestSnapshot(current:Snapshot|undefined, next:Snapshot){
     (next.sequence??0)-(current.sequence??0);
   return order<0 ? current : next;
 }
+
+// Only announce a server settlement witnessed on this screen. A reconnect
+// after a long outage should update the record without replaying old wins.
+export function newWins(open: ReadonlySet<string>, rounds: readonly FlashRound[], since: number, now: number) {
+  return rounds.filter(r => {
+    if (r.status !== 'WON' || !open.has(r.id) || !r.settledAt) return false;
+    const at = Date.parse(r.settledAt);
+    return at >= since && now - at < 8000;
+  });
+}

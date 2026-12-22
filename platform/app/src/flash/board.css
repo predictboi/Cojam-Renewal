@@ -17,8 +17,8 @@
 .flash-body .mx-board { display:flex; flex:1 1 auto; min-height:0; flex-direction:column; gap:8px; }
 .mx-board { container-type:inline-size; }
 .mx-board > header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; }
-.mx-board > header strong { font-size:18px; }
-.mx-board > header span { font-weight:700; font-size:13px; color:var(--flash-live); }
+.mx-board > header > strong { font-size:18px; }
+.mx-board > header > span { font-weight:700; font-size:13px; color:var(--flash-live); }
 /* The grid scrolls independently of the shared stake controls. */
 .mx-board:not(:has(.mx-ticket)) .mx-rows { max-height:clamp(260px,calc(100dvh - 370px),640px); }
 @media(max-width:385px){.mx-board{--hint-wrap:20px}}
@@ -81,8 +81,8 @@
   .mx-row .fm-actions button.flash-go svg { width:13px; height:13px; }
 }
 @media(max-width:365px) {
-  .mx-board > header strong { font-size:15px; }
-  .mx-board > header span { font-size:12px; }
+  .mx-board > header > strong { font-size:15px; }
+  .mx-board > header > span { font-size:12px; }
   .mx-row { padding:7px; }
   .mx-row > button:not(.mx-asset) { font-size:11px; gap:1px; }
 }

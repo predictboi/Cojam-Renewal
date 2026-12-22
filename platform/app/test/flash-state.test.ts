@@ -1,6 +1,6 @@
 import {expect, test} from 'vitest';
 import {chartMinute, fillHistory} from '../src/flash/flash-motion';
-import {capacity, latestSnapshot, position, type Snapshot} from '../src/flash/flash-state';
+import {capacity, latestSnapshot, newWins, position, type Snapshot} from '../src/flash/flash-state';
 
 const now=Date.parse('2026-12-22T01:00:00Z');
 const iso=(ms=0)=>new Date(now+ms).toISOString();
@@ -67,4 +67,17 @@ test('a cold or closed market has no invented prehistory',()=>{
   expect(chartMinute([{t:now-62000,p:60},...ticks],now)).toEqual(ticks);
   expect(chartMinute(ticks,now+61000)).toEqual([]);
   expect(chartMinute([],now)).toEqual([]);
+});
+
+test('only newly confirmed wins for watched open IDs trigger a celebration',()=>{
+  const results=['WON','WON','LOST','REFUNDED','VOID','OPEN','WON'].map((status,i)=>({
+    id:String(i),status,settledAt:iso(-250),payout:50,initialStake:25
+  })) as Snapshot['rounds'];
+  const watched=new Set(['0','1','2','3','4','5']);
+  expect(newWins(watched,results,now-1000,now)).toEqual(results.slice(0,2));
+  expect(newWins(new Set(['1']),results,now-1000,now)).toEqual([results[1]]);
+  expect(newWins(new Set(),results,now-1000,now)).toEqual([]);
+  expect(newWins(new Set(['5']),results,now-1000,now)).toEqual([]);
+  expect(newWins(watched,results,now-100,now)).toEqual([]);
+  expect(newWins(watched,results,now-1000,now+9000)).toEqual([]);
 });
