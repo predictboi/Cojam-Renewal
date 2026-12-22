@@ -1,7 +1,7 @@
 import {useLayoutEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
-import {ChevronRight, Clock3, History, Zap} from 'lucide-react';
+import {ChartCandlestick, ChevronRight, Clock3, History, TrendingUp, Zap} from 'lucide-react';
 import {Shell} from '../ui/kit';
 import {useLang} from '../i18n';
 import {inlineText} from '../i18n/inline';
@@ -51,6 +51,7 @@ function RecordRow({r}:{r:FlashRound}){
 function Single({game,selected,select}:{game:FlashGame;selected:string;select:(asset:string)=>void}){
   const {lang,t,tr}=useCopy();
   const [stake,setStake]=useState(25);
+  const [candles,setCandles]=useState(false);
   const config=game.config!;
   const now=useClock(true)+game.offset.current;
   const strip=useRef<HTMLDivElement>(null);
@@ -71,11 +72,20 @@ function Single({game,selected,select}:{game:FlashGame;selected:string;select:(a
       {game.views[a.id]&&<i data-active={game.views[a.id].kind==='active'}/>}
     </button>)}</div>
     <div className="fm-quote">
-      <div className="fm-line"><b>{asset.name} / USD</b><span data-ready={ready}>{ready?'● LIVE':asset.closedReason==='schedule'?t.closed:asset.price?t.priceStale:t.priceLoading}</span></div>
+      <div className="fm-quote-head">
+        <div className="fm-instrument">
+          <b>{asset.name} / USD</b>
+          <span data-ready={ready}>{ready?'● LIVE':asset.closedReason==='schedule'?t.closed:asset.price?t.priceStale:t.priceLoading}</span>
+        </div>
+        <div className="mx-chart-mode">
+          <button type="button" aria-label={t.lineChart} aria-pressed={!candles} onClick={()=>setCandles(false)}><TrendingUp size={14}/></button>
+          <button type="button" aria-label={t.candles} aria-pressed={candles} onClick={()=>setCandles(true)}><ChartCandlestick size={14}/></button>
+        </div>
+      </div>
       <div className="fm-price"><strong>{fmtPrice(lang,asset.price)}</strong><Movement asset={asset} lang={lang}/></div>
       <FlashChart asset={selected} series={asset.series??[]} price={asset.price} offset={game.offset} lang={lang}
         round={r&&active?{startPrice:r.startPrice,direction:r.direction,startAt:Date.parse(r.startAt),referenceAt:Date.parse(r.referenceAt!),lockAt:Date.parse(r.lockAt),endAt:Date.parse(r.endAt)}:null}
-        labels={{toBeat:t.toBeat,lock:t.lockZone,line:t.lineChart,candles:t.candles}} emptyLabel={asset.price?t.loading:t.priceLoading}/>
+        candles={candles} labels={{toBeat:t.toBeat,lock:t.lockZone}} emptyLabel={asset.price?t.loading:t.priceLoading}/>
       <div className="fm-line fm-source"><span>Hyperliquid · {tr('호가 기반','Order book','板価格','Sổ lệnh')}</span>
         <span><Clock3 size={14}/>60s</span></div>
     </div>

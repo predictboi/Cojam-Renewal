@@ -1,8 +1,7 @@
 'use client';
 
-import { ChartCandlestick, TrendingUp } from 'lucide-react';
 import type { MutableRefObject } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
 import type { Lang } from '../i18n/langs';
 
@@ -23,7 +22,8 @@ type Props = {
   offset: MutableRefObject<number>;
   round?: ChartRound | null;
   lang: Lang;
-  labels: { toBeat: string; lock: string; line: string; candles: string };
+  labels: { toBeat: string; lock: string };
+  candles: boolean;
   emptyLabel: string;
 };
 
@@ -74,11 +74,10 @@ function pill(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h:
  * it is never redrawn after the fact. Under reduced motion it redraws four times a second
  * without easing.
  */
-export function FlashChart({ asset, series, price, offset, round = null, lang, labels, emptyLabel }: Props) {
+export function FlashChart({ asset, series, price, offset, round = null, lang, labels, candles, emptyLabel }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const reduced = useReducedMotion();
-  const [candles, setCandles] = useState(false);
   const input = useRef({ asset, series, price, round, lang, labels, candles });
   input.current = { asset, series, price, round, lang, labels, candles };
   const empty = price === null && series.length === 0;
@@ -565,10 +564,6 @@ export function FlashChart({ asset, series, price, offset, round = null, lang, l
 
   return (
     <div ref={box} className="flash-chart" data-empty={empty}>
-      <div className="mx-chart-mode">
-        <button type="button" aria-label={labels.line} aria-pressed={!candles} onClick={() => setCandles(false)}><TrendingUp size={15} /></button>
-        <button type="button" aria-label={labels.candles} aria-pressed={candles} onClick={() => setCandles(true)}><ChartCandlestick size={15} /></button>
-      </div>
       <canvas ref={canvas} aria-hidden="true" />
       {empty && <p className="flash-chart-empty">{emptyLabel}</p>}
     </div>

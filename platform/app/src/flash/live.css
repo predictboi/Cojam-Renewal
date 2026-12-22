@@ -12,7 +12,7 @@
   display:grid;gap:12px;grid-template-columns:minmax(0,1fr);color:var(--flash-ink);
   font-size:14px;font-variant-numeric:tabular-nums;line-height:1.4;overflow-wrap:anywhere;
 }
-.flash-dialog :where(button){font:inherit;color:inherit;background:none;cursor:pointer;border:0;padding:0}
+.flash-dialog :where(button:not(.btn)){font:inherit;color:inherit;background:none;cursor:pointer;border:0;padding:0}
 .flash-dialog button:disabled{cursor:default}
 .flash-dialog button:active:not(:disabled){transform:translateY(1px)}
 .fm-line,.fm-info b,.fm-source span,.fm-price,.fm-assets,.fm-assets button,.fm-unlock,.fm-period,.flash-dialog summary{display:flex;align-items:center;gap:6px}
@@ -29,17 +29,19 @@
 .fm-assets [aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
 .fm-assets i{width:8px;height:8px;border-radius:50%;background:#ffae18}
 .fm-assets [data-active=true]{background:#32d4ac}
-.fm-quote{border-radius:18px;border:1.5px solid var(--ink);box-shadow:0 3px var(--ink);padding:14px 12px 10px;background:var(--flash-surface)}
+.fm-quote{border-radius:18px;border:1.5px solid var(--ink);box-shadow:0 3px var(--ink);padding:8px 12px 10px;background:var(--flash-surface)}
+.fm-quote-head,.fm-instrument{display:flex;align-items:center;gap:8px}
+.fm-quote-head{justify-content:space-between}
+.fm-instrument{flex-wrap:wrap;row-gap:1px}
 .fm-quote [data-ready]{font-size:12px;font-weight:800;color:var(--flash-muted)}
 .fm-quote [data-ready=true],.fm-record [data-result=WON]{color:var(--flash-live)}
 .fm-record [data-result=LOST]{color:var(--flash-down)}
-.fm-price{margin:3px 0 6px;gap:10px;flex-wrap:wrap}
+.fm-price{margin:0 0 3px;gap:10px;flex-wrap:wrap}
 .fm-price strong{font-weight:875;font-size:clamp(26px,7.5vw,32px);letter-spacing:-.035em;line-height:1.15}
 .fm-price span{font-weight:750}
 .flash-chart{height:clamp(155px,25dvh,235px);position:relative;isolation:isolate}
 .flash-chart canvas{display:block;width:100%;height:100%}
 .flash-chart-empty{position:absolute;inset:40% 0 auto;text-align:center;color:var(--ink-2)}
-.flash-dialog .mx-chart-mode button{height:34px;width:38px}
 .fm-source,.fm-hint,.fm-record small,.flash-dialog details>p{color:var(--flash-muted);font-size:12px;line-height:1.55}
 .fm-ticket,.fm-ranking{display:grid;gap:10px;margin-top:4px;min-width:0}
 .fm-ticket>.fm-line span{font-weight:750;color:var(--flash-up)}

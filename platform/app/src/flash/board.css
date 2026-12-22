@@ -1,5 +1,6 @@
-.mx-chart-mode { position:absolute; display:flex; top:4px; right:58px; z-index:1; background:var(--flash-panel); border-radius:10px; padding:3px; }
-.mx-chart-mode button { display:grid; place-items:center; width:34px; height:30px; border-radius:8px; color:var(--flash-muted); }
+.mx-chart-mode { display:flex; flex:none; background:var(--flash-panel); border-radius:9px; padding:2px; }
+.mx-chart-mode button { position:relative; display:grid; place-items:center; width:32px; height:28px; border-radius:7px; color:var(--flash-muted); }
+.mx-chart-mode button::before { content:''; position:absolute; inset:-6px 0; }
 .mx-chart-mode button[aria-pressed='true'] { background:var(--flash-surface); color:var(--flash-up); box-shadow:0 1px 4px #10103015; }
 .mx-stake { display:grid; gap:8px; }
 .mx-field, .mx-presets { display:flex; gap:8px; color:var(--flash-ink); }
