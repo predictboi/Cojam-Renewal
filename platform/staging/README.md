@@ -19,7 +19,7 @@
 
 ## 매일 자동 실행
 
-`render.daily-staging.yaml`은 COJAM Staging의 cojam-daily-qa-6h 한 곳에만 적용한다. QA_SCHEDULE=daily-v1일 때 웹 프로세스가 독립적으로 실행되며 외부 호출과 서명 릴레이는 필요 없다. cojam-ai-staging에서 ANTHROPIC_API_KEY를 가져온다. 서비스 ID, staging 브랜치, 모델, 디스크 마운트 확인에 실패하면 기동하지 않는다. 예약을 중단하려면 Render에서 이 테스트 서비스를 일시 중지한다. 재시작할 때 디스크를 유지한다.
+`render.daily-staging.yaml`은 COJAM Staging의 cojam-daily-qa-6h 한 곳에만 적용한다. 데일리의 AI_MODEL은 claude-opus-5-6이며 시작 시 서버 설정과 일치해야 한다. QA_SCHEDULE=daily-v1일 때 웹 프로세스가 독립적으로 실행되며 외부 호출과 서명 릴레이는 필요 없다. cojam-ai-staging에서 ANTHROPIC_API_KEY를 가져온다. 서비스 ID, staging 브랜치, 모델, 디스크 마운트 확인에 실패하면 기동하지 않는다. 예약을 중단하려면 Render에서 이 테스트 서비스를 일시 중지한다. 재시작할 때 디스크를 유지한다.
 
 - 디스크 최초 기동 때만 1~2분간 실시간 예비 라운드를 실행한다. 정산 후 20초를 기다려 한국 날짜별 정규 라운드를 시작한다. 매일 23시 59분에 마감하고 자정 이후 해당 1분봉을 확인한다. 당일 마감까지 6분 미만이면 다음 날짜를 기다린다.
 - 서버가 OKX 확정봉을 확인하고 Claude가 3개 언어로 출제한다. 참여 마감 후 Claude가 판정하면 서버가 별도로 검산한다. Claude 호출은 정상 시 라운드당 두 번이며 실패 시 출제와 판정 각각 최대 세 번까지 시도한다. 불일치한 판정은 즉시 보류한다. 보류된 건은 지급하지 않으며 다음 날짜는 독립적으로 진행한다.

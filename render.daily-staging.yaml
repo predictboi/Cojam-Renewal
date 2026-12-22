@@ -25,7 +25,7 @@ projects:
             envVars:
               - fromGroup: cojam-ai-staging
               - key: AI_MODEL
-                value: claude-opus-5-5
+                value: claude-opus-5-6
               - key: QA_SCHEDULE
                 value: daily-v1
               - key: NODE_VERSION

@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {writeFileSync} from 'node:fs';
 import {cycle,view} from './automation.mjs';
 import {coins,parseOKX,units} from './quotes.mjs';
-import {brief,questions,verifyOracle} from './claude.mjs';
+import {brief,questions,verifyOracle,model} from './claude.mjs';
 import publish from '../../contracts/scenarios/automated.cjs';
 const fixtures=(t)=>coins.map((coin,i)=>{
   const close=['50000.1','1000.23','50.23','0.4321','0.04321'][i];
@@ -48,7 +48,7 @@ test('signed job never accepts an unsigned, tampered, out-of-phase or replayed m
   const {publicKey,privateKey}=generateKeyPairSync('ed25519');
   const relay=bridge(publicKey.export({type:'spki',format:'der'}).toString('base64'),'fixture',1000);
   const msg=relay.ask('draft',{markets:[]});
-  const raw=Buffer.from(JSON.stringify({...relay.job(),model:'claude-opus-5-5',deployment:'dep-abcdefghijklmn',result:{}}));
+  const raw=Buffer.from(JSON.stringify({...relay.job(),model,deployment:'dep-abcdefghijklmn',result:{}}));
   const signature=sign(null,raw,privateKey).toString('base64');
   assert(!relay.accept(raw,''));
   assert(!relay.accept(Buffer.concat([raw,Buffer.from(' ')]),signature));

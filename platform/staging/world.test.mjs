@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {model} from './claude.mjs';
 import {journal} from './daily.mjs';
 import {advance,dayInfo,historical,snapshot} from './world.mjs';
 import {D,reader,observe,judgeTopics,fedDirection,fetchSource} from './topics.mjs';
@@ -56,7 +57,7 @@ test('legacy replay observations survive restart and settle once with original v
   const store=journal(':memory:');
   let now=t-2*D,calls=0,payments=0;
   const markets=['sports','markets','politics','world','tech'].map((category,i)=>({t,category,threshold:1,at:t+i*1000}));
-  const response={model:'claude-opus-5-5',id:'msg_test'};
+  const response={model,id:'msg_test'};
   const ballots=Array.from({length:30},()=>({choices:[1,2,1,2,1]}));
   const deps={now:()=>now,pool:async()=>[],draft:async()=>({draft:response,markets}),judge:async()=>({oracle:response,outcomes:Array(5).fill(1)}),
     read:async()=>{calls++;return {value:1}},chain:async({outcomes})=>{

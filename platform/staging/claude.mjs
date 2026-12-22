@@ -1,6 +1,9 @@
 import {coins,units,okxURL} from './quotes.mjs';
 import assert from 'node:assert/strict';
-export const model='claude-opus-5-5';
+// Keep the separate legacy relay on its configured model. Daily startup
+// requires an exact match with render.daily-staging.yaml in startDaily().
+export const model=process.env.QA_SCHEDULE!=='daily-v1'&&process.env.AI_MODEL==='claude-opus-5-5'
+  ? 'claude-opus-5-5' : 'claude-opus-5-6';
 const object=properties=>({type:'object',additionalProperties:false,required:Object.keys(properties),properties});
 const string={type:'string'};
 const byCoin=shape=>object(Object.fromEntries(coins.map(c=>[c,shape])));

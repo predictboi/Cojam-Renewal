@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {model} from './claude.mjs';
 import {journal} from './daily.mjs';
 import {database} from './extra-engine.mjs';
 import {interact} from './extra-api.mjs';
@@ -18,7 +19,7 @@ async function setup(){
   const markets=['sports','markets','politics','world','crypto'].map((category,index)=>({
     index,category,threshold:0,level:'0',t,at:t+index*1000,source:'Test',symbol:'kp',
     text:Object.fromEntries(['ko','en','ja','vi'].map(k=>[k,{title:'Test'}]))}));
-  const answer={model:'claude-opus-5-5',id:'msg_test'};
+  const answer={model,id:'msg_test'};
   let time=info.cutoff-H;
   const run=(at,options={})=>{
     time=at;
@@ -75,7 +76,7 @@ test('one source conflict and one mismatched oracle do not withhold the other th
   const {run,report}=await setup();
   const r=await run(t+5000,{
     read:async m=>{if(m.index===3)throw Error('source_conflict');return evidence(m,t+5000)},
-    judge:async ([m])=>({outcomes:[m.index===1?1:m.index%2+1],oracle:{model:'claude-opus-5-5',id:'msg_test'}})
+    judge:async ([m])=>({outcomes:[m.index===1?1:m.index%2+1],oracle:{model,id:'msg_test'}})
   });
   assert.equal(r.status,'held');assert.equal(report().settled,null);
   assert.deepEqual(r.outcomes,[1,null,1,null,1]);
@@ -114,4 +115,21 @@ test('unconfirmed sources retry independently and time out without fabricating a
   const held=await run(t+48*H,{read});
   assert.equal(held.status,'held');assert.equal(held.marketChecks[0].error,'source_timeout');
   assert.equal(report().hitPoints,200);assert.equal(report().settled,null);
+});
+
+test('a model upgrade preserves the previous draft and receipts and judges only remaining markets',async()=>{
+  const {run,store,report}=await setup();
+  await run(t);
+  const prior=store.claim(info);
+  prior.state.draft.model='claude-opus-5-5';
+  prior.state.marketChecks[0].oracle.model='claude-opus-5-5';
+  const receipt=structuredClone(prior.state.rewards.settlements[0]);
+  prior.write(prior.state);
+  const result=await run(t+5000);
+  assert.equal(result.status,'settled');
+  assert.equal(result.draft.model,'claude-opus-5-5');
+  assert.equal(result.calls.oracle,5);
+  assert.deepEqual(result.marketChecks.map(c=>c.oracle.model),['claude-opus-5-5',model,model,model,model]);
+  assert.deepEqual(result.rewards.settlements[0],receipt);
+  assert.equal(report().hitPoints,250);
 });
