@@ -169,7 +169,7 @@ export async function extraRequest(db,rounds,req,reply,flash){
       if(input.action==='flashRanks')return json(200,flash.ranks(user,input.period));
       if(input.action==='flashStart')await flash.start(user,input);
       if(input.action==='flashFlip')await flash.flip(user,input.id);
-      return json(200,flash.state(user,input.action==='flash'?input.selected:undefined));
+      return json(200,flash.state(user,input.action==='flash'?input.selected:undefined,input.action==='flash'&&input.multi===true));
     }
     return json(200,interact(db,rounds(),user,input));
   }catch(e){return json(Number.isInteger(e.code)?e.code:400,{error:'rejected'})}

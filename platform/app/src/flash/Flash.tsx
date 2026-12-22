@@ -123,7 +123,7 @@ function Single({game,selected,select,value,setValue}:StakeChoice & {game:FlashG
 export default function Flash(){
   const {lang,t,tr}=useCopy();
   const [tab,setTab]=useState(0),[selected,select]=useState('btc');
-  const game=useFlash(selected,tab!==2);
+  const game=useFlash(selected,tab!==2,tab===1);
   const [amount,setValue]=useState<number>();
   const value=amount ?? (game.config ? Math.min(game.config.maxStake,Math.max(game.config.minStake,25)) : 25);
   const history=tr('최근 내역','Recent rounds','最近の履歴','Lịch sử gần đây');

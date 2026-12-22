@@ -4,6 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {database,dayKey} from './extra-engine.mjs';
 import {statement,convert} from './ledger.mjs';
 import {createFlash} from './flash.mjs';
+import prices from './flash-feed.cjs';
 
 function setup(){
   const db=database(':memory:'),player='privy:test';
@@ -61,4 +62,45 @@ test('stale quotes, last 15s lock, loss, tie and missing-price refunds',async()=
   advance(59000,null);f.tick();assert.equal(wallet().points,50);
   advance(60001,null);f.tick();f.tick();assert.equal(wallet().points,73);
   assert.equal(rounds()[0].refundReason,'PRICE_UNAVAILABLE');
+});
+test('ten markets accept separate simultaneous starts, then settle once each',async()=>{
+  const {fund,start,input,advance,f,player,wallet,rounds}=setup();
+  fund();
+  const {assets,maxConcurrentPerUser}=f.state(player,'btc',true).config;
+  assert.equal(assets.length,10);
+  assert.equal(maxConcurrentPerUser,assets.length);
+  const tickets=assets.map(({id},i)=>{
+    const ticket=input([id],10);
+    if(i%2)ticket.picks[0].direction='DOWN';
+    return ticket;
+  });
+  await Promise.all(tickets.map(start));
+  assert.equal(wallet().points,0);
+  assert.equal(new Set(rounds().map(r=>r.asset)).size,10);
+  await Promise.all(tickets.map(start));
+  assert.equal(wallet().entries.length,11);
+  advance(60000,101);f.tick();f.tick();
+  assert.equal(rounds().filter(r=>r.status==='WON').length,5);
+  assert.equal(rounds().filter(r=>r.status==='LOST').length,5);
+  assert.equal(wallet().points,100);
+  assert.equal(wallet().entries.length,16);
+});
+
+test('stale entry quotes share a fresh book request and never reuse a stale sample',async()=>{
+  let now=Date.parse('2026-12-22T01:00:00Z');
+  const asset={symbol:'BTC',schedule:'always'};
+  const requests=[];
+  const feed=new prices.PriceFeed({autoStart:false,now:()=>now,fetchImpl:async(_,options)=>{
+    requests.push(JSON.parse(options.body).type);
+    if(requests.length>1)return {ok:false};
+    return {ok:true,json:async()=>({levels:[[{px:'100',sz:'1'}],[{px:'102',sz:'1'}]]})};
+  }});
+  feed.push(feed.track(asset),now-1800,'99','test');
+  const quotes=await Promise.all([feed.quote(asset),feed.quote(asset)]);
+  assert.deepEqual(requests,['l2Book']);
+  assert.equal(quotes[0].at,now);
+  assert.equal(Number(quotes[0].price),101);
+  assert.deepEqual(quotes[0],quotes[1]);
+  now+=1800;
+  assert.equal(await feed.quote(asset),null);
 });

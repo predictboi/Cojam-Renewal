@@ -453,8 +453,17 @@ class PriceFeed {
     this.demand(asset);
     let last = this.latest(asset.symbol);
     if (!last || this.now() - last.t > maxAgeMs) {
-      await this.poll(asset.dex || '');
-      last = this.latest(asset.symbol);
+      // Join a pending book read first. With ten active markets a full rotation
+      // can take two seconds, and allMids ignores books less than 3s old.
+      last = await this.refresh(asset, { chart: false });
+      if (this.autoStart && last && this.now() - last.t > maxAgeMs) {
+        // Allow one short wait for the shared scheduler, never a stale entry.
+        const deadline = Date.now() + 800;
+        do {
+          await new Promise(resolve => setTimeout(resolve, 80));
+          last = this.latest(asset.symbol);
+        } while (last && this.now() - last.t > maxAgeMs && Date.now() < deadline);
+      }
     }
     if (!last || this.now() - last.t > maxAgeMs) return null;
     return { price: last.p, at: last.t, source: last.src || SOURCE };

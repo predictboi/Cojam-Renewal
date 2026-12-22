@@ -126,10 +126,13 @@ export function createFlash(db,feed=prices.feed,clock=Date.now){
       });
     }
   }
-  function state(player,selected='btc'){
+  let sequence=0;
+  function state(player,selected='btc',multi=false){
     const focus=market(selected);
-    // A single shared feed services every browser. Only chart focus and open positions hold a book.
-    feed.demand(focus);
+    // Multi watches every in-session market. The shared feed rotates under one global book budget.
+    if(multi){
+      for(const a of assets)if(prices.scheduleOpen(a.schedule,clock()))feed.demand(a);
+    }else feed.demand(focus);
     void feed.glance(assets,2000).catch(()=>{});
     const t=clock(),serverNow=iso(t);
     const list=assets.map(a=>{
@@ -139,7 +142,7 @@ export function createFlash(db,feed=prices.feed,clock=Date.now){
     });
     const rows=db.prepare(`SELECT body FROM flash_rounds WHERE player=? AND settled IS NULL
       UNION ALL SELECT body FROM (SELECT body FROM flash_rounds WHERE player=? AND settled IS NOT NULL ORDER BY ends DESC LIMIT 30)`).all(player,player);
-    return {config:{...terms,assets:list,serverNow,enabled:earned(player,t)},...totals(db,player),
+    return {sequence:++sequence,config:{...terms,assets:list,serverNow,enabled:earned(player,t)},...totals(db,player),
       rounds:rows.map(({body})=>({...JSON.parse(body),serverNow}))};
   }
   function ranks(player,period){
