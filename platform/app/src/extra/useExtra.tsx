@@ -72,7 +72,7 @@ function useFeed(day:Today){
       client.setQueryData(queryKey,data);
       if(action==='pick')void client.invalidateQueries({queryKey:['extraHistory']});
       if(action==='notice'||action==='pick')void client.invalidateQueries({queryKey:['extraBalance']});
-      return true;
+      return data;
     }catch(e){
       const status=(e as Error).message;
       toast(status==='429'?tr('잠시 후 다시 시도해 주세요. 같은 의견은 한 번만 남길 수 있어요.','Wait a moment. Duplicate comments are blocked.','連投や重複投稿はできません。','Vui lòng chờ và không đăng trùng.'):

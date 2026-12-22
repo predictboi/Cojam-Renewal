@@ -55,7 +55,7 @@
 .ex-body{padding-block:8px 16px}
 .ex-opinion,.ex-chart{background:var(--accent-tint);border-radius:16px;padding:16px}
 .ex-opinion b{color:var(--accent)}
-.ex-lean{border-radius:32px;background:var(--ink);color:white;font-weight:800;min-width:56px;padding:4px 16px;text-align:center}
+.ex-line>.ex-lean{justify-content:center;line-height:1;min-height:28px;border-radius:32px;background:var(--ink);color:white;font-weight:800;min-width:56px;padding:4px 12px;text-align:center}
 .ex-lean[data-side=yes]{background:var(--accent)}
 .ex-journal{margin-block:16px;font-size:14px}
 .ex-journal summary{cursor:pointer;min-height:48px;align-content:center;font-weight:750}

@@ -1,3 +1,4 @@
+import {earnMetrics} from './earn-metrics.mjs';
 import {earn,earnQuote} from './earn.mjs';
 import {invitation,missions,referralSummary,recordParticipation} from './activity.mjs';
 // A guest can never access a Privy ledger, even if a request supplies an address.
@@ -176,6 +177,7 @@ export async function extraRequest(db,rounds,req,reply,flash){
     limits.set(addr,hits);requireThat(hits<=300,429);
     const user=await identify(req.headers.authorization,input.token);
     if(input.action==='earnRate')return json(200,{quote:await earnQuote()});
+    if(input.action==='earnMetrics')return json(200,await earnMetrics());
     if(['assets','earnDeposit','earnRedeem','earnClaim','assetSend'].includes(input.action)){
       const apy=input.action==='earnDeposit'?await earnQuote():null;
       return json(200,atomic(db,()=>earn(db,user,input,Date.now(),apy)));

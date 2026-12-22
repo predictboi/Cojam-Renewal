@@ -40,7 +40,7 @@ export function useAssets(withRate=true){
     onError:()=>{void book.refetch();if(withRate)void rates.refetch()}
   });
   const tr=inlineText(useLang().lang);
-  return {owner,book,data:book.data,ratePending:rates.isPending,rate:rates.data?.quote?.rate,update,tr,
+  return {owner,book,data:book.data,quote:rates.data?.quote,ratePending:rates.isPending,rate:rates.data?.quote?.rate,update,tr,
     retry:()=>{void book.refetch();if(withRate)void rates.refetch()},
     error:tr('잔액과 조건을 다시 확인해 주세요.','Check your balance and terms again.','残高と条件を再確認してください。','Kiểm tra lại số dư và điều kiện.'),
     demo:tr('모의 자산 · 실제 자산은 이동하지 않아요.','Test balances only. No real funds move.','テスト残高のみ。実際の資産は移動しません。','Tài sản thử nghiệm, không chuyển tiền thật.')};

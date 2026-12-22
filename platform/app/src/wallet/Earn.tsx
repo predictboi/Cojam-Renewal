@@ -1,3 +1,4 @@
+import {VaultChart} from './VaultChart';
 import {useState} from 'react';
 import {Navigate,useParams} from 'react-router-dom';
 import {ScanQrCode,Clock3,ArrowUpRight} from 'lucide-react';
@@ -33,7 +34,7 @@ function History({asset}:{asset?:Stable}){
 }
 
 export function SuperEarn(){
-  const {data:d,rate,ratePending,book,update,tr,retry,demo,error}=useAssets();
+  const {data:d,owner,quote,rate,ratePending,book,update,tr,retry,demo,error}=useAssets();
   const [redeem,mode]=useState(false);
   const [raw,set]=useState('');
   const limit=(redeem?d?.invested:d?.usdt)??0;
@@ -52,7 +53,7 @@ export function SuperEarn(){
       <section className="se-account">
         <div><b>{tr('예치 잔액','Deposited','預入残高','Đã gửi')}</b><span>Kaia · USDT</span></div>
         <strong>{d?qty(d.invested):'—'} <small>USDT</small></strong>
-        <div><span>{tr('최근 7일 기준 APY','Trailing 7-day APY','直近7日間のAPY','APY 7 ngày qua')}</span><b>{rate==null?'—':percent(rate)}</b></div>
+        <VaultChart owner={owner} quote={quote}/>
       </section>
       <p className="se-note">{demo}</p>
       {(book.isError||(rate==null&&!ratePending))&&<button className="btn" onClick={retry}>{book.isError?error:'APY —'} · {t('common.retry')}</button>}

@@ -1,5 +1,5 @@
 // Staging only. Integers are micro-USDT or whole demo yen. No signing, RPC or CT/P credits.
-const vault='eip155:8217:0x2e4e573d86c70688cd97d76bc5ddc1bb265bf5d6';
+export const vault='eip155:8217:0x2e4e573d86c70688cd97d76bc5ddc1bb265bf5d6';
 const year=365*86400000, cooldown=60000;
 const check=(ok,code=400)=>{if(!ok)throw Object.assign(Error('wallet_rejected'),{code})};
 let quote,expires=0,loading;

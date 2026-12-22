@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {atomic,database} from './extra-engine.mjs';
-import {readApy,earn} from './earn.mjs';
+import {readApy,earn,vault} from './earn.mjs';
+import {dailySeries} from './earn-metrics.mjs';
 const now=Date.parse('2026-12-22T12:00Z');
 function setup(){
   const db=database(':memory:');
@@ -59,4 +60,26 @@ test('an APY update must be acknowledged before deposit and does not block withd
   assert.throws(()=>atomic(db,()=>earn(db,'a',{...dep,asset:'USDT',requestId:'0000000000000004',revision:1,rate:.08},now,{rate:.09})));
   const book=atomic(db,()=>earn(db,'a',{...redeem,asset:'USDT'},now,null));
   assert.equal(book.pending[0].amount,dep.amount);
+});
+
+const page=data=>({meta:{scope:{vaults:[vault]}},data});
+const day=86400000;
+const iso=offset=>new Date(now+offset).toISOString();
+test('vault history uses the last USD observation per UTC day across unordered pages',()=>{
+  const sample={vault,tvl:{value:'120.65',unit:'USD'},depositorCount:'23',totalAssets:'9999'};
+  const history=[
+    page([{...sample,at:iso(1)},{...sample,at:iso(-2*day)}]),
+    page([{...sample,at:iso(0)},{...sample,at:iso(day-1),tvl:null},
+      {...sample,at:iso(2),tvl:{value:'234',unit:'seCDV'}},
+      {...sample,at:iso(3),vault:'other'},{...sample,at:iso(day)},
+      {...sample,at:iso(-2*day-1)}])];
+  assert.deepEqual(dailySeries(history,'tvl',now-2*day,now+day),[
+    {at:now-2*day,value:120.65,count:23},{at:now+1,value:120.65,count:23}]);
+  assert.throws(()=>dailySeries([{...history[0],meta:{scope:{vaults:['other']}}}],'tvl',now,now+day));
+});
+test('APY history ignores incomplete or missing values and retains the observed rate',()=>{
+  const sample={quality:{status:'complete'},apy:'0.0871'};
+  const history=[page([{...sample,at:iso(0)},{...sample,at:iso(1),apy:''},
+    {...sample,at:iso(2),quality:{status:'partial'}},{...sample,at:iso(3),apy:'NaN'}])];
+  assert.deepEqual(dailySeries(history,'apy',now,now+day),[{at:now,value:.0871}]);
 });

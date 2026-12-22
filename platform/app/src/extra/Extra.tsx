@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useState,useRef,useLayoutEffect} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {F} from '../lib/fmt';
 import {useLang} from '../i18n';
@@ -46,6 +46,14 @@ export function Extra(){
   const [page,setPage]=useState<'open'|'mine'>('open');
   const [selected,select]=useState('');
   const [time,setTime]=useState(Date.now);
+  const root=useRef<HTMLElement>(null);
+  const [saved,setSaved]=useState('');
+  useLayoutEffect(()=>{
+    if(!saved)return;
+    const el=root.current;
+    if(el&&el.getBoundingClientRect().top<0)el.scrollIntoView({block:'start'});
+    setSaved('');
+  },[saved]);
   useEffect(()=>{
     if(!feed)return;
     const offset=feed.now-Date.now();
@@ -62,7 +70,7 @@ export function Extra(){
   const title=tr('추가 예측','Extra predictions','追加予想','Dự đoán thêm');
   const statsLabel=tr('최근 7일 적중률','7-day accuracy','7日間の的中率','Tỷ lệ đúng 7 ngày');
   const alertLabel=tr('앱 내 새 문제 알림','In-app alerts','アプリ内通知','Báo trong ứng dụng');
-  return <section className="ex" aria-label={title}>
+  return <section className="ex" ref={root} aria-label={title}>
     <div className="ex-line ex-title"><h2>{title}</h2>
       <button className="ex-alert" role="switch" aria-checked={feed.enabled} disabled={busy} onClick={()=>void send('notice',{enabled:!feed.enabled})}>
         {alertLabel}<span/>
@@ -89,7 +97,14 @@ export function Extra(){
       <div dangerouslySetInnerHTML={{__html:scene(q.category,artwork(q.category,q),q.symbol+' '+text.title)}}/>
       <div className="ex-rule">{text.rule}<small>{tr('판정 예정','Expected','判定予定','Dự kiến')} · {F.date(q.due,true)}</small></div>
       <div className="ex-choices">{[1,2].map(side=><button key={side} disabled={busy} onClick={async()=>{
-        if(await send('pick',{id:q.id,side})){setPage('mine');open(q.id);select('')}
+        const result=await send('pick',{id:q.id,side});
+        if(!result)return;
+        const more=result.stats.nextReward&&result.items.some(m=>!m.choice&&m.closes>result.now);
+        select('');
+        setTime(result.now);
+        setSaved(q.id);
+        setPage(more?'open':'mine');
+        open(more?'':q.id);
       }}>{side===1?text.left:text.right}</button>)}</div>
       <small>{tr('선택 즉시 확정 · 적중 시','Final on tap · Correct pick','タップで確定・的中で','Chọn là chốt · Đúng')} +{stats.nextReward}P</small>
       {available.length>1&&<button className="ex-expand" onClick={()=>select(available[(available.indexOf(q)+1)%available.length].id)}>
