@@ -50,8 +50,11 @@ export function migrateEarn(db){
       GROUP BY a.player;
   `);
 }
+function positionAt(row,now){
+  return row.invested*Math.exp(Math.log1p(row.rate)*Math.max(0,now-row.updated)/year);
+}
 function valueAt(row,now){
-  return Math.floor(row.invested*Math.exp(Math.log1p(row.rate)*Math.max(0,now-row.updated)/year));
+  return Math.floor(positionAt(row,now));
 }
 const day=86400000,kst=9*3600000;
 function earnings(db,user,now){
@@ -131,5 +134,8 @@ export function earn(db,user,input,now,apy){
   }
   const history=db.prepare('SELECT id,kind,asset,amount,recipient,at FROM qa_asset_events WHERE player=? ORDER BY at DESC,rowid DESC LIMIT 30').all(user);
   const pending=db.prepare("SELECT ready,amount FROM qa_asset_events WHERE player=? AND kind='earnRedeem' AND claimed IS NULL ORDER BY ready").all(user);
-  return {usdt:row.usdt,jpyc:row.jpyc,invested:valueAt(row,now),rate:row.rate,revision:row.revision,now,history,pending,earnings:earnings(db,user,now)};
+  // The display can interpolate between reads. Never book or redeem a fraction of a micro-USDT.
+  const position=positionAt(row,now),invested=Math.floor(position);
+  return {usdt:row.usdt,jpyc:row.jpyc,invested,rate:row.rate,revision:row.revision,now,history,pending,
+    earnings:{...earnings(db,user,now),microFraction:position-invested}};
 }

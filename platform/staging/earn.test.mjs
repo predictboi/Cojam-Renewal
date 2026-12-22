@@ -148,3 +148,21 @@ test('more than 30 flows, replays and transfers do not inflate earnings',()=>{
   assert.equal(book.history.length,30);
   assert.equal(book.earnings.total,book.invested-36000000);
 });
+
+test('sub-micro estimate tracks interest between reads and cannot be redeemed',()=>{
+  const {call}=setup();
+  const b=call({...dep,amount:7580000});
+  assert.equal(b.earnings.microFraction,0);
+  const d=call({},1000);
+  assert.ok(d.earnings.microFraction>0&&d.earnings.microFraction<1);
+  assert.equal(d.earnings.total,0);
+  assert.equal(d.invested,7580000);
+  assert.throws(()=>call({...redeem,amount:7580001},1000));
+  const later=call({},31000);
+  const projected=d.earnings.microFraction+(d.invested+d.earnings.microFraction)*Math.expm1(Math.log1p(d.rate)*30000/(365*day));
+  assert.ok(Math.abs(later.earnings.total+later.earnings.microFraction-projected)<1e-8);
+  const exit=call({...redeem,amount:7580000,all:true},31000);
+  assert.equal(exit.earnings.microFraction,0);
+  assert.equal(exit.pending[0].amount,later.invested);
+  assert.equal(exit.earnings.total,later.earnings.total);
+});

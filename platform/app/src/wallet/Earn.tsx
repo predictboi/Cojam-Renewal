@@ -52,7 +52,7 @@ export function SuperEarn(){
   const done=()=>{mode(0);set('');toast(tr('테스트 잔액에 반영했어요.','Test balance updated.','テスト残高に反映しました。','Đã cập nhật số dư thử nghiệm.'))};
   return <Shell tab="wallet" back="/wallet" title="SUPEREARN">
     <div className="se-page">
-      <YieldSummary book={d}/>
+      <YieldSummary key={owner} book={d} syncedAt={book.dataUpdatedAt}/>
       <div className="se-tabs">{[tr('내 자산','Portfolio','資産','Tài sản'),deposit,tr('인출','Withdraw','引出','Rút')].map((name,i)=>
         <button key={name} disabled={busy} aria-pressed={tab===i} onClick={()=>{mode(i);set('');update.reset()}}>{name}</button>)}</div>
       {(book.isError||(rate==null&&!ratePending))&&<button className="btn" onClick={retry}>{book.isError?error:'APY —'} · {t('common.retry')}</button>}

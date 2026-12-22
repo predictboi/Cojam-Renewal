@@ -1,4 +1,6 @@
-import {useState} from 'react';
+import {useLayoutEffect,useRef,useState} from 'react';
+import {F} from '../lib/fmt';
+import {extraDigits,liveYield,maxEstimateAge,splitYield} from './liveYield';
 import {useLang} from '../i18n';
 import {inlineText} from '../i18n/inline';
 import {percent,qty,week,type Book} from './assetBook';
@@ -7,13 +9,63 @@ type Period='day'|'week'|'month';
 const gain=(n?:number|null)=>n==null?'—':(n>0?'+':'')+qty(n);
 const date=(at:number)=>new Date(at+9*3600000).toISOString().slice(0,10).replaceAll('-','/');
 
-export function YieldSummary({book}:{book?:Book}){
+// Keep frame updates local to the counter. The ledger poll also refreshes on focus.
+function LiveTotal({book,syncedAt}:{book?:Book;syncedAt:number}){
+  const {lang}=useLang(),tr=inlineText(lang);
+  const [amount,setAmount]=useState<number|null>(null);
+  const clock=useRef<{revision:number;server:number;local:number}|null>(null);
+  useLayoutEffect(()=>{
+    if(!book?.invested||!book.rate||book.earnings?.microFraction==null){
+      clock.current=null;setAmount(null);return;
+    }
+    const motion=matchMedia('(prefers-reduced-motion: reduce)');
+    const started=performance.now(),age=Math.max(0,Date.now()-syncedAt);
+    const prev=clock.current;
+    // Ease small differences in response latency out over two seconds.
+    const skew=prev?.revision===book.revision?prev.server+started-prev.local-book.now-age:0;
+    const correction=Math.abs(skew)<1500?skew:0;
+    let frame=0,timer=0,last=-Infinity;
+    const tick=()=>{
+      const now=performance.now(),dt=now-started;
+      if(age+dt>=maxEstimateAge){
+        clock.current=null;setAmount(null);return;
+      }
+      if(now-last>=30){
+        const elapsed=age+dt+correction*Math.max(0,1-dt/2000);
+        clock.current={revision:book.revision,server:book.now+elapsed,local:now};
+        setAmount(liveYield(book,elapsed));
+        last=now;
+      }
+      if(motion.matches)timer=window.setTimeout(tick,1000);
+      else frame=requestAnimationFrame(tick);
+    }
+    function stop(){cancelAnimationFrame(frame);clearTimeout(timer)}
+    function resume(){stop();if(!document.hidden)tick()}
+    document.addEventListener('visibilitychange',resume);
+    motion.addEventListener('change',resume);
+    resume();
+    return ()=>{
+      stop();
+      document.removeEventListener('visibilitychange',resume);
+      motion.removeEventListener('change',resume);
+    };
+  },[book,syncedAt]);
+  const parts=book&&amount!=null?splitYield(amount,extraDigits(book)):null;
+  return <>
+    <div className="se-yield-title"><b>{tr('내 누적 수익','My total earnings','累計収益','Tổng lãi của tôi')}</b>
+      {parts?<span className="se-live-label">{tr('실시간 추정','Live estimate','リアルタイム推定','Ước tính trực tiếp')}</span>:
+        <span>Kaia · {tr('모의 예치','Simulation','シミュレーション','Mô phỏng')}</span>}</div>
+    <strong className="se-counter" aria-live="off">{parts?
+      <>+{F.int(parts.whole)}{lang==='vi'?',':'.'}{parts.decimals}<span className="se-fine">{parts.tail}</span></>:
+      gain(book?.earnings?.total)} <small>USDT</small></strong>
+  </>;
+}
+
+export function YieldSummary({book,syncedAt}:{book?:Book;syncedAt:number}){
   const tr=inlineText(useLang().lang);
   const e=book?.earnings;
   return <section className="se-account se-personal">
-    <div><b>{tr('내 누적 수익','My total earnings','累計収益','Tổng lãi của tôi')}</b>
-      <span>Kaia · {tr('모의 예치','Simulation','シミュレーション','Mô phỏng')}</span></div>
-    <strong>{gain(e?.total)} <small>USDT</small></strong>
+    <LiveTotal book={book} syncedAt={syncedAt}/>
     <div className="se-comparison">
       <div><span>{tr('최근 7일 수익','Last 7 days','過去7日間の収益','Lãi 7 ngày qua')}</span>
         <b>{gain(e?.last7)} <small>USDT</small></b></div>

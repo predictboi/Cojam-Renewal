@@ -11,7 +11,7 @@ type Kind='earnDeposit'|'earnRedeem'|'earnClaim'|'assetSend';
 type Change={action:Kind;asset:Stable;amount:number;all?:boolean;rate?:number;recipient?:string};
 type Event={kind:Kind;amount:number;asset:Stable;recipient:string|null;at:number;id:string};
 type YieldPeriod={from:number;amount:number|null};
-export type Book={earnings:{total:number;last7:number|null;day:YieldPeriod[];week:YieldPeriod[];month:YieldPeriod[]};
+export type Book={earnings:{total:number;microFraction?:number;last7:number|null;day:YieldPeriod[];week:YieldPeriod[];month:YieldPeriod[]};
   usdt:number;jpyc:number;invested:number;rate:number;revision:number;now:number;
   pending:{ready:number;amount:number}[];history:Event[]};
 type Rate={quote:{rate:number;at:number}|null};

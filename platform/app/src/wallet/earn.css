@@ -127,3 +127,10 @@
   .se-readout b{font-size:14px}
   .se-tabs button{font-size:13px}
 }
+
+.se-personal .se-live-label{display:inline-flex;align-items:center;gap:6px;color:#efffc2;font-weight:650}
+.se-live-label::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 3px #dfff501f}
+.se-personal .se-counter{font-variant-numeric:tabular-nums;letter-spacing:-.035em}
+.se-counter .se-fine{color:var(--lime);font-size:.72em;font-weight:750;letter-spacing:-.025em;opacity:.84}
+.se-counter small{white-space:nowrap}
+@media(max-width:360px){.se-personal .se-counter{font-size:25px}.se-counter small{font-size:13px}}
