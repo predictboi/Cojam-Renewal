@@ -1,3 +1,4 @@
+import { flashMissionReward } from './rewardPolicy.ts';
 // Mission bonuses never enter the convertible prediction ledger.
 // Mirror these rules in the demo, but compute all real claims on the server.
 import { weekOf } from './time.ts';
@@ -35,7 +36,7 @@ export function missionState(day: number, history: Participation[], visits: Visi
   // Only display activities backed by the current deployment's server records.
   if (activity) {
     task('ten',day,10,Math.min(5,activity.daily)+(activity.daily===5?activity.extra:0),20);
-    task('flash',day,1,Number(activity.flash),10);
+    task('flash',day,1,Number(activity.flash),flashMissionReward(day));
     task('insight',day,1,Number(activity.insight),10);
     task('invite',0,1,Number(activity.referred),20);
   }

@@ -1,5 +1,5 @@
 import {ExtraArchive} from '../extra/Extra';
-import { QA_ROUND } from '../api/mock/qaRound';
+import { QA_ROUND, qaRewards } from '../api/mock/qaRound';
 import { QaArchive } from '../api/mock/QaStage';
 // R1 Results: the box scores (platform/design-variants/paper/results.html). Three figures divided by column rules, a
 // filter, then one section per day with a stamp for every answer that is set. Stamps land once in list order; the filter and
@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { CONFIG } from '../config';
 import { markVisit } from '../missions/visit';
-import { useResults, useToday } from '../api';
+import { useResults, useToday, useConfig } from '../api';
 import { api } from '../api';
 import { currentLang, t } from '../i18n';
 import { esc, F, reduceMotion } from '../lib/fmt';
@@ -29,6 +29,7 @@ type Filter = 'all' | 'wait' | 'set';
 export default function Results() {
   const st = usePreset();
   const q = useResults();
+  const hitPoints = useConfig().data?.params.hitPoints ?? qaRewards().hitPoints;
   const today = useToday(!QA_ROUND);
   const [filter, setFilter] = useState<Filter>(st === 'nowaiting' ? 'wait' : st === 'noset' ? 'set' : 'all');
   const [more, setMore] = useState<ResultDay[]>([]);
@@ -70,9 +71,9 @@ export default function Results() {
     let chip: string, pts: string;
     switch (r.outcome) {
       case 'wait': return ''; // The expected time belongs with the question, not in the score column.
-      case 'hit': chip = stamp('hit', t('r.o.hit')); pts = '<span class="rs-pts">+50P</span>'; break;
-      case 'pend': chip = stamp('hit', t('r.o.hit')); pts = '<span class="rs-pts">+50P<small>' + t('r.at', { time: r.landsAt ? F.time(r.landsAt) : '' }) + '</small></span>'; break;
-      case 'corr': chip = stamp('corr', t('r.o.corr')); pts = '<span class="rs-pts">+50P</span>'; break;
+      case 'hit': chip = stamp('hit', t('r.o.hit')); pts = '<span class="rs-pts">+' + hitPoints + 'P</span>'; break;
+      case 'pend': chip = stamp('hit', t('r.o.hit')); pts = '<span class="rs-pts">+' + hitPoints + 'P<small>' + t('r.at', { time: r.landsAt ? F.time(r.landsAt) : '' }) + '</small></span>'; break;
+      case 'corr': chip = stamp('corr', t('r.o.corr')); pts = '<span class="rs-pts">+' + hitPoints + 'P</span>'; break;
       case 'miss': chip = stamp('miss', t('r.o.miss')); pts = ''; break;
       case 'none': chip = '<span class="rchip">' + t('r.o.none') + '</span>'; pts = ''; break;
       default: chip = '<span class="rchip">' + t('r.o.void') + '</span>'; pts = '';

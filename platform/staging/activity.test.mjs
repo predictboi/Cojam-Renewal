@@ -114,8 +114,8 @@ test('second day uses new keys, does not repeat welcome, and failed batches roll
   interact(db,[next],'friend',{action:'join',roundId:next.id,answers:[1,1,1,1,1]},start+D);
   assert.equal(totals(db,'inviter').points,101);
   interact(db,[next],'inviter',{action:'join',roundId:next.id,answers:[1,1,1,1,1]},start+D+1);
-  assert.equal(totals(db,'inviter').points,202);
-  assert.equal(totals(db,'friend').points,300);
+  assert.equal(totals(db,'inviter').points,177);
+  assert.equal(totals(db,'friend').points,275);
   assert.equal(call('inviter','invite',{},D).friends[0].points,2);
   assert.ok(!JSON.stringify(call('inviter','balance')).includes(code('friend')));
 });

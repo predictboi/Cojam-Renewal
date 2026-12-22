@@ -1,3 +1,4 @@
+import {roundRewards} from '../shared/src/rewardPolicy.ts';
 import assert from 'node:assert/strict';
 import {isDeepStrictEqual} from 'node:util';
 import {model} from './claude.mjs';
@@ -36,7 +37,7 @@ export async function settleMarkets(s,{seed,save,event,now,read,judge,chain,onRe
     assert(isDeepStrictEqual(rewards.settlements.slice(0,s.order.length),s.rewards?.settlements??[]),'receipt_changed');
     assert(rewards.settlements.length===order.length&&order.every((i,n)=>{
       const tx=rewards.settlements[n];
-      return tx.slots.length===1&&tx.slots[0]===i&&tx.hits===markets[i].votes[outcomes[i]-1]&&tx.points===tx.hits*50;
+      return tx.slots.length===1&&tx.slots[0]===i&&tx.hits===markets[i].votes[outcomes[i]-1]&&tx.points===tx.hits*roundRewards(s.id).hitPoints;
     }),'invalid_receipt');
     s.order=order;s.rewards=rewards;s.outcomes=outcomes;
     const at=iso(now());

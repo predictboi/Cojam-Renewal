@@ -5,7 +5,8 @@ process.env.HARDHAT_CONFIG=path.resolve(__dirname,'../hardhat.staging.config.js'
 process.env.HARDHAT_NETWORK='hardhat';
 const {ethers,network}=require('hardhat');
 const {setBalance,time}=require('@nomicfoundation/hardhat-network-helpers');
-const {DEFAULTS,weekOf,weekEnd,goTo,at,E18,hash}=require('../test/platform/predictHelpers');
+const {roundRewards,legacyRewards}=require('../../platform/shared/src/rewardPolicy.ts');
+const {changeParams,DEFAULTS,weekOf,weekEnd,goTo,at,E18,hash}=require('../test/platform/predictHelpers');
 const {canonicalJson,contentHashPayload}=require('../../platform/shared/src/content.ts');
 const send=async tx=>{const receipt=await (await tx).wait();assert.equal(receipt.status,1);return receipt};
 const reject=async (contract,name,tx)=>{
@@ -31,6 +32,14 @@ module.exports=async function publish(round,seed){
   if(seed)await network.provider.send('hardhat_setNextBlockBaseFeePerGas',[ethers.toQuantity(607966202n)]);
   const op=pred.connect(operator);
   await send(ct.transfer(pred.target,100000n*E18));
+  const policy=roundRewards(round.id);
+  const {completionPoints,hitPoints}=policy;
+  const legacy=policy===legacyRewards;
+  // Only new isolated worlds advance through the governance delay. Their
+  // capped participation referrals live in SQLite, with no extra percentage.
+  if(!legacy)await changeParams({predict:pred,master,treasury},{
+    completionPoints:BigInt(completionPoints),hitPoints:BigInt(hitPoints),referralBps:0n
+  });
   // Day windows, corrections and weekly distribution use simulated chain time.
   // Publication, cutoff and the price observation are controlled by real UTC.
   const day=BigInt(Math.floor((await time.latest())/86400)+2);
@@ -63,7 +72,7 @@ module.exports=async function publish(round,seed){
       ballots.push({address:w.address,invitedBy:i<5?null:invites[i],choices,txs});
     }
     assert.equal(new Set(ballots.flatMap(b=>b.txs)).size,150);
-    assert.equal(await pred.totalSupply(),5750n);
+    assert.equal(await pred.totalSupply(),BigInt(30*completionPoints+25*(100+(legacy?10:0))));
     await reject(pred,'AlreadyPredicted',pred.connect(wallets[0]).predict.staticCall(first,2));
     return {ballots,async close(){
       await goTo(close);
@@ -98,18 +107,18 @@ module.exports=async function publish(round,seed){
           assert.equal(e.args[0],addresses[i]);
           assert.equal(Number(e.args[2]),mask);
           assert.equal(Number(e.args[3]),correct);
-          assert.equal(Number(e.args[4]),50*correct);
+          assert.equal(Number(e.args[4]),hitPoints*correct);
           hits+=correct;
         }
-        settlements.push({slots:batch,hits,points:hits*50,correctionSeconds:3600,tx:receipt.hash});
+        settlements.push({slots:batch,hits,points:hits*hitPoints,correctionSeconds:3600,tx:receipt.hash});
         await reject(pred,'NotReadyToSettle',op.settleMany.staticCall(addresses,day));
       }
       if(slots.length===5)await reject(pred,'AlreadySettled',op.settle.staticCall(addresses[0],day));
       const hits=ballots.map(b=>b.choices.filter((v,j)=>v===outcomes[j]).length);
-      const scores=hits.map(n=>100+50*n);
+      const scores=hits.map(n=>completionPoints+hitPoints*n);
       const accounts=[];
       for(const [i,address] of addresses.entries()){
-        const referral=scores.reduce((s,v,k)=>s+(invites[k]===address?v/10:0),0);
+        const referral=legacy?scores.reduce((s,v,k)=>s+(invites[k]===address?v/10:0),0):0;
         const total=scores[i]+referral+(i<5?0:100);
         const ranked=await pred.weekPoints(week,address);
         assert.equal(ranked.points,BigInt(scores[i]));

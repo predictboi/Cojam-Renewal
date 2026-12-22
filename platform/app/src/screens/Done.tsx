@@ -1,4 +1,4 @@
-import { QA_ROUND, roundKind } from '../api/mock/qaRound';
+import { QA_ROUND, qaRewards, roundKind } from '../api/mock/qaRound';
 import { readyForTrends } from '../insights/trendStats';
 import { crowdLine } from '../ui/crowd';
 import { useOnLeave } from '../lib/useOnLeave';
@@ -6,7 +6,7 @@ import { useOnLeave } from '../lib/useOnLeave';
 // fifth pick is made. While that pick can still be undone, Undo sits in a pick bar pinned above the tab bar with its fuse,
 // the press runs and the headline is set letter by letter; a tap on the headline area or the primary action means "finish
 // now". The reward is never shown before it is confirmed on chain (DEV-PLAN 4.6): "Saving your last pick" while any of the
-// five is not mined, then the band inks in as "Extra", "+100P" counts up from 0, a "Paid" stamp lands, the fifth box inks
+// five is not mined, then the band inks in as "Extra", the reward counts up from 0, a "Paid" stamp lands, the fifth box inks
 // in, the dateline turns to "Next set in" and the points in the masthead count up. A tap after that skips to the settled page.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -53,7 +53,7 @@ export default function Done() {
   const wel = st === 'welcome' || !!td?.welcomePaid;
   const params = useConfig().data?.params;
   const W = params?.welcomePoints ?? DESIGN.invite.welcome;
-  const reward = params?.completionPoints ?? 100;
+  const reward = params?.completionPoints ?? qaRewards().completionPoints;
   const animate = !preset && momentReq && !wasPaidAtOpen;
   // the Undo of the fifth pick, carried over from the deck: what is left of its window
   const undoQ = sp.get('q') || '';
@@ -231,11 +231,11 @@ export default function Done() {
     const k = animate && (modeRef.current === 'undo' || modeRef.current === 'saving') ? 'h.closes' : 'd.next';
     return datelineInner(countCell(k, nextAt, 'dl-flip').replace('id="dl-flip"', 'id="dl-flip" data-k="' + k + '"'));
   }, [nextAt, st]); // eslint-disable-line
-  // the masthead: the 100P is counted up when it is paid. Mock presets opened on their own add the 100P the prototype shows; on chain the wallet read already has it
+  // the masthead: count up the completion reward when paid. Mock presets add it locally; on chain the wallet read already has it
   const pts = (wallet.data ?? latest<WalletInfo>('wallet'))?.points ?? 0;
   const paidShown = shownPhase === 'paid';
-  const mockCredit = CONFIG.mockApi && !td?.completed ? (preset && st !== 'saving' ? 100 + (wel ? W : 0) : simPaid ? 100 : 0) : 0;
-  const shownPts = animate && !paidShown ? pts + mockCredit - (paidNow ? (mockCredit ? mockCredit : 100) : 0) : pts + mockCredit;
+  const mockCredit = CONFIG.mockApi && !td?.completed ? (preset && st !== 'saving' ? reward + (wel ? W : 0) : simPaid ? reward : 0) : 0;
+  const shownPts = animate && !paidShown ? pts + mockCredit - (paidNow ? (mockCredit ? mockCredit : reward) : 0) : pts + mockCredit;
   const lastQ = td?.markets.find((m) => m.marketId === undoQ);
   const lq = lastQ ? qOf(lastQ) : null, ldir: 'l' | 'r' | null = heldLast ? (heldLast.choice === 1 ? 'l' : 'r') : null;
   const undoBar = mode === 'undo' ? (

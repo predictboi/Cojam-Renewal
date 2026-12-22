@@ -7,9 +7,12 @@ import { Trends } from '../../insights/Trends';
 import { readyForTrends } from '../../insights/trendStats';
 import i18n, { useLang } from '../../i18n';
 import { Shell } from '../../ui/kit';
-import { multi, archived, stage, roundKind, clock, payout, CLOSE, OPEN, RESOLVE, getRound, outcome, split } from './qaRound';
+import { qaRewards, multi, archived, stage, roundKind, clock, payout, CLOSE, OPEN, RESOLVE, getRound, outcome, split } from './qaRound';
 
 export function stagingCopy() {
+  const {completionPoints,hitPoints}=qaRewards();
+  const interpolation=i18n.options.interpolation;
+  if(interpolation) interpolation.defaultVariables={completionPoints,hitPoints};
   const copy:Record<string,[string,string,string,string]>={
     'h.ai':['{time} 이후 판정','Result after {time}','{time}以降に判定','Xác minh sau {time}'],
     'h.ai.h':['판정 방법','How the price is checked','判定方法','Cách xác minh giá'],
@@ -42,7 +45,7 @@ export function stagingCopy() {
   if(multi)Object.assign(copy,{
     'h.ai.h':['판정 기준과 출처','Rules and sources','判定基準と出典','Tiêu chí và nguồn xác minh'],
     'h.ai.2':['문제별로 지정한 출처에서 결과를 확인해요. 발표가 늦어지면 판정도 미뤄져요.','We check the source listed for each question. If the result is delayed, we wait for it.','問題ごとに指定された出典で結果を確認します。発表が遅れた場合、判定も延期されます。','Mỗi câu có nguồn xác minh riêng. Nếu nguồn công bố muộn, chúng tôi sẽ chờ kết quả.'],
-    'h.ai.3':['각 문제의 AI 판정과 서버 계산이 일치하면 적중한 분께 50P를 지급해요.','Each correct pick earns 50P once the AI and server agree on that question.','問題ごとにAIとサーバーの判定が一致すると、正解者に50Pを付与します。','Mỗi dự đoán đúng nhận 50P khi AI và máy chủ thống nhất kết quả câu đó.'],
+    'h.ai.3':['각 문제의 AI 판정과 서버 계산이 일치하면 적중한 분께 '+hitPoints+'P를 지급해요.','Each correct pick earns '+hitPoints+'P once the AI and server agree on that question.','問題ごとにAIとサーバーの判定が一致すると、正解者に'+hitPoints+'Pを付与します。','Mỗi dự đoán đúng nhận '+hitPoints+'P khi AI và máy chủ thống nhất kết quả câu đó.'],
   });
   for(const [key,values] of Object.entries(copy)) ['ko','en','ja','vi'].forEach((lang,i)=>i18n.addResource(lang,'t',key,values[i]));
 }
@@ -81,6 +84,7 @@ const phase=()=>Date.now()<OPEN?'early':Date.now()<CLOSE?'open':Date.now()<RESOL
 
 // Show all five results after close even if the visitor made no picks.
 export function QaPlay({children}:{children:ReactNode}) {
+  const {hitPoints}=qaRewards();
   const [status,change]=useState(phase);
   const home=useLocation().pathname!=='/done';
   const today=useToday(home && status==='open');
@@ -116,7 +120,7 @@ export function QaPlay({children}:{children:ReactNode}) {
       <p>{count===5?
         tr('다섯 문제의 출처와 판정 결과를 확인하세요.','Check the results and sources for all five questions.','全5問の結果と出典を確認できます。','Xem kết quả và nguồn của cả 5 câu.'):
         stage==='held'?tr('미확정 문제는 검토 중이에요. 이미 받은 포인트는 유지돼요.','Unresolved questions are under review. Previous rewards are unchanged.','未確定の問題は確認中です。付与済みのポイントは変わりません。','Các câu chưa chốt đang được kiểm tra. Điểm đã nhận vẫn được giữ.'):
-        tr('적중한 문제마다 50P를 받아요. 테스트에선 1시간의 정정 기간을 건너뛰어요.','Each correct pick earns 50P. Tests fast-forward the one-hour review.','的中ごとに50Pを付与します。テストでは1時間の確認期間を早送りします。','Mỗi câu đúng nhận 50P. Bản thử nghiệm tua nhanh 1 giờ rà soát.')}</p>
+        tr('적중한 문제마다 '+hitPoints+'P를 받아요. 테스트에선 1시간의 정정 기간을 건너뛰어요.','Each correct pick earns '+hitPoints+'P. Tests fast-forward the one-hour review.','的中ごとに'+hitPoints+'Pを付与します。テストでは1時間の確認期間を早送りします。','Mỗi câu đúng nhận '+hitPoints+'P. Bản thử nghiệm tua nhanh 1 giờ rà soát.')}</p>
       <strong role="status">{count}/5 · {tr('판정 완료','Resolved','判定完了','Đã chốt')}</strong>
       {payout&&<p>{tr('모의 지갑 합계','Test wallet total','テストウォレット合計','Tổng ví thử nghiệm')} · {payout.points.toLocaleString(lang)}P · {payout.ct.toLocaleString(lang)} {tr('테스트 CT','test CT','テストCT','CT thử nghiệm')}</p>}
     </section>

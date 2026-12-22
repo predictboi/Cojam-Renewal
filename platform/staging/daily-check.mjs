@@ -1,3 +1,4 @@
+import {roundRewards} from '../shared/src/rewardPolicy.ts';
 // Staging-only shadow ledger. No external call, production account or HTTP trigger.
 // Reuse verified results and simulate opposite picks during the original window.
 import {database} from './extra-engine.mjs';
@@ -10,6 +11,7 @@ export function verifyDaily(state,now=Date.now()){
   const db=database(':memory:');
   try{
     const id=round.id;
+    const {completionPoints,hitPoints}=roundRewards(id);
     for(const side of [1,2]){
       interact(db,[round],'probe-'+side,{action:'join',roundId:id,answers:Array(5).fill(side)},Date.parse(round.openedAt));
     }
@@ -29,15 +31,15 @@ export function verifyDaily(state,now=Date.now()){
       const again=dailyReport(db)[0];
       const correct=visible.every(j=>{
         const rows=db.prepare('SELECT player,amount FROM credits WHERE id=?').all('hit/'+id+'#'+j);
-        return rows.length===1&&rows[0].player==='probe-'+markets[j].outcome&&rows[0].amount===50;
+        return rows.length===1&&rows[0].player==='probe-'+markets[j].outcome&&rows[0].amount===hitPoints;
       });
-      const ok=correct&&again.rewardedHits===visible.length&&again.hitPoints===50*visible.length&&
+      const ok=correct&&again.rewardedHits===visible.length&&again.hitPoints===hitPoints*visible.length&&
         Boolean(again.settled)===(visible.length===5)&&JSON.stringify(before)===JSON.stringify(again);
       steps.push({slot:i,hits:again.rewardedHits,points:again.hitPoints,complete:!!again.settled,ok});
     }
     const completion=db.prepare("SELECT sum(amount) n FROM credits WHERE id LIKE 'complete/%'").get().n;
-    return {id,source:state.order?'per-market':'archived-batch',completion,steps,
-      status:!steps.length?'waiting':steps.every(s=>s.ok)&&completion===200?'verified':'failed'};
+    return {id,policy:roundRewards(id),source:state.order?'per-market':'archived-batch',completion,steps,
+      status:!steps.length?'waiting':steps.every(s=>s.ok)&&completion===2*completionPoints?'verified':'failed'};
   }finally{db.close()}
 }
 export function launchDailyCheck(store){

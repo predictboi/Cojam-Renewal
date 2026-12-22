@@ -1,10 +1,11 @@
+import { qaRewards } from '../api/mock/qaRound';
 // A2 First run (platform/design-variants/paper/first-run.html): three pages, each a figure on a fresh sheet, a slab headline
 // and one line; the optional invite code on the first one, the language
 // control, and the setup line ("Setting up your game" until the device is ready to play).
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '../api';
+import { api, useConfig } from '../api';
 import { ApiError } from '../api/errors';
 import { LANGS, LANG_NAMES, setLang, t, useLang, type Lang } from '../i18n';
 import { esc } from '../lib/fmt';
@@ -19,6 +20,7 @@ import { CONFIG } from '../config';
 
 export default function FirstRun() {
   const { lang } = useLang();
+  const { completionPoints, hitPoints } = useConfig().data?.params ?? qaRewards();
   const st = usePreset();
   const [sp] = useSearchParams();
   const nav = useNavigate();
@@ -119,7 +121,7 @@ export default function FirstRun() {
 
   const art = (i: number) => {
     if (i === 1) return '<div class="art-fig"><div class="art-cards" aria-hidden="true"><i></i><i><span class="art-img">' + halftone('/assets/img/q1-bitcoin.svg', 'crypto', 320, 240) + '</span><span class="art-ch"><b></b><b></b></span></i></div>' + day5(['done', 'done', 'pend', '', ''], { label: ' ' }) + '</div>';
-    if (i === 2) return '<div class="art-fig"><div class="two"><div><p class="fig">+100P</p><p class="small muted">' + t('o.2.a') + '</p></div><div><p class="fig">+50P</p><p class="small muted">' + t('o.2.c') + '</p></div></div>' + day5(['done', 'done', 'done', 'done', 'done'], { label: ' ' }) + '</div>';
+    if (i === 2) return '<div class="art-fig"><div class="two"><div><p class="fig">+' + completionPoints + 'P</p><p class="small muted">' + t('o.2.a') + '</p></div><div><p class="fig">+' + hitPoints + 'P</p><p class="small muted">' + t('o.2.c') + '</p></div></div>' + day5(['done', 'done', 'done', 'done', 'done'], { label: ' ' }) + '</div>';
     return '<div class="art-swap" aria-hidden="true"><span class="art-coin">1,000P</span>' + icon('right', 28) + '<span class="art-coin">1 CT</span></div>';
   };
   const ok = cs.kind === 'ok' || cs.kind === 'linked';

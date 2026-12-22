@@ -1,6 +1,8 @@
+import {roundRewards} from '../shared/src/rewardPolicy.ts';
 // Daily awards, Extra awards and simulated point conversions share a single
 // staging journal. A source event can post only once to each player's account.
 export function migrate(db){
+  db.function('completion_reward',{deterministic:true},id=>roundRewards(id).completionPoints);
   db.exec(`
     CREATE INDEX IF NOT EXISTS player_history ON credits(player,at DESC);
     CREATE INDEX IF NOT EXISTS history_picks ON picks(player,day);
@@ -12,7 +14,7 @@ export function migrate(db){
     INSERT OR IGNORE INTO daily_settlement(round)
       SELECT DISTINCT substr(id,1,instr(id,'#')-1) FROM picks WHERE reward=0 AND instr(id,'#')>0;
     INSERT OR IGNORE INTO credits(player,id,amount,at)
-      SELECT player,'complete/'||day,100,max(at) FROM picks WHERE reward=0 AND instr(id,'#')>0
+      SELECT player,'complete/'||day,completion_reward(substr(id,1,instr(id,'#')-1)),max(at) FROM picks WHERE reward=0 AND instr(id,'#')>0
       GROUP BY player,day,substr(id,1,instr(id,'#')-1) HAVING count(*)=5;
   `);
 }
@@ -21,7 +23,7 @@ export const answers=(db,user,round)=>Array.from({length:5},(_,i)=>
 export function recordDaily(db,round,user,day,now){
   db.prepare('INSERT OR IGNORE INTO daily_settlement(round) VALUES(?)').run(round.id);
   if(answers(db,user,round.id).every(Boolean)){
-    db.prepare('INSERT OR IGNORE INTO credits VALUES(?,?,100,?)').run(user,'complete/'+day,now);
+    db.prepare('INSERT OR IGNORE INTO credits VALUES(?,?,?,?)').run(user,'complete/'+day,roundRewards(round.id).completionPoints,now);
   }
 }
 // Use only the persisted server verdict, never a client answer or a raw observation.
@@ -55,8 +57,8 @@ export function reconcile(db,read,now,only){
           .run(round,i,outcome,now).changes;
         if(claimed){
           db.prepare(`INSERT OR IGNORE INTO credits(player,id,amount,at)
-            SELECT player,'hit/'||id,50,? FROM picks WHERE id=? AND choice=? AND at<? AND reward=0`)
-            .run(now,round+'#'+i,outcome,Date.parse(r.closesAt));
+            SELECT player,'hit/'||id,?,? FROM picks WHERE id=? AND choice=? AND at<? AND reward=0`)
+            .run(roundRewards(round).hitPoints,now,round+'#'+i,outcome,Date.parse(r.closesAt));
           db.prepare(`UPDATE daily_settlement SET settled=? WHERE round=? AND settled IS NULL AND
             (SELECT count(*) FROM daily_market_settlement WHERE round=?)=5`).run(now,round,round);
         }
@@ -97,5 +99,5 @@ export function dailyReport(db){
     (SELECT count(*) FROM picks p WHERE p.id BETWEEN round||'#0' AND round||'#4') AS submissions,
     (SELECT count(*) FROM credits c WHERE c.id BETWEEN 'hit/'||round||'#0' AND 'hit/'||round||'#4') AS rewardedHits,
     (SELECT coalesce(sum(amount),0) FROM credits c WHERE c.id BETWEEN 'hit/'||round||'#0' AND 'hit/'||round||'#4') AS hitPoints
-    FROM daily_settlement ORDER BY rowid DESC LIMIT 7`).all().map(r=>({...r,markets:slots.all(r.round)}));
+    FROM daily_settlement ORDER BY rowid DESC LIMIT 7`).all().map(r=>({...r,policy:roundRewards(r.round),markets:slots.all(r.round)}));
 }

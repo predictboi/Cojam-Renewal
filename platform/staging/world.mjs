@@ -1,3 +1,4 @@
+import {roundRewards} from '../shared/src/rewardPolicy.ts';
 import {needsCatchup,settleMarkets} from './market-settlement.mjs';
 import {chooseArt} from './art-choice.mjs';
 import {spawn} from 'node:child_process';
@@ -50,7 +51,7 @@ export function snapshot(s,now=Date.now()){
   if(!s?.round)return null;
   const paid=s.status==='settled';
   const confirmed=i=>paid||s.marketChecks?.[i]?.status==='confirmed';
-  return {...s.round,kind:s.kind,settlement:s.marketChecks?'per-market':undefined,status:paid?'settled':now>=s.cutoff?'closed':'open',stage:s.status,
+  return {...s.round,policy:roundRewards(s.id),kind:s.kind,settlement:s.marketChecks?'per-market':undefined,status:paid?'settled':now>=s.cutoff?'closed':'open',stage:s.status,
     ...(paid?{payout:{wallets:s.rewards.accounts.length,hits:s.rewards.hits,points:s.rewards.points,ct:s.rewards.ct}}:{}),
     markets:s.round.markets.map((m,i)=>({...m,
       // Add a translation on read, leaving the original publication and its hash intact.

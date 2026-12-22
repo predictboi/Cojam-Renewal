@@ -89,3 +89,22 @@ test('a three-language archive is localized on cards, results and the data page 
     vi.useRealTimers();
   }
 });
+
+test.each([['2026-12-22',100,50],['2026-12-23',75,40]] as const)('daily totals follow the publication date %s',async (date,complete,hit)=>{
+  const start=Date.parse(date+'T00:00:00+09:00');
+  const en={title:'Daily',left:'No',right:'Yes',rule:'Strictly greater',settle:'00:00 KST'};
+  const markets=['sports','markets','politics','world','crypto'].map((category,i)=>({
+    category,symbol:'okx',threshold:10,at:start+86400000+i*1000,text:{en,ko:en,ja:en,vi:en},
+    votes:[15,15],source:'OKX',sourceUrl:'https://www.okx.com/',price:11,outcome:2,
+  }));
+  const round={id:'world-'+date,source:'MULTI',stage:'settled',stagingOnly:true,markets,
+    openedAt:new Date(start).toISOString(),closesAt:new Date(start+86340000).toISOString(),
+    resolvesAt:new Date(start+86404000).toISOString()};
+  vi.stubGlobal('fetch',async()=>({ok:true,status:200,json:async()=>round}));
+  try{
+    await connectRound();
+    const picks=qaToday({},false).markets.map(m=>[m.marketId,2]);
+    expect(qaResults(Object.fromEntries(picks.slice(0,1)),false).days[0].points).toBe(hit);
+    expect(qaResults(Object.fromEntries(picks),true).days[0].points).toBe(complete+5*hit);
+  }finally{vi.unstubAllGlobals()}
+});

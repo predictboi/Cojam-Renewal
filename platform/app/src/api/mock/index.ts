@@ -2,7 +2,7 @@
 // platform/design/assets/mock.js by scripts/gen-mock.mjs), shaped by the same ?state= presets the prototype uses.
 // A small "chain" lives in sessionStorage (picks made today, the completion reward, stakes, conversions), so a walk
 // through the app behaves like the prototype: picks made on Home show on Done, a stake shows on My stakes.
-import { QA_ROUND, CACHE_ID, ROUND_DAY, getRound, qaToday, qaResults, qaData } from './qaRound';
+import { QA_ROUND, qaRewards, CACHE_ID, ROUND_DAY, getRound, qaToday, qaResults, qaData } from './qaRound';
 import { currentDayId, weekEnd, weekOf } from '../../../../shared/src/time.ts';
 import { journal, dailyAnswers, account, syncJournal, post } from './extraClient';
 import { presetOf } from '../../lib/preset';
@@ -84,7 +84,7 @@ function cfg(): AppConfig {
       {network: 'kairos' as const, chainId: 1001, rpcUrl: 'https://public-en-kairos.node.kaia.io', explorer: 'https://kaiascan.io'}),
     contracts: { ct: M.token as Address, predict: '0x5064CD6b484d3A1B9a2f3A27c364370ffAa39f58', staking: '0x7879f0a137eae8e45eb670e9ac7bb08c5dfadb84' },
     params: {
-      completionPoints: 100, hitPoints: 50, pointsPerCT: 1000, minConvertPoints: 1000, maxConvertCtPerUserPerDay: 50, referralBps: QA_ROUND ? 0 : M.invite.rate * 100,
+      completionPoints: qaRewards().completionPoints, hitPoints: qaRewards().hitPoints, pointsPerCT: 1000, minConvertPoints: 1000, maxConvertCtPerUserPerDay: 50, referralBps: QA_ROUND ? 0 : M.invite.rate * 100,
       welcomePoints: M.invite.welcome, settleDelaySec: 3600, minStake: M.minStake, minClaim: M.minClaim, maxOpenPositions: 20,
       lockDays: [30, 90, 180, 365], tierThresholds: [1000, 10000], ratesPct: M.rates as unknown as Record<string, number[]>, playKeyTtlDays: 30,
     },
