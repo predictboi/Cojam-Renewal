@@ -36,12 +36,13 @@ export function SwipeCard({busy,left,right,pick,children}:Props) {
     }
     d.points.push({x:e.clientX,t:e.timeStamp});
     if (d.points.length>8) d.points.shift();
-    const k = Math.max(-0.52,Math.min(0.52,dx/d.width));
-    e.currentTarget.style.transform = 'translateX('+k*100+'%) rotate('+k*7+'deg)';
+    // Keep both choices visible. Use the full gesture distance for the decision.
+    const lean = Math.tanh(dx / 90);
+    e.currentTarget.style.transform = `translateX(${lean*8}px) rotate(${lean*0.6}deg)`;
     const side = dx<0 ? 1 : 2;
     const armed = swipeSide(dx,dy,d.width)!==null;
-    if (Math.abs(dx)<10) setPreview(null);
-    else if (preview?.side!==side || preview.armed!==armed) setPreview({side,armed});
+    setPreview(prev => Math.abs(dx)<10 ? null :
+      prev?.side===side && prev.armed===armed ? prev : {side,armed});
   }
 
   async function finish(e:PointerEvent<HTMLElement>) {
@@ -53,15 +54,17 @@ export function SwipeCard({busy,left,right,pick,children}:Props) {
     card.classList.remove('is-drag');
     const dx=e.clientX-d.x, dy=e.clientY-d.y;
     const side = swipeSide(dx,dy,d.width,releaseSpeed(d.points,e.timeStamp,dx));
-    if (e.type==='pointerup' && side && !busy) {
-      setPreview({side,armed:true});
-      // Keep the chosen stamp visible while saving. Only a cancelled or
-      // failed pick should spring back to the centre of this same card.
-      card.style.transform = side===1 ? 'translateX(-52%) rotate(-4deg)' : 'translateX(52%) rotate(4deg)';
-      await pick(side);
-    }
     card.style.transform='';
-    setPreview(null);
+    if (e.type!=='pointerup' || !side || busy) {
+      setPreview(null);
+      return;
+    }
+    setPreview({side,armed:true});
+    try {
+      await pick(side);
+    } finally {
+      setPreview(null);
+    }
   }
 
   return <div className="ex-swipe">

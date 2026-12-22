@@ -26,7 +26,6 @@
 .ex-alert[aria-checked=true] span::after{transform:translateX(16px)}
 .ex-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .ex-choices button,.ex-post,.ex-retry{border:2px solid var(--ink);border-radius:16px;color:var(--ink);background:var(--paper-2);padding:8px 16px;font-size:16px}
-.ex-choices button:last-child{background:var(--sky)}
 .ex-post{background:var(--lime);font-size:14px;border-radius:32px;padding-inline:24px}
 .ex button:disabled,.ex-thread button:disabled{cursor:default;opacity:.55}
 .ex-expand,.ex-comment button{border:0;background:none;padding:0;font-size:14px;color:var(--accent)}
@@ -72,7 +71,8 @@
 .ex-comment button[aria-pressed=true]{color:var(--down)}
 .ex-comment button:disabled{opacity:1}
 @media(prefers-reduced-motion:no-preference){
- .ex-alert span,.ex-alert span::after,.ex-expand svg,.ex-choices button{transition:transform 200ms ease,background-color 200ms ease}
+ .ex-alert span,.ex-alert span::after,.ex-expand svg{transition:transform 200ms ease,background-color 200ms ease}
+ .ex-choices button{transition:transform 120ms ease}
  .ex-choices button:active{transform:scale(.97)}
 }
 @media(max-width:359px){
@@ -102,13 +102,26 @@
 .ex-card img{-webkit-user-drag:none}
 .ex-card.is-drag{cursor:grabbing}
 .ex-card[aria-busy=true]{cursor:wait}
-.ex-card .qstamp{opacity:1;color:var(--ink);border-radius:12px;top:35%}
-.ex-card .qstamp--l.is-armed{background:var(--paper-2)}
-.ex-card .qstamp--r.is-armed{background:var(--sky)}
+/* The stamp overlays the artwork on the same side as its button. */
+.ex-card .qstamp{
+ grid-area:3/1/4/-1;top:calc(50% - 20px);max-width:40%;padding:7px 10px;
+ font-size:clamp(16px,5cqw,21px);opacity:1;color:var(--ink);border-radius:12px;background:var(--lime)
+}
+.ex-card .qstamp--l{left:16px;right:auto}
+.ex-card .qstamp--r{right:16px;left:auto}
+/* A side thumbnail only occupies the right column. Use the buttons alone there. */
+@media(max-height:520px){.ex-card .qstamp{display:none}}
+@container (min-width:560px){.ex-card .qstamp{display:none}}
 .ex-choices button{display:flex;align-items:center;justify-content:center;gap:6px}
 .ex-choices svg{flex:none}
-.ex-card .qstamp--l ~ .ex-choices button:last-child,
-.ex-card .qstamp--r ~ .ex-choices button:first-child{opacity:.35}
+.ex-card .qstamp ~ .ex-choices button{background:white;border-color:var(--line);color:var(--ink-2)}
+.ex-card .qstamp--l ~ .ex-choices button:first-child,
+.ex-card .qstamp--r ~ .ex-choices button:last-child,
+.ex-card .ex-choices button:active{
+ background:var(--lime);border-color:var(--ink);color:var(--ink);opacity:1;
+ box-shadow:inset 0 0 0 var(--choice-ring,0px) var(--ink)
+}
+.ex-card .qstamp.is-armed ~ .ex-choices{--choice-ring:2px}
 @media(prefers-reduced-motion:no-preference){
   .ex-card:not(.is-drag){transition:transform var(--ax-release,300ms ease-out)}
 }
