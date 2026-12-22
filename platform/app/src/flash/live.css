@@ -65,8 +65,17 @@
 .fm-order{grid-template-columns:minmax(0,1fr) auto;padding-top:3px;align-items:center}
 .fm-stake-label{display:grid;gap:2px}
 .fm-stake-label b{font-size:15px}
-.fm-stake-label span{font-weight:750;color:var(--flash-up);font-size:13px}
-.fm-stake-label [data-short=true]{color:var(--flash-down)}
+.fm-stake-label span{font-weight:750;color:var(--flash-down);font-size:13px}
+.fm-win{display:grid;grid-template-columns:1fr 1fr;align-items:center;text-align:center;color:var(--flash-muted);font-size:13px;font-weight:700;line-height:1.2}
+.fm-win>div+div{border-left:1px solid var(--flash-line)}
+.fm-win strong{display:block;color:var(--ink);font-weight:900;font-size:clamp(20px,6vw,25px);letter-spacing:-.035em;margin-top:2px}
+.fm-win>div+div strong{color:var(--flash-live)}
+.fm-active .fm-win{grid-column:1/-1}
+.mx-confirm .fm-win{display:grid;margin:8px 0}
+@media(max-width:365px){
+  .fm-win{font-size:11px}
+  .fm-order .fm-win strong{font-size:18px}
+}
 .fm-order .mx-stake{display:contents}
 .fm-order .mx-field{border:1.5px solid var(--ink);background:white;border-radius:14px}
 .fm-order .mx-field:focus-within{outline:2px solid var(--flash-up);outline-offset:2px}
@@ -83,7 +92,6 @@
 .fm-actions button.flash-go[data-dir=DOWN]{background:#ff9cb2}
 .fm-actions button.flash-go b{display:inline-flex;align-items:center;gap:2px;font-weight:inherit;line-height:1.15;white-space:nowrap}
 .fm-actions button.flash-go svg{stroke-width:3.3;width:23px;height:23px}
-.fm-actions button span{font-size:13px;background:#ffffff80;border-radius:8px;padding:3px 5px}
 .fm-actions button.flash-go[data-dir]:disabled{opacity:1;background:var(--flash-panel);color:var(--flash-muted);border-color:var(--flash-line);box-shadow:none}
 .fm-unlock{background:var(--lime);color:var(--ink);text-decoration:none;justify-content:center;text-align:center}
 .fm-record [data-result=WON]{color:var(--flash-live)}
@@ -109,7 +117,7 @@
   .fm-ticket .fm-basis{font-size:12px}
   .fm-entry strong{display:none}
   .fm-actions button.flash-go{font-size:14px;padding:5px;gap:3px}
-  .fm-actions button.flash-go svg{width:18px}
+  .fm-actions button.flash-go svg{width:18px;height:18px}
   .fm-order .mx-field button{width:34px}
   .fm-quote{padding:10px}
   .fm-quote .mx-move{font-size:12px}

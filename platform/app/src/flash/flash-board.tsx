@@ -1,11 +1,11 @@
-import { ArrowDownRight, ArrowUpRight, Check, CornerUpLeft, Ellipsis, Equal, Minus, Plus, Repeat2, X, type LucideIcon } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowDown, ArrowUp, Check, CornerUpLeft, Ellipsis, Equal, Minus, Plus, Repeat2, X, type LucideIcon } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 import type { Lang } from '../i18n/langs';
 
 import type { FlashCopy } from './flash-copy';
 import { fill } from './flash-copy';
-import { fmtInt, fmtPct, fmtPrice } from './flash-format';
+import { fmtInt, fmtPct, fmtPrice, fmtSigned } from './flash-format';
 import { change, flipBlock, flipPreview, opposite, payoutFor, STAKE_CHIPS } from './flash-math';
 import type { FlashAsset, FlashRound } from './flash-types';
 import { AssetLogo } from './AssetLogo';
@@ -49,20 +49,30 @@ export function DirectionButtons({ game, value, asset, ready }: ActionProps) {
     !!game.views[asset.id] || value > (game.balance ?? 0);
   return <div className="fm-actions">
     {(['UP','DOWN'] as const).map(dir => {
-      const Icon = dir === 'UP' ? ArrowUpRight : ArrowDownRight;
-      const amount = valid ? value + 'P' : '—';
+      const Icon = dir === 'UP' ? ArrowUp : ArrowDown;
+      const busy = pending?.direction === dir;
       return <button type="button" key={dir} className="flash-go" data-dir={dir}
-        aria-label={asset.name+' '+dir+' '+amount} aria-busy={pending?.direction===dir}
+        aria-label={asset.name+' '+dir+(valid?' '+value+'P':'')} aria-busy={busy}
         disabled={blocked} onClick={()=>void game.place(asset.id,dir,value)}>
-        <b><Icon aria-hidden="true"/>{dir}</b><span>{pending?.direction===dir ? '…' : amount}</span>
+        <b>{busy ? <Ellipsis aria-hidden="true"/> : <Icon aria-hidden="true"/>}{dir}</b>
       </button>;
     })}
   </div>;
 }
 
-type StakeProps = StakeChoice & { game: FlashGame; t: FlashCopy; multi?: boolean };
+type StakeProps = StakeChoice & { game: FlashGame; t: FlashCopy; lang: Lang; multi?: boolean };
 
-export function StakeField({ game, t, value, setValue, multi }: StakeProps) {
+function WinPreview({ t, lang, stake, multiplier, initial = stake }: {
+  t: FlashCopy; lang: Lang; stake: number; multiplier: number; initial?: number;
+}) {
+  const total = payoutFor(stake, multiplier);
+  return <div className="fm-win" aria-live="polite" aria-atomic="true">
+    <div>{t.ifWin}<strong>{fmtInt(lang, total)}P</strong></div>
+    <div>{t.netProfit}<strong>{fmtSigned(lang, total - initial)}P</strong></div>
+  </div>;
+}
+
+export function StakeField({ game, t, lang, value, setValue, multi }: StakeProps) {
   const config = game.config!;
   const balance = game.balance ?? 0;
   const { minStake: min, maxStake: max } = config;
@@ -74,10 +84,9 @@ export function StakeField({ game, t, value, setValue, multi }: StakeProps) {
   const step = (by: number) => setValue(Math.max(min, Math.min(max, value + by)));
   return (
     <div className="mx-stake" role="group" aria-label={label}>
-      <div className="fm-stake-label">
-        <b>{label}</b>
-        {!invalid && <span data-short={!!message}>{message || fill(t.ifWin, { payout: payoutFor(value, config.payoutMultiplierBps) })}</span>}
-      </div>
+      {invalid || message
+        ? <div className="fm-stake-label"><b>{label}</b><span role="alert">{invalid ? fill(t.stakeRange, { min, max }) : message}</span></div>
+        : <WinPreview t={t} lang={lang} stake={value} multiplier={config.payoutMultiplierBps} />}
       <div className="mx-field">
         <button type="button" aria-label={t.less} disabled={value <= min} onClick={() => step(-5)}><Minus size={16} /></button>
         <label>
@@ -89,7 +98,7 @@ export function StakeField({ game, t, value, setValue, multi }: StakeProps) {
             aria-invalid={invalid}
             value={value || ''}
             placeholder={String(min)}
-            style={{ width: `${Math.max(2, String(value).length)}ch` }}
+            style={{ width: `${String(value || min).length}ch` }}
             onFocus={e => e.target.select()}
             onChange={(e) => {
               if (/^\d{0,7}$/.test(e.target.value)) {
@@ -101,7 +110,6 @@ export function StakeField({ game, t, value, setValue, multi }: StakeProps) {
         </label>
         <button type="button" aria-label={t.more} disabled={value >= max} onClick={() => step(5)}><Plus size={16} /></button>
       </div>
-      {invalid && <small role="alert">{fill(t.stakeRange, { min, max })}</small>}
       <div className="mx-presets">
         {presets.map(n => <button key={n} type="button" disabled={n > balance} aria-pressed={value === n} onClick={() => setValue(n)}>{n}</button>)}
       </div>
@@ -114,6 +122,10 @@ type BoardProps = { game: FlashGame; t: FlashCopy; lang: Lang; openChart: (asset
 
 export function ActivePick({ game, round, now, t, lang, openChart, inChart }: BoardProps & { inChart?: boolean; round: FlashRound; now: number }) {
   const [confirm, setConfirm] = useState(false);
+  const confirmation = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (confirm) confirmation.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [confirm]);
   const busy = !!game.pending(round.asset);
   const block = flipBlock(round, now, 0);
   // A second tap on the original direction must not open the newly mounted controls.
@@ -124,10 +136,11 @@ export function ActivePick({ game, round, now, t, lang, openChart, inChart }: Bo
   const next = opposite(round.direction);
   if (confirm && !block) {
     return (
-      <div className="mx-confirm">
+      <div className="mx-confirm" ref={confirmation}>
         <b>{fill(t.flipConfirm, { dir: next })}</b>
         <p>{fill(t.flipCost, { fee: fmtInt(lang, preview.fee), stake: fmtInt(lang, preview.remaining) })}</p>
         {round.switchResetsPrice && <p>{t.flipReset}</p>}
+        <WinPreview t={t} lang={lang} stake={preview.remaining} initial={round.initialStake} multiplier={round.payoutMultiplierBps} />
         <div>
           <button type="button" disabled={busy} onClick={() => setConfirm(false)}>{t.cancel}</button>
           <button type="button" disabled={busy} onClick={() => void game.flip(round.asset).then(() => setConfirm(false))}>{fill(t.flipTo, { dir: next })}</button>
@@ -137,6 +150,7 @@ export function ActivePick({ game, round, now, t, lang, openChart, inChart }: Bo
   }
   return (
     <>
+      {inChart && <WinPreview t={t} lang={lang} stake={round.stake} initial={round.initialStake} multiplier={round.payoutMultiplierBps} />}
       <button className="mx-current" disabled={inChart || justStarted || busy} type="button" onClick={() => openChart(round.asset)}>
         <span>
           <b data-dir={round.direction}>{round.direction}</b>
@@ -223,7 +237,7 @@ export function FlashBoard(props: BoardProps & StakeChoice) {
         })}
       </div>
       {config.enabled && <div className="fm-ticket fm-order mx-ticket">
-        <StakeField {...{ game, t, value, setValue }} multi />
+        <StakeField {...{ game, t, lang, value, setValue }} multi />
       </div>}
     </section>
   );

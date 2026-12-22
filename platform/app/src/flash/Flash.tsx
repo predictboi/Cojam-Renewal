@@ -115,7 +115,7 @@ function Single({game,selected,select,value,setValue}:StakeChoice & {game:FlashG
         <button className="btn btn-primary btn-block" onClick={()=>game.dismiss(selected)}>{t.again}</button>}
     </section>:!config.enabled?null:
     <section className="fm-ticket fm-order">
-      <StakeField {...{game,t,value,setValue}}/>
+      <StakeField {...{game,t,lang,value,setValue}}/>
       <DirectionButtons {...{game,value,asset,ready}}/>
     </section>}
   </>;
