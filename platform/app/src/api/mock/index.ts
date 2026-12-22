@@ -84,7 +84,7 @@ function cfg(): AppConfig {
       {network: 'kairos' as const, chainId: 1001, rpcUrl: 'https://public-en-kairos.node.kaia.io', explorer: 'https://kaiascan.io'}),
     contracts: { ct: M.token as Address, predict: '0x5064CD6b484d3A1B9a2f3A27c364370ffAa39f58', staking: '0x7879f0a137eae8e45eb670e9ac7bb08c5dfadb84' },
     params: {
-      completionPoints: 100, hitPoints: 50, pointsPerCT: 1000, minConvertPoints: 1000, maxConvertCtPerUserPerDay: 50, referralBps: M.invite.rate * 100,
+      completionPoints: 100, hitPoints: 50, pointsPerCT: 1000, minConvertPoints: 1000, maxConvertCtPerUserPerDay: 50, referralBps: QA_ROUND ? 0 : M.invite.rate * 100,
       welcomePoints: M.invite.welcome, settleDelaySec: 21600, minStake: M.minStake, minClaim: M.minClaim, maxOpenPositions: 20,
       lockDays: [30, 90, 180, 365], tierThresholds: [1000, 10000], ratesPct: M.rates as unknown as Record<string, number[]>, playKeyTtlDays: 30,
     },

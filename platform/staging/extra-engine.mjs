@@ -55,8 +55,7 @@ export function database(file){
     CREATE TABLE IF NOT EXISTS reactions(n INTEGER, player TEXT, kind TEXT, PRIMARY KEY(n,player,kind));
     CREATE TABLE IF NOT EXISTS notices(player TEXT PRIMARY KEY, enabled INTEGER);
   `);
-  migrate(db);
-  migrateActivity(db);
+  atomic(db,()=>{migrateActivity(db);migrate(db)});
   return db;
 }
 export function atomic(db,fn){

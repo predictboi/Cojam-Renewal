@@ -1,4 +1,4 @@
-import {invitation,missions,referralSummary} from './activity.mjs';
+import {invitation,missions,referralSummary,recordParticipation} from './activity.mjs';
 // A guest can never access a Privy ledger, even if a request supplies an address.
 import {identify,authentication} from './privy.mjs';
 import {statement,recordDaily,convert,totals} from './ledger.mjs';
@@ -15,13 +15,16 @@ function register(db,round,user,pairs,now){
   requireThat(round?.markets.length===5&&Date.parse(round.openedAt)<=now&&now<Date.parse(round.closesAt),409);
   const insert=db.prepare('INSERT OR IGNORE INTO picks VALUES(?,?,?,?,?,0)');
   atomic(db,()=>{
+    const day=dayKey(now);
+    let added=0;
     for(const [i,v] of pairs){
       requireThat(Number.isInteger(i)&&i>=0&&i<5&&vote(v));
       const id=dailyKey(round,i);
-      insert.run(user,id,v,now,dayKey(now));
+      added+=insert.run(user,id,v,now,day).changes;
       requireThat(myVote(db,user,id)===v,409);
     }
-    recordDaily(db,round,user,dayKey(now),now);
+    recordDaily(db,round,user,day,now);
+    if(round.id==='world-'+day)recordParticipation(db,user,day,now,added,true);
   });
 }
 function trend(db,id){
@@ -77,6 +80,7 @@ function answer(db,user,id,side,now){
     const n=db.prepare('SELECT count(*) AS n FROM picks WHERE player=? AND day=? AND reward>0').get(user,dayKey(now)).n;
     requireThat(n<24,409);
     db.prepare('INSERT INTO picks VALUES(?,?,?,?,?,?)').run(user,id,side,now,dayKey(now),reward(n+1));
+    if(/^x\d+$/.test(id))recordParticipation(db,user,dayKey(now),now,1,false);
   });
 }
 function resultFields(raw){

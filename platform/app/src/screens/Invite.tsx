@@ -29,12 +29,17 @@ export default function Invite() {
   const rate = V ? V.referralBps / 100 : DESIGN.invite.rate, welcome = V?.welcomePoints ?? DESIGN.invite.welcome;
   const back = ({missions:'/missions',friends:'/friends',wallet:'/wallet',rewards:'/rewards',done:'/done'} as Record<string,string>)[sp.get('from')||''] || '/profile';
   const p=useConfig().data?.params;
-  const day=(p?.completionPoints??100)+5*(p?.hitPoints??50), cut=(QA_ROUND?5:0)+Math.floor((p?.completionPoints??100)*rate/100)+5*Math.floor((p?.hitPoints??50)*rate/100);
+  const day=(p?.completionPoints??100)+5*(p?.hitPoints??50), cut=Math.floor((p?.completionPoints??100)*rate/100)+5*Math.floor((p?.hitPoints??50)*rate/100);
   useEffect(() => { if (st === 'shared') toast(t('inv.shared')); }, [st]);
 
-  const hero = '<section class="sec inv-hero"><div class="inv-offer"><p class="inv-line">' + (QA_ROUND?esc(t('inv.hero.line',{r:rate})).replace('1P','<strong>1P</strong>'):esc(t('inv.hero.line', { r: rate })).replace(rate + '%', '<strong>' + rate + '%</strong>')) + '</p>' + qbtn('invite', t('inv.title')) + '</div>' +
-    (QA_ROUND?'<p class="fact">'+esc(tr('데일리 완료·적중 보상의 10%도 추가로 받아요.','Plus 10% of their daily completion and correct-pick rewards.','デイリーの完了・的中報酬の10%も獲得できます。','Nhận thêm 10% điểm hoàn thành và trả lời đúng của bộ 5 câu.'))+'</p>':'') +
-    '<p class="example-caption">'+t('earn.example')+'</p><div class="inv-ex" role="img" aria-label="' + esc(t('inv.ex.sr', { a: day, b: cut })) + '"><div><span>' + t('inv.ex.friend') + '</span><b>+' + F.pts(day) + '</b></div>' + icon('right', 18) + '<div><span>' + t('inv.ex.you') + '</span><b>+' + F.pts(cut) + '</b></div></div>' +
+  const highlight=QA_ROUND?'1P':rate+'%';
+  const offer=esc(t('inv.hero.line',{r:rate})).replace(highlight,'<strong>'+highlight+'</strong>');
+  const summary=QA_ROUND
+    ? '<p class="fact">'+t('inv.how.3')+' '+t('inv.hero.sub')+'</p>'+
+      '<div class="inv-progress"><b>'+t('inv.today')+'</b><strong>'+F.pts(V?.today?.points??0)+' / 10P</strong>'+
+      '<small>'+t(V?.today?.unlocked?'inv.ready':'inv.unlock')+'</small></div>'
+    : '<p class="example-caption">'+t('earn.example')+'</p><div class="inv-ex" role="img" aria-label="' + esc(t('inv.ex.sr', { a: day, b: cut })) + '"><div><span>' + t('inv.ex.friend') + '</span><b>+' + F.pts(day) + '</b></div>' + icon('right', 18) + '<div><span>' + t('inv.ex.you') + '</span><b>+' + F.pts(cut) + '</b></div></div>';
+  const hero = '<section class="sec inv-hero"><div class="inv-offer"><p class="inv-line">'+offer+'</p>'+qbtn('invite',t('inv.title'))+'</div>'+summary+
     '<p class="fact" id="inv-gets"><span>' + t('inv.friend', { w: '<b>' + welcome + '</b>' }).replace(/\+<b>(\d+)<\/b>P/, '<b>+$1P</b>') + '</span></p></section>';
   const M = CONFIG.mockApi && !QA_ROUND; // the design's sample code shows only in mock mode while the read is loading
   const c = V?.code || (M ? DESIGN.invite.code : ''), link = V?.link || (M ? DESIGN.invite.link : '');
@@ -56,7 +61,7 @@ export default function Invite() {
   else results = '<section class="sec" aria-labelledby="res-h"><h2 id="res-h">' + t('inv.res.h') + '</h2>' + (offline ? '<p class="hold-why" id="inv-stale">' + icon('info', 16) + '<span>' + t('inv.stale') + '</span></p>' : '') +
     (held ? '<p class="hold-why" id="inv-hold">' + icon('info', 16) + '<span>' + t('hold.invite.bonus') + '</span></p>' : '') + '<div class="tri">' +
     '<div class="tri-c"><p class="tri-fig">' + V!.stats.joined + '</p><p class="tri-sub">' + t('inv.res.joined') + '</p></div><div class="tri-c"><p class="tri-fig">' + F.pts(V!.stats.bonusWeek) + '</p><p class="tri-sub">' + t('inv.res.week') + '</p></div><div class="tri-c"><p class="tri-fig">' + F.pts(V!.stats.bonusTotal) + '</p><p class="tri-sub">' + t('inv.res.total') + '</p></div></div>' +
-    '<h3 class="inv-sub-h">' + t('inv.friends.h') + '</h3><ul class="list">' + V!.friends.map((f) => '<li class="inv-friend"><span translate="no">' + esc(f.name) + '</span>' + tag(t('inv.st.' + f.state), f.state === 'first' ? 'ink' : '') +
+    '<h3 class="inv-sub-h">' + t('inv.friends.h') + '</h3><ul class="list">' + V!.friends.map((f) => '<li class="inv-friend"><span translate="no">' + esc(f.name) + '</span>' + tag(t('inv.st.' + (f.expired?'expired':f.state)), !f.expired&&f.state === 'first' ? 'ink' : '') +
       '<b' + (f.points ? '' : ' class="is-zero"') + '>' + (f.points ? '+' + F.pts(f.points) : '0P') + '</b></li>').join('') + '</ul></section>';
 
   const busy = useRef(false);

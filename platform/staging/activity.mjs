@@ -20,29 +20,71 @@ export function migrateActivity(db){
     CREATE TABLE IF NOT EXISTS mission_claims(player TEXT,id TEXT,amount INTEGER,at INTEGER,PRIMARY KEY(player,id));
     CREATE INDEX IF NOT EXISTS authored ON comments(player,at);
 
-    -- Triggers run inside the source transaction. An ignored retry never fires an AFTER INSERT.
-    CREATE TRIGGER IF NOT EXISTS reward_friend_pick AFTER INSERT ON picks
-    WHEN NEW.id GLOB 'world-'||NEW.day||'#[0-4]' OR (NEW.reward>0 AND NEW.id GLOB 'x[0-9]*')
+    -- Replace both legacy triggers before startup reconciles older rounds.
+    DROP TRIGGER IF EXISTS reward_friend_pick;
+    DROP TRIGGER IF EXISTS reward_friend_daily;
+    CREATE TABLE IF NOT EXISTS referral_steps(
+      seq INTEGER PRIMARY KEY, inviter TEXT NOT NULL, day TEXT NOT NULL, tag TEXT NOT NULL,
+      n INTEGER NOT NULL CHECK(n BETWEEN 1 AND 15), UNIQUE(tag,day,n));
+    CREATE INDEX IF NOT EXISTS referral_queue ON referral_steps(inviter,day,seq) WHERE n IN (5,10,15);
+    CREATE TRIGGER IF NOT EXISTS welcome_on_completion AFTER INSERT ON credits
+    WHEN NEW.id GLOB 'complete/*'
     BEGIN
-      INSERT INTO credits(player,id,amount,at)
-        SELECT inviter,'ref/pick/'||tag||'/'||NEW.id,1,NEW.at FROM participants
-        WHERE player=NEW.player AND inviter IS NOT NULL AND linked<=NEW.at;
-    END;
-    CREATE TRIGGER IF NOT EXISTS reward_friend_daily AFTER INSERT ON credits
-    WHEN NEW.id GLOB 'complete/*' OR NEW.id GLOB 'hit/world-*'
-    BEGIN
-      INSERT OR IGNORE INTO credits(player,id,amount,at)
-        SELECT inviter,'ref/'||tag||'/'||NEW.id,NEW.amount/10,NEW.at FROM participants
-        WHERE player=NEW.player AND inviter IS NOT NULL AND linked<=NEW.at AND (
-          (NEW.id GLOB 'hit/world-*' AND EXISTS(SELECT 1 FROM picks WHERE player=NEW.player AND id=substr(NEW.id,5) AND at>=linked))
-          OR (NEW.id GLOB 'complete/*' AND EXISTS(SELECT 1 FROM picks WHERE player=NEW.player AND id='world-'||substr(NEW.id,10)||'#0')));
       INSERT OR IGNORE INTO credits(player,id,amount,at)
         SELECT player,'welcome/first',100,NEW.at FROM participants
-        WHERE player=NEW.player AND inviter IS NOT NULL AND linked<=NEW.at AND NEW.id GLOB 'complete/*'
+        WHERE player=NEW.player AND inviter IS NOT NULL AND linked<=NEW.at
           AND EXISTS(SELECT 1 FROM picks WHERE player=NEW.player AND id='world-'||substr(NEW.id,10)||'#0')
           AND NOT EXISTS(SELECT 1 FROM credits WHERE player=NEW.player AND id='welcome/first');
     END;
   `);
+}
+
+// All calls run in the same write transaction as the accepted pick. Only new submissions
+// advance the counter. A sequence preserves earning order if the inviter finishes later.
+function completed(db,user,day){
+  return db.prepare("SELECT count(*) n FROM picks WHERE player=? AND day=? AND id GLOB 'world-'||day||'#[0-4]'").get(user,day).n===5;
+}
+
+const creditTag="CASE WHEN id GLOB 'ref/pick/*' THEN substr(id,10,16) ELSE substr(id,5,16) END";
+function payEligible(db,inviter,day,now){
+  const start=dayNumber(now)*DAY-KST;
+  // Include legacy awards in today's limits without reducing anyone's balance.
+  const paid=db.prepare(`SELECT id,amount,${creditTag} tag FROM credits
+    WHERE player=? AND at>=? AND at<? AND id GLOB 'ref/*'`).all(inviter,start,start+DAY);
+  let remaining=10;
+  const perFriend=new Map(),ids=new Set();
+  for(const {tag,id,amount} of paid){
+    remaining-=amount;
+    perFriend.set(tag,(perFriend.get(tag)??0)+amount);
+    ids.add(id);
+  }
+  if(remaining<=0)return;
+  const due=db.prepare(`SELECT tag,n FROM referral_steps WHERE inviter=? AND day=?
+    AND n IN (5,10,15) ORDER BY seq`).iterate(inviter,day);
+  const credit=db.prepare('INSERT INTO credits VALUES(?,?,1,?)');
+  for(const {tag,n} of due){
+    const id='ref/'+tag+'/five/'+day+'/'+n;
+    const already=perFriend.get(tag)??0;
+    if(ids.has(id)||already>=3)continue;
+    credit.run(inviter,id,now);
+    perFriend.set(tag,already+1);
+    if(--remaining===0)break;
+  }
+}
+
+export function recordParticipation(db,user,day,now,count,daily){
+  if(!count)return;
+  // Opening the gate also pays any earlier milestones from this KST day.
+  if(daily&&completed(db,user,day))payEligible(db,user,day,now);
+  const friend=db.prepare('SELECT tag,inviter,linked FROM participants WHERE player=? AND inviter IS NOT NULL').get(user);
+  if(!friend||friend.linked>now||dayNumber(now)-dayNumber(friend.linked)>=30)return;
+  const {inviter,tag}=friend;
+  const last=db.prepare('SELECT coalesce(max(n),0) n FROM referral_steps WHERE tag=? AND day=?').get(tag,day).n;
+  const end=Math.min(15,last+count);
+  if(end===last)return;
+  const add=db.prepare('INSERT INTO referral_steps(inviter,day,tag,n) VALUES(?,?,?,?)');
+  for(let n=last+1;n<=end;n++)add.run(inviter,day,tag,n);
+  if(Math.floor(end/5)>Math.floor(last/5)&&completed(db,inviter,day))payEligible(db,inviter,day,now);
 }
 
 export function participant(db,user,now){
@@ -63,7 +105,7 @@ export function invitation(db,user,{action,code},now){
   if(action==='invite'){
     // Group the inviter's own entries once. Do not expose a friend's code or account in a receipt.
     const rows=db.prepare(`WITH rewards AS (
-        SELECT CASE WHEN id GLOB 'ref/pick/*' THEN substr(id,10,16) ELSE substr(id,5,16) END tag,
+        SELECT ${creditTag} tag,
           sum(amount) points,sum(amount) FILTER(WHERE at>=?) weekly
         FROM credits WHERE player=? AND id GLOB 'ref/*' GROUP BY 1
       )
@@ -73,9 +115,12 @@ export function invitation(db,user,{action,code},now){
       FROM participants f LEFT JOIN rewards r ON r.tag=f.tag
       WHERE f.inviter=? ORDER BY f.linked DESC`).all(weekStart(now),user,user);
     const sum=key=>rows.reduce((n,r)=>n+r[key],0);
-    return {code:self.code,referralBps:1000,welcomePoints:100,
+    const start=dayNumber(now)*DAY-KST;
+    const today=db.prepare("SELECT coalesce(sum(amount),0) n FROM credits WHERE player=? AND at>=? AND at<? AND id GLOB 'ref/*'").get(user,start,start+DAY).n;
+    return {code:self.code,referralBps:0,welcomePoints:100,
+      today:{points:today,unlocked:completed(db,user,new Date(start+KST).toISOString().slice(0,10))},
       stats:{joined:rows.length,firstDay:sum('completed'),bonusWeek:sum('weekly'),bonusTotal:sum('points')},
-      friends:rows.slice(0,30).map(r=>({name:alias(r.code),state:r.completed?'first':'joined',points:r.points,joinedAt:r.linked}))};
+      friends:rows.slice(0,30).map(r=>({name:alias(r.code),state:r.completed?'first':'joined',points:r.points,joinedAt:r.linked,expired:dayNumber(now)-dayNumber(r.linked)>=30}))};
   }
   check(typeof code==='string'&&/^[PD][A-F0-9]{7}$/.test(code));
   const owner=db.prepare('SELECT player FROM participants WHERE code=?').get(code)?.player;

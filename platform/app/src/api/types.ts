@@ -144,10 +144,11 @@ export interface Positions { positions: Position[]; closed: Position[] }
 export interface StakeQuote { tier: number; aprPct: number; interest: number; krw?: number; capacityLeft: number }
 
 export interface InviteInfo {
+  today?: {points:number;unlocked:boolean};
   code: string; link: string; linkShort: string;
   referralBps: number; welcomePoints: number;
   stats: { joined: number; firstDay: number; bonusTotal: number; bonusWeek: number };
-  friends: { name: string; state: 'joined' | 'first'; points: number; joinedAt?: number }[];
+  friends: { name: string; state: 'joined' | 'first'; points: number; expired?: boolean; joinedAt?: number }[];
 }
 export interface InviteLookup { valid: boolean; inviterName?: string }
 

@@ -26,3 +26,6 @@
  @keyframes fc-in{from{opacity:.3;transform:translateY(4px)}}
  @keyframes fc-win{from{transform:rotate(-8deg) scale(.9)}}
 }
+.inv-progress{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px;background:var(--paper-2);padding:12px 14px;border-radius:16px;font-size:14px}
+.inv-progress strong{font-size:18px;color:var(--accent);font-variant-numeric:tabular-nums}
+.inv-progress small{grid-column:1/-1;color:var(--ink-2);font-size:13px;line-height:1.4}

@@ -102,9 +102,9 @@ export default function Missions() {
           <button key={key} aria-pressed={period===key} onClick={()=>setPeriod(key)}>{tabs[key]}</button>)}</nav>
         <div key={period} className="ms-list">{tasks.map(row)}</div>
         {QA_ROUND && !held && period==='day'&&<a className="ms-ref" href="/invite?from=missions">
-          <span>{tr('친구가 예측할 때마다','Every daily or extra pick by a friend','友達が予想するたびに','Mỗi lần bạn bè dự đoán')}</span>
+          <span>{tr('친구가 5문제를 풀 때마다','Every 5 picks by a friend','友達が5問答えるごとに','Mỗi 5 câu một người bạn trả lời')}</span>
           <b>+1P <span aria-hidden="true">›</span></b>
-          <small>{tr('데일리·추가 예측 한 문제당 자동 적립','Credited automatically for each pick','デイリー・追加予想1問ごとに自動付与','Tự cộng cho mỗi câu hằng ngày hoặc bổ sung')}</small>
+          <small>{tr('내 데일리 완료 시 · 30일간 하루 최대 10P','Finish your daily five · Up to 10P/day for 30 days','自分のデイリー完了で30日間、1日最大10P','Hoàn thành 5 câu mỗi ngày · Tối đa 10P/ngày trong 30 ngày')}</small>
         </a>}
         <p>{QA_ROUND&&period==='day'?tr('매일 자정 갱신 · 데일리 5개 모두 적중 시 +100P','Resets at midnight KST · +100P for five correct daily picks','毎日0時更新 · デイリー全5問的中で+100P','Đặt lại lúc 0 giờ KST · Đúng cả 5 câu được +100P'):
           QA_ROUND&&period==='week'?tr('월요일 0시 전에 주간 보너스를 받아 주세요.','Claim before Monday at 00:00 KST.','月曜0時までにお受け取りください。','Nhận thưởng trước 0 giờ thứ Hai theo giờ Hàn Quốc.'):
