@@ -1,5 +1,5 @@
 import {expect, test} from 'vitest';
-import {fillHistory} from '../src/flash/flash-motion';
+import {chartMinute, fillHistory} from '../src/flash/flash-motion';
 import {capacity, latestSnapshot, position, type Snapshot} from '../src/flash/flash-state';
 
 const now=Date.parse('2026-12-22T01:00:00Z');
@@ -50,4 +50,21 @@ test('late chart history extends the left edge without redrawing the live trail'
   expect(fillHistory(trail,history,62100)).toEqual([history[0],trail[0],trail[1],history[2],trail[2]]);
   expect(fillHistory([],history,59000)).toEqual(history.slice(0,2));
   expect(fillHistory(trail,[],62100)).toEqual(trail);
+});
+
+test('the first multi snapshot shows a rolling minute per asset, even before a tradable quote',()=>{
+  const history=Array.from({length:10},(_,id)=>Array.from({length:22},(_,i)=>({t:now-62000+i*3000,p:100*id+10+i*3})));
+  for(const [id,series] of history.entries()){
+    const minute=chartMinute(series,now);
+    expect(minute[0]).toEqual({t:now-60000,p:100*id+12});
+    expect(minute.at(-1)).toBe(series.at(-2));
+    expect(chartMinute(series,now+1000)).toEqual(series.slice(1));
+    expect(series).toHaveLength(22);
+  }
+});
+test('a cold or closed market has no invented prehistory',()=>{
+  const ticks=[{t:now-5000,p:90},{t:now,p:101}];
+  expect(chartMinute([{t:now-62000,p:60},...ticks],now)).toEqual(ticks);
+  expect(chartMinute(ticks,now+61000)).toEqual([]);
+  expect(chartMinute([],now)).toEqual([]);
 });

@@ -7,7 +7,7 @@ import type { Lang } from '../i18n/langs';
 
 import { fmtPrice } from './flash-format';
 import { priceDigits } from './flash-math';
-import { fillHistory, fitRange, lerp, mixRgb, monotoneSegments, niceTicks, springStep, tickDigits } from './flash-motion';
+import { CHART_WINDOW_MS, fillHistory, fitRange, lerp, mixRgb, monotoneSegments, niceTicks, springStep, tickDigits } from './flash-motion';
 import type { FlashDirection, FlashPricePoint } from './flash-types';
 import { useReducedMotion } from './use-flash-motion';
 
@@ -30,7 +30,6 @@ type Props = {
 type Rgb = number[];
 type Point = { t: number; p: number };
 
-const IDLE_SPAN = 60_000;
 /** Leave space for the approaching switch cutoff and finish line. */
 const LIVE_LEAD = 12_000;
 const GUTTER = 69;
@@ -181,8 +180,8 @@ export function FlashChart({ asset, series, price, offset, round = null, lang, l
       // Keep a rolling minute. Both deadlines move with the same clock as the ticks.
       live = reduced ? { x: r ? 1 : 0, v: 0 } : springStep(live.x, live.v, r ? 1 : 0, dt, 5);
       const b = Math.min(1, Math.max(0, live.x));
-      const right = now + lerp(IDLE_SPAN * 0.035, LIVE_LEAD, b);
-      const left = now - IDLE_SPAN + b * LIVE_LEAD;
+      const right = now + lerp(CHART_WINDOW_MS * 0.035, LIVE_LEAD, b);
+      const left = now - CHART_WINDOW_MS + b * LIVE_LEAD;
       const plotW = width - GUTTER;
       const plotH = height - TOP - BOTTOM;
       const xOf = (t: number) => ((t - left) / (right - left)) * plotW;

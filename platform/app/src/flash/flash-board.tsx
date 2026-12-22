@@ -11,10 +11,11 @@ import type { FlashAsset, FlashRound } from './flash-types';
 import { AssetLogo } from './AssetLogo';
 import type { FlashGame } from './use-flash';
 import { position, type Position } from './flash-state';
+import { chartMinute, CHART_WINDOW_MS } from './flash-motion';
 import { useClock } from './use-flash-motion';
 
-export function Movement({ asset, lang, graph = false }: { asset: FlashAsset; lang: Lang; graph?: boolean }) {
-  const series = asset.series ?? [];
+export function Movement({ asset, lang, end, graph = false }: { asset: FlashAsset; lang: Lang; end: number; graph?: boolean }) {
+  const series = chartMinute(asset.series ?? [], end);
   const first = series[0];
   const last = series.at(-1);
   if (!first || !last || first.t === last.t || first.p <= 0) {
@@ -28,10 +29,11 @@ export function Movement({ asset, lang, graph = false }: { asset: FlashAsset; la
   const values = series.map(point => point.p);
   const lo = Math.min(...values);
   const range = Math.max(...values) - lo;
-  const points = series.map(({ p, t }) => [100 * (t - first.t) / (last.t - first.t), range ? 27 - 24 * (p - lo) / range : 15].join(',')).join(' ');
+  const x = (t: number) => 100 * (t - (end - CHART_WINDOW_MS)) / CHART_WINDOW_MS;
+  const points = series.map(({ p, t }) => [x(t), range ? 27 - 24 * (p - lo) / range : 15].join(',')).join(' ');
   return (
     <svg className="mx-spark" viewBox="0 0 100 30" aria-hidden="true" preserveAspectRatio="none" style={{ color: `var(--pick-tone, ${color})` }}>
-      <polygon points={`0,30 ${points} 100,30`} fill="currentColor" opacity=".08" />
+      <polygon points={`${x(first.t)},30 ${points} ${x(last.t)},30`} fill="currentColor" opacity=".08" />
       <polyline points={points} fill="none" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
     </svg>
   );
@@ -192,6 +194,7 @@ export function FlashBoard(props: BoardProps & StakeChoice) {
   const { game, t, lang, openChart, value, setValue } = props;
   const config = game.config!;
   const now = useClock(true, 500) + game.offset.current;
+  const end = Date.parse(config.serverNow);
   const available = (a: FlashAsset) => a.open && !game.configError && (a.price ?? 0) > 0 && !!a.priceAt && now - Date.parse(a.priceAt) < 8000;
   return (
     <section className="mx-board">
@@ -216,7 +219,7 @@ export function FlashBoard(props: BoardProps & StakeChoice) {
                   <AssetLogo id={id} symbol={symbol} size={22} />
                   {symbol.replace(/^.*:/, '')}
                 </strong>
-                <Movement asset={asset} lang={lang} graph />
+                <Movement asset={asset} lang={lang} end={end} graph />
                 <span className="mx-price">{fmtPrice(lang, price)}
                   {Mark && <span className="mx-mark" role="img" aria-label={status} title={status}>
                     <Mark size={14} strokeWidth={3.5} aria-hidden="true" />

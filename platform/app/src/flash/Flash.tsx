@@ -99,7 +99,7 @@ function Single({game,selected,select,value,setValue}:StakeChoice & {game:FlashG
           <button type="button" aria-label={t.candles} aria-pressed={candles} onClick={()=>setCandles(true)}><ChartCandlestick size={14}/></button>
         </div>
       </div>
-      <div className="fm-price"><strong>{fmtPrice(lang,asset.price)}</strong><Movement asset={asset} lang={lang}/></div>
+      <div className="fm-price"><strong>{fmtPrice(lang,asset.price)}</strong><Movement asset={asset} lang={lang} end={Date.parse(config.serverNow)}/></div>
       <FlashChart asset={selected} series={asset.series??[]} price={asset.price} offset={game.offset} lang={lang}
         round={r&&active?{startPrice:r.startPrice,direction:r.direction,startAt:Date.parse(r.startAt),referenceAt:Date.parse(r.referenceAt!),lockAt:Date.parse(r.lockAt),endAt:Date.parse(r.endAt)}:null}
         candles={candles} labels={{toBeat:t.toBeat,lock:t.lockZone}} emptyLabel={asset.price?t.loading:t.priceLoading}/>

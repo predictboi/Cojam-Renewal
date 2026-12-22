@@ -118,6 +118,23 @@ export function monotoneSegments(xs: readonly number[], ys: readonly number[]): 
   return out;
 }
 
+export const CHART_WINDOW_MS = 60_000;
+
+/** Clip the shared snapshot's lookback margin at the same instant for all cards. */
+export function chartMinute(history: readonly FlashPricePoint[], end: number) {
+  const start = end - CHART_WINDOW_MS;
+  const first = history.findIndex(point => point.t >= start);
+  if (first < 0 || history[first]!.t > end) return [];
+  const visible = history.slice(first).filter(point => point.t <= end);
+  const before = history[first - 1];
+  const after = visible[0]!;
+  // Clip the line between adjacent ticks, never stretch a cold start or bridge a closure.
+  if (before && after.t > start && after.t - before.t <= 5000) {
+    visible.unshift({ t: start, p: lerp(before.p, after.p, (start - before.t) / (after.t - before.t)) });
+  }
+  return visible;
+}
+
 /** Merge delayed history without replacing the animated prices already shown. */
 export function fillHistory(trail: FlashPricePoint[], history: readonly FlashPricePoint[], now: number) {
   if (!trail.length) return history.filter(p => p.t <= now);
