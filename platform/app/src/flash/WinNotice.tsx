@@ -1,6 +1,6 @@
-import { Trophy } from 'lucide-react';
+import { Trophy, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { useLang } from '../i18n';
+import { useLang, t as translate } from '../i18n';
 import { useUi } from '../state/ui';
 import { fill, flashCopy } from './flash-copy';
 import { fmtSigned } from './flash-format';
@@ -43,26 +43,23 @@ export function WinNotice({ game, asset }: { game: FlashGame; asset?: string }) 
 
   useEffect(() => {
     if (!wins.length) return;
-    const clear = () => setWins([]);
-    const timer = window.setTimeout(clear, 2600);
-    document.addEventListener('pointerdown', clear);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener('pointerdown', clear);
-    };
+    const timer = window.setTimeout(() => setWins([]), 3000);
+    return () => clearTimeout(timer);
   }, [wins]);
 
   const last = wins.at(-1);
   const symbol = game.config?.assets.find(a => a.id === last?.asset)?.symbol.replace(/^.*:/, '');
   const net = wins.reduce((sum, r) => sum + r.payout - r.initialStake, 0);
   return <div className="fm-celebrate" role="status" aria-atomic="true">
-    {last && <div className="fm-prize" key={last.id}>
+    {last && <button type="button" className="fm-prize" key={last.id} onClick={() => setWins([])}>
       <span className="fm-cup" aria-hidden="true"><Trophy size={24} strokeWidth={2.4} /></span>
-      <div className="fm-prize-text">
+      <span className="fm-prize-text">
         <b>{wins.length === 1 ? `${symbol ?? last.assetName} · ${last.direction} ${t.sWON}!` : fill(t.wins, { n: wins.length })}</b>
         <span>{t.netProfit} <strong>{fmtSigned(lang, net)}P</strong></span>
-      </div>
+      </span>
+      <X className="fm-prize-close" size={15} strokeWidth={2.5} aria-hidden="true" />
+      <span className="sr-only">{translate('common.close')}</span>
       <span className="fm-sparks" aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/><i/></span>
-    </div>}
+    </button>}
   </div>;
 }

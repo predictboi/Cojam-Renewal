@@ -1,33 +1,41 @@
 .fm-celebrate {
+  --prize-blue:#1350de;
   position:absolute; inset:0; z-index:2; pointer-events:none;
   display:grid; place-items:center; color:var(--ink);
 }
-.fm-quote .fm-celebrate { top:14%; right:clamp(0px, 390px - 100vw, 45px); }
-.fm-prize {
+.fm-quote .fm-celebrate { top:14%; left:6px; right:clamp(38px, 452px - 100vw, 62px); }
+.fm-celebrate .fm-prize {
+  pointer-events:auto; text-align:left; touch-action:manipulation;
   position:relative; display:flex; align-items:center; gap:12px;
-  background:var(--lime); padding:12px 21px 12px 14px; border:2px solid var(--ink);
-  border-radius:20px; box-shadow:0 4px var(--ink),0 9px 24px #0003;
+  background:#fff; color:var(--ink); padding:12px 12px 12px 14px; border:2px solid var(--ink);
+  border-radius:20px; box-shadow:0 4px var(--prize-blue),0 10px 24px #0005;
   line-height:1.15; white-space:nowrap;
 }
+.fm-prize:focus-visible { outline:3px solid #85dfff; outline-offset:3px; }
+.fm-prize-close { color:#586883; align-self:flex-start; }
 .fm-cup {
-  width:44px; aspect-ratio:1; border-radius:50%; background:var(--ink); color:var(--lime);
+  width:44px; aspect-ratio:1; border-radius:50%; background:var(--prize-blue); color:white;
   display:grid; place-items:center;
 }
 .fm-prize-text { display:grid; gap:3px; }
 .fm-prize-text b { font-size:14px; font-weight:850; }
 .fm-prize-text span { font-weight:700; font-size:12px; }
-.fm-prize-text strong { font-size:26px; font-weight:900; letter-spacing:-.04em; margin-left:2px; }
+.fm-prize-text strong { color:var(--prize-blue); font-size:26px; font-weight:900; letter-spacing:-.04em; margin-left:2px; }
 /* Stay inside the board title area, clear of every trade button. */
 .mx-board > header { position:relative; }
 .mx-board > header:has(.fm-prize) > :is(strong,span) { visibility:hidden; }
 .mx-board .fm-celebrate { inset:-9px 0; overflow:clip visible; }
-.mx-board .fm-prize { padding:4px 12px 4px 6px; border-radius:24px; gap:7px; box-shadow:0 2px var(--ink); }
-.mx-board .fm-cup { width:26px; }
+.mx-board .fm-prize { background:var(--prize-blue); color:white; padding:4px 10px 4px 6px; border-radius:24px; gap:7px; box-shadow:0 2px var(--ink); }
+.mx-board .fm-cup { width:26px; background:white; color:var(--prize-blue); }
+.mx-board .fm-prize-close { color:white; align-self:center; }
 .mx-board .fm-cup svg { width:16px; }
 .mx-board .fm-prize-text { display:flex; gap:9px; align-items:center; }
 .mx-board .fm-prize-text b { font-size:13px; }
 .mx-board .fm-prize-text span { font-size:11px; }
-.mx-board .fm-prize-text strong { font-size:18px; }
+.mx-board .fm-prize-text strong { color:white; font-size:18px; }
+@container (max-width:355px) {
+  .mx-board .fm-prize-close { display:none; }
+}
 @container (max-width:330px) {
   .mx-board .fm-prize { gap:5px; padding-right:9px; }
   .mx-board .fm-prize-text { gap:6px; }
@@ -39,24 +47,24 @@
   .mx-board .fm-prize-text span { display:grid; justify-items:center; line-height:1; font-size:10px; }
   .mx-board .fm-prize-text strong { margin:0; }
 }
-@media (max-width:365px) {
-  .fm-quote .fm-prize { padding:10px 12px; gap:8px; }
+@media (max-width:400px) {
+  .fm-quote .fm-prize { padding:10px; gap:7px; }
   .fm-quote .fm-prize-text b { font-size:12px; }
   .fm-quote .fm-cup { width:36px; }
 }
-.fm-sparks { position:absolute; inset:0; }
+.fm-sparks { position:absolute; inset:0; pointer-events:none; }
 @media (prefers-reduced-motion:no-preference) {
-  .fm-prize { animation:fm-pop .36s cubic-bezier(.2,1.5,.4,1) both, fm-fade .2s 2.4s ease-in forwards; }
+  .fm-prize { animation:fm-pop .36s cubic-bezier(.2,1.5,.4,1) both, fm-fade .2s 2.8s ease-in forwards; }
   .fm-cup { animation:fm-cheer .58s ease-out; }
   .fm-sparks i {
     position:absolute; width:6px; height:10px; border-radius:2px; top:50%; left:100%;
-    background:var(--lime); animation:fm-burst .85s .06s ease-out both;
+    background:#91dcff; animation:fm-burst .85s .06s ease-out both;
     --dx:30px; --dy:-42px;
   }
   .fm-sparks i:nth-child(even) { left:0; --dx:-30px; }
   .fm-sparks i:nth-child(3),.fm-sparks i:nth-child(4) { --dy:28px; background:#5ce6b4; animation-delay:.16s; }
   .fm-sparks i:nth-child(5),.fm-sparks i:nth-child(6) { --dy:-7px; background:#5a8fff; animation-delay:.23s; }
-  .fm-sparks i:nth-child(7),.fm-sparks i:nth-child(8) { --dy:-62px; background:#ffb638; animation-delay:.12s; }
+  .fm-sparks i:nth-child(7),.fm-sparks i:nth-child(8) { --dy:-62px; background:#ff7397; animation-delay:.12s; }
   .mx-board .fm-sparks i { height:7px; }
   @keyframes fm-pop { from { opacity:0; transform:translateY(8px) scale(.8) } to { opacity:1; transform:none } }
   @keyframes fm-fade { to { opacity:0; transform:translateY(-5px) } }
