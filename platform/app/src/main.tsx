@@ -16,6 +16,7 @@ import './styles/motion.css';
 import { CONFIG } from './config';
 import { queryClient } from './api';
 import { App, isStandalone } from './App';
+import { installMotion } from './ui/astryx/motion';
 import { installBehaviours } from './ui/behaviours';
 import { installTxHandlers } from './ui/tx';
 import { installMockWallet } from './wallet/mockWallet';
@@ -28,6 +29,7 @@ if (isStandalone()) {
   document.querySelector('meta[name="viewport"]')?.setAttribute('content',
     'width=device-width, initial-scale=1, viewport-fit=cover');
 }
+installMotion();
 installBehaviours();
 installTxHandlers();
 

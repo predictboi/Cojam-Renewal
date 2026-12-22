@@ -197,7 +197,7 @@ export function createDeck(root: HTMLElement, o: DeckOpts = {}): DeckApi {
   /* arrow keys pick from anywhere on the screen, unless a form control, a link or a sheet has the focus (Undo excepted) */
   const key = (e: KeyboardEvent) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('#sheet-root.is-open')) return;
+    if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('#sheet-root.is-open')) return;
     const a = document.activeElement as HTMLElement | null;
     if (a && a !== document.body && a !== root && !root.contains(a) && a.id !== 'undo' && /^(INPUT|TEXTAREA|SELECT|BUTTON|A|SUMMARY)$/.test(a.tagName)) return;
     const card = live()[0]; if (!card) return;

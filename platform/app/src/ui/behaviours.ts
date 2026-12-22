@@ -1,5 +1,5 @@
 // Global behaviours of the prototype (components.js), installed once: press feedback, copy controls, sheet close,
-// grip drag, focus trap, the language select, in app links, and the "enhance" pass that brings countdowns,
+// focus trap, the language select, in app links, and the "enhance" pass that brings countdowns,
 // "Updated n s ago" stamps and interest tickers to life wherever they appear (a MutationObserver finds them).
 import { currentLang, setLang, t, type Lang } from '../i18n';
 import { F, reduceMotion } from '../lib/fmt';
@@ -262,9 +262,21 @@ export function installBehaviours() {
     }
   });
 
-  /* grip drag closes the sheet where closing is allowed */
-  let y0: number | null = null, sh: HTMLElement | null = null;
-  document.addEventListener('pointerdown', (e) => { if (!(e.target as Element).closest?.('[data-grip]') || !sheet.closable()) return; sh = $('#sheet'); y0 = e.clientY; if (sh) sh.style.transition = 'none'; });
-  document.addEventListener('pointermove', (e) => { if (y0 === null || !sh) return; sh.style.transform = 'translateY(' + Math.max(0, e.clientY - y0) + 'px)'; });
-  document.addEventListener('pointerup', (e) => { if (y0 === null || !sh) return; const d = e.clientY - y0; y0 = null; sh.style.transition = ''; if (d > 80) sheet.close(); else sh.style.transform = ''; });
+  // Only navigate view selectors. Arrow keys must never place a pick or change a stake.
+  document.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey ||
+        !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    const button = e.target;
+    if (!(button instanceof HTMLButtonElement) ||
+        !button.parentElement?.matches('.fm-tabs,.fm-period,.se-tabs,.seg:not(.lang-options),.ms-tasks nav,.period')) return;
+    const items = Array.from(button.parentElement.querySelectorAll<HTMLButtonElement>(
+      ':scope > button[aria-pressed]:enabled:not([aria-disabled="true"])'));
+    const i = items.indexOf(button);
+    if (i < 0) return;
+    e.preventDefault();
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 :
+      (i + (e.key === 'ArrowLeft' ? -1 : 1) + items.length) % items.length;
+    items[next].focus({ preventScroll: true });
+    if (next !== i) items[next].click();
+  });
 }

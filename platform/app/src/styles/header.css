@@ -271,7 +271,7 @@
  .app :is(.seg:not(.lang-options),.period,.mtabs,.ms-tasks nav){
    display:grid;position:relative;isolation:isolate;grid-auto-flow:column;
    grid-template-columns:none;grid-auto-columns:minmax(0,1fr);gap:8px;
-   --step:calc(100% + 8px);--slot:0;--slide:280ms cubic-bezier(.22,.76,.24,1);
+   --step:calc(100% + 8px);--slot:0;--slide:var(--ax-select,280ms cubic-bezier(.22,.76,.24,1));
  }
  .app :is(.seg:not(.lang-options),.period,.mtabs,.ms-tasks nav):has(> :nth-child(2):is([aria-pressed=true],[aria-current])){--slot:1}
  .app :is(.seg:not(.lang-options),.period,.ms-tasks nav):has(> :nth-child(3)[aria-pressed=true]){--slot:2}

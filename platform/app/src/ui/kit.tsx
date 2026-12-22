@@ -8,6 +8,7 @@ import { CONFIG } from '../config';
 import { QA_ROUND, FLASH_ENABLED } from '../api/mock/qaRound';
 import { F, reduceMotion } from '../lib/fmt';
 import { datelineInner, icon, skel } from './h';
+import { useSheetGrip } from './useSheetGrip';
 import { dropToast, sheet, useUi } from '../state/ui';
 import { api, queryClient, useMe, usePositions, useToday, useWallet } from '../api';
 import { useOffline } from '../state/app';
@@ -413,13 +414,13 @@ export function SheetRoot() {
   const s = useUi((x) => x.sheet);
   const [shown, setShown] = useState<typeof s>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const grip = useSheetGrip(ref, s?.seq);
   const lastFocus = useRef<Element | null>(null);
   useEffect(() => {
     const app = document.querySelector('.app');
     if (s) {
       if (!shown) { lastFocus.current = document.activeElement; setTimeout(() => ref.current?.focus(), 50); }
       setShown(s); app?.setAttribute('inert', '');
-      if (ref.current) ref.current.style.transform = '';
     } else {
       app?.removeAttribute('inert');
       if (shown) { (lastFocus.current as HTMLElement | null)?.focus?.(); const tm = setTimeout(() => setShown(null), 260); return () => clearTimeout(tm); }
@@ -434,7 +435,7 @@ export function SheetRoot() {
     <div className={'sheet-root' + (s ? ' is-open' : shown ? ' is-closing' : '')} id="sheet-root">
       <div className="sheet-scrim" data-sheet-scrim="" onClick={() => { if (sheet.closable()) sheet.close(); }} />
       <div className="sheet" id="sheet" role="dialog" aria-modal="true" tabIndex={-1} ref={ref} aria-label={(s || shown)?.o.label}>
-        <div className="sheet-grip" data-grip="" aria-hidden="true" />
+        <div className="sheet-grip" data-grip="" {...grip} aria-hidden="true" />
         {typeof c === 'string' ? <div style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: c }} /> : c}
       </div>
     </div>

@@ -20,9 +20,10 @@
 .mx-board > header span { font-weight:700; font-size:13px; color:var(--flash-live); }
 /* The grid scrolls independently of the shared stake controls. */
 .mx-board:not(:has(.mx-ticket)) .mx-rows { max-height:clamp(260px,calc(100dvh - 370px),640px); }
+@media(max-width:385px){.mx-board{--hint-wrap:20px}}
 .mx-rows {
   display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;
-  padding:2px 2px 5px; overflow-y:auto; max-height:clamp(165px,calc(100dvh - 414px),560px);
+  padding:2px 2px 5px; overflow-y:auto; max-height:clamp(165px,calc(100dvh - 454px - var(--hint-wrap,0px)),560px);
   scrollbar-width:thin; scroll-snap-type:y proximity; align-items:start;
 }
 .mx-row {
@@ -80,4 +81,25 @@
   .mx-board > header span { font-size:12px; }
   .mx-row { padding:7px; }
   .mx-row > button:not(.mx-asset) { font-size:11px; gap:1px; }
+}
+
+/* A native range keeps touch, assistive technology and keyboard increments in sync. */
+.flash-dialog .mx-range{
+  grid-column:1/-1;appearance:none;width:100%;height:32px;margin:-4px 0;padding:0;border:0;
+  background:linear-gradient(var(--ink),var(--ink)) left center no-repeat,linear-gradient(#d1ddf3,#d1ddf3) left center no-repeat;
+  accent-color:var(--lime);cursor:pointer;touch-action:pan-y
+}
+.mx-range:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.mx-range:disabled{cursor:default;opacity:.45}
+.mx-range::-webkit-slider-thumb{
+  appearance:none;width:20px;height:20px;border-radius:50%;background:var(--lime);border:2px solid var(--ink);
+  box-shadow:0 2px var(--ink);transition:transform var(--ax-drop,250ms ease-out)
+}
+.mx-range::-moz-range-thumb{
+  box-sizing:border-box;width:20px;height:20px;border-radius:50%;background:var(--lime);border:2px solid var(--ink);
+  box-shadow:0 2px var(--ink);transition:transform var(--ax-drop,250ms ease-out)
+}
+@media(prefers-reduced-motion:no-preference){
+  .mx-range:enabled:active::-webkit-slider-thumb{transform:scale(1.3);transition:transform var(--ax-lift,150ms ease-out)}
+  .mx-range:enabled:active::-moz-range-thumb{transform:scale(1.3);transition:transform var(--ax-lift,150ms ease-out)}
 }
