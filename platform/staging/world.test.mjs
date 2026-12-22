@@ -52,7 +52,7 @@ test('equal results count as no, model disagreement is rejected',async()=>{
   result.q4.answer='YES';
   await assert.rejects(judgeTopics(markets,data,call),/oracle_disagrees/);
 });
-test('deferred observations survive restart and settle once with original votes',async()=>{
+test('legacy replay observations survive restart and settle once with original votes',async()=>{
   const store=journal(':memory:');
   let now=t-2*D,calls=0,payments=0;
   const markets=['sports','markets','politics','world','tech'].map((category,i)=>({t,category,threshold:1,at:t+i*1000}));
@@ -63,7 +63,7 @@ test('deferred observations survive restart and settle once with original votes'
       if(outcomes){payments++;return {rewards:{accounts:[],points:0,ct:0}}}
       return {ballots,ballotHash:createHash('sha256').update(JSON.stringify(ballots)).digest('hex')};
     }};
-  const run=()=>advance(store.claim({...historical,id:'test',kind:'daily'}),deps);
+  const run=()=>advance(store.claim({...historical,id:'test'}),deps);
   const open=await run();assert.equal(open.status,'voted');
   assert.equal(calls,0);now=t+2500;
   const first=await run();assert.equal(calls,3);assert.equal(first.status,'closed');

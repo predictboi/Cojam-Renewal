@@ -26,6 +26,9 @@ module.exports=async function publish(round,seed){
   const token=await deploy('CojamToken',[master.address]), ct=token.connect(master);
   const lib=await deploy('PredictLogic',[]);
   const pred=await deploy('CojamPredict',[token.target,master.address,operator.address,treasury.address],{libraries:{PredictLogic:lib.target}});
+  // Pin the post-deployment base fee of the original staging fixture. A change
+  // in constructor gas must not alter published createDay / ballot transaction hashes.
+  if(seed)await network.provider.send('hardhat_setNextBlockBaseFeePerGas',[ethers.toQuantity(607966202n)]);
   const op=pred.connect(operator);
   await send(ct.transfer(pred.target,100000n*E18));
   // Day windows, corrections and weekly distribution use simulated chain time.
@@ -66,21 +69,42 @@ module.exports=async function publish(round,seed){
       await goTo(close);
       await reject(pred,'MarketClosed',pred.connect(wallets[0]).predict.staticCall(first,2));
       await reject(pred,'NotResolvable',op.setOutcome.staticCall(first,1));
-    },async pay(outcomes){
+    },async pay(outcomes,order){
       assert.equal(outcomes.length,5);
-      assert(outcomes.every(n=>n===1||n===2));
+      const slots=order??[0,1,2,3,4];
+      assert(slots.length&&new Set(slots).size===slots.length);
+      assert(slots.every(j=>Number.isInteger(j)&&j>=0&&j<5));
+      assert(outcomes.every((n,j)=>slots.includes(j)?n===1||n===2:n===null));
       await at(resolve);
-      const resolutionTx=[];
-      for(const [j,code] of outcomes.entries()){
-        const r=await send(op.setOutcome(first+BigInt(j),code));
-        resolutionTx.push(r.hash);
+      // A fresh isolated chain replays the same prefix on restart. No external transactions.
+      const resolutionTx=Array(5).fill(null),settlements=[];
+      for(const batch of order?slots.map(j=>[j]):[slots]){
+        for(const j of batch){
+          const r=await send(op.setOutcome(first+BigInt(j),outcomes[j]));
+          resolutionTx[j]=r.hash;
+        }
+        await reject(pred,'AlreadyResolved',op.setOutcome.staticCall(first+BigInt(batch[0]),1));
+        await reject(pred,'NotReadyToSettle',op.settleMany.staticCall(addresses,day));
+        const market=await pred.markets(first+BigInt(batch.at(-1)));
+        assert.equal(market.settlesAt-market.resolvedAt,3600n);
+        await at(Number(market.settlesAt));
+        const receipt=await send(op.settleMany(addresses,day));
+        const events=receipt.logs.filter(l=>l.fragment?.name==='Settled');
+        assert.equal(events.length,30);
+        const mask=batch.reduce((n,j)=>n|(1<<j),0);
+        let hits=0;
+        for(const [i,e] of events.entries()){
+          const correct=batch.filter(j=>ballots[i].choices[j]===outcomes[j]).length;
+          assert.equal(e.args[0],addresses[i]);
+          assert.equal(Number(e.args[2]),mask);
+          assert.equal(Number(e.args[3]),correct);
+          assert.equal(Number(e.args[4]),50*correct);
+          hits+=correct;
+        }
+        settlements.push({slots:batch,hits,points:hits*50,correctionSeconds:3600,tx:receipt.hash});
+        await reject(pred,'NotReadyToSettle',op.settleMany.staticCall(addresses,day));
       }
-      await reject(pred,'AlreadyResolved',op.setOutcome.staticCall(first,1));
-      await reject(pred,'NotReadyToSettle',op.settleMany.staticCall(addresses,day));
-      await goTo(Number((await pred.markets(first+4n)).settlesAt));
-      const receipt=await send(op.settleMany(addresses,day));
-      assert.equal(receipt.logs.filter(l=>l.fragment?.name==='Settled').length,30);
-      await reject(pred,'AlreadySettled',op.settle.staticCall(addresses[0],day));
+      if(slots.length===5)await reject(pred,'AlreadySettled',op.settle.staticCall(addresses[0],day));
       const hits=ballots.map(b=>b.choices.filter((v,j)=>v===outcomes[j]).length);
       const scores=hits.map(n=>100+50*n);
       const accounts=[];
@@ -95,6 +119,9 @@ module.exports=async function publish(round,seed){
       }
       const points=accounts.reduce((n,a)=>n+a.total,0);
       assert.equal(await pred.totalSupply(),BigInt(points));
+      const result={accounts,points,hits:hits.reduce((a,b)=>a+b),referral:accounts.reduce((s,a)=>s+a.referral,0),
+        settlements,resolutionTx,settleTx:settlements.at(-1).tx};
+      if(slots.length<5)return {...result,weekly:[],ct:0};
       const winners=[...accounts].sort((a,b)=>b.score-a.score||a.completedAt-b.completedAt||a.address.localeCompare(b.address)).slice(0,10).map(w=>w.address);
       await goTo(weekEnd(week)+DEFAULTS.airdropDelay);
       const prize=await send(op.airdrop(week,winners,10000n*E18));
@@ -104,8 +131,7 @@ module.exports=async function publish(round,seed){
         assert.equal(await ct.balanceOf(address),DEFAULTS.splitBps[i]*E18);
         weekly.push({address,ct:Number(DEFAULTS.splitBps[i])});
       }
-      return {accounts,points,hits:hits.reduce((a,b)=>a+b),referral:accounts.reduce((s,a)=>s+a.referral,0),
-        weekly,ct:weekly.reduce((s,a)=>s+a.ct,0),resolutionTx,settleTx:receipt.hash,airdropTx:prize.hash};
+      return {...result,weekly,ct:weekly.reduce((s,a)=>s+a.ct,0),airdropTx:prize.hash};
     }};
   }};
 };

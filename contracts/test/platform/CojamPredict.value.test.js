@@ -288,7 +288,7 @@ describe("CojamPredict: parameters", function () {
       [6, { minConvertPoints: 999n }], [6, { minConvertPoints: 1_000_001n }], [7, { maxConvertCtPerUserPerDay: 0n }],
       [7, { maxConvertCtPerUserPerDay: 10001n }], [8, { maxConvertCtPerDay: 99n }], [8, { maxConvertCtPerDay: 1_000_001n }],
       [9, { minAccountAge: 30n * DAY + 1n }], [10, { minResolveGap: 7n * DAY + 1n }], [11, { maxWeeklyPool: 1_000_001n }],
-      [12, { airdropDelay: 54n * H - 1n }], [12, { airdropDelay: 7n * DAY + 1n }], [12, { settleDelay: 24n * H, airdropDelay: 60n * H }],
+      [12, { airdropDelay: 49n * H - 1n }], [12, { airdropDelay: 7n * DAY + 1n }], [12, { settleDelay: 24n * H, airdropDelay: 60n * H }],
       [13, { treasury: Z }],
       [14, { splitBps: [3000n, 2000n, 1500n, 1000n, 700n, 500n, 400n, 300n, 300n, 299n] }],
       [14, { splitBps: [2000n, 3000n, 1500n, 1000n, 700n, 500n, 400n, 300n, 300n, 300n] }],

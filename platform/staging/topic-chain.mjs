@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 let raw='';
 for await(const chunk of process.stdin)raw+=chunk;
-const {round,seed,commitment,outcomes}=JSON.parse(raw);
+const {round,seed,commitment,outcomes,order}=JSON.parse(raw);
 const chain=await publish(round,seed);
 const job=await chain.play();
 const {ballots}=job,{publication}=chain;
@@ -13,6 +13,6 @@ if(outcomes){
   assert.deepEqual(publication,commitment.publication);
   assert.equal(ballotHash,commitment.ballotHash);
   await job.close();
-  const rewards=await job.pay(outcomes);
+  const rewards=await job.pay(outcomes,order);
   process.stdout.write(JSON.stringify({rewards}));
 }else process.stdout.write(JSON.stringify({publication,ballots,ballotHash}));

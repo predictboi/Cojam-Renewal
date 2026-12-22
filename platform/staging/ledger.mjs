@@ -5,6 +5,10 @@ export function migrate(db){
     CREATE INDEX IF NOT EXISTS player_history ON credits(player,at DESC);
     CREATE INDEX IF NOT EXISTS history_picks ON picks(player,day);
     CREATE TABLE IF NOT EXISTS daily_settlement(round TEXT PRIMARY KEY, settled INTEGER);
+    CREATE TABLE IF NOT EXISTS daily_market_settlement(
+      round TEXT NOT NULL, slot INTEGER NOT NULL CHECK(slot BETWEEN 0 AND 4),
+      outcome INTEGER NOT NULL CHECK(outcome IN (1,2)), settled INTEGER NOT NULL,
+      PRIMARY KEY(round,slot));
     INSERT OR IGNORE INTO daily_settlement(round)
       SELECT DISTINCT substr(id,1,instr(id,'#')-1) FROM picks WHERE reward=0 AND instr(id,'#')>0;
     INSERT OR IGNORE INTO credits(player,id,amount,at)
@@ -20,21 +24,45 @@ export function recordDaily(db,round,user,day,now){
     db.prepare('INSERT OR IGNORE INTO credits VALUES(?,?,100,?)').run(user,'complete/'+day,now);
   }
 }
-export function reconcile(db,read,now){
-  for(const {round} of db.prepare('SELECT round FROM daily_settlement WHERE settled IS NULL').all()){
+// Use only the persisted server verdict, never a client answer or a raw observation.
+function payable(r,m,now){
+  if(![1,2].includes(m.outcome))return false;
+  if(r.settlement!=='per-market')return r.status==='settled';
+  const at=Date.parse(m.confirmedAt);
+  return r.kind==='daily'&&/^world-\d{4}-\d{2}-\d{2}$/.test(r.id)&&
+    m.decision==='confirmed'&&m.observed===true&&m.at>Date.parse(r.closesAt)&&m.at<=at&&at<=now&&
+    Number.isFinite(m.price)&&Number.isFinite(m.threshold)&&m.outcome===(m.price>m.threshold?2:1);
+}
+export function reconcile(db,read,now,only){
+  const pending=db.prepare('SELECT round FROM daily_settlement WHERE settled IS NULL AND (? IS NULL OR round=?)')
+    .all(only??null,only??null);
+  for(const {round} of pending){
     const r=read(round);
-    if(!r||r.id!==round||r.status!=='settled'||!(Date.parse(r.closesAt)<=now)||
-       r.markets.length!==5||!r.markets.every(m=>m.outcome===1||m.outcome===2))continue;
-    db.exec('BEGIN IMMEDIATE');
-    try{
-      const award=db.prepare(`INSERT OR IGNORE INTO credits(player,id,amount,at)
-        SELECT player,'hit/'||id,50,? FROM picks WHERE id=? AND choice=? AND at<?`);
-      let hits=0;
-      r.markets.forEach((m,i)=>{hits+=award.run(now,round+'#'+i,m.outcome,Date.parse(r.closesAt)).changes});
-      db.prepare('UPDATE daily_settlement SET settled=? WHERE round=?').run(now,round);
-      db.exec('COMMIT');
-      console.log('COJAM_DAILY_LEDGER',round,hits,hits*50);
-    }catch(e){db.exec('ROLLBACK');throw e}
+    if(!r||r.id!==round||!['closed','settled'].includes(r.status)||!(Date.parse(r.closesAt)<=now)||r.markets?.length!==5)continue;
+    const ready=r.markets.flatMap((m,i)=>payable(r,m,now)?[i]:[]);
+    if(!ready.length||(r.settlement!=='per-market'&&ready.length!==5))continue;
+    const prior=db.prepare('SELECT slot,outcome FROM daily_market_settlement WHERE round=?').all(round);
+    for(const i of ready){
+      const outcome=r.markets[i].outcome;
+      const existing=prior.find(item=>item.slot===i);
+      if(existing){
+        if(existing.outcome!==outcome)console.error('COJAM_DAILY_CONFLICT',round,i);
+        continue;
+      }
+      db.exec('BEGIN IMMEDIATE');
+      try{
+        const claimed=db.prepare('INSERT OR IGNORE INTO daily_market_settlement VALUES(?,?,?,?)')
+          .run(round,i,outcome,now).changes;
+        if(claimed){
+          db.prepare(`INSERT OR IGNORE INTO credits(player,id,amount,at)
+            SELECT player,'hit/'||id,50,? FROM picks WHERE id=? AND choice=? AND at<? AND reward=0`)
+            .run(now,round+'#'+i,outcome,Date.parse(r.closesAt));
+          db.prepare(`UPDATE daily_settlement SET settled=? WHERE round=? AND settled IS NULL AND
+            (SELECT count(*) FROM daily_market_settlement WHERE round=?)=5`).run(now,round,round);
+        }
+        db.exec('COMMIT');
+      }catch(e){db.exec('ROLLBACK');throw e}
+    }
   }
 }
 export function totals(db,user){
@@ -61,9 +89,13 @@ export function convert(db,user,points,requestId,now,dayStart){
   db.prepare('INSERT INTO credits VALUES(?,?,?,?)').run(user,id,-points,now);
 }
 export function dailyReport(db){
+  const slots=db.prepare(`SELECT slot,outcome,settled,
+    (SELECT count(*) FROM credits WHERE id='hit/'||s.round||'#'||s.slot) rewardedHits,
+    (SELECT coalesce(sum(amount),0) FROM credits WHERE id='hit/'||s.round||'#'||s.slot) hitPoints
+    FROM daily_market_settlement s WHERE round=? ORDER BY slot`);
   return db.prepare(`SELECT round,settled,
     (SELECT count(*) FROM picks p WHERE p.id BETWEEN round||'#0' AND round||'#4') AS submissions,
     (SELECT count(*) FROM credits c WHERE c.id BETWEEN 'hit/'||round||'#0' AND 'hit/'||round||'#4') AS rewardedHits,
     (SELECT coalesce(sum(amount),0) FROM credits c WHERE c.id BETWEEN 'hit/'||round||'#0' AND 'hit/'||round||'#4') AS hitPoints
-    FROM daily_settlement ORDER BY rowid DESC LIMIT 7`).all();
+    FROM daily_settlement ORDER BY rowid DESC LIMIT 7`).all().map(r=>({...r,markets:slots.all(r.round)}));
 }

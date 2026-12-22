@@ -68,7 +68,7 @@ async function putDay(day: number, which: "today" | "yesterday" | "earlier", sta
         status: status === "scheduled" ? "scheduled" : status === "published" ? "published" : resolved ? (outcome === 3 ? "voided" : "resolved") : "closed",
         outcome,
         resolved_at: resolvedAt,
-        settles_at: resolvedAt ? new Date(resolvedAt.getTime() + 6 * 3600_000) : null,
+        settles_at: resolvedAt ? new Date(resolvedAt.getTime() + 3600_000) : null,
         create_tx: status === "scheduled" ? null : `0x${"c".repeat(62)}${String(slot).padStart(2, "0")}`,
       })
       .execute();

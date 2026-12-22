@@ -28,7 +28,7 @@ function rng(seed) {
 }
 
 const PRESETS = [
-  { completionPoints: 100n, hitPoints: 50n, referralBps: 1000n, welcomePoints: 100n, settleDelay: 6n * H, airdropDelay: 60n * H },
+  { completionPoints: 100n, hitPoints: 50n, referralBps: 1000n, welcomePoints: 100n, settleDelay: H, airdropDelay: 60n * H },
   { completionPoints: 13n, hitPoints: 77n, referralBps: 333n, welcomePoints: 0n, settleDelay: 0n, airdropDelay: 48n * H },
   { completionPoints: 0n, hitPoints: 0n, referralBps: 2000n, welcomePoints: 1000n, settleDelay: 48n * H, airdropDelay: 7n * DAY },
   { completionPoints: 1000n, hitPoints: 50n, referralBps: 0n, welcomePoints: 100n, settleDelay: 2n * H, airdropDelay: 50n * H },

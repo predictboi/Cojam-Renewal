@@ -30,7 +30,7 @@ export function config(c: W.ConfigResponse): AppConfig {
     params: {
       completionPoints: c.params?.completionPoints ?? 100, hitPoints: c.params?.hitPoints ?? 50, pointsPerCT: c.params?.pointsPerCT ?? 1000,
       minConvertPoints: c.params?.minConvertPoints ?? 1000, maxConvertCtPerUserPerDay: c.params?.maxConvertCtPerUserPerDay ?? 50,
-      referralBps: c.params?.referralBps ?? 1000, welcomePoints: c.params?.welcomePoints ?? 100, settleDelaySec: c.params?.settleDelaySeconds ?? 21600,
+      referralBps: c.params?.referralBps ?? 1000, welcomePoints: c.params?.welcomePoints ?? 100, settleDelaySec: c.params?.settleDelaySeconds ?? 3600,
       minStake: c.staking ? ct(c.staking.minStakeWei) : 100, minClaim: c.staking ? ct(c.staking.minClaimWei) : 10, maxOpenPositions: c.stakingLimits?.maxOpenPositions ?? 20,
       maxUserPrincipal: c.stakingLimits ? ct(c.stakingLimits.maxUserPrincipalWei) : c.staking ? ct(c.staking.maxUserPrincipalWei) : 1_000_000,
       lockDays: c.staking?.lockDays || [30, 90, 180, 365], tierThresholds: c.staking ? c.staking.tierThresholdsWei.map(ct) : [1000, 10000],

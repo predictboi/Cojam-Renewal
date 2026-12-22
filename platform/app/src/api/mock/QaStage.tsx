@@ -42,7 +42,7 @@ export function stagingCopy() {
   if(multi)Object.assign(copy,{
     'h.ai.h':['판정 기준과 출처','Rules and sources','判定基準と出典','Tiêu chí và nguồn xác minh'],
     'h.ai.2':['문제별로 지정한 출처에서 결과를 확인해요. 발표가 늦어지면 판정도 미뤄져요.','We check the source listed for each question. If the result is delayed, we wait for it.','問題ごとに指定された出典で結果を確認します。発表が遅れた場合、判定も延期されます。','Mỗi câu có nguồn xác minh riêng. Nếu nguồn công bố muộn, chúng tôi sẽ chờ kết quả.'],
-    'h.ai.3':['AI 판정과 서버 계산이 일치하면 다섯 문제를 함께 정산해요.','We settle all five questions together once the AI and the server agree on each answer.','全5問でAIの判定とサーバーの計算が一致すると、報酬が確定します。','Phần thưởng được chốt khi kết luận của AI khớp với kết quả của máy chủ ở cả 5 câu.'],
+    'h.ai.3':['각 문제의 AI 판정과 서버 계산이 일치하면 적중한 분께 50P를 지급해요.','Each correct pick earns 50P once the AI and server agree on that question.','問題ごとにAIとサーバーの判定が一致すると、正解者に50Pを付与します。','Mỗi dự đoán đúng nhận 50P khi AI và máy chủ thống nhất kết quả câu đó.'],
   });
   for(const [key,values] of Object.entries(copy)) ['ko','en','ja','vi'].forEach((lang,i)=>i18n.addResource(lang,'t',key,values[i]));
 }
@@ -88,7 +88,7 @@ export function QaPlay({children}:{children:ReactNode}) {
   const {lang}=useLang();
   const tr=inlineText(lang);
   const round=useQuery({queryKey:['qaRound'],queryFn:getRound,enabled:status!=='open',
-    refetchInterval:q=>(multi&&status==='pending'||status==='post') && !q.state.data?.every(m=>outcome(m))?15000:false,
+    refetchInterval:q=>(multi&&status==='pending'||status==='post') && stage!=='held' && (!q.state.data?.every(m=>outcome(m))||stage==='paying')?15000:false,
     networkMode:'always',retry:1});
   useEffect(()=>{
     const next=status==='early'?OPEN:status==='open'?CLOSE:status==='pending'?RESOLVE:0;
@@ -113,11 +113,12 @@ export function QaPlay({children}:{children:ReactNode}) {
     <section className="qa-clock">
       <strong>COJAM · {new Date(OPEN+9*3600000).toISOString().slice(0,10)} · {clock(CLOSE)} KST</strong>
       <h1>{roundKind==='replay'?tr('지난 판정 다시 확인하기','Review past results','過去データで検証','Đối chiếu dữ liệu cũ'):title}</h1>
-      <p>{stage==='held'?tr('출처나 판정 결과를 확인할 수 없어 보상 지급을 보류했어요.','Rewards are on hold while we verify the sources and results.','検証が完了せず、付与を保留しています。','Tạm hoãn trả thưởng để xác minh nguồn và kết quả.'):count===5?
+      <p>{count===5?
         tr('다섯 문제의 출처와 판정 결과를 확인하세요.','Check the results and sources for all five questions.','全5問の結果と出典を確認できます。','Xem kết quả và nguồn của cả 5 câu.'):
-        tr('각 출처의 발표를 기다리고 있어요. 다섯 문제의 판정이 끝나면 보상을 지급해요.','We’ll issue rewards once all five results are verified.','全5問の判定後に報酬を付与します。','Đang chờ các nguồn công bố kết quả. Phần thưởng sẽ được trao sau khi xác minh đủ 5 câu.')}</p>
-      <strong role="status">{round.data?.filter(q=>q.observed).length||0}/5 · {tr('자료 확인','Sources checked','出典を確認','Đã kiểm tra nguồn')}</strong>
-      {payout&&<p>{payout.points.toLocaleString(lang)}P · {payout.ct.toLocaleString(lang)} {tr('테스트 CT','test CT','テストCT','CT thử nghiệm')}</p>}
+        stage==='held'?tr('미확정 문제는 검토 중이에요. 이미 받은 포인트는 유지돼요.','Unresolved questions are under review. Previous rewards are unchanged.','未確定の問題は確認中です。付与済みのポイントは変わりません。','Các câu chưa chốt đang được kiểm tra. Điểm đã nhận vẫn được giữ.'):
+        tr('적중한 문제마다 50P를 받아요. 테스트에선 1시간의 정정 기간을 건너뛰어요.','Each correct pick earns 50P. Tests fast-forward the one-hour review.','的中ごとに50Pを付与します。テストでは1時間の確認期間を早送りします。','Mỗi câu đúng nhận 50P. Bản thử nghiệm tua nhanh 1 giờ rà soát.')}</p>
+      <strong role="status">{count}/5 · {tr('판정 완료','Resolved','判定完了','Đã chốt')}</strong>
+      {payout&&<p>{tr('모의 지갑 합계','Test wallet total','テストウォレット合計','Tổng ví thử nghiệm')} · {payout.points.toLocaleString(lang)}P · {payout.ct.toLocaleString(lang)} {tr('테스트 CT','test CT','テストCT','CT thử nghiệm')}</p>}
     </section>
     {archived&&<a className="btn btn-primary" href={'/?topics=1&lang='+lang}>{tr('오늘의 예측','Today’s predictions','今日の予想','Dự đoán hôm nay')}</a>}
     <div className="qa-grid">{round.data?.map(q=>{
@@ -127,7 +128,7 @@ export function QaPlay({children}:{children:ReactNode}) {
       const actual=goals!=null?goals+tr('골',goals===1?' goal':' goals','得点',' bàn'):
         [winner,score].filter(Boolean).join(' · ')||(q.symbol==='fed'?q.text[lang][result===2?'right':'left']:q.price?.toLocaleString(lang,{maximumFractionDigits:10}));
       return <section key={q.symbol} className="qa-price">
-        <h2>{i18n.t('cat.'+q.category)}<b>{result?q.text[lang][result===2?'right':'left']:tr('판정 대기','Pending','判定待ち','Chờ kết quả')}</b></h2>
+        <h2>{i18n.t('cat.'+q.category)}<b>{result?q.text[lang][result===2?'right':'left']:q.decision==='held'?tr('판정 보류','On hold','保留','Tạm hoãn'):tr('판정 대기','Pending','判定待ち','Chờ kết quả')}</b></h2>
         <h3>{q.text[lang].title}</h3>
         <p>{q.text[lang].rule}</p>
         <p className="qa-result">{result?tr('확인 결과','Verified result','確認結果','Kết quả ghi nhận'):tr('확인 예정 시각','Expected','確認予定','Dự kiến xác minh')} <strong>{result?actual:q.text[lang].settle}</strong></p>

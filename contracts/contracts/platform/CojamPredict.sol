@@ -233,7 +233,7 @@ contract CojamPredict is AccessControlDefaultAdminRules, Pausable, ReentrancyGua
         p.hitPoints = 50;
         p.referralBps = 1_000;
         p.welcomePoints = 100;
-        p.settleDelay = 6 hours;
+        p.settleDelay = 1 hours;
         p.pointsPerCT = 1_000;
         p.minConvertPoints = 1_000;
         p.maxConvertCtPerUserPerDay = 50;

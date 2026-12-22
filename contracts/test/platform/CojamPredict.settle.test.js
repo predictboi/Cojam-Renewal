@@ -138,6 +138,21 @@ describe("CojamPredict: outcomes", function () {
 });
 
 describe("CojamPredict: settle", function () {
+  it("accepts correction at 3599s and credits the corrected result once at 3600s", async function () {
+    const { predict, op, alice, day0 } = await loadFixture(played);
+    const id = day0 * 5n;
+    await resolveDay({ predict, op }, day0, [2, 0, 0, 0, 0]);
+    const { resolvedAt, settlesAt } = await predict.markets(id);
+    expect(settlesAt - resolvedAt).to.equal(3600n);
+    await at(resolvedAt + 3599n);
+    await op.correctOutcome(id, 1);
+    await expect(op.settle.staticCall(alice.address, day0)).to.be.revertedWithCustomError(predict, "NotReadyToSettle");
+    await at(settlesAt);
+    await expect(op.settle(alice.address, day0)).to.emit(predict, "Settled").withArgs(alice.address, day0, 1, 1, 50);
+    await expect(op.correctOutcome.staticCall(id, 2)).to.be.revertedWithCustomError(predict, "CorrectionWindowOver");
+    await expect(op.settle.staticCall(alice.address, day0)).to.be.revertedWithCustomError(predict, "NotReadyToSettle");
+  });
+
   it("credits hits per market as each one's settle time passes (lazy, anyone may call)", async function () {
     const { predict, op, alice, stranger, day0, week } = await loadFixture(played);
     // slots 0 and 1 resolve first; the rest later

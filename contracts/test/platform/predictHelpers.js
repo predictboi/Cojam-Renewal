@@ -16,7 +16,7 @@ const PARAM_FIELDS = [
 ];
 
 const DEFAULTS = {
-  completionPoints: 100n, hitPoints: 50n, referralBps: 1000n, welcomePoints: 100n, settleDelay: 6n * H,
+  completionPoints: 100n, hitPoints: 50n, referralBps: 1000n, welcomePoints: 100n, settleDelay: H,
   pointsPerCT: 1000n, minConvertPoints: 1000n, maxConvertCtPerUserPerDay: 50n, maxConvertCtPerDay: 20000n,
   minAccountAge: 7n * DAY, minResolveGap: H, maxWeeklyPool: 10000n, airdropDelay: 60n * H,
   splitBps: [3000n, 2000n, 1500n, 1000n, 700n, 500n, 400n, 300n, 300n, 300n],

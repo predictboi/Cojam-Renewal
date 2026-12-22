@@ -42,6 +42,8 @@ type Question = {
   secondary?: string;
   category?:Market['category'];
   observed?:boolean;
+  decision?:'pending'|'judging'|'verified'|'confirmed'|'held'|'retry';
+  confirmedAt?:string;
   outcome?:1|2;
   focus?:Localized<string>;
   detail?:{winner?:string;goals?:number;homeScore?:number;awayScore?:number};
@@ -62,7 +64,7 @@ function suppliedVi(text: Localized<QText>): QText | undefined {
 }
 
 function parseSnapshot(payload: unknown): Question[] {
-  const input=payload as {stage:string;openedAt:string;closesAt:string;resolvesAt:string;source:string;quote:string;payout?:typeof payout;markets:Question[]};
+  const input=payload as {settlement?:string;stage:string;openedAt:string;closesAt:string;resolvesAt:string;source:string;quote:string;payout?:typeof payout;markets:Question[]};
   const bad=()=>new ApiError('BAD_RESPONSE','Wrong QA round');
   if (!input || Date.parse(input.openedAt)!==OPEN || Date.parse(input.closesAt)!==CLOSE || Date.parse(input.resolvesAt)!==RESOLVE ||
     (multi?input.source!=='MULTI':input.source!=='OKX'||input.quote!=='USDT') || !Array.isArray(input.markets) || input.markets.length!==symbols.length) throw bad();
@@ -73,7 +75,12 @@ function parseSnapshot(payload: unknown): Question[] {
       if(!q.category||!q.source||!q.sourceUrl?.startsWith('https://')||q.secondary&&!q.secondary.startsWith('https://')||
         !q.at||q.at<=CLOSE||!Number.isFinite(q.threshold)||q.votes.length!==2||!q.votes.every(v=>Number.isSafeInteger(v)&&v>=0)||q.votes[0]+q.votes[1]!==30)throw bad();
       for(const lang of ['ko','en','ja'] as Lang[])if(!q.text[lang]?.title||!q.text[lang].rule)throw bad();
-      if(q.outcome && (stage!=='settled'||!Number.isFinite(q.price)||q.outcome!==(q.price!>q.threshold?2:1)))throw bad();
+      if(input.settlement==='per-market'){
+        if((q.decision==='confirmed')!==(q.outcome!=null))throw bad();
+        if(q.outcome!=null&&(!q.observed||!['closed','paying','settled','held'].includes(stage)||
+          !(Date.parse(q.confirmedAt??'')>=q.at)))throw bad();
+      }else if(q.outcome!=null&&stage!=='settled')throw bad();
+      if(q.outcome!=null&&(!Number.isFinite(q.price)||q.outcome!==(q.price!>q.threshold?2:1)))throw bad();
     }
     // A cached or archived publication may predate Vietnamese. Derive its display
     // text from the structured event so the signed payload stays untouched.
@@ -121,7 +128,7 @@ async function freshRound() {
   }
   const questions=parseSnapshot(snapshot);
   readAt=Date.now();
-  const safe={openedAt:new Date(OPEN),closesAt:new Date(CLOSE),resolvesAt:new Date(RESOLVE),source:multi?'MULTI':'OKX',stage,quote:'USDT',payout,markets:questions};
+  const safe={settlement:snapshot.settlement,openedAt:new Date(OPEN),closesAt:new Date(CLOSE),resolvesAt:new Date(RESOLVE),source:multi?'MULTI':'OKX',stage,quote:'USDT',payout,markets:questions};
   try { localStorage.setItem(CACHE_ID,JSON.stringify(safe)); } catch { /* private mode */ }
   return questions;
 }
@@ -148,6 +155,7 @@ export function watchRollover(){
 export function qaRefresh(): number | false {
   const now=Date.now();
   if (now<CLOSE) return CLOSE-now+50;
+  if (multi) return stage==='held'||last?.every(q=>outcome(q)) ? false : 15000;
   if (now<RESOLVE) return RESOLVE-now+50;
   return last?.every(q=>outcome(q)) ? false : 15000;
 }
@@ -178,7 +186,7 @@ export function qaResults(picks: Picks, paid: boolean): Results {
     const answer=outcome(q);
     rows.push({marketId:id,category:q.category??'crypto',text:q.text,choice:choice===1?'l':'r',
       outcome:answer===null?'wait':answer===choice?'hit':'miss',expectedAt:q.at??RESOLVE,split:split(q),
-      ...(answer===null?{}:{answer:answer===1?'l':'r',setAt:RESOLVE})});
+      ...(answer===null?{}:{answer:answer===1?'l':'r',setAt:q.confirmedAt?Date.parse(q.confirmedAt):RESOLVE})});
   }
   const hits=qaHits(picks), points=(paid?100:0)+hits*50, answered=rows.length;
   const settled=rows.filter(r=>r.answer).length;

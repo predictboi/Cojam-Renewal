@@ -1,3 +1,4 @@
+import {needsCatchup,settleMarkets} from './market-settlement.mjs';
 import {chooseArt} from './art-choice.mjs';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -35,23 +36,33 @@ export function summary(s){
   if(!s)return {status:'starting'};
   return {id:s.id,kind:s.kind,mode:'world-v1',source:'MULTI',delivery:'direct',zone:'Asia/Seoul',cutoff:'23:59',status:s.status,
     events:s.events,calls:s.calls,failure:s.failure,attempts:s.attempts,missing:s.missing,nextCheck:s.retryAt&&iso(s.retryAt),
-    topics:s.round?.markets.map((m,i)=>({category:m.category,source:m.source,expected:iso(m.at),observed:!!s.final?.[i]}))};
+    confirmed:s.outcomes?.filter(Boolean).length??0,
+    topics:s.round?.markets.map((m,i)=>{
+      const c=s.marketChecks?.[i];
+      return {category:m.category,source:m.source,expected:iso(m.at),observed:!!s.final?.[i],
+        status:c?.status??(s.status==='settled'?'confirmed':'pending'),outcome:s.outcomes?.[i]??undefined,
+        confirmedAt:c?.confirmedAt,oracleCalls:c?.calls,error:c?.error,nextCheck:c?.retryAt&&iso(c.retryAt),
+        evidence:c?.status==='confirmed'?s.final[i]:undefined,
+        simulation:c?.status==='confirmed'?s.rewards.settlements[s.order.indexOf(i)]:undefined};
+    })};
 }
 export function snapshot(s,now=Date.now()){
   if(!s?.round)return null;
   const paid=s.status==='settled';
-  return {...s.round,kind:s.kind,status:paid?'settled':now>=s.cutoff?'closed':'open',stage:s.status,
+  const confirmed=i=>paid||s.marketChecks?.[i]?.status==='confirmed';
+  return {...s.round,kind:s.kind,settlement:s.marketChecks?'per-market':undefined,status:paid?'settled':now>=s.cutoff?'closed':'open',stage:s.status,
     ...(paid?{payout:{wallets:s.rewards.accounts.length,hits:s.rewards.hits,points:s.rewards.points,ct:s.rewards.ct}}:{}),
     markets:s.round.markets.map((m,i)=>({...m,
       // Add a translation on read, leaving the original publication and its hash intact.
       text:m.text && {...m.text,vi:m.text.vi ?? topicVi(m)},
-      price:paid?s.final[i].value:null,outcome:paid?s.outcomes[i]:undefined,
-      detail:paid?s.final[i].detail:undefined,observed:!!s.final?.[i]}))};
+      decision:s.marketChecks?.[i]?.status,confirmedAt:s.marketChecks?.[i]?.confirmedAt,
+      price:confirmed(i)?s.final[i].value:null,outcome:confirmed(i)?s.outcomes[i]:undefined,
+      detail:confirmed(i)?s.final[i].detail:undefined,observed:!!s.final?.[i]}))};
 }
-export async function advance(record,{now=Date.now,pool=candidates,draft=draftTopics,judge=judgeTopics,read=observe,chain=sandbox,recent=[]}={}){
+export async function advance(record,{now=Date.now,pool=candidates,draft=draftTopics,judge=judgeTopics,read=observe,chain=sandbox,recent=[],onResolved=()=>{}}={}){
   const {state:s,seed,write}=record;
   const replay=s.kind==='replay';
-  if(['held','settled'].includes(s.status)||s.retryAt>now())return s;
+  if(['held','settled'].includes(s.status)||(s.retryAt>now()&&!needsCatchup(s)))return s;
   const save=()=>write(s);
   const event=(status,extra={})=>{
     s.status=status;
@@ -99,6 +110,11 @@ export async function advance(record,{now=Date.now,pool=candidates,draft=draftTo
     if(s.status==='voted')event('closed');
     const markets=s.round.markets;
     s.final??=Array(5).fill(null);
+    if(s.kind==='daily'&&!s.oracle){
+      assert(fingerprint(s.ballots)===s.round.ballotHash,'ballot_commitment');
+      await settleMarkets(s,{seed,save,event,now,read,judge,chain,onResolved});
+      return s;
+    }
     s.missing={};
     await Promise.all(markets.map(async(m,i)=>{
       if(s.final[i]||now()<m.at)return;
@@ -135,7 +151,7 @@ export async function advance(record,{now=Date.now,pool=candidates,draft=draftTo
   }
   return s;
 }
-export function launchWorld(){
+export function launchWorld(onResolved){
   const store=journal('/var/data/world-v1.sqlite');
   const tick=async()=>{
     try{
@@ -150,10 +166,10 @@ export function launchWorld(){
       }
       for(const info of work){
         const old=store.find(info.id);
-        if(old&&(['held','settled'].includes(old.status)||old.retryAt>Date.now()||old.status==='voted'&&old.cutoff>Date.now()))continue;
+        if(old&&(['held','settled'].includes(old.status)||(old.retryAt>Date.now()&&!needsCatchup(old))||old.status==='voted'&&old.cutoff>Date.now()))continue;
         const recent=old?.round||old?.plan?[]:store.history().filter(x=>x.id!==info.id&&x.id.startsWith('world-'))
           .slice(0,7).flatMap(x=>store.find(x.id)?.round?.markets??[]);
-        await advance(store.claim(info),{recent});
+        await advance(store.claim(info),{recent,onResolved});
       }
     }catch(e){console.error('COJAM_WORLD_SCHEDULER',msg(e))}
     finally{setTimeout(tick,10000)}

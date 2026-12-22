@@ -18,12 +18,12 @@ import { devQuestionsForDay, type DevQuestion } from '../../../../shared/src/dev
 import { DATA_MIN_PLAYERS, DATA_MIN_TOP_PLAYERS, type DataDay, type DataMarket, type DataRoom, type DataSide, type DataSplit } from '../../../../shared/src/dataRoom.ts';
 
 // The design's data with compliant questions (questions.ts); today's set shows no outcome yet, the pending hit moves to
-// yesterday's set (p2, answer set at 15:40, the +50P lands 6 hours later).
+// yesterday's set (p2, answer set at 15:40, the +50P lands 1 hour later).
 const M = {
   ...RAW,
   questions: MOCK_QUESTIONS as unknown as typeof RAW.questions,
   results: RAW.results.map((d, i) => i === 0 ? { ...d, pending: 0, rows: MOCK_RESULTS_DAY0.map((r) => ({ ...r })) }
-    : i === 1 ? { ...d, pending: 50, rows: d.rows.map((r) => (r.q === 'p2' ? { ...r, c: 'r', out: 'pend', at: '21:40' } : r)) } : d) as unknown as typeof RAW.results,
+    : i === 1 ? { ...d, pending: 50, rows: d.rows.map((r) => (r.q === 'p2' ? { ...r, c: 'r', out: 'pend', at: '16:40' } : r)) } : d) as unknown as typeof RAW.results,
 };
 
 const DAY = 86400000;
@@ -85,7 +85,7 @@ function cfg(): AppConfig {
     contracts: { ct: M.token as Address, predict: '0x5064CD6b484d3A1B9a2f3A27c364370ffAa39f58', staking: '0x7879f0a137eae8e45eb670e9ac7bb08c5dfadb84' },
     params: {
       completionPoints: 100, hitPoints: 50, pointsPerCT: 1000, minConvertPoints: 1000, maxConvertCtPerUserPerDay: 50, referralBps: QA_ROUND ? 0 : M.invite.rate * 100,
-      welcomePoints: M.invite.welcome, settleDelaySec: 21600, minStake: M.minStake, minClaim: M.minClaim, maxOpenPositions: 20,
+      welcomePoints: M.invite.welcome, settleDelaySec: 3600, minStake: M.minStake, minClaim: M.minClaim, maxOpenPositions: 20,
       lockDays: [30, 90, 180, 365], tierThresholds: [1000, 10000], ratesPct: M.rates as unknown as Record<string, number[]>, playKeyTtlDays: 30,
     },
     minAppVersion: st === 'update' && /^\/system/.test(location.pathname) ? '9.0.0' : '1.0.0',

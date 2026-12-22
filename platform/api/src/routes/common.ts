@@ -78,7 +78,7 @@ export const DEFAULT_PARAMS: PredictParams = {
   hitPoints: 50,
   referralBps: 1000,
   welcomePoints: 100,
-  settleDelay: 6 * 3600,
+  settleDelay: 3600,
   pointsPerCT: 1000,
   minConvertPoints: 1000,
   maxConvertCtPerUserPerDay: 50,
