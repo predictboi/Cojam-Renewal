@@ -15,6 +15,7 @@
 .mx-stake button:disabled, .mx-board button:disabled { opacity:.6; cursor:default; }
 .mx-stake [role='alert'] { color:var(--flash-down); }
 .flash-body .mx-board { display:flex; flex:1 1 auto; min-height:0; flex-direction:column; gap:8px; }
+.mx-board { container-type:inline-size; }
 .mx-board > header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; }
 .mx-board > header strong { font-size:18px; }
 .mx-board > header span { font-weight:700; font-size:13px; color:var(--flash-live); }
@@ -25,6 +26,9 @@
   display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;
   padding:2px 2px 5px; overflow-y:auto; max-height:clamp(165px,calc(100dvh - 454px - var(--hint-wrap,0px)),560px);
   scrollbar-width:thin; scroll-snap-type:y proximity; align-items:start;
+}
+@container (min-width:600px) {
+  .mx-rows { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
 .mx-row {
   container-type:inline-size; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 4px; padding:9px;

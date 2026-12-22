@@ -97,7 +97,7 @@
 @keyframes like-rays{30%{opacity:1}to{transform:scale(1.7);opacity:0}}
 
 /* Confine the moving card to its lane without clipping the resting ink shadow. */
-.ex-swipe{display:grid;min-width:0;overflow:clip;margin-inline:-12px;padding-inline:12px}
+.ex-swipe{container-type:inline-size;display:grid;min-width:0;overflow:clip;margin-inline:-12px;padding-inline:12px}
 .ex-card{position:relative;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;cursor:grab}
 .ex-card img{-webkit-user-drag:none}
 .ex-card.is-drag{cursor:grabbing}
@@ -130,4 +130,15 @@
   .ex-card .ex-number{max-width:100%;white-space:normal}
   .ex-card>div:has(.daily-scene){align-self:center;grid-column:2;grid-row:2}
  }
+}
+
+@media(min-height:521px){
+@container (min-width:560px){
+ .ex-card:has(.daily-scene){grid-template-columns:minmax(0,1fr) 39%;column-gap:20px}
+ .ex-card>:is(.ex-line,.ex-choices,small,.ex-expand){grid-column:1/-1}
+ .ex-card h3{align-self:end;margin:0;text-wrap:balance}
+ .ex-card>div:has(.daily-scene){grid-column:2;grid-row:2/4}
+ .ex-card .daily-scene{height:100%;min-height:132px}
+ .ex-card .ex-number{max-width:100%;white-space:normal}
+}
 }

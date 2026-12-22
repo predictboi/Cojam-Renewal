@@ -100,9 +100,6 @@ export function FlashChart({ asset, series, price, offset, round = null, lang, l
       el.height = Math.max(1, Math.round(height * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    resize();
-    const observer = new ResizeObserver(resize);
-    observer.observe(wrap);
 
     let colors = { idle: [218, 255, 56], up: [80, 40, 247], down: [196, 43, 28], ink: [24, 23, 44], muted: [94, 93, 115], line: [227, 224, 238], surface: [255, 255, 255] };
     let font = 'system-ui, sans-serif';
@@ -551,6 +548,15 @@ export function FlashChart({ asset, series, price, offset, round = null, lang, l
       // The curve eases between samples. Both price readouts show the quoted value.
       tag(target, headTagY, true);
     };
+
+    // Resizing clears the canvas. Repaint before the first frame at the new size,
+    // even when reduced motion limits the normal refresh rate.
+    resize();
+    const observer = new ResizeObserver(() => {
+      resize();
+      draw(performance.now());
+    });
+    observer.observe(wrap);
 
     let raf = 0;
     let timer: ReturnType<typeof setInterval> | undefined;

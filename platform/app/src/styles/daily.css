@@ -111,6 +111,10 @@ body{background:var(--stage);letter-spacing:-.012em}
  .mtabs a,.period button,.seg .seg-btn{font-size:13px}
 }
 @media(min-width:660px){:root,:root:lang(ja){--app-w:600px;--gutter:24px}.app{box-shadow:0 0 40px #143b8512}}
+/* A touch viewport with room in both axes can use the unfolded canvas. */
+@media(min-width:521px) and (min-height:521px){
+ :root,:root:lang(ja){--app-w:960px;--gutter:clamp(16px,3.5vw,24px)}
+}
 .qbtn span{border-radius:50%;color:var(--ink);background:white}
 .ph-top .qbtn span{color:var(--accent);border:0}
 .is-done main>.dateline .dateline-live>span:not(.sr-only){display:grid;justify-items:center;gap:5px}
