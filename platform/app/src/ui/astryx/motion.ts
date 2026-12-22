@@ -1,5 +1,5 @@
 // Adapted from Meta Astryx v0.7.32, packages/core/src/motion (MIT).
-// spring.ts, linearEasing.ts and uikit/sheet.ts are unmodified. See public/licenses/astryx.txt.
+// spring.ts, linearEasing.ts and uikit/sheet.ts are unmodified. See public/licenses/astryx.html.
 import { linearEasing } from './linearEasing';
 import { solveSpring, springFromResponse } from './spring';
 import { sheet } from './sheet';
