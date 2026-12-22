@@ -34,6 +34,11 @@
   .mx-board .fm-prize-text b { font-size:12px; }
   .mx-board .fm-prize-text strong { font-size:16px; }
 }
+@container (max-width:310px) {
+  .mx-board .fm-prize-text { gap:6px; letter-spacing:-.025em; }
+  .mx-board .fm-prize-text span { display:grid; justify-items:center; line-height:1; font-size:10px; }
+  .mx-board .fm-prize-text strong { margin:0; }
+}
 @media (max-width:365px) {
   .fm-quote .fm-prize { padding:10px 12px; gap:8px; }
   .fm-quote .fm-prize-text b { font-size:12px; }
