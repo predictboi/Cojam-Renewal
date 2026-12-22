@@ -136,6 +136,7 @@ createServer(async(req,res)=>{
   });
   if(extra){
     flash=createFlash(extra);
+    if(daily&&!fixture&&!process.env.FLASH_HL_INFO_URL)flash.watchCharts();
     const sweep=()=>{try{flash.tick()}catch{console.error('COJAM_FLASH settlement retry')}};
     sweep();
     setInterval(sweep,500).unref();

@@ -8,10 +8,10 @@
 //   every coin changes at the same instant), so on its own it shows flat prices for many seconds.
 //   allMids (one request per dex per second) stays as the fallback for any asset without a
 //   fresh book sample.
-// - Demand-driven: an asset is polled (1 Hz) only while it is wanted — a client asked for its
+// - The HTTP quote/settlement feed is demand-driven. An asset is polled (1 Hz) only while it is wanted — a client asked for its
 //   price in the last DEMAND_MS, or a live round on it holds it until just after its end. Nothing
-//   wanted: no timer and no outbound request at all. A cold asset is fetched on the first request
-//   (plus a one-off 1m candle backfill for the chart); settlement fetches on demand if cold.
+//   wanted: no HTTP polling. A separate chart-only stream preloads the last minute
+//   across markets. Its samples never enter the HTTP quote or settlement buffers.
 // - Timeout per request and exponential backoff after failures. Book requests are capped at
 //   MAX_BOOKS_PER_SEC (weight 2 each: <= 720 of Hyperliquid's 1200 per minute per IP).
 // - Keeps ~5 minutes of 1 Hz samples per tracked symbol for charts and settlement. On a cold
@@ -158,6 +158,7 @@ class PriceFeed {
     this.log = log;
     this.dexes = new Map(); // dex -> { nextAt, failures, inflight, lastOkAt }
     this.symbols = new Map(); // symbol -> { dex, demandUntil, samples: [{t,p,src}], firstAt, changedAt, book, coarse }
+    this.chartBooks = new Map(); // Display only. Kept separate from demand, quotes and expiry samples.
     this.bookWindow = { second: -1, count: 0 };
     this.timer = null;
     this.requests = []; // timestamps of outbound requests in the last minute
@@ -177,7 +178,7 @@ class PriceFeed {
   track(asset) {
     if (!this.symbols.has(asset.symbol)) {
       this.symbols.set(asset.symbol, {
-        dex: asset.dex || '', demandUntil: 0, samples: [], firstAt: 0, changedAt: 0, lastBookAt: 0,
+        symbol: asset.symbol, dex: asset.dex || '', demandUntil: 0, samples: [], firstAt: 0, changedAt: 0, lastBookAt: 0,
         book: { nextAt: 0, failures: 0, inflight: null }, coarse: [], backfill: null,
       });
     }
@@ -436,6 +437,8 @@ class PriceFeed {
   push(entry, t, text, src, book) {
     const last = entry.samples[entry.samples.length - 1];
     if (last && t < last.t) return;
+    // Preserve the visible minute if revive() resets stale quote state after idle time.
+    this.recordChartPoint(entry.symbol, t, text, true);
     if (!entry.firstAt) entry.firstAt = t;
     if (last && last.p !== text) entry.changedAt = t;
     entry.samples.push(book ? { t, p: text, src, book } : { t, p: text, src });
@@ -495,17 +498,121 @@ class PriceFeed {
     return hit && hit.t <= at + maxDelayMs ? { price: hit.p, at: hit.t, source: hit.src || SOURCE } : null;
   }
 
+  // A single public subscription per market, shared across sessions. Record exchange
+  // timestamps, not arrival times, so a delayed snapshot cannot masquerade as a new tick.
+  recordChartBook(book) {
+    const t = book?.time;
+    const now = this.now();
+    if (!Number.isSafeInteger(t) || t > now || t < now - FEED_DOWN_MS || typeof book.coin !== 'string') return false;
+    const price = bookPrice(book);
+    return !!price && this.recordChartPoint(book.coin, t, price.price);
+  }
+
+  recordChartPoint(symbol, t, value, live = false) {
+    if (typeof value !== 'string' || !PRICE.test(value) || !(Number(value) > 0)) return false;
+    const points = this.chartBooks.get(symbol) ?? [];
+    const last = points.at(-1);
+    if (last && (t < last.t || (t === last.t && !live))) return false;
+    if (last && Math.floor(last.t / 1000) === Math.floor(t / 1000)) {
+      if (last.live && !live) return false;
+      points.pop();
+    }
+    points.push({ t, p: value, live });
+    while (points[0].t < t - 65000) points.shift();
+    this.chartBooks.set(symbol, points);
+    return true;
+  }
+
+  watchCharts(assets, connect = () => new WebSocket('wss://api.hyperliquid.xyz/ws')) {
+    const markets = new Map(assets.map(a => [a.symbol, a]));
+    let socket, timer, stopped = false, delay = 1000;
+    const retry = () => {
+      clearTimeout(timer);
+      const previous = socket;
+      socket = null;
+      previous?.close();
+      if (stopped) return;
+      timer = setTimeout(open, delay);
+      timer.unref?.();
+      delay = Math.min(MAX_BACKOFF_MS, delay * 2);
+    };
+    const watchdog = () => {
+      clearTimeout(timer);
+      timer = setTimeout(retry, 15000);
+      timer.unref?.();
+    };
+    const open = () => {
+      try {
+        const ws = socket = connect();
+        watchdog();
+        ws.onopen = () => {
+          if (socket !== ws) return;
+          for (const coin of markets.keys()) {
+            ws.send(JSON.stringify({ method: 'subscribe', subscription: { type: 'l2Book', coin } }));
+          }
+        };
+        ws.onmessage = event => {
+          if (socket !== ws) return;
+          let msg;
+          try { msg = JSON.parse(event.data); } catch { return; }
+          const asset = markets.get(msg?.data?.coin);
+          if (msg?.channel !== 'l2Book' || !asset || !scheduleOpen(asset.schedule, this.now())) return;
+          if (this.recordChartBook(msg.data)) {
+            delay = 1000;
+            watchdog();
+          }
+        };
+        ws.onerror = ws.onclose = () => { if (socket === ws) retry(); };
+      } catch { retry(); }
+    };
+    // When the stream stalls, use one mid-price snapshot per affected dex.
+    // Do not call poll(): that would also populate the settlement samples.
+    const fallback = new Map();
+    const check = () => {
+      const now = this.now();
+      const missing = assets.filter(a => scheduleOpen(a.schedule, now) &&
+        now - (this.chartBooks.get(a.symbol)?.at(-1)?.t ?? 0) >= 2500);
+      for (const dex of new Set(missing.map(a => a.dex || ''))) {
+        const state = fallback.get(dex) ?? { next: 0, delay: 3000 };
+        if (now < state.next) continue;
+        state.next = Infinity;
+        fallback.set(dex, state);
+        this.post(dex ? { type: 'allMids', dex } : { type: 'allMids' }).then(mids => {
+          if (stopped) return;
+          const at = this.now();
+          for (const asset of missing) {
+            if ((asset.dex || '') !== dex) continue;
+            if ((this.chartBooks.get(asset.symbol)?.at(-1)?.t ?? 0) > now) continue;
+            this.recordChartPoint(asset.symbol, at, mids[asset.symbol]);
+          }
+          state.delay = 3000;
+          state.next = now + state.delay;
+        }).catch(() => {
+          state.delay = Math.min(MAX_BACKOFF_MS, state.delay * 2);
+          state.next = this.now() + state.delay;
+        });
+      }
+    };
+    open();
+    const monitor = setInterval(check, 1000);
+    monitor.unref?.();
+    return () => { stopped = true; clearInterval(monitor); retry(); };
+  }
+
   // Last `seconds` of prices at 1 s resolution (last value seen in each second), at most
   // SERIES_POINTS points. Backfilled candle closes before the first live sample carry coarse: true.
   series(symbol, seconds = 120) {
     const entry = this.symbols.get(symbol);
-    if (!entry) return [];
     const from = this.now() - seconds * 1000;
     const buckets = new Map();
-    for (const s of entry.samples) if (s.t >= from) buckets.set(Math.floor(s.t / 1000), s);
-    const live = [...buckets.entries()].map(([sec, s]) => ({ t: new Date(sec * 1000).toISOString(), p: Number(s.p) }));
-    const firstLive = entry.samples[0]?.t ?? Infinity;
-    const coarse = entry.coarse
+    // The actual live quote wins when both feeds observed the same second.
+    for (const source of [this.chartBooks.get(symbol), entry?.samples]) {
+      for (const s of source ?? []) if (s.t >= from) buckets.set(Math.floor(s.t / 1000), s);
+    }
+    const live = [...buckets].sort(([a], [b]) => a - b)
+      .map(([sec, s]) => ({ t: new Date(sec * 1000).toISOString(), p: Number(s.p) }));
+    const firstLive = live.length ? Date.parse(live[0].t) : Infinity;
+    const coarse = (entry?.coarse ?? [])
       .filter(c => c.t >= from && c.t < firstLive)
       .map(c => ({ t: new Date(c.t).toISOString(), p: Number(c.p), coarse: true }));
     return [...coarse, ...live].slice(-SERIES_POINTS);

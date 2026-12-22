@@ -118,6 +118,24 @@ export function monotoneSegments(xs: readonly number[], ys: readonly number[]): 
   return out;
 }
 
+/** Merge delayed history without replacing the animated prices already shown. */
+export function fillHistory(trail: FlashPricePoint[], history: readonly FlashPricePoint[], now: number) {
+  if (!trail.length) return history.filter(p => p.t <= now);
+  const filled: FlashPricePoint[] = [];
+  let k = 0;
+  for (const point of trail) {
+    const last = filled.at(-1);
+    if (!last || point.t - last.t > 1500) {
+      while (k < history.length && history[k]!.t < point.t) {
+        const sample = history[k++]!;
+        if (sample.t <= now && (!last || sample.t > last.t)) filled.push(sample);
+      }
+    }
+    filled.push(point);
+  }
+  return filled;
+}
+
 /** Price of the series at `t` (ms), linear between samples and clamped at the ends. */
 export function sampleAt(series: readonly FlashPricePoint[], t: number) {
   if (!series.length) {

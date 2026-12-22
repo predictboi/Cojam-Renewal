@@ -135,10 +135,12 @@ export function createFlash(db,feed=prices.feed,clock=Date.now){
     }else feed.demand(focus);
     void feed.glance(assets,2000).catch(()=>{});
     const t=clock(),serverNow=iso(t);
+    // Include a sample just before the left edge. Every asset can be opened
+    // immediately from the picker before the next poll returns.
     const list=assets.map(a=>{
       const last=feed.latest(a.symbol),{open,reason}=feed.status(a);
       return {...a,open,closedReason:reason,price:last?Number(last.p):null,priceAt:last?iso(last.t):null,
-        series:feed.series(a.symbol,a===focus?180:45).map(x=>({t:Date.parse(x.t),p:x.p}))};
+        series:feed.series(a.symbol,63).map(x=>({t:Date.parse(x.t),p:x.p}))};
     });
     const rows=db.prepare(`SELECT body FROM flash_rounds WHERE player=? AND settled IS NULL
       UNION ALL SELECT body FROM (SELECT body FROM flash_rounds WHERE player=? AND settled IS NOT NULL ORDER BY ends DESC LIMIT 30)`).all(player,player);
@@ -155,5 +157,5 @@ export function createFlash(db,feed=prices.feed,clock=Date.now){
         rank:x.rank,net:x.net,n:x.n,wins:x.wins,mine:x.player===player,
         name:'COJAM '+createHash('sha256').update('flash/'+x.player).digest('hex').slice(0,6).toUpperCase()}));
   }
-  return {start,flip,state,tick,ranks};
+  return {start,flip,state,tick,ranks,watchCharts:()=>feed.watchCharts(assets)};
 }

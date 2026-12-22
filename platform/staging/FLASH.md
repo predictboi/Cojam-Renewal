@@ -25,3 +25,16 @@ the signed sum of journal entries, excluding any UI-only demo balance.
 
 Run node --test staging/flash.test.mjs staging/ledger.test.mjs staging/extra.test.mjs
 from platform. The tests use an in-memory database, a controlled clock and simulated prices.
+
+## Chart history
+
+Staging shares one Hyperliquid l2Book WebSocket across the ten markets. It
+keeps the most recent observation per second in a 65-second memory buffer.
+When updates stall, a shared allMids snapshot covers the affected markets on
+each dex, with backoff on failure. The API returns up to 63 seconds per asset
+for a 60-second viewport, including a small margin for the left edge.
+After restart or a source outage the history fills as actual samples arrive.
+A local fixture or a custom HTTP source does not start the public stream.
+
+This buffer is for display only. The separate HTTP feed controls live
+eligibility, quotes, flips and settlement, and wins timestamp collisions.

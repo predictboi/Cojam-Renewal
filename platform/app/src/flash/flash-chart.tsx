@@ -7,7 +7,7 @@ import type { Lang } from '../i18n/langs';
 
 import { fmtPrice } from './flash-format';
 import { priceDigits } from './flash-math';
-import { fitRange, lerp, mixRgb, monotoneSegments, niceTicks, springStep, tickDigits } from './flash-motion';
+import { fillHistory, fitRange, lerp, mixRgb, monotoneSegments, niceTicks, springStep, tickDigits } from './flash-motion';
 import type { FlashDirection, FlashPricePoint } from './flash-types';
 import { useReducedMotion } from './use-flash-motion';
 
@@ -165,24 +165,8 @@ export function FlashChart({ asset, series, price, offset, round = null, lang, l
         lastPush = 0;
         seen = data;
       } else if (seen !== data) {
-        // A fresh history: fill any hole in the trail (tab was hidden, slow network) from it.
         seen = data;
-        const filled: Point[] = [];
-        let k = 0;
-        for (let i = 0; i < trail.length; i++) {
-          const a = trail[i]!;
-          filled.push(a);
-          const next = trail[i + 1];
-          if (next && next.t - a.t > 1_500) {
-            while (k < data.length && data[k]!.t <= a.t) {
-              k++;
-            }
-            for (; k < data.length && data[k]!.t < next.t; k++) {
-              filled.push({ t: data[k]!.t, p: data[k]!.p });
-            }
-          }
-        }
-        trail = filled;
+        trail = fillHistory(trail, data, now);
       }
       lastNow = now;
       head = reduced ? { x: target, v: 0 } : springStep(head.x, head.v, target, dt, HEAD_OMEGA);
@@ -198,7 +182,7 @@ export function FlashChart({ asset, series, price, offset, round = null, lang, l
       live = reduced ? { x: r ? 1 : 0, v: 0 } : springStep(live.x, live.v, r ? 1 : 0, dt, 5);
       const b = Math.min(1, Math.max(0, live.x));
       const right = now + lerp(IDLE_SPAN * 0.035, LIVE_LEAD, b);
-      const left = right - IDLE_SPAN;
+      const left = now - IDLE_SPAN + b * LIVE_LEAD;
       const plotW = width - GUTTER;
       const plotH = height - TOP - BOTTOM;
       const xOf = (t: number) => ((t - left) / (right - left)) * plotW;

@@ -104,3 +104,64 @@ test('stale entry quotes share a fresh book request and never reuse a stale samp
   now+=1800;
   assert.equal(await feed.quote(asset),null);
 });
+
+test('first chart response has the prior minute across assets, isolated from quotes and settlement',async()=>{
+  let now=Date.parse('2026-12-22T01:01:10Z');
+  const feed=new prices.PriceFeed({autoStart:false,now:()=>now,fetchImpl:async()=>{throw Error('offline')}});
+  const game=createFlash(database(':memory:'),feed,()=>now);
+  const book=(coin,time,px=100)=>({coin,time,levels:[[{px:String(px)}],[{px:String(px+2)}]]});
+  for(let i=70;i>=0;i--)for(const coin of ['BTC','ETH']) {
+    assert.ok(feed.recordChartBook(book(coin,now,i+100)));
+    now+=coin==='ETH'?1000:0;
+  }
+  assert.equal(feed.recordChartBook(book('BTC',now+1000)),false);
+  assert.equal(feed.recordChartBook(book('BTC',now-2000)),false);
+  assert.equal(feed.recordChartBook(book('BTC',now-50000)),false);
+  const {assets}=game.state('viewer','btc').config;
+  for(const asset of assets.slice(0,2)){
+    assert.equal(asset.price,null);
+    assert.equal(asset.open,false);
+    assert.equal(asset.series.length,63);
+    assert.equal(asset.series[0].t,now-63000);
+    assert.equal(asset.series.at(-1).t,now-1000);
+    assert.equal(feed.sampleAtOrAfter(asset.symbol,now-5000,60000),null);
+    assert.equal(await feed.quote(asset),null);
+  }
+  assert.ok(feed.recordChartBook(book('BTC',now)));
+  const entry=feed.track(assets[0]);
+  feed.push(entry,now,'120','test');
+  assert.equal(feed.series('BTC',63).at(-1).p,120);
+  assert.equal(feed.series('BTC',63).length,64);
+  now+=11000;
+  feed.revive(entry,now);
+  assert.equal(feed.latest('BTC'),null);
+  assert.equal(feed.series('BTC',63).at(-1).p,120);
+  now+=65000;
+  assert.deepEqual(feed.series('BTC',63),[]);
+});
+
+test('a quiet stream falls back to a shared chart-only snapshot and cleans up',async t=>{
+  t.mock.timers.enable({apis:['setTimeout','setInterval','Date'],now:Date.parse('2026-12-22T01:00:00Z')});
+  let reads=0,closed=0;
+  const feed=new prices.PriceFeed({autoStart:false,fetchImpl:async()=>{
+    reads++;
+    return {ok:true,json:async()=>({BTC:'100',ETH:'101'})};
+  }});
+  const sent=[];
+  const socket={send:msg=>sent.push(JSON.parse(msg).subscription.coin),close:()=>closed++};
+  const stop=feed.watchCharts([{symbol:'BTC'},{symbol:'ETH'}],()=>socket);
+  socket.onopen();
+  assert.deepEqual(sent,['BTC','ETH']);
+  socket.onmessage({data:'bad json'});
+  socket.onmessage({data:JSON.stringify({channel:'l2Book',data:{coin:'BTC',time:Date.now(),levels:[[{px:'99'}],[{px:'101'}]]}})});
+  t.mock.timers.tick(1000);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(reads,1);
+  assert.equal(feed.latest('ETH'),null);
+  assert.equal(feed.series('ETH')[0].p,101);
+  assert.equal(feed.series('BTC').length,1);
+  stop();
+  t.mock.timers.tick(20000);
+  assert.equal(reads,1);
+  assert.equal(closed,1);
+});

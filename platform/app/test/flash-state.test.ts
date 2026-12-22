@@ -1,4 +1,5 @@
 import {expect, test} from 'vitest';
+import {fillHistory} from '../src/flash/flash-motion';
 import {capacity, latestSnapshot, position, type Snapshot} from '../src/flash/flash-state';
 
 const now=Date.parse('2026-12-22T01:00:00Z');
@@ -40,4 +41,13 @@ test('older replies cannot roll back a debit, flip or price refresh',()=>{
   const newer={...state,sequence:5};
   expect(latestSnapshot(newer,{...state,sequence:4})).toBe(newer);
   expect(latestSnapshot(state,newer)).toBe(newer);
+});
+
+
+test('late chart history extends the left edge without redrawing the live trail',()=>{
+  const trail=[{t:59000,p:90},{t:59100,p:93},{t:62100,p:95}];
+  const history=[{t:1000,p:88},{t:59000,p:92},{t:60000,p:94},{t:63000,p:100}];
+  expect(fillHistory(trail,history,62100)).toEqual([history[0],trail[0],trail[1],history[2],trail[2]]);
+  expect(fillHistory([],history,59000)).toEqual(history.slice(0,2));
+  expect(fillHistory(trail,[],62100)).toEqual(trail);
 });
