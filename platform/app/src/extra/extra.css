@@ -95,3 +95,24 @@
 }
 @keyframes thread-open{from{opacity:.4;transform:translateY(-6px)}}
 @keyframes like-rays{30%{opacity:1}to{transform:scale(1.7);opacity:0}}
+
+/* Confine the moving card to its lane without clipping the resting ink shadow. */
+.ex-swipe{display:grid;min-width:0;overflow:clip;margin-inline:-12px;padding-inline:12px}
+.ex-card{position:relative;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;cursor:grab}
+.ex-card img{-webkit-user-drag:none}
+.ex-card.is-drag{cursor:grabbing}
+.ex-card[aria-busy=true]{cursor:wait}
+.ex-card .qstamp{opacity:1;color:var(--ink);border-radius:12px;top:35%}
+.ex-card .qstamp--l.is-armed{background:var(--paper-2)}
+.ex-card .qstamp--r.is-armed{background:var(--sky)}
+.ex-choices button{display:flex;align-items:center;justify-content:center;gap:6px}
+.ex-choices svg{flex:none}
+.ex-card .qstamp--l ~ .ex-choices button:last-child,
+.ex-card .qstamp--r ~ .ex-choices button:first-child{opacity:.35}
+@media(prefers-reduced-motion:no-preference){
+  .ex-card:not(.is-drag){transition:transform var(--ax-release,300ms ease-out)}
+}
+@media(prefers-reduced-motion:reduce){
+  .ex-card{transform:none!important}
+  .ex-card .qstamp{animation:none;transform:none}
+}

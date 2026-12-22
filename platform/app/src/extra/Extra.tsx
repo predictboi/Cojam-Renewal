@@ -9,6 +9,7 @@ import {scene} from '../ui/scene';
 import {useWalletStore} from '../wallet/wallet';
 import {account,post} from '../api/mock/extraClient';
 import {useExtra,type Item} from './useExtra';
+import {SwipeCard} from './SwipeCard';
 import {Discussion} from './Discussion';
 import './extra.css';
 
@@ -66,6 +67,17 @@ export function Extra(){
   const history=items.filter(q=>q.choice).sort((a,b)=>b.picked-a.picked);
   const q=available.find(m=>m.id===selected)??available[0];
   const text=q?.text[lang];
+  async function pick(side:1|2){
+    if(busy || !q || q.closes<=time)return;
+    const result=await send('pick',{id:q.id,side});
+    if(!result)return;
+    const more=result.stats.nextReward&&result.items.some(m=>!m.choice&&m.closes>result.now);
+    select('');
+    setTime(result.now);
+    setSaved(q.id);
+    setPage(more?'open':'mine');
+    open(more?'':q.id);
+  }
   const remaining=(end:number)=>F.hms(Math.max(0,Math.ceil((end-time)/1000))).join(':');
   const title=tr('추가 예측','Extra predictions','追加予想','Dự đoán thêm');
   const statsLabel=tr('최근 7일 적중률','7-day accuracy','7日間の的中率','Tỷ lệ đúng 7 ngày');
@@ -89,28 +101,22 @@ export function Extra(){
         <strong>{stats.decided?Math.round(stats.hits/stats.decided*100)+'% · '+stats.hits+'/'+stats.decided:'—'}</strong></div>
       {!history.length&&<p className="ex-empty">{tr('아직 추가 예측에 참여하지 않았어요.','No extra picks yet.','まだ追加予想がありません。','Bạn chưa dự đoán thêm.')}</p>}
       {history.map(m=><RecordRow item={m} key={m.id} interactive/>)}
-    </>:q&&text?<article className="ex-card" key={q.id}>
+    </>:q&&text?<SwipeCard key={q.id} busy={busy} left={text.left} right={text.right} pick={pick}>
       <div className="ex-line"><b>{t('cat.'+q.category)}</b>
         <span>{tr('마감까지','Closes in','締切まで','Còn')} <strong>{remaining(q.closes)}</strong></span>
       </div>
       <QuestionTitle title={text.title}/>
       <div dangerouslySetInnerHTML={{__html:scene(q.category,artwork(q.category,q),q.symbol+' '+text.title)}}/>
       <div className="ex-rule">{text.rule}<small>{tr('판정 예정','Expected','判定予定','Dự kiến')} · {F.date(q.due,true)}</small></div>
-      <div className="ex-choices">{[1,2].map(side=><button key={side} disabled={busy} onClick={async()=>{
-        const result=await send('pick',{id:q.id,side});
-        if(!result)return;
-        const more=result.stats.nextReward&&result.items.some(m=>!m.choice&&m.closes>result.now);
-        select('');
-        setTime(result.now);
-        setSaved(q.id);
-        setPage(more?'open':'mine');
-        open(more?'':q.id);
-      }}>{side===1?text.left:text.right}</button>)}</div>
-      <small>{tr('선택 즉시 확정 · 적중 시','Final on tap · Correct pick','タップで確定・的中で','Chọn là chốt · Đúng')} +{stats.nextReward}P</small>
-      {available.length>1&&<button className="ex-expand" onClick={()=>select(available[(available.indexOf(q)+1)%available.length].id)}>
+      <div className="ex-choices">
+        <button disabled={busy} onClick={()=>void pick(1)}><Icon name="left" size={18}/>{text.left}</button>
+        <button disabled={busy} onClick={()=>void pick(2)}>{text.right}<Icon name="right" size={18}/></button>
+      </div>
+      <small>{tr('밀거나 누르면 확정 · 적중 시','Swipe or tap to lock in · Win','スワイプかタップで確定・的中で','Vuốt hoặc chạm để chốt · Đúng')} +{stats.nextReward}P</small>
+      {available.length>1&&<button className="ex-expand" disabled={busy} onClick={()=>select(available[(available.indexOf(q)+1)%available.length].id)}>
         {tr('다른 문제 보기','Another question','別の予想を見る','Xem câu khác')} {available.indexOf(q)+1}/{available.length}<Icon name="chev"/>
       </button>}
-    </article>:<p className="ex-empty">{stats.today>=24?tr('오늘 24문제를 모두 풀었어요.','All 24 extra picks complete.','今日の24問が完了しました。','Đã hoàn thành 24 câu hôm nay.'):
+    </SwipeCard>:<p className="ex-empty">{stats.today>=24?tr('오늘 24문제를 모두 풀었어요.','All 24 extra picks complete.','今日の24問が完了しました。','Đã hoàn thành 24 câu hôm nay.'):
       tr('지금 풀 수 있는 문제가 없어요. 매시 정각에 출처가 확인된 문제를 추가해요.','No open questions. We check for verified events every hour.','現在受付中の問題はありません。毎時、出典を確認して追加します。','Chưa có câu hỏi mở. Mỗi giờ chúng tôi kiểm tra và thêm sự kiện đã xác minh.')}</p>}
     <details><summary>{tr('참여와 보상 안내','How rewards work','参加と報酬','Quy tắc nhận điểm')}</summary>
       <p>{tr('매일 한국 시간 자정부터 참여 순서대로 1~5번째는 15P, 6~10번째는 10P, 이후는 5P를 적중 시 받아요. 하루 최대 195P예요. 출처가 늦으면 기다리고, 판정 예정 시각 24시간 뒤에도 확인되지 않으면 무효예요.',

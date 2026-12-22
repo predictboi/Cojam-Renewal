@@ -5,6 +5,7 @@
 // the sheet 130 ms while the stamp lands, then throws it. Guards: a tap within 400 ms of a pick is dropped, a swipe or a key
 // within 200 ms is queued. Differences from the prototype: React owns the card elements, so a thrown card is hidden (not
 // removed) after its throw, and restore() unhides it for Undo. The cards may sit in a display: contents wrapper.
+import { ARM, releaseSpeed, swipeSide } from './swipe';
 import { reduceMotion } from '../lib/fmt';
 
 export type Dir = 'l' | 'r';
@@ -23,7 +24,7 @@ type Card = HTMLElement & { _rm?: ReturnType<typeof setTimeout>; _fly?: ReturnTy
 
 export function createDeck(root: HTMLElement, o: DeckOpts = {}): DeckApi {
   const reduce = reduceMotion();
-  const ARM = 0.35, GUARD = 200, TAP_GUARD = 400, FLING = { far: 48, v: 0.6 }, SLOPE = 1.3;
+  const GUARD = 200, TAP_GUARD = 400;
   let guardUntil = 0, tapUntil = 0, queued: Dir | null = null, qTimer: ReturnType<typeof setTimeout> | undefined;
   const live = () => $$('.qcard:not(.is-out)', root) as Card[];
   const guarded = () => Date.now() < guardUntil;
@@ -169,7 +170,7 @@ export function createDeck(root: HTMLElement, o: DeckOpts = {}): DeckApi {
       dragFrame = 0;
       if (drag?.lock) feedback(drag.card, pendingX, pendingY, drag.width);
     });
-    const k = dx / drag.width, armed = Math.abs(k) >= ARM && Math.abs(dx) > SLOPE * Math.abs(dy);
+    const armed = swipeSide(dx, dy, drag.width) !== null;
     if (armed !== drag.armed) { drag.armed = armed; if (armed) buzz(5); }   // a light tick when the release would commit
   };
   const end = (e: PointerEvent) => {
@@ -180,13 +181,11 @@ export function createDeck(root: HTMLElement, o: DeckOpts = {}): DeckApi {
       feedback(d.card, pendingX, pendingY, d.width);
     }
     swallow = Date.now();
-    const dx = e.clientX - d.x, dy = e.clientY - d.y, w = d.width, ax = Math.abs(dx), sign = dx > 0 ? 1 : -1;
-    // release speed: the samples of the last 100 ms only, signed; the peak between two samples counts (a flick that slows in its last frame is still a flick)
-    const pts = d.pts.filter((p) => e.timeStamp - p.t <= 100), a = pts[0], b = pts[pts.length - 1];
-    let v = a && b.t > a.t ? Math.max(0, (sign * (b.x - a.x)) / (b.t - a.t)) : 0;
-    for (let i = 1; i < pts.length; i++) { const dt = pts[i].t - pts[i - 1].t; if (dt > 0) v = Math.max(v, (sign * (pts[i].x - pts[i - 1].x)) / dt); }
-    const fling = ax >= FLING.far && v >= FLING.v;
-    if (e.type !== 'pointercancel' && ax > SLOPE * Math.abs(dy) && (ax / w >= ARM || fling)) commit(d.card, sign > 0 ? 'r' : 'l', v, dx, dy, 'swipe'); else reset(d.card);
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    const v = releaseSpeed(d.pts, e.timeStamp, dx);
+    const side = swipeSide(dx, dy, d.width, v);
+    if (e.type !== 'pointercancel' && side) commit(d.card, side === 2 ? 'r' : 'l', v, dx, dy, 'swipe');
+    else reset(d.card);
   };
   const click = (e: MouseEvent) => {
     const b = (e.target as Element).closest('.choice') as HTMLButtonElement | null; if (!b || b.disabled) return;
