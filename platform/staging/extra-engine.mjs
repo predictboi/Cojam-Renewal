@@ -1,3 +1,4 @@
+import {migrateEarn} from './earn.mjs';
 import {migrateActivity} from './activity.mjs';
 import {chooseArt} from './art-choice.mjs';
 import {migrate,reconcile,dailyReport} from './ledger.mjs';
@@ -55,7 +56,7 @@ export function database(file){
     CREATE TABLE IF NOT EXISTS reactions(n INTEGER, player TEXT, kind TEXT, PRIMARY KEY(n,player,kind));
     CREATE TABLE IF NOT EXISTS notices(player TEXT PRIMARY KEY, enabled INTEGER);
   `);
-  atomic(db,()=>{migrateActivity(db);migrate(db)});
+  atomic(db,()=>{migrateActivity(db);migrate(db);migrateEarn(db)});
   return db;
 }
 export function atomic(db,fn){

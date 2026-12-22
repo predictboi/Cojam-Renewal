@@ -42,6 +42,7 @@ import Ranking from './screens/Ranking';
 import Staking from './screens/Staking';
 import Stakes from './screens/Stakes';
 import Wallet from './screens/Wallet';
+import {SuperEarn,AssetSend} from './wallet/Earn';
 import Convert from './screens/Convert';
 import Deposit from './screens/Deposit';
 import Withdraw from './screens/Withdraw';
@@ -170,6 +171,8 @@ export function App() {
       <Route path="/staking" element={<Guard><Staking /></Guard>} />
       <Route path="/stakes" element={<Guard><Stakes /></Guard>} />
       <Route path="/wallet" element={<Guard><Wallet /></Guard>} />
+      {QA_ROUND&&<Route path="/wallet/earn" element={<Guard><SuperEarn /></Guard>} />}
+      {QA_ROUND&&<Route path="/wallet/send/:asset" element={<Guard><AssetSend /></Guard>} />}
       <Route path="/convert" element={<Guard>{QA_ROUND ? <Navigate to="/wallet" replace/> : <Convert />}</Guard>} />
       <Route path="/deposit" element={<Guard>{QA_ROUND ? <Navigate to="/wallet" replace/> : <Deposit />}</Guard>} />
       <Route path="/withdraw" element={<Guard><Withdraw /></Guard>} />

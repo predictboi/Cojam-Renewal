@@ -1,3 +1,6 @@
+import {WalletAssets} from '../wallet/WalletAssets';
+import {useWalletStore} from '../wallet/wallet';
+import {account} from '../api/mock/extraClient';
 import {WalletHeader} from './WalletHeader';
 import {PointJournal} from '../extra/PointJournal';
 import {QA_ROUND} from '../api/mock/qaRound';
@@ -15,6 +18,7 @@ import { CONFIG } from '../config';
 
 export default function Wallet() {
   const st = usePreset();
+  const owner = useWalletStore(()=>account());
   const q = useWallet();
   const stake = useStakeTab();
   const cfg = useConfig();
@@ -38,9 +42,9 @@ export default function Wallet() {
       hit && t('pp.at', { p: hit.points, time: F.time(hit.landsAt) }),
     ].filter(Boolean).join('<span class="fact-sep" aria-hidden="true"></span>');
     body = (offline ? note('warn', t('w.offline')) : '') + (held ? hold(t('hold.wallet')) : '') +
-      '<section class="msec" aria-labelledby="ct-h">' + (err ? note('warn', t('e.rpc'), btn(t('common.retry'), { sm: true, icon: 'refresh', attrs: 'data-reload' })) : '') +
-      '<div class="mhero"><div class="lbl-row"><h2 class="lbl" id="ct-h">' + t('w.avail') + '</h2>' + (ko ? '<span class="sub">' + F.krw(ct) + '</span>' : '') + '</div><p class="fig fig--xl" id="ct-fig">' + (ct ? F.dec(ct) + '<small>CT</small>' : '<span class="is-zero">0 CT</span>') + '</p></div>' +
-      '<div class="acts">' + btn(t('w.deposit'), { icon: 'download', href: '/deposit', disabled: offline, id: 'dep' }) + btn(t('w.withdraw'), { icon: 'share', href: '/withdraw', disabled: offline, id: 'wd' }) + '</div>' +
+      (!QA_ROUND?'<section class="msec" aria-labelledby="ct-h">':'<section class="msec se-balances">') + (err ? note('warn', t('e.rpc'), btn(t('common.retry'), { sm: true, icon: 'refresh', attrs: 'data-reload' })) : '') +
+      (QA_ROUND ? '' : '<div class="mhero"><div class="lbl-row"><h2 class="lbl" id="ct-h">' + t('w.avail') + '</h2>' + (ko ? '<span class="sub">' + F.krw(ct) + '</span>' : '') + '</div><p class="fig fig--xl" id="ct-fig">' + (ct ? F.dec(ct) + '<small>CT</small>' : '<span class="is-zero">0 CT</span>') + '</p></div>' +
+      '<div class="acts">' + btn(t('w.deposit'), { icon: 'download', href: '/deposit', disabled: offline, id: 'dep' }) + btn(t('w.withdraw'), { icon: 'share', href: '/withdraw', disabled: offline, id: 'wd' }) + '</div>') +
       '<div class="list"><div class="wrow wrow--addr"><span>' + t('pp.addr') + '</span>' + addr(a, { id: 'copy-addr' }) + '</div>' +
       '<a class="wrow" href="' + stake.href + '"><span>' + t('tab.stake') + '</span><b id="staked">' + F.dec(d.staked) + ' <small>CT</small></b><span class="wrow-go"><span class="sr-only">' + t('s.mine', { n: d.openStakes }) + '</span><span aria-hidden="true">' + d.openStakes + '</span>' + icon('chev', 16) + '</span></a>' +
       // why KAIA matters is one tap away; on hold the player pays fees, which is a state, so it is a labelled fact
@@ -56,6 +60,7 @@ export default function Wallet() {
   }
   return (
     <Shell cls="is-wallet" tab="wallet" docTitle={t('w.title')} live={err ? stamp(48) : ''} head={<WalletHeader/>} pts={loading ? 'loading' : err ? 'stale' : ''}>
+      {QA_ROUND&&!loading&&q.data&&<WalletAssets key={owner} ct={q.data.ct} offline={offline}/>}
       <Html as="div" style={{ display: 'contents' }} html={body} />
       {QA_ROUND&&<PointJournal/>}
     </Shell>
