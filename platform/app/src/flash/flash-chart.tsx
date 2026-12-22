@@ -33,7 +33,7 @@ type Point = { t: number; p: number };
 const IDLE_SPAN = 60_000;
 /** Leave space for the approaching switch cutoff and finish line. */
 const LIVE_LEAD = 12_000;
-const GUTTER = 64;
+const GUTTER = 69;
 const TOP = 16;
 const BOTTOM = 24;
 /** Smallest visible range as a fraction of the price (0.04 %). */
@@ -104,13 +104,14 @@ export function FlashChart({ asset, series, price, offset, round = null, lang, l
     const observer = new ResizeObserver(resize);
     observer.observe(wrap);
 
-    let colors = { up: [80, 40, 247], down: [196, 43, 28], ink: [24, 23, 44], muted: [94, 93, 115], line: [227, 224, 238], surface: [255, 255, 255] };
+    let colors = { idle: [218, 255, 56], up: [80, 40, 247], down: [196, 43, 28], ink: [24, 23, 44], muted: [94, 93, 115], line: [227, 224, 238], surface: [255, 255, 255] };
     let font = 'system-ui, sans-serif';
     let styleAge = 1e9;
     const readStyle = () => {
       const style = getComputedStyle(wrap);
       const get = (name: string, fallback: Rgb) => parseColor(ctx, style.getPropertyValue(name), fallback);
       colors = {
+        idle: get('--flash-trace', colors.idle),
         up: get('--flash-up-fill', colors.up),
         down: get('--flash-down-fill', colors.down),
         ink: get('--flash-ink', colors.ink),
@@ -210,6 +211,8 @@ export function FlashChart({ asset, series, price, offset, round = null, lang, l
       while (first < trail.length - 1 && trail[first + 1]!.t < left) {
         first++;
       }
+      // Don't connect a stale off-screen sample across a market closure.
+      if (trail[first] && trail[first]!.t < left - 3000) first++;
       const pts = trail.slice(first);
       pts.push({ t: now, p: head.x });
       let min = head.x;
@@ -234,14 +237,14 @@ export function FlashChart({ asset, series, price, offset, round = null, lang, l
       }
       const yOf = (p: number) => TOP + (1 - (p - lo.x) / (hi.x - lo.x)) * plotH;
 
-      // Colour: the brand violet while idle; violet when the pick is winning, red when losing.
-      const ahead = r ? (head.x === r.startPrice ? null : (head.x > r.startPrice) === (r.direction === 'UP')) : null;
+      // Lime before entry and at parity. Mint and coral indicate the pick's position.
+      const ahead = r ? (target === r.startPrice ? null : (target > r.startPrice) === (r.direction === 'UP')) : null;
       if (r && ahead !== null) {
         win = reduced ? { x: ahead ? 1 : 0, v: 0 } : springStep(win.x, win.v, ahead ? 1 : 0, dt, 9);
       } else if (!r) {
         win = { x: 1, v: 0 };
       }
-      const tone = r ? mixRgb(colors.down, colors.up, win.x) : colors.up;
+      const tone = ahead === null ? colors.idle : mixRgb(colors.down, colors.up, win.x);
       const { ink, muted, line, surface } = colors;
       const digits = priceDigits(target);
 
@@ -254,7 +257,12 @@ export function FlashChart({ asset, series, price, offset, round = null, lang, l
       const headTagY = clampY(yOf(head.x));
       const rawStartY = r ? yOf(r.startPrice) : 0;
       // Keep the two tags apart when the price sits on the start line.
-      const startTagY = clampY(Math.abs(rawStartY - headTagY) < 19 ? headTagY + (rawStartY >= headTagY ? 19 : -19) : rawStartY);
+      let startTagY = clampY(rawStartY);
+      if (Math.abs(startTagY - headTagY) < 20) {
+        const below = rawStartY >= headTagY;
+        startTagY = below ? headTagY + 20 : headTagY - 20;
+        if (startTagY > height - 10 || startTagY < 10) startTagY = below ? headTagY - 20 : headTagY + 20;
+      }
       const { step, ticks } = niceTicks(lo.x, hi.x, 4);
       const axisDigits = tickDigits(step, 0);
       ctx.font = `600 11px ${font}`;
@@ -382,7 +390,7 @@ export function FlashChart({ asset, series, price, offset, round = null, lang, l
         const w = plotW / 30;
         for (const [time, bar] of bars) {
           const x = xOf(Math.min(time + 1500, now));
-          ctx.fillStyle = bar.close >= bar.open ? '#00896e' : rgba(colors.down, 1);
+          ctx.fillStyle = rgba(bar.close >= bar.open ? colors.up : colors.down, 1);
           ctx.fillRect(x - 0.75, yOf(bar.high), 1.5, yOf(bar.low) - yOf(bar.high));
           ctx.fillRect(x - w / 2, yOf(Math.max(bar.open, bar.close)), w, Math.max(2, Math.abs(yOf(bar.open) - yOf(bar.close))));
         }
@@ -390,8 +398,8 @@ export function FlashChart({ asset, series, price, offset, round = null, lang, l
       // Close both areas at the plot floor, even when the price drops below entry.
         if (b < 0.98) {
           const fill = ctx.createLinearGradient(0, TOP, 0, TOP + plotH);
-          fill.addColorStop(0, rgba(colors.up, 0.2 * (1 - b)));
-          fill.addColorStop(1, rgba(colors.up, 0));
+          fill.addColorStop(0, rgba(colors.idle, 0.25 * (1 - b)));
+          fill.addColorStop(1, rgba(colors.idle, 0));
           ctx.fillStyle = fill;
           trace(TOP + plotH);
           ctx.fill();
@@ -448,7 +456,7 @@ export function FlashChart({ asset, series, price, offset, round = null, lang, l
             const at = lerp(-80, headX + 80, cycle / 0.55);
             const sweep = ctx.createLinearGradient(at - 70, 0, at + 70, 0);
             sweep.addColorStop(0, rgba(surface, 0));
-            sweep.addColorStop(0.5, rgba(surface, 0.75));
+            sweep.addColorStop(0.5, rgba(ink, 0.8));
             sweep.addColorStop(1, rgba(surface, 0));
             ctx.strokeStyle = sweep;
             trace();
@@ -473,7 +481,7 @@ export function FlashChart({ asset, series, price, offset, round = null, lang, l
         ctx.globalAlpha = b;
         ctx.font = `700 10.5px ${font}`;
         const w = ctx.measureText(text.toBeat).width + 14;
-        const above = headY > startY || startY - 24 < TOP;
+        const above = headY > startY || startY + 22 > TOP + plotH;
         const py = above && startY - 24 >= TOP - 6 ? startY - 22 : startY + 5;
         pill(ctx, 6, py, w, 17, 8.5);
         ctx.fillStyle = rgba(ink, 1);
@@ -526,8 +534,8 @@ export function FlashChart({ asset, series, price, offset, round = null, lang, l
           ctx.strokeStyle = rgba(ink, 0.55);
           ctx.stroke();
         }
-        ctx.fillStyle = filled ? '#fff' : rgba(ink, 1);
-        ctx.fillText(label, width - 6, cy + 0.5);
+        ctx.fillStyle = filled ? rgba(surface, 1) : rgba(ink, 1);
+        ctx.fillText(label, width - 6, cy + 0.5, w - 10);
       };
       if (r && b > 0.5) {
         tag(r.startPrice, startTagY, false);
@@ -540,7 +548,8 @@ export function FlashChart({ asset, series, price, offset, round = null, lang, l
       ctx.lineTo(plotW, Math.round(headY) + 0.5);
       ctx.stroke();
       ctx.setLineDash([]);
-      tag(head.x, headTagY, true);
+      // The curve eases between samples. Both price readouts show the quoted value.
+      tag(target, headTagY, true);
     };
 
     let raf = 0;

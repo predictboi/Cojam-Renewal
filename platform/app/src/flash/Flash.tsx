@@ -1,7 +1,7 @@
 import {useLayoutEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
-import {ChartCandlestick, ChevronRight, Clock3, History, TrendingUp, Zap} from 'lucide-react';
+import {ArrowDownRight, ArrowUpRight, ChartCandlestick, ChevronRight, Clock3, History, TrendingUp, Zap} from 'lucide-react';
 import {Shell} from '../ui/kit';
 import {useLang, t as translate} from '../i18n';
 import {inlineText} from '../i18n/inline';
@@ -11,6 +11,7 @@ import {FlashChart} from './flash-chart';
 import {ActivePick,FlashBoard,Movement,StakeField} from './flash-board';
 import {fill,flashCopy} from './flash-copy';
 import {fmtPrice,fmtSigned,fmtWhen} from './flash-format';
+import {payoutFor, roundProgress} from './flash-math';
 import {useClock} from './use-flash-motion';
 import {AssetLogo} from './AssetLogo';
 import type {FlashRound} from './flash-types';
@@ -25,18 +26,32 @@ type Row={rank:number;mine:boolean;net:number;wins:number;n:number;name:string};
 function Ranking({game}:{game:FlashGame}){
   const {lang,t,tr}=useCopy();
   const [period,choose]=useState('day');
-  const q=useQuery({queryKey:['flashRanks',game.key,period],refetchInterval:15000,retry:1,
+  const q=useQuery({queryKey:['flashRanks',game.key,period],enabled:game.key!=='pending',refetchInterval:15000,retry:1,
     queryFn:({signal})=>post<Row[]>(game.key,{action:'flashRanks',period},signal)});
+  const mine=q.data?.find(row=>row.mine);
+  const stats=(r:Row)=>tr(r.n+'회 · '+r.wins+'회 적중',r.wins+' / '+r.n+' correct',r.n+'回中'+r.wins+'回的中',r.wins+'/'+r.n+' lần đúng');
+  const title=tr('플래시 랭킹','Flash rankings','フラッシュランキング','Xếp hạng Flash');
   return <section className="fm-ranking">
-    <div className="fm-line"><strong>{t.rankNote}</strong>
-      <div className="fm-period">{['day','all'].map(p=><button key={p} aria-pressed={period===p} onClick={()=>choose(p)}>{p==='day'?t.rank24h:t.rankAll}</button>)}</div>
+    <div className="fm-line">
+      <h2>{title}</h2>
+      <div className="fm-period" data-all={period==='all'}>{['day','all'].map(p=><button key={p} aria-pressed={period===p} onClick={()=>choose(p)}>{p==='day'?t.rank24h:t.rankAll}</button>)}</div>
     </div>
-    {q.isError?<button onClick={()=>void q.refetch()}>{t.retry}</button>:!q.data?<p>{t.loading}</p>:!q.data.length?<p>{t.rankEmpty}</p>:
-    q.data.map(r=><div key={r.rank} className="fm-rank" data-me={r.mine}>
-      <strong>{r.rank}</strong><span>{r.name} {r.mine&&t.rankMe}
-      <small>{tr(r.n+'회 · '+r.wins+'회 적중',r.wins+' wins in '+r.n,r.n+'回中'+r.wins+'回的中',r.wins+'/'+r.n+' lần đúng')}</small></span>
-      <b>{fmtSigned(lang,r.net)}P</b>
-    </div>)}
+    <div className="fm-score">
+      <b><Zap size={15} fill="currentColor"/>{tr('내 순위','My rank','自分の順位','Hạng của tôi')}</b>
+      {mine?<><div><strong>#{mine.rank}</strong><span data-loss={mine.net<0}>{fmtSigned(lang,mine.net)}P</span></div>
+        <small>{stats(mine)}</small></>:<p>{q.isError?t.errUNAVAILABLE:!q.data?t.loading:
+          tr('예측이 정산되면 순위가 표시돼요.','Your rank appears after a round settles.','精算後に順位が表示されます。','Thứ hạng sẽ hiện sau khi có kết quả.')}</p>}
+    </div>
+    {q.isError?<button className="btn" onClick={()=>void q.refetch()}>{t.retry}</button>:!q.data?null:!q.data.length?<p className="fm-empty">{t.rankEmpty}</p>:<>
+      <div className="fm-line fm-rank-title"><strong>TOP 20</strong><span>{t.rankNote}</span></div>
+      <ol className="fm-leaders">
+        {q.data.filter(r=>r.rank<=20).map(r=><li key={r.rank} className="fm-rank" data-me={r.mine} data-place={r.rank}>
+          <strong>{r.rank}</strong>
+          <span><b>{r.name}</b> {r.mine&&<em>{tr('나','Me','自分','Tôi')}</em>}<small>{stats(r)}</small></span>
+          <b data-loss={r.net<0}>{fmtSigned(lang,r.net)}P</b>
+        </li>)}
+      </ol>
+    </>}
   </section>;
 }
 function RecordRow({r,summary=false}:{r:FlashRound;summary?:boolean}){
@@ -65,6 +80,8 @@ function Single({game,selected,select}:{game:FlashGame;selected:string;select:(a
   const asset=config.assets.find(a=>a.id===selected)!;
   const view=game.views[selected],r=view?.round;
   const active=view?.kind==='active';
+  const remaining=active && r ? roundProgress(r,now,0) : null;
+  const seconds=active && r ? Math.ceil(Math.max(0,Date.parse(r.endAt)-Math.max(now,Date.parse(r.startAt)))/1000) : config.durationSec;
   const ready=asset.open&&!!asset.priceAt&&now-Date.parse(asset.priceAt)<8000&&!game.configError;
   const insufficient=stake>(game.balance??0);
   const blocked=!ready||!config.enabled||!!game.busy||insufficient||stake<config.minStake||stake>config.maxStake;
@@ -90,19 +107,22 @@ function Single({game,selected,select}:{game:FlashGame;selected:string;select:(a
         round={r&&active?{startPrice:r.startPrice,direction:r.direction,startAt:Date.parse(r.startAt),referenceAt:Date.parse(r.referenceAt!),lockAt:Date.parse(r.lockAt),endAt:Date.parse(r.endAt)}:null}
         candles={candles} labels={{toBeat:t.toBeat,lock:t.lockZone}} emptyLabel={asset.price?t.loading:t.priceLoading}/>
       <div className="fm-line fm-source"><span>Hyperliquid · {tr('호가 기반','Order book','板価格','Sổ lệnh')}</span>
-        <span><Clock3 size={14}/>60s</span></div>
+        {remaining!==null && <div className="fm-track" data-urgent={remaining<=.25} aria-hidden="true">
+          <i style={{transform:'scaleX('+remaining+')'}}/>
+        </div>}
+        <span><Clock3 size={14}/>{seconds}s</span></div>
     </div>
     {r?<section className="fm-ticket" aria-live="polite">
       <RecordRow r={r} summary/>
       {active?<div className="fm-active"><ActivePick key={r.id} game={game} round={r} now={now} t={t} lang={lang} openChart={select} inChart/></div>:
         <button className="btn btn-primary btn-block" onClick={()=>game.dismiss(selected)}>{t.again}</button>}
     </section>:!config.enabled?null:
-    <section className="fm-ticket">
-      <div className="fm-line"><b>{t.stake}</b><span>{insufficient?t.insufficient:stake>=config.minStake&&stake<=config.maxStake?fill(t.ifWin,{payout:stake*2}):''}</span></div>
+    <section className="fm-ticket fm-order">
+      <div className="fm-stake-label"><b>{t.stake}</b><span data-short={insufficient}>{insufficient?t.insufficient:stake>=config.minStake&&stake<=config.maxStake?fill(t.ifWin,{payout:payoutFor(stake,config.payoutMultiplierBps)}):''}</span></div>
       <StakeField config={config} t={t} value={stake} setValue={setStake} busy={!!game.busy} balance={game.balance??0}/>
       <div className="fm-actions">{(['UP','DOWN'] as const).map(dir=>
         <button key={dir} className="flash-go" data-dir={dir} disabled={blocked}
-          onClick={()=>void game.placeMany([{asset:selected,direction:dir}],stake)}>{dir==='UP'?'↗':'↘'} {dir} · {stake}P</button>)}</div>
+          onClick={()=>void game.placeMany([{asset:selected,direction:dir}],stake)}>{dir==='UP'?<ArrowUpRight/>:<ArrowDownRight/>} {dir} <span>{stake}P</span></button>)}</div>
     </section>}
   </>;
 }
