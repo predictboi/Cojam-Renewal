@@ -57,7 +57,6 @@
 .flash-dialog details>p{font-size:14px;margin-bottom:8px}
 .fm-period button{padding:0 12px}
 .fm-record,.fm-rank{padding:10px 0;border-bottom:1px solid var(--flash-line);display:grid;gap:4px}
-.fm-record p{font-size:13px}
 .fm-rank{grid-template-columns:32px 1fr auto;align-items:center;padding:10px}
 .fm-rank small{display:block;color:var(--ink-2)}
 .fm-rank[data-me=true]{background:var(--flash-panel);border-radius:12px}
@@ -65,25 +64,19 @@
 .fm-active>button{padding:10px;min-height:54px;border-radius:14px;font-weight:800;background:var(--flash-up-soft);color:var(--flash-up)}
 .fm-active>.mx-current{display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;background:var(--ink);color:white}
 .fm-active .mx-confirm{grid-column:1/-1}
-.fm-active .mx-flip svg{vertical-align:middle;margin-right:4px}
 .flash-dialog .mx-confirm button{font-size:13px}
 .fm-error{color:var(--flash-down);border:1px solid;border-radius:12px;padding:10px}
-.flash-dialog .mx-row{grid-template-columns:minmax(0,1.3fr) .55fr 1fr 1fr;gap:5px;padding:7px 0;min-height:64px}
-.flash-dialog .mx-rows{max-height:clamp(220px,44dvh,480px)}
-.flash-dialog .mx-ticket{padding:10px}
-.flash-dialog .mx-asset{font-size:12px}
 .flash-dialog .mx-move{font-weight:750}
-.mx-asset .mx-move{display:none}
-.flash-dialog .mx-row>button:not(.mx-asset){padding:4px;font-size:12px;gap:3px}
-.flash-dialog .mx-row .mx-spark{width:100%}
+.fm-basis{font-size:13px;color:var(--flash-muted)}
+.fm-ticket .fm-record{padding:4px 0 9px}
+.fm-ticket .fm-active .mx-flip{display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px}
+.fm-active .mx-flip svg{flex:none;margin:0}
 @media(max-width:374px){
-  .fm-entry strong,.mx-row button[data-dir] svg{display:none}
+  .fm-ticket .fm-basis{font-size:12px}
+  .fm-entry strong{display:none}
   .fm-actions button{font-size:14px}
-  .flash-dialog .mx-row{grid-template-columns:minmax(0,1.35fr) 0 1fr 1fr}
-  .mx-row .mx-spark{visibility:hidden}
 }
 .fm-active .mx-current:disabled{opacity:1;cursor:default}
 @media(max-height:860px){
   .flash-dialog{gap:9px}
-  .flash-dialog .mx-rows{max-height:clamp(190px,calc(100dvh - 500px),352px)}
 }

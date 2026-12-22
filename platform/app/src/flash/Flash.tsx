@@ -39,12 +39,15 @@ function Ranking({game}:{game:FlashGame}){
     </div>)}
   </section>;
 }
-function RecordRow({r}:{r:FlashRound}){
+function RecordRow({r,summary=false}:{r:FlashRound;summary?:boolean}){
   const {lang,t,tr}=useCopy();
   return <div className="fm-record">
     <div className="fm-line"><b>{r.assetName} · {r.direction}</b><strong data-result={r.status}>{t[`s${r.status}`]} {r.status!=='OPEN'&&fmtSigned(lang,r.payout-r.initialStake)+'P'}</strong></div>
-    <small>{fmtWhen(lang,r.startAt)} · {r.initialStake}P {r.feePaid>0&&' · '+fill(t.feeNote,{fee:r.feePaid})}</small>
-    <p>{r.changes?t.switchPrice:t.startPrice} {fmtPrice(lang,r.startPrice)}{r.settlePrice!==null&&' → '+fmtPrice(lang,r.settlePrice)}</p>
+    {!summary&&<small>{fmtWhen(lang,r.startAt)} · {r.initialStake}P {r.feePaid>0&&' · '+fill(t.feeNote,{fee:r.feePaid})}</small>}
+    <div className="fm-line fm-basis">
+      <span>{r.changes?t.switchPrice:t.startPrice} {fmtPrice(lang,r.startPrice)}{r.settlePrice!==null&&' → '+fmtPrice(lang,r.settlePrice)}</span>
+      {summary&&<b>{r.initialStake}P{r.feePaid>0&&' · '+fill(t.feeNote,{fee:r.feePaid})}</b>}
+    </div>
     {r.status==='REFUNDED'&&<small>{r.refundReason==='TIE'?tr('동일 가격','Tie','同値','Hòa'):t.priceStale} · {r.payout}P</small>}
   </div>;
 }
@@ -90,7 +93,7 @@ function Single({game,selected,select}:{game:FlashGame;selected:string;select:(a
         <span><Clock3 size={14}/>60s</span></div>
     </div>
     {r?<section className="fm-ticket" aria-live="polite">
-      <RecordRow r={r}/>
+      <RecordRow r={r} summary/>
       {active?<div className="fm-active"><ActivePick key={r.id} game={game} round={r} now={now} t={t} lang={lang} openChart={select} inChart/></div>:
         <button className="btn btn-primary btn-block" onClick={()=>game.dismiss(selected)}>{t.again}</button>}
     </section>:!config.enabled?null:

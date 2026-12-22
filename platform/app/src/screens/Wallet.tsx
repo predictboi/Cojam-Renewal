@@ -45,7 +45,7 @@ export default function Wallet() {
       '<a class="wrow" href="' + stake.href + '"><span>' + t('tab.stake') + '</span><b id="staked">' + F.dec(d.staked) + ' <small>CT</small></b><span class="wrow-go"><span class="sr-only">' + t('s.mine', { n: d.openStakes }) + '</span><span aria-hidden="true">' + d.openStakes + '</span>' + icon('chev', 16) + '</span></a>' +
       // why KAIA matters is one tap away; on hold the player pays fees, which is a state, so it is a labelled fact
       '<div class="wrow"><span class="wrow-l">KAIA' + qbtn('kaia', 'KAIA') + '</span><b>' + F.dec(d.kaia, 4) + ' <small>KAIA</small></b>' + (held ? '<small class="fact"><b>' + t('pp.youpay') + '</b></small>' : '') + '</div></div></section>' +
-      '<section class="msec" aria-labelledby="pt-h"><div class="mhero"><h2 class="lbl lbl--q" id="pt-h">' + t('w.points') + qbtn('points', t('w.points')) + '</h2><p class="fig" id="pt-fig">' + (pts ? F.int(pts) + '<small>P</small>' : '<span class="is-zero">0P</span>') + '</p></div>' +
+      '<section class="msec" aria-labelledby="pt-h"><div class="mhero point-balance"><h2 class="lbl lbl--q" id="pt-h">' + t('w.points') + qbtn('points', t('w.points')) + '</h2><p class="fig" id="pt-fig">' + (pts ? F.int(pts) + '<small>P</small>' : '<span class="is-zero">0P</span>') + '</p></div>' +
       (pointFacts ? '<p class="fact">' + pointFacts + '</p>' : '') +
       (QA_ROUND ? '<button type="button" class="convert-soon" disabled><span>' + icon('lock',16) + t('w.convert') + '</span><b lang="en">Coming soon</b></button>' :
         '<div class="wconvert">' + btn(t('w.convert'), { kind: 'primary', block: true, href: '/convert', disabled: offline || held, id: 'convert' }) + '</div>') +
@@ -55,7 +55,7 @@ export default function Wallet() {
         '<a class="linkish" id="scan" translate="no" href="' + explorer + '/address/' + a + '" target="_blank" rel="noopener" aria-label="' + esc(t('w.scan')) + '">Kaiascan' + icon('ext', 16) + '</a></div>');
   }
   return (
-    <Shell tab="wallet" docTitle={t('w.title')} live={err ? stamp(48) : ''} head={<WalletHeader/>} pts={loading ? 'loading' : err ? 'stale' : ''}>
+    <Shell cls="is-wallet" tab="wallet" docTitle={t('w.title')} live={err ? stamp(48) : ''} head={<WalletHeader/>} pts={loading ? 'loading' : err ? 'stale' : ''}>
       <Html as="div" style={{ display: 'contents' }} html={body} />
       {QA_ROUND&&<PointJournal/>}
     </Shell>

@@ -4,7 +4,7 @@
 // a capital letter must pass the EIP-55 checksum.
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getAddress, isAddress, zeroAddress, type Address } from 'viem';
+import { getAddress, type Address } from 'viem';
 import { useConfig, useWallet } from '../api';
 import { t } from '../i18n';
 import { esc, F, parseAmount } from '../lib/fmt';
@@ -13,6 +13,10 @@ import { AmountField, Html, Shell } from '../ui/kit';
 import { useOffline, usePreset } from '../state/app';
 import { runTx, showTx, useTx, useTxBusy, type TxCfg } from '../ui/tx';
 import { actions } from '../chain/chain';
+import { ScanQrCode } from 'lucide-react';
+import { RecipientScanner } from './RecipientScanner';
+import { qrRecipient, recipientError } from '../lib/recipient';
+import { sheet, toast } from '../state/ui';
 import { DESIGN } from '../api/mock';
 
 const GOOD = '0x52908400098527886E0F7030069857D2E4169EE7';
@@ -36,13 +40,16 @@ export default function Withdraw() {
   const blocked = loading || offline;
 
   const v = to.trim();
-  let e1 = '';
-  if (!v) e1 = touched ? 'x.e.empty' : '';
-  else if (!/^0x[0-9a-fA-F]{40}$/.test(v)) e1 = 'x.e.bad';
-  else if (!isAddress(v, { strict: true })) e1 = 'pp.x.sum';   // EIP-55: any capital letter means the checksum must be right
-  else if (v.toLowerCase() === zeroAddress) e1 = 'x.e.zero';
-  else if (me && v.toLowerCase() === me.toLowerCase()) e1 = 'x.e.own';
-  else if (contracts.includes(v.toLowerCase())) e1 = 'x.e.contract';
+  const e1 = v || touched ? recipientError(v, me, contracts) : '';
+  const scan = () => sheet.open(<RecipientScanner accept={raw=>{
+    const address=qrRecipient(raw,cfg.data?.chainId);
+    if (!address) return 'x.qr.invalid';
+    const error=recipientError(address,me,contracts);
+    if (error) return error;
+    setTo(address);
+    setTouched(true);
+    return '';
+  }}/>);
   const p = parseAmount(amt), a = p.value || 0;
   let e2 = '', fix = '';
   // one rule and one sentence for amounts, as on Staking: a number, up to 4 decimals, not more than the balance
@@ -74,10 +81,12 @@ export default function Withdraw() {
   }, [st, !!q.data]);
 
   const paste = async () => {
-    setTouched(true);
-    let s = '';
-    try { s = await navigator.clipboard.readText(); } catch { /* */ }
-    setTo(s.trim());
+    try {
+      const s=(await navigator.clipboard.readText()).trim();
+      if (!s) throw new Error();
+      setTo(s);
+      setTouched(true);
+    } catch { toast(t('x.paste.error')); }
   };
   useEffect(() => { const h = (e: MouseEvent) => { const f = (e.target as Element).closest?.('[data-fix]'); if (f) setAmt(F.dec(+f.getAttribute('data-fix')!)); }; document.addEventListener('click', h); return () => document.removeEventListener('click', h); }, []);
   // the field cannot show 42 characters: a valid address is repeated in full, grouped as on the wallet, so it can be checked by eye
@@ -97,7 +106,7 @@ export default function Withdraw() {
     </div>
   );
   return (
-    <Shell tab="wallet" back="/wallet" title={t('x.title')} pin={pin} pts={loading ? 'loading' : ''}>
+    <Shell cls="is-withdraw" tab="wallet" back="/wallet" title={t('x.title')} pin={pin} pts={loading ? 'loading' : ''}>
       <>
         {offline && <Html as="div" style={{ display: 'contents' }} html={note('warn', t('x.offline'))} />}
         <section className="msec">
@@ -105,8 +114,11 @@ export default function Withdraw() {
             <div className="field-label"><label htmlFor="to"><b>{t('x.to')}</b></label></div>
             <div className={'field-box field-box--text field-box--mono' + (blocked ? ' is-off' : '') + (e1 ? ' is-error' : '') + (v && !e1 ? ' is-ok' : '')}>
               <input id="to" name="to" type="text" inputMode="text" autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="0x…" value={to}
-                aria-describedby="to-msg" aria-invalid={e1 ? 'true' : 'false'} disabled={blocked} onChange={(e) => { setTouched(true); setTo(e.target.value); }} onBlur={() => setTouched(true)} />
+                aria-describedby="to-msg" aria-invalid={e1 ? 'true' : 'false'} disabled={blocked} onChange={(e) => { setTouched(true); setTo(e.target.value); }} onBlur={e => { if (!e.currentTarget.parentElement?.contains(e.relatedTarget)) setTouched(true); }} />
               <button type="button" className="field-max" id="paste" disabled={blocked} onClick={paste}>{t('x.paste')}</button>
+              <button type="button" className="scan-btn" id="scan-recipient" aria-label={t('x.qr.title')} aria-haspopup="dialog" disabled={blocked} onClick={scan}>
+                <ScanQrCode size={21} strokeWidth={2.2}/>
+              </button>
             </div>
             <div className={'field-msg field-msg--stack' + (e1 ? ' is-error' : '')} id="to-msg" aria-live="polite" dangerouslySetInnerHTML={{ __html: toMsg }} />
           </div>

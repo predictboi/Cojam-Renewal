@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="114" height="80" viewBox="0 0 114 80" fill="none">
+  <ellipse cx="58" cy="71" rx="45" ry="5" fill="#dfe6fa"/>
+  <g stroke="#0b1530" stroke-width="2.4" stroke-linejoin="round">
+    <g transform="rotate(-9 37 59)">
+      <path d="M12 52v9c0 12 49 12 49 0v-9" fill="#89a5ff"/>
+      <ellipse cx="36.5" cy="52" rx="24.5" ry="8" fill="#cfe1ff"/>
+      <path d="M12 41v9c0 12 49 12 49 0v-9" fill="#98b4ff"/>
+      <ellipse cx="36.5" cy="41" rx="24.5" ry="8" fill="#e3eeff"/>
+      <path d="M21 48v8m7-7v9m-7 1v8m7-6v8" stroke-width="1.7"/>
+    </g>
+    <g transform="rotate(15 72 40)">
+      <circle cx="68" cy="43" r="29" fill="#8fbb29"/>
+      <circle cx="73" cy="39" r="29" fill="#daff40"/>
+      <circle cx="73" cy="39" r="22.5" stroke="#9cbf23" stroke-width="1.6"/>
+      <path d="M53 34a21 21 0 0 1 14-15" stroke="white" stroke-width="3.5" stroke-linecap="round"/>
+      <path fill="#0b1530" stroke="none" fill-rule="evenodd" d="M64 26h11c15 0 15 19 0 19h-4v8h-7zm7 6v7h4c5 0 5-7 0-7z"/>
+    </g>
+    <path d="m26 6 2.7 7.3L36 16l-7.3 2.7L26 26l-2.7-7.3L16 16l7.3-2.7z" fill="#daff40" stroke-width="2"/>
+    <path d="M102 7v10m-5-5h10M5 29h6m-3-3v6" stroke="#2843c7" stroke-linecap="round"/>
+  </g>
+</svg>

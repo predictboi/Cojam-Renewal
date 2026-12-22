@@ -1,0 +1,21 @@
+import {expect, test} from 'vitest';
+import {qrRecipient,recipientError} from '../src/lib/recipient';
+const address='0x52908400098527886E0F7030069857D2E4169EE7';
+test('only plain address and address-only URIs on the active chain are accepted',()=>{
+  expect(qrRecipient(' '+address+'\n',8217)).toBe(address);
+  expect(qrRecipient('ethereum:'+address+'@8217',8217)).toBe(address);
+  expect(qrRecipient('kaia:'+address,8217)).toBe(address);
+  for(const value of ['ethereum:'+address+'@1','ethereum:'+address+'?value=1','ethereum:'+address+'/transfer?address='+address,'https://example.org/'+address,address+'abcd','javascript:'+address]){
+    expect(qrRecipient(value,8217)).toBe('');
+  }
+});
+test('QR and manually entered recipients share withdrawal validation',()=>{
+  const check=(a:string,own='',contracts:string[]=[])=>recipientError(a,own,contracts);
+  expect(check(address)).toBe('');
+  expect(check(address.toLowerCase())).toBe('');
+  expect(check('0x'+'0'.repeat(40))).toBe('x.e.zero');
+  expect(check(address.replace('E','e'))).toBe('pp.x.sum');
+  expect(check(address,address.toLowerCase())).toBe('x.e.own');
+  expect(check(address,'',[address])).toBe('x.e.contract');
+  expect(check('<html>')).toBe('x.e.bad');
+});

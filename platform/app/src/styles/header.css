@@ -306,3 +306,31 @@
 .app .convert-soon{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;min-height:48px;padding:9px 14px;border:1px solid var(--line);border-radius:16px;background:var(--paper-2);color:var(--ink-2);font:inherit;font-size:14px;font-weight:750;opacity:1;cursor:default}
 .app .convert-soon span{display:inline-flex;align-items:center;gap:6px}
 .app .convert-soon b{padding:4px 9px;border-radius:20px;color:var(--accent);background:var(--accent-tint);font-size:12px;white-space:nowrap}
+
+/* The KAIA row owns its lower divider. Avoid stacking a grid gap on top. */
+.app.is-wallet .pg{row-gap:0}
+.app.is-wallet .wrow{padding-block:0}
+.app.is-wallet .msec+.msec{padding-top:10px}
+.app.is-wallet .point-balance{grid-template-columns:minmax(0,1fr) clamp(76px,25vw,104px);align-items:center}
+.point-balance::after{content:"";grid-column:2;grid-row:1/3;align-self:center;width:100%;aspect-ratio:114/80;background:url('/assets/point-coins.svg') center/contain no-repeat}
+.point-balance .fig{overflow-wrap:anywhere}
+.app.is-wallet .pg>.ex-journal{margin-top:6px}
+.app .field-box--fig .field-max,.app.is-withdraw .field-max,.app.is-withdraw .scan-btn{
+ display:inline-flex;justify-content:center;align-items:center;position:relative;align-self:center;min-width:48px;min-height:34px;
+ border:0;border-radius:11px;padding:0 12px;background:var(--paper-2);color:var(--accent);font:inherit;font-size:14px;font-weight:800;text-decoration:none;white-space:nowrap;flex:none
+}
+.app .field-box--fig .field-max,.app.is-withdraw .scan-btn{margin-right:7px}
+.app.is-withdraw .scan-btn{min-width:36px;padding:0;background:var(--lime);color:var(--ink)}
+.app.is-withdraw .field-box{gap:6px}
+.app .field-box--fig .field-max::before,.app.is-withdraw :is(.field-max,.scan-btn)::before{content:"";position:absolute;inset:-5px 0}
+.app.is-withdraw .scan-btn::before{inset:-5px -3px}
+.app.is-withdraw :is(.field-max,.scan-btn):active{transform:scale(.96)}
+.app.is-withdraw :is(.field-max,.scan-btn):disabled{opacity:.55}
+.recipient-scanner{display:grid;gap:14px;padding-bottom:6px}
+.scan-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.scan-title button{display:grid;place-items:center;flex:none;color:var(--ink);background:var(--paper-2);border:0;border-radius:50%;width:44px;height:44px}
+.scan-preview{position:relative;isolation:isolate;display:grid;place-items:center;aspect-ratio:1;width:min(100%,43dvh,360px);justify-self:center;border-radius:22px;overflow:hidden;background:var(--ink);color:white}
+.scan-preview video{position:absolute;width:100%;height:100%;object-fit:cover;z-index:-1}
+.scan-preview span{position:absolute;inset:10%;border:2px solid var(--lime);border-radius:18px;box-shadow:0 0 0 100vmax #0b153050}
+.recipient-scanner p{font-size:14px;line-height:1.5;color:var(--ink-2);text-align:center;text-wrap:balance}
+.recipient-scanner [role=alert]{background:var(--paper-2);padding:16px;border-radius:14px;color:var(--ink)}

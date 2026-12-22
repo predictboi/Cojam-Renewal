@@ -83,7 +83,8 @@ type BoardProps = { game: FlashGame; t: FlashCopy; lang: Lang; openChart: (asset
 export function ActivePick({ game, round, now, t, lang, openChart, inChart }: BoardProps & { inChart?: boolean; round: FlashRound; now: number }) {
   const [confirm, setConfirm] = useState(false);
   const block = flipBlock(round, now, 0);
-  const seconds = (at: string) => fill(t.shortTime, { s: Math.max(0, Math.ceil((Date.parse(at) - now) / 1000)) });
+  // A new pick can arrive between ticks. Never show more than its full duration.
+  const seconds = (at: string) => fill(t.shortTime, { s: Math.max(0, Math.ceil((Date.parse(at) - Math.max(now, Date.parse(round.startAt))) / 1000)) });
   const preview = flipPreview(round.stake, round.changeFeeBps);
   const next = opposite(round.direction);
   if (confirm && !block) {
@@ -121,10 +122,9 @@ export function ActivePick({ game, round, now, t, lang, openChart, inChart }: Bo
                 ? block === 'tooSmall' ? t.flipSmall : block === 'maxChanges' ? t.flipMax : t.flipLocked
                 : (
                     <>
-                      <Repeat2 size={14} />
-                      {t.flip}
-                      {' '}
-                      {seconds(round.lockAt)}
+                      {inChart && <Repeat2 size={14} />}
+                      <span>{t.flip}</span>
+                      <strong>{seconds(round.lockAt)}</strong>
                     </>
                   )}
             </button>
@@ -175,19 +175,15 @@ export function FlashBoard(props: BoardProps) {
           const { id, symbol, price } = asset;
           const view = game.views[id];
           return (
-            <div key={id} role="group" aria-label={asset.name} className="mx-row">
+            <div key={id} role="group" aria-label={asset.name} className="mx-row" data-choice={view?.round.direction ?? selection[id]}>
               <button type="button" className="mx-asset" onClick={() => openChart(id)} disabled={!!game.busy}>
                 <strong>
                   <AssetLogo id={id} symbol={symbol} size={22} />
                   {symbol.replace(/^.*:/, '')}
                 </strong>
-                <span>
-                  {fmtPrice(lang, price)}
-                  {' '}
-                  <Movement asset={asset} lang={lang} />
-                </span>
+                <Movement asset={asset} lang={lang} graph />
+                <span>{fmtPrice(lang, price)}</span>
               </button>
-              <Movement asset={asset} lang={lang} graph />
               {view?.kind === 'active'
                 ? <ActivePick key={view.round.id} {...props} round={view.round} now={now} />
                 : view?.kind === 'result'
@@ -218,7 +214,7 @@ export function FlashBoard(props: BoardProps) {
                                 select(old => ({ ...old, [id]: pressed ? undefined : dir }));
                               }}
                             >
-                              <Icon size={16} />
+                              <Icon size={14} strokeWidth={2.6} />
                               {dir}
                             </button>
                           );
