@@ -5,7 +5,7 @@ import { createElement, forwardRef, isValidElement, useEffect, useLayoutEffect, 
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { currentLang, t, LANGS, LANG_NAMES, setLang, useLang } from '../i18n';
 import { CONFIG } from '../config';
-import { QA_ROUND } from '../api/mock/qaRound';
+import { QA_ROUND, archived } from '../api/mock/qaRound';
 import { F, reduceMotion } from '../lib/fmt';
 import { datelineInner, icon, skel } from './h';
 import { dropToast, sheet, useUi } from '../state/ui';
@@ -150,6 +150,7 @@ function AppMenu() {
     </div>
     <nav className="quick-menu" aria-label={t('hd.menu')}>
       {QA_ROUND && CONFIG.mockWallet && <a href="/login?topics=1" data-rr=""><Icon name="lock" size={22}/>{inlineText(currentLang())('로그인','Sign in','ログイン','Đăng nhập')}</a>}
+      {QA_ROUND&&!archived&&<Link to="/live" onClick={()=>sheet.close()}><Icon name="chartRing" size={22}/>{inlineText(lang)('라이브 마켓','Live Market','ライブマーケット','Thị trường trực tiếp')}</Link>}
       {links.map(([href,icon,key])=><Link key={href} to={href} onClick={()=>sheet.close()}><Icon name={icon} size={22}/>{t(key)}</Link>)}
     </nav>
   </>;

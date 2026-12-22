@@ -4,6 +4,7 @@ import {database,schedule} from './extra-engine.mjs';
 import {launchCheck} from './live-check.mjs';
 import {checkKeys} from './privy.mjs';
 import {extraRequest} from './extra-api.mjs';
+import {createFlash} from './flash.mjs';
 import {protect} from './security.mjs';
 import {landing} from './landing.mjs';
 import {createServer} from 'node:http';
@@ -22,7 +23,7 @@ const relay=!daily&&process.env.QA_RELAY_PUBLIC_KEY?bridge(process.env.QA_RELAY_
 let state={status:'starting',events:[]};
 const fixture=!process.env.RENDER && process.env.QA_LOCAL_FIXTURE;
 if(fixture)state=JSON.parse(readFileSync(fixture));
-let extra,liveCheck;
+let extra,liveCheck,flash;
 function activeRounds(){
   if(fixture)return [snapshot(state)].filter(Boolean);
   const current=dayInfo(Date.now());
@@ -50,7 +51,7 @@ createServer(async(req,res)=>{
   }
   if(relay && req.method==='GET' && req.url==='/qa/model-input')return reply(200,JSON.stringify(relay.job()),'application/json');
   if(liveCheck&&req.method==='GET'&&req.url==='/qa/extra/verification')return reply(200,JSON.stringify(liveCheck()),'application/json');
-  if(req.url==='/qa/extra'||req.url==='/qa/extra/status')return extraRequest(extra,activeRounds,req,reply);
+  if(req.url==='/qa/extra'||req.url==='/qa/extra/status')return extraRequest(extra,activeRounds,req,reply,flash);
   if(!['GET','HEAD'].includes(req.method))return reply(405);
   try{
     const path=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
@@ -125,4 +126,10 @@ createServer(async(req,res)=>{
     console.log('COJAM_AUTO setup '+reason(e));
     state={...state,status:'held'};
   });
+  if(extra){
+    flash=createFlash(extra);
+    const sweep=()=>{try{flash.tick()}catch{console.error('COJAM_FLASH settlement retry')}};
+    sweep();
+    setInterval(sweep,500).unref();
+  }
 });

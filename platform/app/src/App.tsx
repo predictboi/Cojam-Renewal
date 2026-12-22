@@ -1,5 +1,6 @@
 import {ExtraSync} from './extra/useExtra';
-import { QA_ROUND, qaSource } from './api/mock/qaRound';
+import Flash from './flash/Flash';
+import { QA_ROUND, archived, qaSource } from './api/mock/qaRound';
 import { QaPlay, QaStyles } from './api/mock/QaStage';
 import Insights from "./screens/Insights";
 import Missions from "./screens/Missions";
@@ -178,6 +179,7 @@ export function App() {
       <Route path="/missions" element={<Guard><Missions /></Guard>} />
       <Route path="/oracle" element={<Guard><Oracle /></Guard>} />
       <Route path="/share" element={<Guard><Share /></Guard>} />
+      {QA_ROUND&&!archived&&<Route path="/live" element={<Guard><Flash /></Guard>} />}
       <Route path="/friends" element={<Guard><Friends /></Guard>} />
       <Route path="/invite" element={<Guard><Invite /></Guard>} />
       <Route path="*" element={<System kind="notfound" />} />

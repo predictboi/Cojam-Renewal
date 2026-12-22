@@ -145,7 +145,7 @@ export function interact(db,rounds,user,input,now=Date.now()){
     })};
 }
 const limits=new Map();
-export async function extraRequest(db,rounds,req,reply){
+export async function extraRequest(db,rounds,req,reply,flash){
   const json=(code,body)=>reply(code,JSON.stringify(body),'application/json');
   if(!db)return json(503,{error:'unavailable'});
   if(req.url==='/qa/extra/status'&&req.method==='GET')return json(200,{...status(db),auth:authentication()});
@@ -163,6 +163,12 @@ export async function extraRequest(db,rounds,req,reply){
     const hits=(limits.get(addr)??0)+1;
     limits.set(addr,hits);requireThat(hits<=300,429);
     const user=await identify(req.headers.authorization,input.token);
+    if(flash&&['flash','flashStart','flashFlip','flashRanks'].includes(input.action)){
+      if(input.action==='flashRanks')return json(200,flash.ranks(user,input.period));
+      if(input.action==='flashStart')await flash.start(user,input);
+      if(input.action==='flashFlip')await flash.flip(user,input.id);
+      return json(200,flash.state(user,input.action==='flash'?input.selected:undefined));
+    }
     return json(200,interact(db,rounds(),user,input));
   }catch(e){return json(Number.isInteger(e.code)?e.code:400,{error:'rejected'})}
 }

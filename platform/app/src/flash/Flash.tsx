@@ -1,0 +1,126 @@
+import {useLayoutEffect,useRef,useState} from 'react';
+import {Link} from 'react-router-dom';
+import {useQuery} from '@tanstack/react-query';
+import {ChevronRight, Clock3, History, Zap} from 'lucide-react';
+import {Shell} from '../ui/kit';
+import {useLang} from '../i18n';
+import {inlineText} from '../i18n/inline';
+import {post} from '../api/mock/extraClient';
+import {useFlash,type FlashGame} from './use-flash';
+import {FlashChart} from './flash-chart';
+import {ActivePick,FlashBoard,Movement,StakeField} from './flash-board';
+import {fill,flashCopy} from './flash-copy';
+import {fmtPrice,fmtSigned,fmtWhen} from './flash-format';
+import {useClock} from './use-flash-motion';
+import {AssetLogo} from './AssetLogo';
+import type {FlashRound} from './flash-types';
+import './board.css';
+import './live.css';
+
+function useCopy(){
+  const {lang}=useLang();
+  return {lang,t:flashCopy[lang],tr:inlineText(lang)};
+}
+type Row={rank:number;mine:boolean;net:number;wins:number;n:number;name:string};
+function Ranking({game}:{game:FlashGame}){
+  const {lang,t,tr}=useCopy();
+  const [period,choose]=useState('day');
+  const q=useQuery({queryKey:['flashRanks',game.key,period],refetchInterval:15000,retry:1,
+    queryFn:({signal})=>post<Row[]>(game.key,{action:'flashRanks',period},signal)});
+  return <section className="fm-ranking">
+    <div className="fm-line"><strong>{t.rankNote}</strong>
+      <div className="fm-period">{['day','all'].map(p=><button key={p} aria-pressed={period===p} onClick={()=>choose(p)}>{p==='day'?t.rank24h:t.rankAll}</button>)}</div>
+    </div>
+    {q.isError?<button onClick={()=>void q.refetch()}>{t.retry}</button>:!q.data?<p>{t.loading}</p>:!q.data.length?<p>{t.rankEmpty}</p>:
+    q.data.map(r=><div key={r.rank} className="fm-rank" data-me={r.mine}>
+      <strong>{r.rank}</strong><span>{r.name} {r.mine&&t.rankMe}
+      <small>{tr(r.n+'회 · '+r.wins+'회 적중',r.wins+' wins in '+r.n,r.n+'回中'+r.wins+'回的中',r.wins+'/'+r.n+' lần đúng')}</small></span>
+      <b>{fmtSigned(lang,r.net)}P</b>
+    </div>)}
+  </section>;
+}
+function RecordRow({r}:{r:FlashRound}){
+  const {lang,t,tr}=useCopy();
+  return <div className="fm-record">
+    <div className="fm-line"><b>{r.assetName} · {r.direction}</b><strong data-result={r.status}>{t[`s${r.status}`]} {r.status!=='OPEN'&&fmtSigned(lang,r.payout-r.initialStake)+'P'}</strong></div>
+    <small>{fmtWhen(lang,r.startAt)} · {r.initialStake}P {r.feePaid>0&&' · '+fill(t.feeNote,{fee:r.feePaid})}</small>
+    <p>{r.changes?t.switchPrice:t.startPrice} {fmtPrice(lang,r.startPrice)}{r.settlePrice!==null&&' → '+fmtPrice(lang,r.settlePrice)}</p>
+    {r.status==='REFUNDED'&&<small>{r.refundReason==='TIE'?tr('동일 가격','Tie','同値','Hòa'):t.priceStale} · {r.payout}P</small>}
+  </div>;
+}
+function Single({game,selected,select}:{game:FlashGame;selected:string;select:(asset:string)=>void}){
+  const {lang,t,tr}=useCopy();
+  const [stake,setStake]=useState(25);
+  const config=game.config!;
+  const now=useClock(true)+game.offset.current;
+  const strip=useRef<HTMLDivElement>(null);
+  useLayoutEffect(()=>{
+    const node=strip.current, item=node?.querySelector<HTMLButtonElement>('[aria-pressed=true]');
+    if(node&&item)node.scrollLeft+=item.getBoundingClientRect().left-node.getBoundingClientRect().left+(item.offsetWidth-node.clientWidth)/2;
+  },[selected]);
+  const asset=config.assets.find(a=>a.id===selected)!;
+  const view=game.views[selected],r=view?.round;
+  const active=view?.kind==='active';
+  const ready=asset.open&&!!asset.priceAt&&now-Date.parse(asset.priceAt)<8000&&!game.configError;
+  const insufficient=stake>(game.balance??0);
+  const blocked=!ready||!config.enabled||!!game.busy||insufficient||stake<config.minStake||stake>config.maxStake;
+  return <>
+    <div ref={strip} className="fm-assets">{config.assets.map(a=><button key={a.id} aria-pressed={selected===a.id}
+      onClick={()=>select(a.id)}>
+      <AssetLogo id={a.id} symbol={a.symbol} size={20}/>{a.symbol.replace(/^xyz:/,'')}
+      {game.views[a.id]&&<i data-active={game.views[a.id].kind==='active'}/>}
+    </button>)}</div>
+    <div className="fm-quote">
+      <div className="fm-line"><b>{asset.name} / USD</b><span data-ready={ready}>{ready?'● LIVE':asset.closedReason==='schedule'?t.closed:asset.price?t.priceStale:t.priceLoading}</span></div>
+      <div className="fm-price"><strong>{fmtPrice(lang,asset.price)}</strong><Movement asset={asset} lang={lang}/></div>
+      <FlashChart asset={selected} series={asset.series??[]} price={asset.price} offset={game.offset} lang={lang}
+        round={r&&active?{startPrice:r.startPrice,direction:r.direction,startAt:Date.parse(r.startAt),referenceAt:Date.parse(r.referenceAt!),lockAt:Date.parse(r.lockAt),endAt:Date.parse(r.endAt)}:null}
+        labels={{toBeat:t.toBeat,lock:t.lockZone,line:t.lineChart,candles:t.candles}} emptyLabel={asset.price?t.loading:t.priceLoading}/>
+      <div className="fm-line fm-source"><span>Hyperliquid · {tr('호가 기반','Order book','板価格','Sổ lệnh')}</span>
+        <span><Clock3 size={14}/>60s</span></div>
+    </div>
+    {r?<section className="fm-ticket" aria-live="polite">
+      <RecordRow r={r}/>
+      {active?<div className="fm-active"><ActivePick key={r.id} game={game} round={r} now={now} t={t} lang={lang} openChart={select} inChart/></div>:
+        <button className="btn btn-primary btn-block" onClick={()=>game.dismiss(selected)}>{t.again}</button>}
+    </section>:!config.enabled?null:
+    <section className="fm-ticket">
+      <div className="fm-line"><b>{t.stake}</b><span>{insufficient?t.insufficient:stake>=config.minStake&&stake<=config.maxStake?fill(t.ifWin,{payout:stake*2}):''}</span></div>
+      <StakeField config={config} t={t} value={stake} setValue={setStake} busy={!!game.busy} balance={game.balance??0}/>
+      <div className="fm-actions">{(['UP','DOWN'] as const).map(dir=>
+        <button key={dir} className="flash-go" data-dir={dir} disabled={blocked}
+          onClick={()=>void game.placeMany([{asset:selected,direction:dir}],stake)}>{dir==='UP'?'↗':'↘'} {dir} · {stake}P</button>)}</div>
+    </section>}
+  </>;
+}
+export default function Flash(){
+  const {lang,t,tr}=useCopy();
+  const [tab,setTab]=useState(0),[selected,select]=useState('btc');
+  const game=useFlash(selected,tab!==2);
+  const history=tr('최근 내역','Recent rounds','最近の履歴','Lịch sử gần đây');
+  const error=game.configError?t.errUNAVAILABLE:game.failure==='422'?t.insufficient:game.failure==='503'?t.errPRICE_UNAVAILABLE:
+    game.failure==='409'?tr('라운드가 변경됐어요. 내역을 확인해 주세요.','Round changed. Check history.','ラウンドが更新されました。履歴をご確認ください。','Vòng đã thay đổi. Hãy xem lịch sử.'):game.failure?t.errUNAVAILABLE:'';
+  return <Shell tab="home" back="/" title={tr('라이브 마켓','Live Market','ライブマーケット','Thị trường trực tiếp')} points={game.balance??0}>
+    <div className="flash-dialog flash-body">
+      <div className="fm-line fm-info"><b><Zap size={16}/> Flash · 60s</b><span>{tr('참여 가능','Available','利用可能','Khả dụng')} {game.balance??'—'}P</span></div>
+      <div className="fm-tabs">{[t.tabPlay,t.multi,t.tabRanking].map((title,i)=>
+        <button key={i} aria-pressed={tab===i} onClick={()=>{setTab(i);game.clearFailure()}}>{title}</button>)}</div>
+      {error&&<button role="alert" className="fm-error" onClick={()=>{game.clearFailure();void game.retry()}}>{error} · {t.retry}</button>}
+      {!game.config?(!error&&<p>{t.loading}</p>):tab===2?<Ranking game={game}/>:tab===1?
+        <FlashBoard game={game} t={t} lang={lang} openChart={id=>{select(id);setTab(0)}}/>:
+        <Single selected={selected} select={select} game={game}/>}
+      {tab!==2&&game.config&&!game.config.enabled&&<Link className="fm-unlock" to="/">{tr('오늘의 5문제를 풀면 참여할 수 있어요','Complete today’s five picks to play','今日の5問を終えると参加できます','Hoàn thành 5 câu hôm nay để chơi')}<ChevronRight size={18}/></Link>}
+      {tab!==2&&<>
+        <p className="fm-hint">{tr('적중 시 원금 포함 2배 · 첫 45초 동안 1회 전환 · 수수료 10%','2× including stake · One switch in the first 45s · 10% switch fee','的中で元本込み2倍 · 最初の45秒に1回変更可 · 手数料10%','Đúng nhận 2× cả vốn · Đổi hướng 1 lần trong 45 giây đầu · Phí 10%')}</p>
+        <details><summary>{tr('참여 및 정산 규칙','Rules and settlement','参加・精算ルール','Quy tắc và thanh toán')}</summary>
+          <p>{fill(t.rules,{fee:10,multiple:2})} {t.flipReset}</p>
+          <p>{tr('수수료는 소수점을 버리고 최소 1P예요. 종료 후 60초 안의 첫 시세로 판정해요. 동률이거나 시세가 없으면 남은 참여 포인트를 돌려줘요.',
+          'Switch fees round down, minimum 1P. The first quote within 60s after the end decides the result. A tie or missing quote returns your remaining stake.',
+          '手数料は端数切り捨て、最低1Pです。終了後60秒以内の最初の価格で判定し、同値や価格未取得の場合は残りのポイントを返却します。',
+          'Phí làm tròn xuống, tối thiểu 1P. Dùng giá đầu tiên trong 60 giây sau khi kết thúc. Nếu hòa hoặc thiếu giá, bạn nhận lại số điểm còn lại.')} {t.noCash}</p>
+        </details>
+      </>}
+      {!!game.rounds.length&&<details><summary><History size={17}/>{history} · {game.rounds.length}</summary>{game.rounds.map(r=><RecordRow key={r.id} r={r}/>)}</details>}
+    </div>
+  </Shell>;
+}

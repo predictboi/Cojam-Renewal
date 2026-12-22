@@ -39,13 +39,13 @@ export function reconcile(db,read,now){
 }
 export function totals(db,user){
   return db.prepare(`SELECT coalesce(sum(amount),0) points,
-    coalesce(sum(CASE WHEN amount<0 THEN -amount ELSE 0 END),0) converted,
+    coalesce(sum(CASE WHEN amount<0 AND id LIKE 'convert/%' THEN -amount ELSE 0 END),0) converted,
     count(*) revision FROM credits WHERE player=?`).get(user);
 }
 export function statement(db,user,round,now){
   const entries=db.prepare('SELECT id,at,amount FROM credits WHERE player=? ORDER BY at DESC,id LIMIT 50').all(user);
   const start=Math.floor((now+32400000)/86400000)*86400000-32400000;
-  const spentToday=db.prepare('SELECT coalesce(-sum(amount),0) n FROM credits WHERE player=? AND amount<0 AND at>=?').get(user,start).n;
+  const spentToday=db.prepare("SELECT coalesce(-sum(amount),0) n FROM credits WHERE player=? AND id LIKE 'convert/%' AND amount<0 AND at>=?").get(user,start).n;
   return {...totals(db,user),spentToday,entries,answers:round?answers(db,user,round.id):[],verified:user.startsWith('privy:')};
 }
 // The debit and the sandbox CT amount are derived from the same immutable event.
@@ -56,7 +56,7 @@ export function convert(db,user,points,requestId,now,dayStart){
   const id='convert/'+requestId;
   const prior=db.prepare('SELECT amount FROM credits WHERE player=? AND id=?').get(user,id);
   if(prior){if(prior.amount!==-points)invalid();return}
-  const spent=db.prepare('SELECT coalesce(-sum(amount),0) n FROM credits WHERE player=? AND amount<0 AND at>=?').get(user,dayStart).n;
+  const spent=db.prepare("SELECT coalesce(-sum(amount),0) n FROM credits WHERE player=? AND id LIKE 'convert/%' AND amount<0 AND at>=?").get(user,dayStart).n;
   if(totals(db,user).points<points||spent+points>50000)invalid();
   db.prepare('INSERT INTO credits VALUES(?,?,?,?)').run(user,id,-points,now);
 }

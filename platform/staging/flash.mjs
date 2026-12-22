@@ -1,0 +1,156 @@
+// Forecast fc-api 90b01f6d, adapted for COJAM's single-writer SQLite staging ledger.
+import {createHash, randomUUID} from 'node:crypto';
+import prices from './flash-feed.cjs';
+import {totals} from './ledger.mjs';
+import {atomic,dayKey} from './extra-engine.mjs';
+
+const assets=[
+  ['btc','BTC','Bitcoin'],['eth','ETH','Ethereum'],['bnb','BNB','BNB'],['sol','SOL','Solana'],
+  ['nvda','xyz:NVDA','NVIDIA','stock'],['skhynix','xyz:SKHX','SK hynix','stock'],
+  ['tsla','xyz:TSLA','Tesla','stock'],['nasdaq100','xyz:XYZ100','Nasdaq-100','index'],
+  ['gold','xyz:GOLD','Gold','commodity'],['wti','xyz:CL','WTI Crude Oil','commodity'],
+].map(([id,symbol,name,category='crypto'])=>({id,symbol,name,category,
+  dex:category==='crypto'?'':'xyz',schedule:category==='crypto'?'always':'weekdays'}));
+const terms={durationSec:60,lockBeforeEndSec:15,minStake:10,maxStake:100,changeFeeBps:1000,
+  maxChanges:1,payoutMultiplierBps:20000,maxConcurrentPerUser:assets.length,dailyStakeCapPerUser:0,switchResetsPrice:true};
+const iso=t=>new Date(t).toISOString();
+const windowMs=60000;
+function check(condition,code=400){
+  if(!condition)throw Object.assign(Error('flash_rejected'),{code});
+}
+function market(id){
+  const a=assets.find(a=>a.id===id);
+  check(a);return a;
+}
+function outcome(r,sample){
+  const end=sample?Number(sample.price):null;
+  if(end===null||end===r.startPrice)return {status:'REFUNDED',payout:r.stake,refundReason:sample?'TIE':'PRICE_UNAVAILABLE'};
+  const won=(end>r.startPrice)===(r.direction==='UP');
+  return {status:won?'WON':'LOST',payout:won?Math.floor(r.stake*r.payoutMultiplierBps/10000):0};
+}
+export function createFlash(db,feed=prices.feed,clock=Date.now){
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS flash_rounds(
+      id TEXT PRIMARY KEY, player TEXT NOT NULL, asset TEXT NOT NULL, batch TEXT NOT NULL,
+      ends INTEGER NOT NULL, settled INTEGER, net INTEGER, body TEXT NOT NULL,
+      UNIQUE(player,batch,asset));
+    CREATE UNIQUE INDEX IF NOT EXISTS flash_one ON flash_rounds(player,asset) WHERE settled IS NULL;
+    CREATE INDEX IF NOT EXISTS flash_open ON flash_rounds(ends) WHERE settled IS NULL;
+    CREATE INDEX IF NOT EXISTS flash_recent ON flash_rounds(player,ends DESC);
+  `);
+  const earned=(player,t)=>!!db.prepare('SELECT 1 FROM credits WHERE player=? AND id=?').get(player,'complete/'+dayKey(t));
+  const post=db.prepare('INSERT INTO credits(player,id,amount,at) VALUES(?,?,?,?)');
+  const active=db.prepare('SELECT id,asset,ends FROM flash_rounds WHERE settled IS NULL ORDER BY ends');
+  const byId=db.prepare('SELECT * FROM flash_rounds WHERE id=? AND settled IS NULL');
+  const duplicate=db.prepare('SELECT body FROM flash_rounds WHERE player=? AND batch=? ORDER BY asset');
+  const available=db.prepare('SELECT 1 FROM flash_rounds WHERE player=? AND asset=? AND settled IS NULL');
+  const save=db.prepare('INSERT INTO flash_rounds(id,player,asset,batch,ends,body) VALUES(?,?,?,?,?,?)');
+  function fresh(a,q,t){
+    check(q&&Number.isFinite(Number(q.price))&&Number(q.price)>0&&q.at<=t&&t-q.at<=1500&&feed.status(a).open,503);
+  }
+  async function start(player,{picks,stake,requestId}){
+    check(typeof requestId==='string'&&/^[a-f0-9-]{36}$/.test(requestId));
+    check(Number.isSafeInteger(stake)&&stake>=terms.minStake&&stake<=terms.maxStake);
+    check(Array.isArray(picks)&&picks.length&&picks.length<=terms.maxConcurrentPerUser);
+    const chosen=picks.map(p=>{check(p?.direction==='UP'||p?.direction==='DOWN');return market(p.asset)});
+    check(new Set(chosen).size===chosen.length);
+    function replay(){
+      const prior=duplicate.all(player,requestId);
+      if(!prior.length)return false;
+      check(prior.length===chosen.length&&prior.every(({body})=>{
+        const r=JSON.parse(body);
+        return stake===r.initialStake&&picks.some(p=>p.asset===r.asset&&p.direction===r.initialDirection);
+      }),409);
+      return true;
+    }
+    if(replay())return;
+    check(earned(player,clock()),403);
+    const total=stake*chosen.length;
+    check(totals(db,player).points>=total,422);
+    const quotes=await Promise.all(chosen.map(a=>feed.quote(a)));
+    const ends=atomic(db,()=>{
+      if(replay())return null;
+      const t=clock(),end=t+terms.durationSec*1000;
+      check(earned(player,t),403);
+      check(totals(db,player).points>=total,422);
+      chosen.forEach((a,i)=>{
+        check(!available.get(player,a.id),409);
+        const q=quotes[i],direction=picks[i].direction,id=randomUUID();
+        fresh(a,q,t);
+        const r={...terms,id,asset:a.id,assetName:a.name,initialDirection:direction,direction,
+          initialStake:stake,stake,feePaid:0,changes:0,startPrice:Number(q.price),referenceAt:iso(q.at),
+          source:q.source,startAt:iso(t),endAt:iso(end),lockAt:iso(end-terms.lockBeforeEndSec*1000),
+          status:'OPEN',settlePrice:null,settledAt:null,payout:0,refundReason:null};
+        save.run(id,player,a.id,requestId,end,JSON.stringify(r));
+        post.run(player,'flash/stake/'+id,-stake,t);
+      });
+      return end;
+    });
+    if(ends)for(const a of chosen)feed.hold(a,ends);
+  }
+  async function flip(player,id){
+    check(typeof id==='string');
+    const row=byId.get(id);
+    check(row?.player===player,404);
+    const a=market(row.asset),q=await feed.quote(a);
+    atomic(db,()=>{
+      const t=clock(),current=byId.get(id);
+      check(current?.player===player,409);
+      const r=JSON.parse(current.body);
+      check(t<Date.parse(r.lockAt)&&r.changes<r.maxChanges,409);
+      fresh(a,q,t);check(q.at>=Date.parse(r.referenceAt),503);
+      const fee=Math.max(1,Math.floor(r.stake*r.changeFeeBps/10000));
+      check(fee<r.stake,409);
+      // This cost reduces the amount already reserved, never the available balance again.
+      r.previous={price:r.startPrice,at:r.referenceAt,source:r.source};
+      Object.assign(r,{direction:r.direction==='UP'?'DOWN':'UP',changes:r.changes+1,stake:r.stake-fee,
+        feePaid:r.feePaid+fee,startPrice:Number(q.price),referenceAt:iso(q.at),source:q.source});
+      db.prepare('UPDATE flash_rounds SET body=? WHERE id=?').run(JSON.stringify(r),id);
+    });
+  }
+  function tick(){
+    const t=clock();
+    for(const {id,asset,ends} of active.all()){
+      const a=market(asset);
+      if(t<ends){feed.hold(a,ends);continue}
+      const sample=feed.sampleAtOrAfter(a.symbol,ends,windowMs);
+      if(!sample&&t<=ends+windowMs){feed.hold(a,ends);continue}
+      atomic(db,()=>{
+        const row=byId.get(id);
+        if(!row)return;
+        const r=JSON.parse(row.body);
+        Object.assign(r,outcome(r,sample),{settledAt:iso(t),settlePrice:sample?Number(sample.price):null,
+          settleSource:sample?.source,settleAt:sample?iso(sample.at):null});
+        db.prepare('UPDATE flash_rounds SET settled=?,net=?,body=? WHERE id=?').run(t,r.payout-r.initialStake,JSON.stringify(r),id);
+        if(r.payout)post.run(row.player,'flash/'+(r.status==='WON'?'payout/':'refund/')+id,r.payout,t);
+      });
+    }
+  }
+  function state(player,selected='btc'){
+    const focus=market(selected);
+    // A single shared feed services every browser. Only chart focus and open positions hold a book.
+    feed.demand(focus);
+    void feed.glance(assets,2000).catch(()=>{});
+    const t=clock(),serverNow=iso(t);
+    const list=assets.map(a=>{
+      const last=feed.latest(a.symbol),{open,reason}=feed.status(a);
+      return {...a,open,closedReason:reason,price:last?Number(last.p):null,priceAt:last?iso(last.t):null,
+        series:feed.series(a.symbol,a===focus?180:45).map(x=>({t:Date.parse(x.t),p:x.p}))};
+    });
+    const rows=db.prepare(`SELECT body FROM flash_rounds WHERE player=? AND settled IS NULL
+      UNION ALL SELECT body FROM (SELECT body FROM flash_rounds WHERE player=? AND settled IS NOT NULL ORDER BY ends DESC LIMIT 30)`).all(player,player);
+    return {config:{...terms,assets:list,serverNow,enabled:earned(player,t)},...totals(db,player),
+      rounds:rows.map(({body})=>({...JSON.parse(body),serverNow}))};
+  }
+  function ranks(player,period){
+    const since=period==='day'?clock()-86400000:0;
+    return db.prepare(`WITH scores AS (SELECT player,sum(net) net,count(*) n,
+        sum(net>0) wins, min(ends) first, sum(json_extract(body,'$.status')!='REFUNDED') decided
+        FROM flash_rounds WHERE settled>=? GROUP BY player),
+      ranked AS (SELECT *,row_number() OVER(ORDER BY net DESC, coalesce(1.0*wins/nullif(decided,0),0) DESC,first,player) rank FROM scores)
+      SELECT * FROM ranked WHERE rank<=20 OR player=? ORDER BY rank`).all(since,player).map(x=>({
+        rank:x.rank,net:x.net,n:x.n,wins:x.wins,mine:x.player===player,
+        name:'COJAM '+createHash('sha256').update('flash/'+x.player).digest('hex').slice(0,6).toUpperCase()}));
+  }
+  return {start,flip,state,tick,ranks};
+}

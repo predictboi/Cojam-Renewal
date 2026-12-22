@@ -12,6 +12,9 @@ export function PointJournal(){
     queryFn:({signal})=>post<Balance>(key,{action:'balance'},signal),refetchOnMount:'always'});
   const label=(id:string)=>id.startsWith('complete/')?tr('오늘의 예측 완료','Daily completion','デイリー予想完了','Hoàn thành dự đoán ngày'):
     id.startsWith('hit/')?tr('오늘의 예측 적중','Correct daily pick','デイリー予想的中','Đúng dự đoán ngày')+' · '+(Number(id.split('#')[1])+1):
+    id.startsWith('flash/stake/')?tr('라이브 마켓 참여','Live Market entry','ライブ参加','Tham gia trực tiếp'):
+    id.startsWith('flash/payout/')?tr('라이브 마켓 적중','Live Market payout','ライブ的中','Thưởng trực tiếp'):
+    id.startsWith('flash/refund/')?tr('라이브 마켓 환급','Live Market refund','ライブ返却','Hoàn điểm trực tiếp'):
     id.startsWith('convert/')?tr('테스트 CT 전환','Test CT conversion','テストCTに交換','Đổi CT thử nghiệm'):
     tr('추가 예측 적중','Correct extra pick','追加予想的中','Đúng dự đoán thêm');
   return <details className="ex-journal">
