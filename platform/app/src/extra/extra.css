@@ -116,3 +116,18 @@
   .ex-card{transform:none!important}
   .ex-card .qstamp{animation:none;transform:none}
 }
+
+/* Keep the question and both choices close together on covers and in landscape. */
+@media(max-height:520px){
+ .ex-card{padding:10px 12px;gap:8px}
+ .ex-card h3{margin:0;font-size:18px;line-height:1.24}
+ .ex-card>:is(.ex-rule,small,.ex-expand){margin-top:0}
+ .ex-card .daily-scene{height:60px;border-radius:12px}
+ @media(min-width:340px){
+  .ex-card:has(.daily-scene){grid-template-columns:minmax(0,1fr) clamp(60px,18vw,88px)}
+  .ex-card>:is(.ex-line,.ex-rule,.ex-choices,small,.ex-expand){grid-column:1/-1}
+  .ex-card h3{align-self:center;min-width:0}
+  .ex-card .ex-number{max-width:100%;white-space:normal}
+  .ex-card>div:has(.daily-scene){align-self:center;grid-column:2;grid-row:2}
+ }
+}
