@@ -18,7 +18,7 @@ const NET = QA_ROUND ? 'local' : ((!PROD && q.get('net')) || env.VITE_NETWORK ||
 
 // Privy on staging is opt-in. Never sign real transactions from the local demo.
 export const qaLogin = QA_ROUND && (() => {
-  const entering = location.pathname==='/login' || q.get('auth')==='privy';
+  const entering = /^\/i\/P[A-F0-9]{7}$/i.test(location.pathname) || location.pathname==='/login' || q.get('auth')==='privy';
   try {
     if (q.get('demo')==='1') sessionStorage.removeItem('cjp.qa.privy');
     if (entering) sessionStorage.setItem('cjp.qa.privy','1');

@@ -1,6 +1,8 @@
 import { api, queryClient } from '../api';
 import { call } from '../api/client';
 import { mockChain, DESIGN } from '../api/mock';
+import { account, post } from '../api/mock/extraClient';
+import { QA_ROUND } from '../api/mock/qaRound';
 import { CONFIG } from '../config';
 import { missionState, type MissionState, type VisitKind } from '../../../shared/src/missions.ts';
 
@@ -33,11 +35,12 @@ async function demo(wallet:string, key?:string) {
   return state();
 }
 
-export const loadMissions=(wallet:string)=>CONFIG.mockApi ? demo(wallet) : call<MissionState>('GET','/v1/missions');
-export const claimMission=(wallet:string,key:string)=>CONFIG.mockApi ? demo(wallet,key) : call<MissionState>('POST','/v1/missions/claim',{key});
+export const loadMissions=(wallet:string)=>QA_ROUND ? post<MissionState>(account(),{action:'missions'}) : CONFIG.mockApi ? demo(wallet) : call<MissionState>('GET','/v1/missions');
+export const claimMission=(wallet:string,key:string)=>QA_ROUND ? post<MissionState>(account(),{action:'missionClaim',key}) : CONFIG.mockApi ? demo(wallet,key) : call<MissionState>('POST','/v1/missions/claim',{key});
 
 async function record(kind:VisitKind) {
-  if(CONFIG.mockApi) {
+  if(QA_ROUND) await post(account(),{action:'missionVisit',kind});
+  else if(CONFIG.mockApi) {
     const {data,save}=ledger(DESIGN.user.address);
     const visits=data.visits[mockChain().day]??=[];
     if(!visits.includes(kind)) visits.push(kind);

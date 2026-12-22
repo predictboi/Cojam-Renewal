@@ -1,3 +1,4 @@
+import {invitation,missions,referralSummary} from './activity.mjs';
 // A guest can never access a Privy ledger, even if a request supplies an address.
 import {identify,authentication} from './privy.mjs';
 import {statement,recordDaily,convert,totals} from './ledger.mjs';
@@ -87,6 +88,10 @@ export function interact(db,rounds,user,input,now=Date.now()){
   const {action,roundId,id}=input;
   const round=rounds.find(r=>r.id===roundId);
   const day=dayKey(now);
+  if(['missions','missionVisit','missionClaim'].includes(action))
+    return action==='missions'?missions(db,user,input,now):atomic(db,()=>missions(db,user,input,now));
+  if(['invite','inviteLookup','inviteRedeem'].includes(action))
+    return atomic(db,()=>invitation(db,user,input,now));
   if(action==='daily'){
     requireThat(round,409);
     register(db,round,user,[[input.slot,input.side]],now);
@@ -96,7 +101,7 @@ export function interact(db,rounds,user,input,now=Date.now()){
     atomic(db,()=>convert(db,user,input.points,input.requestId,now,Date.parse(day+'T00:00:00+09:00')));
     return statement(db,user,round,now);
   }
-  if(action==='balance')return {...statement(db,user,round,now),
+  if(action==='balance')return {...statement(db,user,round,now),referral:referralSummary(db,user,now),
     enabled:!!db.prepare('SELECT enabled FROM notices WHERE player=?').get(user)?.enabled,
     newest:db.prepare('SELECT max(published) AS at FROM questions WHERE closes>?').get(now).at};
   if(action==='history'){

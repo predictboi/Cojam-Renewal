@@ -45,6 +45,19 @@ function useFeed(day:Today){
   const queryKey=['extra',qaRoundId,key];
   const q=useQuery({queryKey,enabled:!archived&&key!=='pending',retry:1,refetchInterval:15000,
     queryFn:({signal})=>post<Feed>(key,key==='demo'?{action:'join',answers:day.markets.map(m=>m.choice.chain),thread}:{action:'feed',thread},signal)});
+  const linked=useRef(false);
+  useEffect(()=>{
+    if(linked.current||!q.data)return;
+    const target=new URLSearchParams(location.search).get('mission');
+    if(target!=='insight'&&target!=='extra')return;
+    linked.current=true;
+    if(target==='insight')open(q.data.daily[0].id);
+    const frame=requestAnimationFrame(()=>{
+      const el=document.querySelector(target==='insight'?'.trend-list li':'.trend-home .ex');
+      el?.scrollIntoView({block:'start'});
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[q.data]);
   useEffect(()=>{if(thread)void q.refetch()},[thread]);
   useEffect(()=>{
     if(q.data&&q.data.points!==journal()?.points)void client.invalidateQueries({queryKey:['extraBalance',key]});

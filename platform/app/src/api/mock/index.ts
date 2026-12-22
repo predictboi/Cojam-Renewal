@@ -4,7 +4,7 @@
 // through the app behaves like the prototype: picks made on Home show on Done, a stake shows on My stakes.
 import { QA_ROUND, CACHE_ID, ROUND_DAY, getRound, qaToday, qaResults, qaData } from './qaRound';
 import { currentDayId, weekEnd, weekOf } from '../../../../shared/src/time.ts';
-import { journal, dailyAnswers, account, syncJournal } from './extraClient';
+import { journal, dailyAnswers, account, syncJournal, post } from './extraClient';
 import { presetOf } from '../../lib/preset';
 import { ApiError } from '../errors';
 import type { Api } from '../client';
@@ -60,7 +60,7 @@ export function mockChain(): MockChain {
     d = { past, carry:(d?.carry || 0)+(d?.paid?100:0), day: dayId(), picks: {}, paid: false, stakes: d?.stakes || [], closed: d?.closed || [], convertedPts: d?.convertedPts || 0, ctDelta: d?.ctDelta || 0, name: d?.name ?? (QA_ROUND&&useWalletStore.getState().kind==='privy'?null:M.user.name), inviter: d?.inviter ?? null, registered: d?.registered ?? true, playKey: d?.playKey ?? null };
     saveChain(d);
   }
-  if(QA_ROUND&&journal()?.verified){
+  if(QA_ROUND&&(journal()?.verified||journal()?.answers.some(Boolean))){
     d.picks=dailyAnswers();
     d.paid=Object.keys(d.picks).length===5;
   }
@@ -98,11 +98,12 @@ function frozen() { return /^hold/.test(where().st); }
 
 function me(): Me {
   const c = mockChain(), st = where().st;
+  const referral=QA_ROUND?journal()?.referral:undefined;
   const code = /^code-/.test(st) && st !== 'code-linked';
   return {
     wallet: useWalletStore.getState().address || M.user.address as Address, email: useWalletStore.getState().kind==='privy' ? useWalletStore.getState().email || '' : M.user.email, name: c.name, language: 'en', onboarded: true, registration: 'registered',
-    frozen: frozen(), signedUpAt: new Date(code ? now() - 3.2 * 3600000 : ago(20)).toISOString(),
-    referrer: st === 'code-linked' ? { name: 'dalgona' } : c.inviter ? { name: c.inviter } : code ? null : null,
+    frozen: frozen(), signedUpAt: new Date(referral?.registered ?? (code ? now() - 3.2 * 3600000 : ago(20))).toISOString(),
+    referrer: QA_ROUND ? (referral?.inviter?{name:referral.inviter}:null) : st === 'code-linked' ? { name: 'dalgona' } : c.inviter ? { name: c.inviter } : code ? null : null,
     stats: { weekRank: st === 'unranked' || st === 'hold' ? null : M.around[2].rank, weekPoints: M.around[2].pts, points: points(), newAnswers: QA_ROUND ? qaResults(c.picks,c.paid).days[0]?.rows.filter(r=>!!r.answer).length||0 : 2 },
   };
 }
@@ -153,7 +154,7 @@ function wallet(): WalletInfo {
     staked: zero ? 0 : (personal?0:M.user.staked) + c.stakes.reduce((a, s) => a + s.amount, 0), openStakes: st === 'max20' ? 20 : (personal?0:M.stakes.length) + c.stakes.length,
     pendingHit: QA_ROUND ? null : { points: M.user.pendingHit, landsAt: todayAt(21, 40) },
     convert: { pointsPerCT: 1000, min: 1000, capLeftCt: st === 'cap' ? 0 : 50-(journal()?.spentToday??0)/1000, capPerDayCt: 50, globalCapLeft: st === 'capglobal' ? 0 : 20000, firstConvertAt: st === 'wait' || (st === 'short' && /convert/.test(path)) ? ahead(3.4) : null, paused: st === 'paused' && /convert/.test(path) },
-    inviteWeek: QA_ROUND || zero || st === 'new' ? 0 : M.invite.week,
+    inviteWeek: QA_ROUND ? journal()?.referral?.week??0 : zero || st === 'new' ? 0 : M.invite.week,
   };
 }
 /** today's date in Korea at h:m Korean time (the product's clock), whatever the device's time zone */
@@ -316,7 +317,7 @@ function dataRoom(page: 0 | 1): DataRoom {
 const MAIN: Record<string, RegExp> = { data: /^\/data/, today: /^\/(list)?$/, results: /^\/results/, ranking: /^\/ranking/, positions: /^\/stakes/, invite: /^\/invite/, wallet: /^\/(staking|convert|withdraw|deposit)$/ };
 function gate<T>(name: string, v: () => T, ms?: number): Promise<T> {
   if (QA_ROUND && ['today','results','data','wallet','me'].includes(name)) return getRound().then(async()=>{
-    if(account()!=='pending'&&account()!=='demo'&&(!journal()||name==='today'))await syncJournal();
+    if(account()!=='pending'&&(!journal()?.referral||(name==='today'&&account()!=='demo')))await syncJournal();
     return wait(v(),ms);
   });
   const w = where();
@@ -341,12 +342,24 @@ export const mockApi: Api & { moreResults(): ResultDay; inviteKnown: Record<stri
   me: () => gate('me', me),
   patchMe: async (p) => { const c = mockChain(); if (p.name !== undefined) c.name = p.name; saveChain(c); return wait(me(), 200); },
   today: () => gate('today', today, 180),
-  invite: () => gate('invite', invite),
+  invite: async () => {
+    if(!QA_ROUND)return gate('invite',invite);
+    const info=await post<Omit<InviteInfo,'link'|'linkShort'>>(account(),{action:'invite'});
+    const path='/i/'+info.code;
+    return {...info,link:location.origin+path,linkShort:location.host+path};
+  },
   inviteLookup: async (code) => {
+    if(QA_ROUND)return /^[PD][A-F0-9]{7}$/.test(code)
+      ? post<{valid:boolean;inviterName?:string}>(account(),{action:'inviteLookup',code}):{valid:false};
     const known = M.invite.known as Record<string, string>;
     return wait(known[code] ? { valid: true, inviterName: known[code] } : { valid: false }, 500);
   },
   inviteRedeem: async (code) => {
+    if(QA_ROUND){
+      const result=await post<{status:'linked';inviterName:string}>(account(),{action:'inviteRedeem',code});
+      await syncJournal().catch(()=>undefined);
+      return result;
+    }
     const known = M.invite.known as Record<string, string>;
     await wait(null, 500);
     if (code.length < 6) throw new ApiError('INVITE_SHORT', 'short');

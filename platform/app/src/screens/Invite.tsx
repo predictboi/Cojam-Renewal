@@ -11,6 +11,7 @@ import { Btn, Html, Shell } from '../ui/kit';
 import { useHold, useOffline, usePreset } from '../state/app';
 import { live, toast } from '../state/ui';
 import { DESIGN } from '../api/mock';
+import { QA_ROUND } from '../api/mock/qaRound';
 import { CONFIG } from '../config';
 
 export default function Invite() {
@@ -28,13 +29,14 @@ export default function Invite() {
   const rate = V ? V.referralBps / 100 : DESIGN.invite.rate, welcome = V?.welcomePoints ?? DESIGN.invite.welcome;
   const back = ({missions:'/missions',friends:'/friends',wallet:'/wallet',rewards:'/rewards',done:'/done'} as Record<string,string>)[sp.get('from')||''] || '/profile';
   const p=useConfig().data?.params;
-  const day=(p?.completionPoints??100)+5*(p?.hitPoints??50), cut=Math.floor((p?.completionPoints??100)*rate/100)+5*Math.floor((p?.hitPoints??50)*rate/100);
+  const day=(p?.completionPoints??100)+5*(p?.hitPoints??50), cut=(QA_ROUND?5:0)+Math.floor((p?.completionPoints??100)*rate/100)+5*Math.floor((p?.hitPoints??50)*rate/100);
   useEffect(() => { if (st === 'shared') toast(t('inv.shared')); }, [st]);
 
-  const hero = '<section class="sec inv-hero"><div class="inv-offer"><p class="inv-line">' + esc(t('inv.hero.line', { r: rate })).replace(rate + '%', '<strong>' + rate + '%</strong>') + '</p>' + qbtn('invite', t('inv.title')) + '</div>' +
+  const hero = '<section class="sec inv-hero"><div class="inv-offer"><p class="inv-line">' + (QA_ROUND?esc(t('inv.hero.line',{r:rate})).replace('1P','<strong>1P</strong>'):esc(t('inv.hero.line', { r: rate })).replace(rate + '%', '<strong>' + rate + '%</strong>')) + '</p>' + qbtn('invite', t('inv.title')) + '</div>' +
+    (QA_ROUND?'<p class="fact">'+esc(tr('데일리 완료·적중 보상의 10%도 추가로 받아요.','Plus 10% of their daily completion and correct-pick rewards.','デイリーの完了・的中報酬の10%も獲得できます。','Nhận thêm 10% điểm hoàn thành và trả lời đúng của bộ 5 câu.'))+'</p>':'') +
     '<p class="example-caption">'+t('earn.example')+'</p><div class="inv-ex" role="img" aria-label="' + esc(t('inv.ex.sr', { a: day, b: cut })) + '"><div><span>' + t('inv.ex.friend') + '</span><b>+' + F.pts(day) + '</b></div>' + icon('right', 18) + '<div><span>' + t('inv.ex.you') + '</span><b>+' + F.pts(cut) + '</b></div></div>' +
     '<p class="fact" id="inv-gets"><span>' + t('inv.friend', { w: '<b>' + welcome + '</b>' }).replace(/\+<b>(\d+)<\/b>P/, '<b>+$1P</b>') + '</span></p></section>';
-  const M = CONFIG.mockApi; // the design's sample code shows only in mock mode while the read is loading
+  const M = CONFIG.mockApi && !QA_ROUND; // the design's sample code shows only in mock mode while the read is loading
   const c = V?.code || (M ? DESIGN.invite.code : ''), link = V?.link || (M ? DESIGN.invite.link : '');
   const qr=/^https:\/\/[!-~]+$/.test(link) ? qrSvg(link) : '';
   const codeSec = loading || !c || !link ? (loading?'<section class="sec" aria-busy="true">'+skel('100%','144px')+'</section>':held?hold(t('hold.invite')):note('error',t('inv.error'),btn(t('common.retry'),{attrs:'data-reload'}))) : held

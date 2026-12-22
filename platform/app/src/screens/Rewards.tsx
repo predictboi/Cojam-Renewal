@@ -1,3 +1,4 @@
+import {QA_ROUND} from '../api/mock/qaRound';
 import { inlineText } from '../i18n/inline';
 import { useEffect } from 'react';
 import { useConfig, useToday, useResults, useInvite } from '../api';
@@ -55,6 +56,7 @@ export default function Rewards() {
       <section>
         <h2>{tr('친구와 함께 예측하기','Predict with friends','友達と一緒に予想','Dự đoán cùng bạn bè')}</h2>
         <p>{tr('초대 코드를 등록한 친구가 처음으로 5문제를 모두 풀면 친구에게 '+p.welcomePoints+'P를 지급해요. 나는 친구가 받은 완료·적중 포인트의 '+p.referralBps/100+'%를 추가로 받아요.', 'Friends who use your code get '+p.welcomePoints+'P on their first full set. Earn an extra '+p.referralBps/100+'% of their completion and correct-pick points.','招待コードを登録した友達が初めて全5問に回答すると、友達に'+p.welcomePoints+'Pが付与されます。あなたは、友達が獲得した完了・的中ポイントの'+p.referralBps/100+'%を追加で受け取れます。','Người dùng mã mời của bạn sẽ nhận '+p.welcomePoints+'P khi lần đầu trả lời đủ 5 câu. Bạn nhận thêm '+p.referralBps/100+'% số điểm họ kiếm được từ việc hoàn thành và dự đoán đúng.')}</p>
+        {QA_ROUND&&<p>{tr('친구가 데일리·추가 예측에 참여하면 한 문제당 1P도 받아요.','You also get 1P for each daily or extra pick your friend makes.','友達のデイリー・追加予想1問ごとにさらに1Pもらえます。','Bạn còn nhận 1P cho mỗi câu dự đoán hằng ngày hoặc bổ sung của bạn bè.')}</p>}
         {v && <div className="earn-line"><span>{tr('이번 주 초대 보상','Invite earnings this week','今週の招待報酬','Thưởng mời bạn tuần này')}</span><b>{v.stats.bonusWeek}P</b></div>}
         {!held && <a className="btn" href="/invite?from=rewards">{t('inv.title')}</a>}
       </section>

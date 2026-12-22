@@ -10,7 +10,10 @@ export function PointJournal(){
   const {lang}=useLang(),tr=inlineText(lang);
   const {data,isError,refetch}=useQuery({queryKey:['extraBalance',key],enabled:key!=='pending',
     queryFn:({signal})=>post<Balance>(key,{action:'balance'},signal),refetchOnMount:'always'});
-  const label=(id:string)=>id.startsWith('complete/')?tr('오늘의 예측 완료','Daily completion','デイリー予想完了','Hoàn thành dự đoán ngày'):
+  const label=(id:string)=>id.startsWith('ref/pick/')?tr('친구 예측 참여','Friend’s pick','友達の予想','Bạn bè dự đoán'):
+    id.startsWith('ref/')?(id.includes('/hit/')?tr('친구 데일리 적중','Friend’s correct pick','友達の的中','Bạn bè dự đoán đúng'):tr('친구 데일리 완료','Friend’s daily completion','友達のデイリー完了','Bạn bè hoàn thành 5 câu')):
+    id.startsWith('welcome/')?tr('초대 환영 보너스','Welcome bonus','招待特典','Thưởng chào mừng'):
+    id.startsWith('complete/')?tr('오늘의 예측 완료','Daily completion','デイリー予想完了','Hoàn thành dự đoán ngày'):
     id.startsWith('hit/')?tr('오늘의 예측 적중','Correct daily pick','デイリー予想的中','Đúng dự đoán ngày')+' · '+(Number(id.split('#')[1])+1):
     id.startsWith('flash/stake/')?tr('라이브 마켓 참여','Live Market entry','ライブ参加','Tham gia trực tiếp'):
     id.startsWith('flash/payout/')?tr('라이브 마켓 적중','Live Market payout','ライブ的中','Thưởng trực tiếp'):

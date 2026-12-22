@@ -17,7 +17,7 @@ function credential(){
   }
   return token;
 }
-export type Journal={points:number;revision:number;converted:number;spentToday:number;verified:boolean;
+export type Journal={referral?:{registered:number;inviter:string|null;week:number};points:number;revision:number;converted:number;spentToday:number;verified:boolean;
   answers:number[];entries:{id:string;at:number;amount:number}[]};
 export type Balance=Journal&{enabled:boolean;newest:number|null};
 const records=new Map<string,Journal>();
@@ -33,8 +33,8 @@ export function applyBalance(key:string,value:Journal){
   if(old&&old.revision>value.revision)return false;
   // A slower read may have started before the latest immutable pick was submitted.
   if(old&&old.answers.some((n,i)=>n&&!value.answers[i]))return false;
-  records.set(key,value);
-  return old?.revision!==value.revision||old.answers.join()!==value.answers.join();
+  records.set(key,{...value,referral:value.referral??old?.referral});
+  return old?.referral?.inviter!==value.referral?.inviter||old?.revision!==value.revision||old.answers.join()!==value.answers.join();
 }
 export async function post<T>(key:string,body:Record<string,unknown>,signal?:AbortSignal):Promise<T>{
   if(key!==account()||key==='pending')throw Error('unauthorized');

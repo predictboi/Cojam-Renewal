@@ -37,3 +37,4 @@
  .trend-bar i{transition:width .4s ease-out;animation:trend-fill .42s ease-out}
  @keyframes trend-fill{from{transform:scaleX(0)}}
 }
+.trend-home :is(.ex,.trend-list li){scroll-margin-top:88px}

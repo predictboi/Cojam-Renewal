@@ -12,6 +12,7 @@ import { qcard, qOf } from '../ui/qcard';
 import { Html, Shell } from '../ui/kit';
 import { qrSvg } from '../lib/qr';
 import { presetOf } from '../lib/preset';
+import {QA_ROUND} from '../api/mock/qaRound';
 import { CONFIG } from '../config';
 import {canPrompt,promptInstall} from './InstallOffer';
 import { DESIGN } from '../api/mock';
@@ -36,6 +37,10 @@ function detect(): string {
 /** in the installed app an invite link only stores the code for the first run */
 export function InviteRedirect() {
   const { code: c } = useParams();
+  if(QA_ROUND && c && /^[PD][A-F0-9]{7}$/i.test(c)){
+    const path=c.toUpperCase().startsWith('P')?'/login':'/profile';
+    return <Navigate to={path+'?invite='+c.toUpperCase()} replace/>;
+  }
   if (c) saveInvite(c.toUpperCase());
   return <Navigate to="/" replace />;
 }

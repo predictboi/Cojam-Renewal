@@ -46,4 +46,4 @@ export const useQuote = (amount: number, lock: number, enabled: boolean) =>
 export const usePositions = (enabled = true) => useQuery({ queryKey: useKey('positions'), queryFn: api.positions, enabled });
 /** The public data room (no sign in): the first page; earlier days are read with api.getDataRoom(cursor). */
 export const useDataRoom = () => useQuery({ queryKey: useKey('data'), queryFn: () => api.getDataRoom(), staleTime: 60_000, ...(QA_ROUND ? {refetchInterval:qaRefresh} : {}) });
-export const useInvite = () => useQuery({ queryKey: useKey('invite'), queryFn: api.invite });
+export const useInvite = () => useQuery({ queryKey: useKey('invite'), queryFn: api.invite, ...(QA_ROUND?{staleTime:0,refetchInterval:15000}:{}) });

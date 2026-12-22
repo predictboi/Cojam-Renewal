@@ -1,3 +1,4 @@
+import {migrateActivity} from './activity.mjs';
 import {chooseArt} from './art-choice.mjs';
 import {migrate,reconcile,dailyReport} from './ledger.mjs';
 import { DatabaseSync } from 'node:sqlite';
@@ -55,6 +56,7 @@ export function database(file){
     CREATE TABLE IF NOT EXISTS notices(player TEXT PRIMARY KEY, enabled INTEGER);
   `);
   migrate(db);
+  migrateActivity(db);
   return db;
 }
 export function atomic(db,fn){

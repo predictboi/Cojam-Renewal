@@ -123,6 +123,12 @@ export default function Login() {
         setDone(3);
         qc.clear();
         try{localStorage.setItem('cjp.qa.signed-in','1')}catch{}
+        const referral=sp.get('invite')||savedInvite();
+        if(referral&&/^P[A-F0-9]{7}$/i.test(referral)){
+          saveInvite('');
+          nav('/profile?invite='+referral.toUpperCase(),{replace:true});
+          return;
+        }
         if(fromSite){location.replace('/launch/?lang='+lang);return}
         nav(sp.has('topics')?'/?topics=1':'/',{replace:true});
         return;

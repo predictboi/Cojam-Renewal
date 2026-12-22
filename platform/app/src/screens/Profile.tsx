@@ -119,15 +119,20 @@ export default function Profile() {
     setSavedName(name); toast(t(name ? 'p.name.saved' : 'pp.name.removed'));
     void qc.invalidateQueries({ queryKey: ['me'] });
   };
-  const ownCode = inv.data?.code || (CONFIG.mockApi ? DESIGN.invite.code : '');
+  const ownCode = inv.data?.code || (CONFIG.mockApi && !QA_ROUND ? DESIGN.invite.code : '');
   const codePreset: Record<string, string> = { 'code-valid': 'DALGONA4', 'code-unknown': 'KAIA999', 'code-own': ownCode, 'code-offline': 'DALGONA4' };
   const signedUp = d ? Date.parse(d.signedUpAt) : 0;
   const within = !!d && !d.referrer && Date.now() - signedUp < 24 * 3600000;
   const inviter = linked || (st === 'code-linked' ? 'dalgona' : d?.referrer?.name || null);
-  const codeState: '' | 'open' | 'linked' = inviter && (linked || st === 'code-linked' || within) ? 'linked' : within ? 'open' : '';
+  const codeState: '' | 'open' | 'linked' = inviter && (QA_ROUND || linked || st === 'code-linked' || within) ? 'linked' : within ? 'open' : '';
   const openCode = (preset?: string) => sheet.open(<CodeSheet preset={preset} own={ownCode} onLinked={(n) => { setLinked(n); toast(t('p.code.done', { name: n })); void qc.invalidateQueries({ queryKey: ['me'] }); }} />);
   useEffect(() => {
     if (!d) return;
+    const incoming=new URLSearchParams(location.search).get('invite');
+    if(QA_ROUND && incoming && /^[PD][A-F0-9]{7}$/.test(incoming)){
+      if(codeState==='open')openCode(incoming);
+      else if(!inviter)toast(inlineText(lang)('가입 후 24시간이 지나 코드를 등록할 수 없어요.','The 24-hour invitation window has closed.','登録から24時間が経過しました。','Đã quá 24 giờ kể từ khi đăng ký.'));
+    }
     if (codeState === 'open' && /^code-/.test(st) && st !== 'code-open') openCode(codePreset[st]);
     if (st === 'logout') logout();
     if (st === 'saved') toast(t('p.name.saved'));

@@ -3,7 +3,7 @@
 import { weekOf } from './time.ts';
 
 export type VisitKind = 'results' | 'briefing';
-export type MissionKind = VisitKind | 'week' | 'streak' | 'perfect';
+export type MissionKind = VisitKind | 'flash' | 'ten' | 'insight' | 'invite' | 'week' | 'streak' | 'perfect';
 export interface Participation { dayId: number; completed: boolean; hits: number }
 export interface Mission {
   kind: MissionKind;
@@ -15,7 +15,10 @@ export interface Mission {
 }
 export const streakAwards = [[3,30],[7,100],[14,200],[30,500]] as const;
 
-export function missionState(day: number, history: Participation[], visits: VisitKind[], claims: Record<string, number>) {
+export interface Activity {
+  daily: number; extra: number; flash: boolean; insight: boolean; referred: boolean;
+}
+export function missionState(day: number, history: Participation[], visits: VisitKind[], claims: Record<string, number>, activity?:Activity) {
   const done = new Set(history.filter(d=>d.completed && d.dayId<=day).map(d=>d.dayId));
   const monday = weekOf(day)*7-3;
   const week = Array.from({length:7},(_,i)=>done.has(monday+i));
@@ -28,6 +31,13 @@ export function missionState(day: number, history: Participation[], visits: Visi
   function task(kind: MissionKind, period: number, goal:number, progress:number, reward:number) {
     const key = [kind,period,goal].join(':');
     tasks.push({key,kind,goal,reward,progress:Math.min(progress,goal),claimed: Object.hasOwn(claims,key)});
+  }
+  // Only display activities backed by the current deployment's server records.
+  if (activity) {
+    task('ten',day,10,Math.min(5,activity.daily)+(activity.daily===5?activity.extra:0),20);
+    task('flash',day,1,Number(activity.flash),10);
+    task('insight',day,1,Number(activity.insight),10);
+    task('invite',0,1,Number(activity.referred),20);
   }
   for (const kind of ['briefing','results'] as const) task(kind,day,1,Number(visits.includes(kind)),10);
   task('week',monday,3,count,50);
