@@ -33,7 +33,7 @@
 .mx-row:is([data-position=ahead],[data-position=won]) { --pick-tone:#00764f; background:#d3f9e3; }
 .mx-row:is([data-position=behind],[data-position=lost]) { --pick-tone:#bd2442; background:#ffe0e4; }
 .mx-price { display:flex; align-items:center; justify-content:space-between; gap:2px; }
-.mx-mark { display:grid; place-items:center; flex:none; width:19px; height:19px; border-radius:50%; color:white; background:var(--pick-tone); font-size:14px; font-weight:900; line-height:1; }
+.mx-mark { display:grid; place-items:center; flex:none; width:20px; height:20px; border-radius:50%; color:white; background:var(--pick-tone); }
 @media(prefers-reduced-motion:no-preference) {
   .mx-row { transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease; }
 }

@@ -1,5 +1,5 @@
-import { ArrowDownRight, ArrowUpRight, Check, CornerUpLeft, Minus, Plus, Repeat2, X } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { ArrowDownRight, ArrowUpRight, Check, CornerUpLeft, Ellipsis, Equal, Minus, Plus, Repeat2, X, type LucideIcon } from 'lucide-react';
+import { useState } from 'react';
 
 import type { Lang } from '../i18n/langs';
 
@@ -163,10 +163,9 @@ export function ActivePick({ game, round, now, t, lang, openChart, inChart }: Bo
   );
 }
 
-const positionMarks: Record<Position, ReactNode> = {
-  ahead: '+', behind: '−', even: '=', delayed: '…', settling: '…',
-  won: <Check size={14} strokeWidth={3} />, lost: <X size={14} strokeWidth={3} />,
-  refunded: <CornerUpLeft size={13} strokeWidth={3} />, void: '–',
+const positionMarks: Record<Position, LucideIcon> = {
+  ahead: Plus, behind: Minus, even: Equal, delayed: Ellipsis, settling: Ellipsis,
+  won: Check, lost: X, refunded: CornerUpLeft, void: Minus,
 };
 
 export function FlashBoard(props: BoardProps & StakeChoice) {
@@ -185,6 +184,7 @@ export function FlashBoard(props: BoardProps & StakeChoice) {
           const { id, symbol, price } = asset;
           const view = game.views[id];
           const state = view && position(view.round,asset,now,game.configError);
+          const Mark = state && positionMarks[state];
           const status = state && ({
             ahead:t.ahead, behind:t.behind, even:t.even, delayed:t.priceStale, settling:t.settling,
             won:t.sWON, lost:t.sLOST, refunded:t.sREFUNDED, void:t.sVOID,
@@ -198,7 +198,9 @@ export function FlashBoard(props: BoardProps & StakeChoice) {
                 </strong>
                 <Movement asset={asset} lang={lang} graph />
                 <span className="mx-price">{fmtPrice(lang, price)}
-                  {state && <span className="mx-mark" role="img" aria-label={status} title={status}>{positionMarks[state]}</span>}
+                  {Mark && <span className="mx-mark" role="img" aria-label={status} title={status}>
+                    <Mark size={14} strokeWidth={3.5} aria-hidden="true" />
+                  </span>}
                 </span>
               </button>
               {view?.kind === 'active'
