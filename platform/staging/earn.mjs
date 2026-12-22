@@ -24,6 +24,14 @@ export async function earnQuote(){
   })();
   return loading;
 }
+// A redemption exits the position immediately. Claiming it later is not another exit.
+const snapshotSql=`
+  INSERT INTO qa_earn_snapshots(player,revision,updated,invested,rate,earned)
+  SELECT a.player,a.revision,a.updated,a.invested,a.rate,
+    a.invested+SUM(CASE WHEN e.kind='earnRedeem' THEN e.amount ELSE -e.amount END)
+  FROM qa_assets a JOIN qa_asset_events e ON a.player=e.player
+  WHERE e.kind IN ('earnDeposit','earnRedeem')`;
+
 export function migrateEarn(db){
   db.exec(`
     CREATE TABLE IF NOT EXISTS qa_assets(
@@ -34,10 +42,44 @@ export function migrateEarn(db){
       player TEXT, id TEXT, kind TEXT, asset TEXT, amount INTEGER, recipient TEXT, at INTEGER,
       ready INTEGER, claimed INTEGER, PRIMARY KEY(player,id));
     CREATE INDEX IF NOT EXISTS qa_asset_activity ON qa_asset_events(player,at);
+    CREATE TABLE IF NOT EXISTS qa_earn_snapshots(
+      player TEXT, revision INTEGER, updated INTEGER NOT NULL, invested INTEGER NOT NULL,
+      rate REAL NOT NULL, earned INTEGER NOT NULL, PRIMARY KEY(player,revision));
+    -- Older accounts only retain the last applied APY and position.
+    ${snapshotSql} AND NOT EXISTS(SELECT 1 FROM qa_earn_snapshots s WHERE s.player=a.player)
+      GROUP BY a.player;
   `);
 }
 function valueAt(row,now){
   return Math.floor(row.invested*Math.exp(Math.log1p(row.rate)*Math.max(0,now-row.updated)/year));
+}
+const day=86400000,kst=9*3600000;
+function earnings(db,user,now){
+  const snapshots=db.prepare('SELECT updated,invested,rate,earned FROM qa_earn_snapshots WHERE player=? ORDER BY revision DESC').all(user);
+  const first=snapshots.at(-1);
+  const start=first?.earned?db.prepare("SELECT MIN(at) AS at FROM qa_asset_events WHERE player=? AND kind='earnDeposit'").get(user).at:first?.updated;
+  function accrued(at){
+    if(!first||at<=start)return 0;
+    const s=snapshots.find(s=>s.updated<=at);
+    // Do not apply today's rate to a period whose original rate was never stored.
+    if(!s)return first.earned===0?0:null;
+    return s.earned+valueAt(s,at)-s.invested;
+  }
+  const total=accrued(now);
+  function delta(from,to){
+    const a=accrued(from),b=accrued(to);
+    return a==null||b==null?null:b-a;
+  }
+  const local=new Date(now+kst);
+  const today=Math.floor((now+kst)/day)*day-kst;
+  const monday=today-((local.getUTCDay()+6)%7)*day;
+  const series=boundary=>Array.from({length:12},(_,i)=>{
+    const from=boundary(i-11);
+    return {from,amount:delta(from,i===11?now:boundary(i-10))};
+  });
+  return {total,last7:delta(now-7*day,now),
+    day:series(i=>today+i*day),week:series(i=>monday+i*7*day),
+    month:series(i=>Date.UTC(local.getUTCFullYear(),local.getUTCMonth()+i,1)-kst)};
 }
 // Called inside the same transaction for the available balance, vault and receipts.
 export function earn(db,user,input,now,apy){
@@ -82,9 +124,12 @@ export function earn(db,user,input,now,apy){
         .run(user,row.usdt,row.jpyc,row.invested,row.rate,row.updated,++row.revision);
       db.prepare('INSERT INTO qa_asset_events VALUES(?,?,?,?,?,?,?,?,NULL)')
         .run(user,id,action,asset,booked,recipient,now,action==='earnRedeem'?now+cooldown:null);
+      if(action==='earnDeposit'||action==='earnRedeem'){
+        db.prepare(snapshotSql+' AND a.player=? GROUP BY a.player').run(user);
+      }
     }
   }
   const history=db.prepare('SELECT id,kind,asset,amount,recipient,at FROM qa_asset_events WHERE player=? ORDER BY at DESC,rowid DESC LIMIT 30').all(user);
   const pending=db.prepare("SELECT ready,amount FROM qa_asset_events WHERE player=? AND kind='earnRedeem' AND claimed IS NULL ORDER BY ready").all(user);
-  return {usdt:row.usdt,jpyc:row.jpyc,invested:valueAt(row,now),rate:row.rate,revision:row.revision,now,history,pending};
+  return {usdt:row.usdt,jpyc:row.jpyc,invested:valueAt(row,now),rate:row.rate,revision:row.revision,now,history,pending,earnings:earnings(db,user,now)};
 }

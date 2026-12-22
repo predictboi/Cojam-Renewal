@@ -1,6 +1,6 @@
 import {useState,useId} from 'react';
 import {useQuery} from '@tanstack/react-query';
-import {UsersRound} from 'lucide-react';
+import {UsersRound,ChevronDown} from 'lucide-react';
 import {post} from '../api/mock/extraClient';
 import {useLang,t} from '../i18n';
 import {inlineText} from '../i18n/inline';
@@ -50,7 +50,9 @@ export function VaultChart({owner,quote}:{owner:string;quote?:{at:number;rate:nu
     const pointer=300*(clientX-rect.left)/rect.width;
     focus(series.reduce((best,p,i)=>Math.abs(pointer-x(p))<Math.abs(pointer-x(series[best]))?i:best,0));
   };
-  return <div className="se-metrics">
+  return <details className="se-vault">
+    <summary>{caption}<strong>{tvl?dollars(tvl.value):'—'}</strong><ChevronDown size={18}/></summary>
+    <section className="se-account"><div className="se-metrics">
     <div className="se-modes">
       <button aria-pressed={metric==='tvl'} onClick={()=>{choose('tvl');focus(null)}}>{caption}
         <strong>{tvl?dollars(tvl.value):'—'}</strong></button>
@@ -96,5 +98,6 @@ export function VaultChart({owner,quote}:{owner:string;quote?:{at:number;rate:nu
       <span><UsersRound size={14}/>{tr('예치자','Depositors','預入者','Người gửi')} {tvl?.count==null?'—':F.int(tvl.count)}</span>
       <span>{selected?date(selected.at)+' '+new Date(selected.at).toISOString().slice(11,16)+' UTC':'UTC'}</span>
     </div>
-  </div>;
+    </div></section>
+  </details>;
 }

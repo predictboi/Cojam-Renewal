@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {atomic,database} from './extra-engine.mjs';
-import {readApy,earn,vault} from './earn.mjs';
+import {readApy,earn,vault,migrateEarn} from './earn.mjs';
 import {dailySeries} from './earn-metrics.mjs';
 const now=Date.parse('2026-12-22T12:00Z');
 function setup(){
@@ -82,4 +82,69 @@ test('APY history ignores incomplete or missing values and retains the observed 
   const history=[page([{...sample,at:iso(0)},{...sample,at:iso(1),apy:''},
     {...sample,at:iso(2),quality:{status:'partial'}},{...sample,at:iso(3),apy:'NaN'}])];
   assert.deepEqual(dailySeries(history,'apy',now,now+day),[{at:now,value:.0871}]);
+});
+
+test('portfolio separates principal, redeemed interest, claims and wallet transfers',()=>{
+  const {call}=setup();
+  assert.equal(call(dep).earnings.total,0);
+  const before=call({},10*day);
+  const earned=before.invested-dep.amount;
+  assert.ok(earned>0);
+  assert.equal(before.earnings.total,earned);
+  assert.equal(before.earnings.last7,before.invested-call({},3*day).invested);
+  for(const period of ['day','week','month']){
+    const samples=before.earnings[period];
+    assert.equal(samples.length,12);
+    assert.equal(samples.reduce((sum,p)=>sum+p.amount,0),earned);
+  }
+  const exit=call({...redeem,all:true},10*day);
+  assert.equal(exit.earnings.total,earned);
+  assert.equal(exit.invested,0);
+  const collect={...claim,amount:exit.pending[0].amount};
+  assert.equal(call(collect,10*day+61000).earnings.total,earned);
+  assert.equal(call(collect,11*day).earnings.total,earned);
+  const paid=call({...dep,action:'assetSend',revision:3,requestId:'0000000000000004',recipient:'0x'+'a'.repeat(40)},18*day);
+  assert.equal(paid.earnings.total,earned);
+  assert.equal(paid.earnings.last7,0);
+  assert.equal(call({},18*day,'b').earnings.total,0);
+});
+test('snapshots retain the prior APY, KST day boundary and partial withdrawal',()=>{
+  const {call,db}=setup();
+  call(dep);
+  const boundary=3*3600000; // 12:00 UTC + 3 hours is midnight KST.
+  const old=call({},boundary);
+  const change={...dep,requestId:'0000000000000004',revision:1,asset:'USDT',rate:.05};
+  const after=atomic(db,()=>earn(db,'a',change,now+boundary,{rate:.05}));
+  assert.equal(after.earnings.total,old.earnings.total);
+  assert.equal(after.earnings.day.at(-2).amount,old.earnings.total);
+  assert.equal(after.earnings.day.at(-1).amount,0);
+  const partial=call({...redeem,revision:2},day);
+  assert.equal(partial.earnings.total,partial.invested-dep.amount);
+  assert.equal(partial.earnings.day.at(-1).amount,partial.earnings.total-old.earnings.total);
+  assert.equal(partial.earnings.day.at(-2).amount,old.earnings.total);
+});
+test('legacy balances retain lifetime yield without fabricating missing APY intervals',()=>{
+  const {call,db}=setup();
+  call(dep);
+  const before=call(redeem,10*day);
+  db.exec('DELETE FROM qa_earn_snapshots');
+  migrateEarn(db);
+  migrateEarn(db);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM qa_earn_snapshots').get().n,1);
+  const migrated=call({},10*day);
+  assert.equal(migrated.earnings.total,before.earnings.total);
+  assert.equal(migrated.earnings.last7,null);
+  assert.equal(migrated.earnings.month.at(-1).amount,null); // Jan 1 cuts through the unknown interval.
+  assert.ok(call({},18*day).earnings.last7>0);
+});
+test('more than 30 flows, replays and transfers do not inflate earnings',()=>{
+  const {call}=setup();
+  for(let i=0;i<36;i++){
+    const input={...dep,amount:1000000,revision:i,requestId:String(i).padStart(16,'0')};
+    call(input);
+    call(input);
+  }
+  const book=call({},day);
+  assert.equal(book.history.length,30);
+  assert.equal(book.earnings.total,book.invested-36000000);
 });
