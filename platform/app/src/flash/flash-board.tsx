@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Check, Minus, Plus, Repeat2 } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Minus, Plus, Repeat2 } from 'lucide-react';
 import { useState } from 'react';
 
 import type { Lang } from '../i18n/langs';
@@ -7,7 +7,7 @@ import type { FlashCopy } from './flash-copy';
 import { fill } from './flash-copy';
 import { fmtInt, fmtPct, fmtPrice } from './flash-format';
 import { change, flipBlock, flipPreview, opposite, payoutFor, STAKE_CHIPS } from './flash-math';
-import type { FlashAsset, FlashConfig, FlashDirection, FlashRound } from './flash-types';
+import type { FlashAsset, FlashDirection, FlashRound } from './flash-types';
 import { AssetLogo } from './AssetLogo';
 import type { FlashGame } from './use-flash';
 import { useClock } from './use-flash-motion';
@@ -36,16 +36,59 @@ export function Movement({ asset, lang, graph = false }: { asset: FlashAsset; la
   );
 }
 
-type StakeProps = { config: FlashConfig; t: FlashCopy; value: number; setValue: (value: number) => void; busy: boolean; balance: number; multi?: boolean };
+export type StakeChoice = { value: number; setValue: (value: number) => void };
 
-export function StakeField({ config, t, value, setValue, busy, balance, multi }: StakeProps) {
+type ActionProps = { game: FlashGame; value: number; asset: FlashAsset; ready: boolean };
+
+export function DirectionButtons({ game, value, asset, ready }: ActionProps) {
+  const { enabled, minStake, maxStake, maxConcurrentPerUser } = game.config!;
+  const [pending, setPending] = useState<FlashDirection | null>(null);
+  const full = game.activeCount >= maxConcurrentPerUser;
+  const valid = value >= minStake && value <= maxStake;
+  const blocked = !ready || !enabled || !valid || full || !!game.busy || !!pending ||
+    !!game.views[asset.id] || value > (game.balance ?? 0);
+  async function start(direction: FlashDirection) {
+    if (blocked) return;
+    setPending(direction);
+    try {
+      await game.placeMany([{asset: asset.id, direction}], value);
+    } finally {
+      setPending(null);
+    }
+  }
+  return <div className="fm-actions">
+    {(['UP','DOWN'] as const).map(dir => {
+      const Icon = dir === 'UP' ? ArrowUpRight : ArrowDownRight;
+      const amount = valid ? value + 'P' : '—';
+      return <button type="button" key={dir} className="flash-go" data-dir={dir}
+        aria-label={asset.name+' '+dir+' '+amount} aria-busy={pending===dir}
+        disabled={blocked} onClick={()=>void start(dir)}>
+        <b><Icon aria-hidden="true"/>{dir}</b><span>{pending===dir ? '…' : amount}</span>
+      </button>;
+    })}
+  </div>;
+}
+
+type StakeProps = StakeChoice & { game: FlashGame; t: FlashCopy; multi?: boolean };
+
+export function StakeField({ game, t, value, setValue, multi }: StakeProps) {
+  const config = game.config!;
+  const busy = !!game.busy;
+  const balance = game.balance ?? 0;
+  const full = game.activeCount >= config.maxConcurrentPerUser;
   const { minStake: min, maxStake: max } = config;
   const presets = Array.from(new Set([min, ...STAKE_CHIPS.filter(v => v > min && v < max).slice(0, 2), max]));
   const invalid = value < min || value > max;
-  const label = multi ? t.perAsset : t.stake;
+  const label = t.stake;
+  const message = full ? fill(t.limit, { n: config.maxConcurrentPerUser }) : value > balance ? t.insufficient : '';
+
   const step = (by: number) => setValue(Math.max(min, Math.min(max, value + by)));
   return (
     <div className="mx-stake" role="group" aria-label={label}>
+      <div className="fm-stake-label">
+        <b>{label}</b>
+        {!invalid && <span data-short={!!message}>{message || fill(t.ifWin, { payout: payoutFor(value, config.payoutMultiplierBps) })}</span>}
+      </div>
       <div className="mx-field">
         <button type="button" aria-label={t.less} disabled={busy || value <= min} onClick={() => step(-5)}><Minus size={16} /></button>
         <label>
@@ -74,6 +117,7 @@ export function StakeField({ config, t, value, setValue, busy, balance, multi }:
       <div className="mx-presets">
         {presets.map(n => <button key={n} type="button" disabled={busy || n > balance} aria-pressed={value === n} onClick={() => setValue(n)}>{n}</button>)}
       </div>
+      {multi && <small className="mx-hint">{t.multiHint} {t.noCash}</small>}
     </div>
   );
 }
@@ -83,6 +127,8 @@ type BoardProps = { game: FlashGame; t: FlashCopy; lang: Lang; openChart: (asset
 export function ActivePick({ game, round, now, t, lang, openChart, inChart }: BoardProps & { inChart?: boolean; round: FlashRound; now: number }) {
   const [confirm, setConfirm] = useState(false);
   const block = flipBlock(round, now, 0);
+  // A second tap on the original direction must not open the newly mounted controls.
+  const justStarted = !inChart && now - Date.parse(round.startAt) < 400;
   // A new pick can arrive between ticks. Never show more than its full duration.
   const seconds = (at: string) => fill(t.shortTime, { s: Math.max(0, Math.ceil((Date.parse(at) - Math.max(now, Date.parse(round.startAt))) / 1000)) });
   const preview = flipPreview(round.stake, round.changeFeeBps);
@@ -102,22 +148,17 @@ export function ActivePick({ game, round, now, t, lang, openChart, inChart }: Bo
   }
   return (
     <>
-      <button className="mx-current" disabled={inChart || !!game.busy} type="button" onClick={() => openChart(round.asset)}>
+      <button className="mx-current" disabled={inChart || justStarted || !!game.busy} type="button" onClick={() => openChart(round.asset)}>
         <span>
           <b data-dir={round.direction}>{round.direction}</b>
-          {' '}
-          ·
-          {' '}
-          {round.stake}
-          {' '}
-          P
+          {inChart ? ' · ' : ' '}{round.stake}P
         </span>
         <strong>{seconds(round.endAt)}</strong>
       </button>
       {Date.parse(round.endAt) <= now
         ? <button type="button" disabled={inChart} onClick={() => openChart(round.asset)}>{t.settling}</button>
         : (
-            <button type="button" className="mx-flip" disabled={!!block || !!game.busy} onClick={() => setConfirm(true)}>
+            <button type="button" className="mx-flip" disabled={!!block || justStarted || !!game.busy} onClick={() => setConfirm(true)}>
               {block
                 ? block === 'tooSmall' ? t.flipSmall : block === 'maxChanges' ? t.flipMax : t.flipLocked
                 : (
@@ -133,49 +174,23 @@ export function ActivePick({ game, round, now, t, lang, openChart, inChart }: Bo
   );
 }
 
-export function FlashBoard(props: BoardProps) {
-  const { game, t, lang, openChart } = props;
+export function FlashBoard(props: BoardProps & StakeChoice) {
+  const { game, t, lang, openChart, value, setValue } = props;
   const config = game.config!;
   const now = useClock(true, 500) + game.offset.current;
-  const [value, setValue] = useState(() => Math.min(config.maxStake, Math.max(config.minStake, 25)));
-  const [selection, select] = useState<Record<string, FlashDirection | undefined>>({});
-  const [submitted, setSubmitted] = useState<{ ids: string[]; amount: number } | null>(null);
-  const active = Object.values(game.views).filter(v => v.kind === 'active').length;
   const available = (a: FlashAsset) => a.open && !game.configError && (a.price ?? 0) > 0 && !!a.priceAt && now - Date.parse(a.priceAt) < 8000;
-  const picks = config.assets.flatMap((a) => {
-    const direction = selection[a.id];
-    const status = game.views[a.id]?.kind;
-    return direction && status !== 'active' && status !== 'result' ? [{ asset: a.id, direction }] : [];
-  });
-  const total = picks.length * value;
-  const full = picks.length + active > config.maxConcurrentPerUser;
-  const insufficient = game.balance !== null && total > game.balance;
-  const stale = config.assets.some(a => picks.some(p => p.asset === a.id) && !available(a));
-  const disabled = !!game.busy || !picks.length || full || stale || insufficient || game.balance === null || value < config.minStake || value > config.maxStake;
-  const started = submitted?.ids.filter(id => ['active', 'result'].includes(game.views[id]?.kind ?? '')).length ?? 0;
-  const start = () => {
-    if (disabled) {
-      return;
-    }
-    setSubmitted(null);
-    void game.placeMany(picks, value).then(ok => {
-      if (!ok) return;
-      setSubmitted({ ids: picks.map(p => p.asset), amount: value });
-      select({});
-    });
-  };
   return (
     <section className="mx-board">
       <header>
         <strong>{fill(t.multiTitle, { s: config.durationSec })}</strong>
-        <span>{fill(t.ongoing, { n: active })}</span>
+        <span>{fill(t.ongoing, { n: game.activeCount })}</span>
       </header>
       <div className="mx-rows">
         {config.assets.map((asset) => {
           const { id, symbol, price } = asset;
           const view = game.views[id];
           return (
-            <div key={id} role="group" aria-label={asset.name} className="mx-row" data-choice={view?.round.direction ?? selection[id]}>
+            <div key={id} role="group" aria-label={asset.name} className="mx-row" data-choice={view?.round.direction}>
               <button type="button" className="mx-asset" onClick={() => openChart(id)} disabled={!!game.busy}>
                 <strong>
                   <AssetLogo id={id} symbol={symbol} size={22} />
@@ -193,51 +208,18 @@ export function FlashBoard(props: BoardProps) {
                           <b data-dir={view.round.direction}>{view.round.direction}</b>
                           {view.round.status === 'LOST' ? t.sLOST : view.round.status === 'REFUNDED' ? t.sREFUNDED : `+${fmtInt(lang, view.round.payout)} P`}
                         </button>
-                        <button type="button" className="mx-flip" disabled={!!game.busy} onClick={() => game.dismiss(id)}>{t.again}</button>
+                        <button type="button" className="btn btn-primary mx-again" disabled={!!game.busy} onClick={() => game.dismiss(id)}>{t.again}</button>
                       </>
                     )
-                  : !available(asset) && !selection[id]
+                  : !available(asset)
                       ? <small className="mx-paused">{!asset.price ? t.priceLoading : asset.closedReason === 'schedule' ? t.closed : t.priceStale}</small>
-                      : (['UP', 'DOWN'] as const).map((dir) => {
-                          const pressed = selection[id] === dir;
-                          const Icon = pressed ? Check : dir === 'UP' ? ArrowUp : ArrowDown;
-                          return (
-                            <button
-                              type="button"
-                              key={dir}
-                              aria-pressed={pressed}
-                              data-dir={dir}
-                              disabled={!config.enabled || !!game.busy || (!available(asset) && !pressed)}
-                              onClick={() => {
-                                setSubmitted(null);
-                                game.clearFailure();
-                                select(old => ({ ...old, [id]: pressed ? undefined : dir }));
-                              }}
-                            >
-                              <Icon size={14} strokeWidth={2.6} />
-                              {dir}
-                            </button>
-                          );
-                        })}
+                      : <DirectionButtons asset={asset} game={game} value={value} ready />}
             </div>
           );
         })}
       </div>
-      {config.enabled && <div className="mx-ticket">
-        <div>
-          <b>{t.perAsset}</b>
-          {value >= config.minStake && value <= config.maxStake && <span>{fill(t.ifWin, { payout: fmtInt(lang, payoutFor(value, config.payoutMultiplierBps)) })}</span>}
-        </div>
-        <StakeField {...{ t, config, value, setValue }} busy={!!game.busy} balance={game.balance ?? 0} multi />
-        {submitted && started === submitted.ids.length && <small role="status">{fill(t.started, { n: started, total: submitted.ids.length, amount: fmtInt(lang, started * submitted.amount) })}</small>}
-        <button type="button" className="mx-start" disabled={disabled} onClick={start}>
-          {game.busy === 'place' ? t.loadingBatch : full ? fill(t.limit, { n: config.maxConcurrentPerUser }) : stale ? t.priceStale : insufficient ? t.insufficient : picks.length ? fill(t.multiStart, { n: picks.length, total: fmtInt(lang, total) }) : t.multiHint}
-        </button>
-        <small>
-          {t.multiRule}
-          {' '}
-          {t.noCash}
-        </small>
+      {config.enabled && <div className="fm-ticket fm-order mx-ticket">
+        <StakeField {...{ game, t, value, setValue }} multi />
       </div>}
     </section>
   );

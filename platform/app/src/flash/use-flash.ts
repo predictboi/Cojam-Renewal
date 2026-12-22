@@ -40,6 +40,7 @@ export function useFlash(selected:string,watch:boolean){
       views[round.asset]={kind:'result',round};
   }
   for(const [asset,id] of Object.entries(seen))if(views[asset]?.round.id===id)delete views[asset];
+  const activeCount=Object.values(views).filter(view=>view.kind==='active').length;
   async function send(kind:'place'|'flip',body:Record<string,unknown>){
     if(lock.current)return false;
     lock.current=true;setBusy(kind);setFailure('');
@@ -55,7 +56,7 @@ export function useFlash(selected:string,watch:boolean){
     }finally{lock.current=false;setBusy(null)}
   }
   return {config:q.data?.config,balance:q.data?.points??null,configError:q.isError,
-    offset,views,rounds,key,busy,failure,clearFailure:()=>setFailure(''),retry:q.refetch,
+    offset,views,activeCount,rounds,key,busy,failure,clearFailure:()=>setFailure(''),retry:q.refetch,
     dismiss:(asset:string)=>mark({...seen,[asset]:views[asset].round.id}),
     placeMany:(picks:Pick[],stake:number)=>send('place',{action:'flashStart',picks,stake,requestId:crypto.randomUUID()}),
     flip:(asset:string)=>send('flip',{action:'flashFlip',id:views[asset].round.id})};

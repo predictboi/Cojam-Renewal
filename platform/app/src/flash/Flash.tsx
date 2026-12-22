@@ -1,17 +1,17 @@
 import {useLayoutEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
-import {ArrowDownRight, ArrowUpRight, ChartCandlestick, ChevronRight, Clock3, History, TrendingUp, Zap} from 'lucide-react';
+import {ChartCandlestick, ChevronRight, Clock3, History, TrendingUp, Zap} from 'lucide-react';
 import {Shell} from '../ui/kit';
 import {useLang, t as translate} from '../i18n';
 import {inlineText} from '../i18n/inline';
 import {post} from '../api/mock/extraClient';
 import {useFlash,type FlashGame} from './use-flash';
 import {FlashChart} from './flash-chart';
-import {ActivePick,FlashBoard,Movement,StakeField} from './flash-board';
+import {ActivePick,DirectionButtons,FlashBoard,Movement,StakeField,type StakeChoice} from './flash-board';
 import {fill,flashCopy} from './flash-copy';
 import {fmtPrice,fmtSigned,fmtWhen} from './flash-format';
-import {payoutFor, roundProgress} from './flash-math';
+import {roundProgress} from './flash-math';
 import {useClock} from './use-flash-motion';
 import {AssetLogo} from './AssetLogo';
 import type {FlashRound} from './flash-types';
@@ -66,9 +66,8 @@ function RecordRow({r,summary=false}:{r:FlashRound;summary?:boolean}){
     {r.status==='REFUNDED'&&<small>{r.refundReason==='TIE'?tr('동일 가격','Tie','同値','Hòa'):t.priceStale} · {r.payout}P</small>}
   </div>;
 }
-function Single({game,selected,select}:{game:FlashGame;selected:string;select:(asset:string)=>void}){
+function Single({game,selected,select,value,setValue}:StakeChoice & {game:FlashGame;selected:string;select:(asset:string)=>void}){
   const {lang,t,tr}=useCopy();
-  const [stake,setStake]=useState(25);
   const [candles,setCandles]=useState(false);
   const config=game.config!;
   const now=useClock(true)+game.offset.current;
@@ -83,8 +82,6 @@ function Single({game,selected,select}:{game:FlashGame;selected:string;select:(a
   const remaining=active && r ? roundProgress(r,now,0) : null;
   const seconds=active && r ? Math.ceil(Math.max(0,Date.parse(r.endAt)-Math.max(now,Date.parse(r.startAt)))/1000) : config.durationSec;
   const ready=asset.open&&!!asset.priceAt&&now-Date.parse(asset.priceAt)<8000&&!game.configError;
-  const insufficient=stake>(game.balance??0);
-  const blocked=!ready||!config.enabled||!!game.busy||insufficient||stake<config.minStake||stake>config.maxStake;
   return <>
     <div ref={strip} className="fm-assets">{config.assets.map(a=><button key={a.id} aria-pressed={selected===a.id}
       onClick={()=>select(a.id)}>
@@ -118,11 +115,8 @@ function Single({game,selected,select}:{game:FlashGame;selected:string;select:(a
         <button className="btn btn-primary btn-block" onClick={()=>game.dismiss(selected)}>{t.again}</button>}
     </section>:!config.enabled?null:
     <section className="fm-ticket fm-order">
-      <div className="fm-stake-label"><b>{t.stake}</b><span data-short={insufficient}>{insufficient?t.insufficient:stake>=config.minStake&&stake<=config.maxStake?fill(t.ifWin,{payout:payoutFor(stake,config.payoutMultiplierBps)}):''}</span></div>
-      <StakeField config={config} t={t} value={stake} setValue={setStake} busy={!!game.busy} balance={game.balance??0}/>
-      <div className="fm-actions">{(['UP','DOWN'] as const).map(dir=>
-        <button key={dir} className="flash-go" data-dir={dir} disabled={blocked}
-          onClick={()=>void game.placeMany([{asset:selected,direction:dir}],stake)}>{dir==='UP'?<ArrowUpRight/>:<ArrowDownRight/>} {dir} <span>{stake}P</span></button>)}</div>
+      <StakeField {...{game,t,value,setValue}}/>
+      <DirectionButtons {...{game,value,asset,ready}}/>
     </section>}
   </>;
 }
@@ -130,6 +124,8 @@ export default function Flash(){
   const {lang,t,tr}=useCopy();
   const [tab,setTab]=useState(0),[selected,select]=useState('btc');
   const game=useFlash(selected,tab!==2);
+  const [amount,setValue]=useState<number>();
+  const value=amount ?? (game.config ? Math.min(game.config.maxStake,Math.max(game.config.minStake,25)) : 25);
   const history=tr('최근 내역','Recent rounds','最近の履歴','Lịch sử gần đây');
   const error=game.configError?t.errUNAVAILABLE:game.failure==='422'?t.insufficient:game.failure==='503'?t.errPRICE_UNAVAILABLE:
     game.failure==='409'?tr('라운드가 변경됐어요. 내역을 확인해 주세요.','Round changed. Check history.','ラウンドが更新されました。履歴をご確認ください。','Vòng đã thay đổi. Hãy xem lịch sử.'):game.failure?t.errUNAVAILABLE:'';
@@ -140,8 +136,8 @@ export default function Flash(){
         <button key={i} aria-pressed={tab===i} onClick={()=>{setTab(i);game.clearFailure()}}>{title}</button>)}</div>
       {error&&<button role="alert" className="fm-error" onClick={()=>{game.clearFailure();void game.retry()}}>{error} · {t.retry}</button>}
       {!game.config?(!error&&<p>{t.loading}</p>):tab===2?<Ranking game={game}/>:tab===1?
-        <FlashBoard game={game} t={t} lang={lang} openChart={id=>{select(id);setTab(0)}}/>:
-        <Single selected={selected} select={select} game={game}/>}
+        <FlashBoard value={value} setValue={setValue} game={game} t={t} lang={lang} openChart={id=>{select(id);setTab(0)}}/>:
+        <Single value={value} setValue={setValue} selected={selected} select={select} game={game}/>}
       {tab!==2&&game.config&&!game.config.enabled&&<Link className="fm-unlock" to="/">{tr('오늘의 5문제를 풀면 참여할 수 있어요','Complete today’s five picks to play','今日の5問を終えると参加できます','Hoàn thành 5 câu hôm nay để chơi')}<ChevronRight size={18}/></Link>}
       {tab!==2&&<>
         <p className="fm-hint">{tr('적중 시 원금 포함 2배 · 첫 45초 동안 1회 전환 · 수수료 10%','2× including stake · One switch in the first 45s · 10% switch fee','的中で元本込み2倍 · 最初の45秒に1回変更可 · 手数料10%','Đúng nhận 2× cả vốn · Đổi hướng 1 lần trong 45 giây đầu · Phí 10%')}</p>
