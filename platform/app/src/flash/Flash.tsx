@@ -1,5 +1,7 @@
+import { WinSettingsButton } from './WinSettings';
+import { prepareWinSound } from './win-feedback';
 import { WinNotice } from './WinNotice';
-import {useLayoutEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
 import {ChartCandlestick, ChevronRight, Clock3, History, TrendingUp, Zap} from 'lucide-react';
@@ -126,14 +128,24 @@ export default function Flash(){
   const {lang,t,tr}=useCopy();
   const [tab,setTab]=useState(0),[selected,select]=useState('btc');
   const game=useFlash(selected,tab!==2,tab===1);
+  // Returning to a running pick from another page may require no further taps.
+  useEffect(()=>{
+    if(game.activeCount && navigator.userActivation?.hasBeenActive) prepareWinSound();
+  },[game.activeCount]);
   const [amount,setValue]=useState<number>();
   const value=amount ?? (game.config ? Math.min(game.config.maxStake,Math.max(game.config.minStake,25)) : 25);
   const history=tr('최근 내역','Recent rounds','最近の履歴','Lịch sử gần đây');
   const error=game.configError?t.errUNAVAILABLE:game.failure==='422'?t.insufficient:game.failure==='503'?t.errPRICE_UNAVAILABLE:
     game.failure==='409'?tr('라운드가 변경됐어요. 내역을 확인해 주세요.','Round changed. Check history.','ラウンドが更新されました。履歴をご確認ください。','Vòng đã thay đổi. Hãy xem lịch sử.'):game.failure?t.errUNAVAILABLE:'';
   return <Shell tab="flash" docTitle={translate('flash.title')}>
-    <div className="flash-dialog flash-body">
-      <div className="fm-line fm-info"><h1><Zap size={16}/>{translate('tab.flash')} · 60s</h1><span>{tr('참여 가능','Available','利用可能','Khả dụng')} {game.balance??'—'}P</span></div>
+    <div className="flash-dialog flash-body" onClickCapture={prepareWinSound}>
+      <div className="fm-line fm-info">
+        <h1><Zap size={16}/>{translate('tab.flash')} · 60s</h1>
+        <div className="fm-balance">
+          <span>{tr('참여 가능','Available','利用可能','Khả dụng')} {game.balance??'—'}P</span>
+          <WinSettingsButton />
+        </div>
+      </div>
       <div className="fm-tabs">{[t.tabPlay,t.multi,t.tabRanking].map((title,i)=>
         <button key={i} aria-pressed={tab===i} onClick={()=>{setTab(i);game.clearFailure()}}>{title}</button>)}</div>
       {error&&<button role="alert" className="fm-error" onClick={()=>{game.clearFailure();void game.retry()}}>{error} · {t.retry}</button>}

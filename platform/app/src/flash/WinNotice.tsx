@@ -1,3 +1,5 @@
+import { createPortal } from 'react-dom';
+import { playWinFeedback } from './win-feedback';
 import { Trophy, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useLang, t as translate } from '../i18n';
@@ -38,19 +40,22 @@ export function WinNotice({ game, asset }: { game: FlashGame; asset?: string }) 
     const watched = asset ? rounds.filter(r => r.asset === asset) : rounds;
     const hits = newWins(open.current, watched, since.current, Date.now() + offset.current);
     open.current = new Set(watched.filter(r => r.status === 'OPEN').map(r => r.id));
-    if (hits.length) setWins(previous => [...previous, ...hits]);
-  }, [rounds, asset, covered, offset]);
+    if (hits.length) {
+      if (!wins.length) playWinFeedback();
+      setWins(previous => [...previous, ...hits]);
+    }
+  }, [rounds, asset, covered, offset, wins.length]);
 
   useEffect(() => {
     if (!wins.length) return;
-    const timer = window.setTimeout(() => setWins([]), 3000);
+    const timer = window.setTimeout(() => setWins([]), 5000);
     return () => clearTimeout(timer);
   }, [wins]);
 
   const last = wins.at(-1);
   const symbol = game.config?.assets.find(a => a.id === last?.asset)?.symbol.replace(/^.*:/, '');
   const net = wins.reduce((sum, r) => sum + r.payout - r.initialStake, 0);
-  return <div className="fm-celebrate" role="status" aria-atomic="true">
+  return createPortal(<div className="fm-celebrate" data-multi={!asset} role="status" aria-atomic="true">
     {last && <button type="button" className="fm-prize" key={last.id} onClick={() => setWins([])}>
       <span className="fm-cup" aria-hidden="true"><Trophy size={24} strokeWidth={2.4} /></span>
       <span className="fm-prize-text">
@@ -61,5 +66,5 @@ export function WinNotice({ game, asset }: { game: FlashGame; asset?: string }) 
       <span className="sr-only">{translate('common.close')}</span>
       <span className="fm-sparks" aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/><i/></span>
     </button>}
-  </div>;
+  </div>, document.body);
 }
