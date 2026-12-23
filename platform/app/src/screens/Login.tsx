@@ -1,3 +1,4 @@
+import {logoutPush} from '../push/client';
 import { inlineText } from '../i18n/inline';
 // A1 Log in, the cover of the paper (platform/design-variants/paper/login.html): email (allow listed providers, typo help), the six digit code, then
 // "Setting up your game": create the wallet (Privy createWallet), register the account (POST /v1/session, wait for the
@@ -234,7 +235,7 @@ export default function Login() {
       </>
     );
   } else {
-    const out = <button type="button" className="btn btn-block" id="change" onClick={async () => { try { await walletApi().logout(); } catch { /* */ } setStep('email'); setS(''); }}><span>{t('p.logout')}</span></button>;
+    const out = <button type="button" className="btn btn-block" id="change" onClick={async () => { try { if(QA_ROUND)await logoutPush(); await walletApi().logout(); } catch { /* */ } setStep('email'); setS(''); }}><span>{t('p.logout')}</span></button>;
     const retry = <button type="button" className="btn btn-primary btn-block" id="retry" onClick={() => { setS('setup'); }}><span>{t('common.retry')}</span></button>;
     // a refused or failed setup also names the way to support
     const support = <Html as="div" style={{ display: 'contents' }} html={contact()} />;

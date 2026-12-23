@@ -1,3 +1,4 @@
+import {createPush} from './push.mjs';
 import {checkPolicy} from './policy-check.mjs';
 import {review} from './source-review.mjs';
 // Isolated staging service. Credentials and signing keys never reach the client.
@@ -26,7 +27,7 @@ const relay=!daily&&process.env.QA_RELAY_PUBLIC_KEY?bridge(process.env.QA_RELAY_
 let state={status:'starting',events:[]};
 const fixture=!process.env.RENDER && process.env.QA_LOCAL_FIXTURE;
 if(fixture)state=JSON.parse(readFileSync(fixture));
-let extra,liveCheck,dailyCheck,flash,policyCheck;
+let push,extra,liveCheck,dailyCheck,flash,policyCheck;
 function activeRounds(){
   if(fixture)return [snapshot(state)].filter(Boolean);
   const current=dayInfo(Date.now());
@@ -56,7 +57,7 @@ createServer(async(req,res)=>{
   if(policyCheck&&req.method==='GET'&&req.url==='/qa/daily/policy')return reply(200,JSON.stringify(policyCheck),'application/json');
   if(dailyCheck&&req.method==='GET'&&req.url==='/qa/daily/verification')return reply(200,JSON.stringify(dailyCheck()),'application/json');
   if(liveCheck&&req.method==='GET'&&req.url==='/qa/extra/verification')return reply(200,JSON.stringify(liveCheck()),'application/json');
-  if(req.url==='/qa/extra'||req.url==='/qa/extra/status')return extraRequest(extra,activeRounds,req,reply,flash);
+  if(req.url==='/qa/extra'||req.url==='/qa/extra/status')return extraRequest(extra,activeRounds,req,reply,flash,push);
   if(!['GET','HEAD'].includes(req.method))return reply(405);
   try{
     const path=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
@@ -136,6 +137,10 @@ createServer(async(req,res)=>{
   });
   if(extra){
     flash=createFlash(extra);
+    try{
+      push=createPush(extra,activeRounds);
+      if(daily&&!fixture)setInterval(()=>push.tick().catch(()=>console.error('COJAM_PUSH retry')),20000).unref();
+    }catch{console.error('COJAM_PUSH unavailable')}
     if(daily&&!fixture&&!process.env.FLASH_HL_INFO_URL)flash.watchCharts();
     const sweep=()=>{try{flash.tick()}catch{console.error('COJAM_FLASH settlement retry')}};
     sweep();

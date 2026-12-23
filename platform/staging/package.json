@@ -1,1 +1,1 @@
-{"name":"cojam-staging-automation","private":true,"type":"module","dependencies":{"jose":"^6.2.18","redis":"5.10.0"}}
+{"name":"cojam-staging-automation","private":true,"type":"module","dependencies":{"jose":"^6.2.18","redis":"5.10.0","web-push":"3.6.7"}}

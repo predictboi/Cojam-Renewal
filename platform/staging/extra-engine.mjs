@@ -56,6 +56,8 @@ export function database(file){
     CREATE TABLE IF NOT EXISTS reactions(n INTEGER, player TEXT, kind TEXT, PRIMARY KEY(n,player,kind));
     CREATE TABLE IF NOT EXISTS notices(player TEXT PRIMARY KEY, enabled INTEGER);
   `);
+  if(!db.prepare("SELECT 1 FROM pragma_table_info('questions') WHERE name='answered'").get())
+    db.exec('ALTER TABLE questions ADD COLUMN answered INTEGER');
   atomic(db,()=>{migrateActivity(db);migrate(db);migrateEarn(db)});
   return db;
 }
@@ -144,8 +146,8 @@ export async function settle(db,now,read=observe){
       answer=0;evidence={reason:e.message==='source_conflict'?'conflict':'timeout'};
     }
     atomic(db,()=>{
-      if(!db.prepare('UPDATE questions SET answer=?,evidence=? WHERE id=? AND answer IS NULL')
-        .run(answer,JSON.stringify(evidence),q.id).changes)return;
+      if(!db.prepare('UPDATE questions SET answer=?,evidence=?,answered=? WHERE id=? AND answer IS NULL')
+        .run(answer,JSON.stringify(evidence),now,q.id).changes)return;
       if(answer)db.prepare('INSERT INTO credits SELECT player,id,reward,? FROM picks WHERE id=? AND choice=?')
         .run(now,q.id,answer);
     });

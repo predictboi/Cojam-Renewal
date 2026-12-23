@@ -59,6 +59,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        importScripts: ['/push-sw.js'],
         globPatterns: ['index.html', 'assets/**/*.{js,css}', 'assets/*.svg', 'assets/img/*.svg', 'icons/*.{png,svg}'],
         globIgnores: ['**/.vite/**'],
         // keep the shell: entry chunk and its static imports (and every non JS file the patterns matched)

@@ -156,7 +156,7 @@ export function interact(db,rounds,user,input,now=Date.now()){
     })};
 }
 const limits=new Map();
-export async function extraRequest(db,rounds,req,reply,flash){
+export async function extraRequest(db,rounds,req,reply,flash,push){
   const json=(code,body)=>reply(code,JSON.stringify(body),'application/json');
   if(!db)return json(503,{error:'unavailable'});
   if(req.url==='/qa/extra/status'&&req.method==='GET')return json(200,{...status(db),auth:authentication()});
@@ -176,6 +176,8 @@ export async function extraRequest(db,rounds,req,reply,flash){
     const hits=(limits.get(addr)??0)+1;
     limits.set(addr,hits);requireThat(hits<=300,429);
     const user=await identify(req.headers.authorization,input.token);
+    if(['pushState','pushSave','pushRemove','pushLocale'].includes(input.action))
+      return push?json(200,push.request(user,input)):json(503,{error:'unavailable'});
     if(input.action==='earnRate')return json(200,{quote:await earnQuote()});
     if(input.action==='earnMetrics')return json(200,await earnMetrics());
     if(['assets','earnDeposit','earnRedeem','earnClaim','assetSend'].includes(input.action)){

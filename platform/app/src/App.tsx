@@ -1,3 +1,4 @@
+import {PushSync} from './push/PushSettings';
 import {ExtraSync} from './extra/useExtra';
 import Flash from './flash/Flash';
 import { QA_ROUND, FLASH_ENABLED, qaSource } from './api/mock/qaRound';
@@ -190,7 +191,7 @@ export function App() {
   );
   return (
     <>
-      {QA_ROUND && <><QaStyles /><ExtraSync /></>}
+      {QA_ROUND && <><QaStyles /><ExtraSync />{FLASH_ENABLED&&<PushSync/>}</>}
       <Wiring />
       {content}
       <Toasts />

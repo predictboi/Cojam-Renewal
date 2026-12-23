@@ -1,3 +1,5 @@
+import {PushSettings} from '../push/PushSettings';
+import {logoutPush} from '../push/client';
 import { inlineText } from '../i18n/inline';
 // P1 Profile (platform/design-variants/paper/profile.html): a sub page. The name is the headline, then rank, this week and
 // points as three figures, then sections between rules: account, display name, language and view, one Help row, log out. The invite code can be added once, within 24 hours of sign up (DECISIONS "Invite code entry").
@@ -145,7 +147,7 @@ export default function Profile() {
     sheet.close(true);
     // held picks are sent before the key is revoked (4.3.1), then the key revokes itself (4.2)
     try { if (hasOutbox()) await outbox().flush(); await revokePlayKey(); } catch { /* */ }
-    try { await walletApi().logout(); if(QA_ROUND)localStorage.removeItem('cjp.qa.signed-in'); } catch { /* */ }
+    try { if(QA_ROUND)await logoutPush(); await walletApi().logout(); if(QA_ROUND)localStorage.removeItem('cjp.qa.signed-in'); } catch { /* */ }
     qc.clear();
     if (QA_ROUND && CONFIG.mockWallet) location.assign('/login?topics=1');
     else nav('/login');
@@ -205,6 +207,7 @@ export default function Profile() {
           <div className="stack-8"><p className="small">{t('p.view')}</p>
             <Seg<'card' | 'term'> label={t('p.view')} value={view} onChange={(v) => { setView(v); try { localStorage.setItem('cjp.view', v); } catch { /* */ } }} items={[{ label: t('h.view.card'), value: 'card' }, { label: t('h.view.term'), value: 'term' }]} /></div>
         </section>
+        {FLASH_ENABLED && <PushSettings />}
         {FLASH_ENABLED && <div className="sec"><WinSettings /></div>}
         <section className="sec">
           <Html as="div" style={{display:'contents'}} html={account} />
