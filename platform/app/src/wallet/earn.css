@@ -24,7 +24,7 @@
 .se-banner::before,.se-account::before{
   content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px);background-size:21px 21px
 }
-.se-banner{grid-template-columns:1fr auto auto;align-items:center;gap:6px;text-decoration:none;padding:14px 10px 14px 16px}
+.se-banner{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;text-decoration:none;padding:14px 16px}
 .se-banner span{display:grid;gap:3px;min-width:0}
 .se-banner b{font-weight:950;font-size:clamp(17px,5vw,21px);letter-spacing:-.04em;font-style:italic}
 .se-banner small>span{display:inline-block;max-width:100%;vertical-align:top}

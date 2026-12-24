@@ -106,12 +106,12 @@ function Review({id, storage, row}:{id:string; storage:string; row?:Parameters<t
     <section className="or-block">
       <h2>{t('판정 기준','Decision rule','判定基準','Tiêu chí xác định kết quả')}</h2>
       <p>{text.rule || text.settle || t('등록된 기준이 없어요.','No rule published.','基準は未登録です。','Chưa công bố tiêu chí.')}</p>
-      {sources.map((s,i)=><a key={i} href={s.url} target="_blank" rel="noopener noreferrer">{t('참고 출처','Reference','参照元','Tham khảo')} · {s.host} ↗</a>)}
+      {sources.map((s,i)=><a key={i} href={s.url} target="_blank" rel="noopener noreferrer">{t('참고 출처','Reference','参照元','Tham khảo')} · {s.host}</a>)}
       {r.via && <h2>{r.via === 'admin' ? t('운영자 판정','Operator decision','運営による判定','Kết luận của ban quản trị') :
         r.via === 'adapter' ? t('데이터 연동 판정','Data feed decision','データ連携による判定','Kết quả từ nguồn dữ liệu') : t('AI 판정 근거','AI reasoning','AIの判定根拠','Căn cứ của AI')}</h2>}
       {r.summary && <p>{r.summary}</p>}
       {evidence.map((e,i)=><div className="or-evidence" key={i}>
-        <a href={e.url} target="_blank" rel="noopener noreferrer">{t('근거 자료','Evidence','根拠資料','Bằng chứng')} · {e.host} ↗</a>
+        <a href={e.url} target="_blank" rel="noopener noreferrer">{t('근거 자료','Evidence','根拠資料','Bằng chứng')} · {e.host}</a>
         {e.quote && <blockquote>{e.quote}</blockquote>}
         {e.observedAt && <small>{time(e.observedAt)} KST</small>}
         {e.hash && <details><summary>{t('원문 해시','Source hash','原文ハッシュ','Mã băm tài liệu gốc')} · SHA-256</summary><code>{e.hash}</code></details>}

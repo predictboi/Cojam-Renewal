@@ -56,7 +56,7 @@ export default function Wallet() {
       '<a class="inv-row" id="to-invite" href="/invite?from=wallet"><span class="inv-row-t"><b>' + t('w.invite') + '</b></span><span class="inv-row-go">+' + F.pts(d.inviteWeek) + icon('chev', 16) + '</span></a></section>' +
       help(t('w.info'), '<p class="hold-why">' + icon('warn', 16) + '<span>' + t('w.token') + '</span></p><div class="mcontract"><p class="addr-v" translate="no">' + F.groups(token) + '</p>' +
         btn(t('w.token.copy'), { sm: true, icon: 'copy', attrs: 'data-copy="' + token + '" data-toast="' + esc(t('w.token.copied')) + '" data-done="' + esc(t('w.copy.done')) + '"' }) +
-        '<a class="linkish" id="scan" translate="no" href="' + explorer + '/address/' + a + '" target="_blank" rel="noopener" aria-label="' + esc(t('w.scan')) + '">Kaiascan' + icon('ext', 16) + '</a></div>');
+        '<a class="linkish" id="scan" translate="no" href="' + explorer + '/address/' + a + '" target="_blank" rel="noopener" aria-label="' + esc(t('w.scan')) + '">Kaiascan' + '</a></div>');
   }
   return (
     <Shell cls="is-wallet" tab="wallet" docTitle={t('w.title')} live={err ? stamp(48) : ''} head={<WalletHeader/>} pts={loading ? 'loading' : err ? 'stale' : ''}>

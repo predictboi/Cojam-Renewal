@@ -81,7 +81,7 @@ export default function Gate() {
       case 'android-manual': return '<h2>' + t('g.manual.h') + '</h2>' + steps(manual);
       case 'ios': return '<h2>' + t('g.manual.h') + '</h2>' + steps(ios);
       case 'ios-other': return '<h2>' + t('g.manual.h') + '</h2>' + steps([[t('g.iosother.1'), 'share'], ios[1], ios[2]]) + note('', t('g.iosother.note')) + copy;
-      case 'inapp': return '<h2>' + t('g.inapp.h') + '</h2><p class="muted">' + t('g.inapp.body', { app: 'KakaoTalk' }) + '</p>' + btn(t('g.inapp.btn'), { kind: 'primary', block: true, iconEnd: 'ext', id: 'openext' }) + '<div class="stack-8" id="inapp-more"' + (inappMore ? '' : ' hidden') + '><p class="small muted">' + t('g.inapp.or') + '</p>' + steps([[t('g.inapp.1'), 'dots'], [t('g.inapp.2'), 'ext']]) + '</div>' + copy;
+      case 'inapp': return '<h2>' + t('g.inapp.h') + '</h2><p class="muted">' + t('g.inapp.body', { app: 'KakaoTalk' }) + '</p>' + btn(t('g.inapp.btn'), { kind: 'primary', block: true, id: 'openext' }) + '<div class="stack-8" id="inapp-more"' + (inappMore ? '' : ' hidden') + '><p class="small muted">' + t('g.inapp.or') + '</p>' + steps([[t('g.inapp.1'), 'dots'], [t('g.inapp.2'), 'ext']]) + '</div>' + copy;
       case 'inapp-ios': return '<h2>' + t('g.inapp.h') + '</h2><p class="muted">' + t('g.inapp.body', { app: 'Instagram' }) + '</p>' + steps([[t('g.inapp.1'), 'dots'], [t('g.inapp.2'), 'ext']]) + copy;
       case 'desktop': return '<h2>' + t('g.desk.h') + '</h2><p class="muted">' + t('g.desk.body') + '</p><div class="gate-qr">' + qr(CONFIG.appUrl + '?src=qr', t('g.qr.alt')) + '<p class="mono" translate="no">' + esc(CONFIG.appUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')) + '</p></div>' + copy;
       case 'generic': return '<h2>' + t('g.desk.h') + '</h2><div class="gate-qr">' + qr(CONFIG.appUrl + '?src=qr', t('g.qr.alt')) + '</div>' + help(t('g.gen.ios'), steps(ios)) + help(t('g.gen.android'), steps(manual));
@@ -101,7 +101,7 @@ export default function Gate() {
     '<div class="gate-cols"><div class="gate-col"><div class="stack-12"><h1>' + h1 + '</h1><p class="auth-lede">' + t('g.lede') + '</p></div></div>' +
     '<div class="gate-col"><section class="panel" aria-live="polite" id="panel">' + btn(inlineText(currentLang())('로그인','Sign in','ログイン','Đăng nhập'),{kind:'primary',block:true,href:'/login'}) + panel + '</section>' + demo +
     '<ul class="facts"><li>' + t('g.fact.1') + '</li><li>' + t('g.fact.2') + '</li><li>' + t('g.fact.3') + '</li></ul>' +
-    '<section class="gate-swap"><h2>' + t('g.swap.h') + '</h2><p>' + t('g.swap.body') + '</p>' + btn(t('g.swap.btn'), { href: CONFIG.swapUrl, ext: true, iconEnd: 'ext' }) + '</section></div></div>' +
+    '<section class="gate-swap"><h2>' + t('g.swap.h') + '</h2><p>' + t('g.swap.body') + '</p>' + btn(t('g.swap.btn'), { href: CONFIG.swapUrl, ext: true }) + '</section></div></div>' +
     '<footer class="gate-foot"><a href="https://cojam.app" target="_blank" rel="noopener">' + t('hd.home') + '</a><span>© 2026 Cojam</span></footer></div>' +
     (v === 'ios' ? '<p class="ios-point" aria-hidden="true"><span>' + t('g.ios.point') + '</span>' + icon('down', 18) + '</p>' : '');
   // the slip that points at Safari's Share button never lies on the steps it explains: it steps aside while they are on screen

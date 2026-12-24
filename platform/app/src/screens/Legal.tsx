@@ -17,7 +17,7 @@ export default function Legal({ kind }: { kind: 'terms' | 'privacy' }) {
   const raw =
     '<article class="legal" id="legal"><p class="legal-draft" role="note">' + icon('info', 16) + '<span>' + t('legal.draft') + '</span></p>' +
     '<p class="legal-date">' + t('legal.updated', { date: F.dateLong(UPDATED) }) + '</p>' + body +
-    '<p class="legal-other"><a class="linkish" href="' + other[0] + '">' + t(other[1]) + icon('chev', 16) + '</a></p></article>';
+    '<p class="legal-other"><a class="linkish" href="' + other[0] + '">' + t(other[1]) + '</a></p></article>';
   return <Shell bare back="/login" title={t(kind + '.h')}
     headerAction={<Html as="span" className="mast-language" html={langSelect(currentLang(), ENABLED_LANG_NAMES)} />}>
     <Html style={{display:'contents'}} html={raw} />

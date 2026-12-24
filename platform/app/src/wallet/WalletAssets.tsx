@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
-import {ArrowLeftRight,ChevronRight} from 'lucide-react';
+import {ArrowLeftRight} from 'lucide-react';
 import {t,currentLang} from '../i18n';
 import {F} from '../lib/fmt';
 import {useAssets,qty,percent,type Asset} from './assetBook';
@@ -35,7 +35,6 @@ export function WalletAssets({ct,offline}:{ct:number;offline:boolean}){
     <Link to="/wallet/earn" className="se-banner">
       <span><b>SUPEREARN</b><small>{caption}</small></span>
       <span className="se-apr"><small>APY</small><strong>{rate==null?'—':percent(rate)}</strong></span>
-      <ChevronRight size={19}/>
     </Link>
   </section>;
 }

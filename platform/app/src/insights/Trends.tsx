@@ -37,7 +37,7 @@ export function Trends({day}:{day:Today}) {
       <span className="fm-bolt"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 1 3 14h8l-1 9 11-14h-8z"/></svg></span>
       <span><b>{t('flash.title')}</b>
         <small>{tr('포인트로 60초 뒤 가격 예측하기','Use points to predict the price 60 seconds from now','ポイントで60秒後の価格を予想','Dùng điểm dự đoán giá sau 60 giây')}</small></span>
-      <strong>UP / DOWN</strong><Icon name="chev" size={18}/>
+      <strong>UP / DOWN</strong>
     </Link>}
     <Extra/>
     <h2 className="ex-daily-title">{title}</h2>
@@ -68,7 +68,6 @@ export function Trends({day}:{day:Today}) {
             <span className="trend-cap">
               <span>{m.n} · {t('cat.'+m.category)}</span>
               {gap===0?<b>{tr('동률','Tie','同率','Ngang nhau')}</b>:tight.length<5 && tight.includes(m.n) && <b>{tr('가장 치열한 접전','Closest','最も接戦','Sít sao nhất')}</b>}
-              <Icon name="chev" size={16}/>
             </span>
             <span className="trend-title">{q.title}</span>
             {right==null?<span>{t('daily.counting')}</span>:

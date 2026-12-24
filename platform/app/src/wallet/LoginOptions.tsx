@@ -133,7 +133,7 @@ export function LoginOptions({disabled,onBusy,onSuccess}:{disabled:boolean;onBus
       {!!providers.length && <><h2>{tr('감지된 지갑','Detected wallets','検出されたウォレット','Ví được phát hiện')}</h2>
         {providers.map(p=><button key={p.id} type="button" className="wallet-option" disabled={blocked} onClick={()=>void login(p)}>
           {p.icon?<img alt="" src={p.icon}/>:<Icon name="wallet" size={24}/>}<b translate="no">{p.name}</b>
-          {pending===p.id?<span className="spin"/>:<Icon name="chev" size={18}/>}
+          {pending===p.id&&<span className="spin"/>}
         </button>)}</>}
       {!providers.length&&!intent&&<p>{mobile?tr('지갑 앱에서 COJAM을 연 뒤 감지된 지갑을 선택하고 서명해 주세요.','Open COJAM in your wallet app, then tap the detected wallet to sign.','ウォレットアプリでCOJAMを開き、検出されたウォレットを選んで署名してください。','Mở COJAM trong ứng dụng ví rồi chọn ví trong danh sách để ký.'):tr('감지된 지갑이 없어요. 브라우저 지갑을 활성화한 뒤 새로고침해 주세요.','No wallet detected. Enable your wallet extension and reload.','ウォレットが見つかりません。拡張機能を有効にして再読み込みしてください。','Không tìm thấy ví. Hãy bật tiện ích ví trong trình duyệt rồi tải lại trang.')}</p>}
       {mobile&&!pending&&links.length>0&&location.protocol==='https:'&&<>
@@ -145,7 +145,7 @@ export function LoginOptions({disabled,onBusy,onSuccess}:{disabled:boolean;onBus
               if(busy.current||disabled){event.preventDefault();return}
               event.currentTarget.href=apps[id].link(handoff(target));
             }}>
-            <img src={appIcon(id)} alt=""/><b translate="no">{apps[id].name}</b><Icon name="ext" size={18}/>
+            <img src={appIcon(id)} alt=""/><b translate="no">{apps[id].name}</b>
           </a>;
         })}
       </>}

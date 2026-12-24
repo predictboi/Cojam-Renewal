@@ -16,11 +16,11 @@ export function icon(name: string, size = 18, cls?: string): string {
 export interface BtnOpts {
   kind?: 'primary' | 'ghost' | 'danger' | 'onband' | 'onink' | 'icon';
   block?: boolean; sm?: boolean; wrap?: boolean; cls?: string; loading?: boolean;
-  icon?: string; iconEnd?: string; id?: string; attrs?: string; href?: string; ext?: boolean; disabled?: boolean;
+  icon?: string; id?: string; attrs?: string; href?: string; ext?: boolean; disabled?: boolean;
 }
 export function btn(label: string, o: BtnOpts = {}): string {
   const cls = 'btn' + (o.kind ? ' btn-' + o.kind : '') + (o.block ? ' btn-block' : '') + (o.sm ? ' btn-sm' : '') + (o.wrap ? ' btn-wrap' : '') + (o.cls ? ' ' + o.cls : '');
-  const inner = (o.loading ? '<span class="spin"></span>' : '') + (o.icon ? icon(o.icon, 18) : '') + '<span>' + label + '</span>' + (o.iconEnd ? icon(o.iconEnd, 18) : '');
+  const inner = (o.loading ? '<span class="spin"></span>' : '') + (o.icon ? icon(o.icon, 18) : '') + '<span>' + label + '</span>';
   const attrs = (o.id ? ' id="' + o.id + '"' : '') + (o.attrs ? ' ' + o.attrs : '');
   if (o.href && !o.disabled) return '<a class="' + cls + '" href="' + o.href + '"' + (o.ext ? ' target="_blank" rel="noopener"' : '') + attrs + '>' + inner + '</a>';
   return '<button type="button" class="' + cls + (o.loading ? ' is-loading' : '') + '"' + (o.disabled ? ' disabled' : '') + attrs + '>' + inner + '</button>';
@@ -80,7 +80,7 @@ export const logo = plate;
 export const steps = (items: [string, string?][]) => '<ol class="steps">' + items.map((s, i) => '<li><b class="steps-n">' + (i + 1) + '</b><span>' + s[0] + '</span>' + (s[1] ? icon(s[1], 22) : '') + '</li>').join('') + '</ol>';
 export function hold(html: string, o: { action?: string; more?: boolean } = {}): string {
   return '<div class="hold" role="status">' + icon('pause', 18) + '<div class="hold-body"><b class="hold-t">' + t('hold.t') + '</b><p>' + html + '</p>' + (o.action || '') +
-    (o.more === false ? '' : '<a class="hold-more" href="/system/blocked">' + t('hold.more') + icon('chev', 16) + '</a>') + '</div></div>';
+    (o.more === false ? '' : '<a class="hold-more" href="/system/blocked">' + t('hold.more') + '</a>') + '</div></div>';
 }
 export function banner(text: string, o: { kind?: string; spin?: boolean; icon?: string; btn?: string; attrs?: string } = {}): string {
   return '<div class="banner' + (o.kind ? ' banner-' + o.kind : '') + '" role="status">' + (o.spin ? '<span class="spin"></span>' : icon(o.icon || 'info', 18)) + '<span>' + text + '</span>' + (o.btn ? btn(o.btn, { sm: true, attrs: o.attrs || '' }) : '') + '</div>';

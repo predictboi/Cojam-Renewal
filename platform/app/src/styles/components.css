@@ -324,21 +324,16 @@ main { flex: 1; min-width: 0; outline: 0; }
 .choice { display: flex; align-items: center; gap: var(--s-6); min-height: 54px; padding: 0 var(--s-12); border: var(--edge); border-radius: var(--r-ctl); background: var(--pick-l); color: var(--on-pick); font-family: var(--font-display); font-size: var(--fs-18); font-weight: var(--fw-head); line-height: 1.12; transition: transform var(--dur-press) var(--ease), background-color var(--dur-press) var(--ease), box-shadow var(--dur-press) var(--ease); -webkit-tap-highlight-color: transparent; }
 .choice span { flex: 1; min-width: 0; text-align: center; overflow-wrap: break-word; }
 .choice[data-dir="r"] { background: var(--pick-r); }
-.choice:hover, .choice.is-pressed, .choice.is-hot { background: var(--pick-l-hot); }
-.choice[data-dir="r"]:hover, .choice[data-dir="r"].is-pressed, .choice[data-dir="r"].is-hot { background: var(--pick-r-hot); }
+.choice:hover, .choice.is-pressed { background: var(--pick-l-hot); }
+.choice[data-dir="r"]:hover, .choice[data-dir="r"].is-pressed { background: var(--pick-r-hot); }
 .choice.is-pressed { transform: translateY(1px); }
-.choice.is-hot { box-shadow: inset 0 0 0 2px var(--ink); }
 .choice[aria-disabled="true"], .choice[aria-disabled="true"]:hover { border-color: var(--ink-3); background: var(--paper-2); color: var(--ink-2); }
 .choice:focus-visible { outline-offset: 3px; }
 .qcard-final { color: var(--ink-2); font-size: var(--fs-13); line-height: 1.3; text-align: center; white-space: nowrap; }
-.qtint { position: absolute; inset: 0; z-index: 2; background: var(--pick-l); opacity: 0; pointer-events: none; transition: opacity var(--dur-fast) var(--ease); }
-.qtint[data-dir="r"] { background: var(--pick-r); }
 /* the answer as a stamp while the card is dragged: a hint under the threshold, solid and a size up once a release would pick */
 .qstamp { position: absolute; top: 64px; z-index: 3; max-width: 62%; padding: 9px 14px 7px; border: 3px solid var(--ink); outline: 1.5px solid var(--ink); outline-offset: 3px; background: var(--pick-l); color: var(--on-pick); font-family: var(--font-display); font-size: var(--fs-26); font-weight: var(--fw-fig); line-height: 1.05; opacity: 0; pointer-events: none; transition: transform var(--dur-fast) var(--ease-thunk); }
-.qstamp--l { right: 26px; transform: rotate(7deg); }
-.qstamp--r { left: 26px; background: var(--pick-r); transform: rotate(-7deg); }
-.qstamp--l.is-armed { transform: rotate(7deg) scale(1.14); }
-.qstamp--r.is-armed { transform: rotate(-7deg) scale(1.14); }
+.qstamp--l { left: 16px; transform: rotate(7deg); }
+.qstamp--r { right: 16px; background: var(--pick-r); transform: rotate(-7deg); }
 
 .deck-end { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: var(--s-10); padding: var(--s-16); border: 1.5px dashed var(--ink-3); text-align: center; }
 .deck-end[aria-hidden="true"] { visibility: hidden; }
@@ -435,10 +430,9 @@ main { flex: 1; min-width: 0; outline: 0; }
 .rs-dayh-t { display: flex; align-items: center; gap: var(--s-10); }
 .rs-dayh-sub { grid-column: 1; color: var(--ink-2); font-size: var(--fs-13); }
 .rs-count { grid-column: 2; grid-row: 1 / span 2; font-family: var(--font-display); font-weight: var(--fw-fig); font-size: var(--fs-26); line-height: 1; letter-spacing: var(--track-fig); }
-.rs-inv { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0 var(--s-6); min-height: 48px; padding: var(--s-6) 0; border-top: var(--hair); color: var(--ink); font-size: var(--fs-14); text-decoration: none; }
+.rs-inv { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 var(--s-6); min-height: 48px; padding: var(--s-6) 0; border-top: var(--hair); color: var(--ink); font-size: var(--fs-14); text-decoration: none; }
 .rs-inv small { grid-column: 1; grid-row: 2; color: var(--ink-2); font-size: var(--fs-12); }
 .rs-inv-p { grid-column: 2; grid-row: 1 / span 2; font-family: var(--font-display); font-weight: var(--fw-head); }
-.rs-inv svg { grid-column: 3; grid-row: 1 / span 2; }
 .rrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-12); width: 100%; min-height: 60px; padding: var(--s-10) 0; border: 0; border-bottom: var(--hair); background: none; color: var(--ink); text-align: left; }
 button.rrow[aria-expanded="true"] { border-bottom-color: transparent; }
 .rs-main { display: grid; gap: var(--s-4); min-width: 0; }
@@ -736,17 +730,13 @@ button.pin:focus-visible { outline-color: var(--on-ink); outline-offset: -4px; }
    Everything here has a reduced motion answer at the end of this block.
    ===================================================================================================================== */
 
-/* ---------- layers: the halftone is rasterised once and then only moved ----------
-   The picture, the colour wash and the stamps each get their own compositor layer, so arming a stamp or washing the card
-   during a drag never re-runs the halftone filters. */
-.qimg .ht, .qtint, .qstamp, .deck-lift { will-change: transform, opacity; }
+/* Keep the artwork and answer stamps on separate layers during a drag. */
+.qimg .ht, .qstamp { will-change: transform, opacity; }
 .qcard { contain: layout style; }
 
 /* ---------- the sheet ---------- */
 .qcard { transition: transform var(--dur-deck) var(--ease-out); }                    /* the next sheet comes up off the stack */
 .qcard.is-back { transition: transform 440ms var(--ease-thunk); }                    /* let go, or pulled back by Undo: a small overshoot */
-.deck-lift { position: absolute; inset: 0; z-index: 2; background: var(--ink); opacity: 0; pointer-events: none; transition: opacity var(--dur-fast) var(--ease-out); }
-.deck.is-lift .deck-lift { opacity: 0.16; }                                          /* a flat shadow of ink while the sheet is held */
 
 /* ---------- the answer stamp: a proof under the threshold, pressed in at the threshold, brought down on the pick ---------- */
 .qstamp { position: absolute; border-style: dashed; outline: 0; background: var(--sheet); transition: none; }
@@ -1426,7 +1416,6 @@ button.pin .tag, aside.pin .tag { background: var(--ink-2); color: var(--on-ink)
 /* the hit area grows sideways without moving the words (no gap in the sentence) */
 .fine a:not(.btn) { padding-left: var(--s-6); padding-right: var(--s-6); margin-left: calc(var(--s-6) * -1); margin-right: calc(var(--s-6) * -1); }
 /* no picture on a short phone: the proof stamp lands above the headline, not on it */
-.qcard.is-tight .qstamp { top: 6px; }
 /* below 360 px three things that sat side by side stack as rows */
 @media (max-width: 359px) {
   /* convert (and any three facts): label left, value right, one fact per row */

@@ -48,7 +48,7 @@ function EvidenceRow({ pick, item, expanded }: { pick: PickResult; item?: Eviden
       {item && !summary && <details><summary>{tr('기존 요약 원문','Original summary','要約の原文','Bản tóm tắt gốc')}</summary><p dir="auto">{item.summary}</p></details>}
       {item && <><strong>{tr('출처 원문','Original excerpt','出典の原文','Trích dẫn nguyên văn')}</strong><blockquote dir="auto">{item.quote}</blockquote></>}
       {text.rule && <><strong>{tr('판정 기준','How we check the result','判定基準','Tiêu chí xác định kết quả')}</strong><p>{text.rule}</p></>}
-      {url && <a href={url.href} rel="noopener noreferrer" target="_blank">{tr('출처','Source','出典','Nguồn')} · {url.hostname.replace(/^www\./,'')} ↗</a>}
+      {url && <a href={url.href} rel="noopener noreferrer" target="_blank">{tr('출처','Source','出典','Nguồn')} · {url.hostname.replace(/^www\./,'')}</a>}
     </div>
   </details>;
 }

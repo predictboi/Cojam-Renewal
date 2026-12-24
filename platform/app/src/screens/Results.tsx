@@ -89,7 +89,7 @@ export default function Results() {
     const ans = r.answer || (r.outcome === 'miss' ? (r.choice === 'r' ? 'l' : 'r') : r.choice) || 'r';
     // the evidence of the deciding run (GET /v1/results evidenceUrl) as a link; the design's sentence without one
     const ev = QA_ROUND ? esc(tx.rule || '—') : r.evidenceUrl && /^https:\/\//.test(r.evidenceUrl)
-      ? '<a class="linkish" href="' + esc(r.evidenceUrl) + '" target="_blank" rel="noopener" translate="no">' + esc(new URL(r.evidenceUrl).hostname.replace(/^www\./, '')) + icon('ext', 16) + '</a>'
+      ? '<a class="linkish" href="' + esc(r.evidenceUrl) + '" target="_blank" rel="noopener" translate="no">' + esc(new URL(r.evidenceUrl).hostname.replace(/^www\./, '')) + '</a>'
       : t('p.evidence');
     if (set) m += '<span><b>' + t('r.x.answer') + ':</b> ' + esc(ans === 'l' ? tx.left : tx.right) + '</span><span><b>' + t('r.x.evidence') + ':</b> ' + ev + '</span><span><b>' + t('r.x.setat') + ':</b> ' + F.date(r.setAt || date, true) + '</span>';
     if (r.outcome === 'pend') m += '<span>' + t('r.o.pend.help') + '</span>';
@@ -103,14 +103,14 @@ export default function Results() {
       says = '<span class="rs-split">' + saysText(v, w, t, (n) => '<span class="nw">' + n + '%</span>') + '</span>';
       m += '<span><b>' + t('dr.x.players') + ':</b> <span class="tnum">' + F.int(r.split.players) + '</span></span>' + (tv && v.kind !== 'counting' ? '<span><b>' + t('dr.x.top') + ':</b> ' + shareText(tv, w, t, (n) => '<span class="nw">' + n + '%</span>') + '</span>' : '');
     }
-    if (r.choice && gi < (q.data?.days.length ?? 0)) m += '<a class="verify15" href="/oracle?market=' + encodeURIComponent(r.marketId) + '&amp;day=' + (days[gi]?.dayId || 0) + '">' + t('daily.verify') + icon('chev',16) + '</a>';
+    if (r.choice && gi < (q.data?.days.length ?? 0)) m += '<a class="verify15" href="/oracle?market=' + encodeURIComponent(r.marketId) + '&amp;day=' + (days[gi]?.dayId || 0) + '">' + t('daily.verify') + '</a>';
     const timing = r.outcome === 'wait' ? '<span class="result-time">' + icon('clock',16) +
       (r.expectedAt ? t('pp.answerat',{ time: esc(F.weekday(r.expectedAt)+' '+F.time(r.expectedAt)) }) : t('r.o.wait')) + '</span>' : '';
     const inner = '<span class="rs-main"><span class="rrow-q">' + esc(tx.title) + '</span>' + timing + '<span class="rs-meta">' + (r.choice ? '<span>' + pick(r.choice, esc(r.choice === 'l' ? tx.left : tx.right)) + '</span>' : '<span>' + t('cat.' + r.category) + '</span>') + '</span>' + says + '</span>' + side(r);
     const li = '<li data-out="' + (r.outcome === 'wait' ? 'wait' : 'set') + '">';
     if (!m) return li + '<div class="rrow">' + inner + '</div></li>';
     return li + '<button type="button" class="rrow" aria-expanded="false" aria-controls="' + id + '">' + inner + icon('down', 18, 'rrow-ch') + '</button>' +
-      '<div class="rrow-more" id="' + id + '" hidden><div class="rrow-clip">' + m + (r.outcome === 'void' ? '' : '<button type="button" class="linkish" data-how="' + id + '">' + t('h.ai.h') + icon('chev', 16) + '</button>') + '</div></div></li>';
+      '<div class="rrow-more" id="' + id + '" hidden><div class="rrow-clip">' + m + (r.outcome === 'void' ? '' : '<button type="button" class="linkish" data-how="' + id + '">' + t('h.ai.h') + '</button>') + '</div></div></li>';
   }
   function group(g: ResultDay, gi: number): string {
     // by day id (a day opens 09:00 KST = 00:00 UTC, dayId = unix / 86400), not by elapsed hours
@@ -120,7 +120,7 @@ export default function Results() {
     const n: Record<string, number> = { hit: 0, miss: 0, wait: 0, off: 0 }; g.rows.forEach((r) => n[MARK[r.outcome]]++);
     return '<section class="sec rs-day" data-group><div class="rs-dayh"><div class="rs-dayh-t"><h2>' + label + '</h2><span class="rmarks" role="img" aria-label="' + esc(t('r.marks.sr', { h: n.hit, m: n.miss, w: n.wait })) + '">' + g.rows.map((r) => mark(MARK[r.outcome])).join('') + '</span></div>' +
       (g.completed ? '' : '<p class="rs-dayh-sub">' + t('r.g.part', { k: g.answered }) + '</p>') + '<p class="rs-count' + (g.points ? '' : ' is-zero') + '" data-roll="' + g.points + '">+' + F.pts(g.points) + '</p></div>' +
-      (g.inviteBonus ? '<a class="rs-inv" href="/invite"><b>' + t('r.inv') + '</b><span class="rs-inv-p">+' + F.pts(g.inviteBonus.points) + '</span>' + icon('chev', 16) + '</a>' : '') +
+      (g.inviteBonus ? '<a class="rs-inv" href="/invite"><b>' + t('r.inv') + '</b><span class="rs-inv-p">+' + F.pts(g.inviteBonus.points) + '</span>' + '</a>' : '') +
       '<ul class="list">' + g.rows.map((r, ri) => row(r, gi, ri, g.date)).join('') + '</ul></section>';
   }
 

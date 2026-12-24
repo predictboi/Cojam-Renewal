@@ -60,7 +60,7 @@ export default function DataRoom({ inApp }: { inApp: boolean }) {
     const tv = topView(m.split);
     const pmLine = m.outside && /^https:\/\//.test(m.outside.url) && v.kind !== 'counting'
       ? '<span class="dr-x-pm"><b>' + t('dr.x.pm') + ':</b> <a class="linkish" href="' + esc(m.outside.url) + '" target="_blank" rel="noopener" data-pm>' +
-        shareText(v.kind === 'even' ? { kind: 'side', side: 'r', share: outsideShare(v, m.outside) } : { kind: 'side', side: v.side, share: outsideShare(v, m.outside) }, { l: esc(w.l), r: esc(w.r) }, t, nw) + icon('ext', 16) + '</a></span>'
+        shareText(v.kind === 'even' ? { kind: 'side', side: 'r', share: outsideShare(v, m.outside) } : { kind: 'side', side: v.side, share: outsideShare(v, m.outside) }, { l: esc(w.l), r: esc(w.r) }, t, nw) + '</a></span>'
       : '';
     const x = '<span><b>' + t('dr.x.players') + ':</b> <span class="tnum">' + F.int(m.split.players) + '</span></span>' +
       (tv && v.kind !== 'counting' ? '<span><b>' + t('dr.x.top') + ':</b> ' + shareText(tv, { l: esc(w.l), r: esc(w.r) }, t, nw) + '</span>' : '') + pmLine +
@@ -115,7 +115,7 @@ export default function DataRoom({ inApp }: { inApp: boolean }) {
           <Html as="div" style={{ display: 'contents' }} html={body} />
           {dayHtml.length > 0 && <div className="dr-days" id="dr-days">{dayHtml.map(([k, h]) => <Html key={k} as="div" style={{ display: 'contents' }} html={h} />)}</div>}
           {showMore && <button type="button" className="btn btn-block" id="dr-more" onClick={loadMore} disabled={moreBusy}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: '<path d="M6 9l6 6 6-6"/>' }} /><span>{t('r.more')}</span></button>}
-          {!inApp && <Html as="p" className="dr-app" html={'<a class="linkish" href="/gate" id="dr-getapp">' + t('dr.getapp') + icon('chev', 16) + '</a>'} />}
+          {!inApp && <Html as="p" className="dr-app" html={'<a class="linkish" href="/gate" id="dr-getapp">' + t('dr.getapp') + '</a>'} />}
         </article>
     </Shell>
   );

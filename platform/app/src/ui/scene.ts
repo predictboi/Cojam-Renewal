@@ -2,8 +2,8 @@ import {illustration} from './editorial';
 import { cryptoScene, cryptoSubject } from './cryptoScene';
 
 // Editorial artwork, never a price chart or a prediction. Local sheets are shared across cards.
-export function scene(cat:string, img:string|null, title = '') {
-  const pop=illustration(img);
+export function scene(cat:string, img:string|null, title = '', overlay = '') {
+  const pop=illustration(img,overlay);
   if(pop)return pop;
   const art:Record<string,string>={
     world:'<circle cx="160" cy="52" r="44" fill="#85ccff"/><ellipse cx="160" cy="52" rx="21" ry="44"/><path d="M116 52h88m-81-24q37 11 74 0m-74 48q37-11 74 0M160 8v88"/><path d="M85 42Q20 113 193 60Q284 29 215 21" stroke="#124cc4" stroke-width="5"/><circle cx="220" cy="48" r="10" fill="#d6ff3d"/>',
@@ -17,5 +17,5 @@ export function scene(cat:string, img:string|null, title = '') {
   if(cat==='sports'&&title.startsWith('NHL'))art.sports='<path d="M84 9l64 79h68q17 0 13-15h-71L98 7Z" fill="#d6ff3d"/><path d="M164 46v14a26 9 0 0 0 52 0V46" fill="#124cc4"/><ellipse cx="190" cy="46" rx="26" ry="9" fill="#0b1530"/><path d="M63 93h198"/>';
   if(cat==='sports'&&title.startsWith('NBA'))art.sports='<circle cx="160" cy="52" r="43" fill="#ff9648"/><path d="M117 52h86M160 9v86M128 24q35 28 0 56M192 24q-35 28 0 56"/>';
   if(cat==='sports'&&title.startsWith('MLB'))art.sports='<circle cx="160" cy="52" r="43" fill="white"/><path stroke="#ff6038" stroke-width="5" stroke-dasharray="4 5" d="M128 24q35 28 0 56M192 24q-35 28 0 56"/>';
-  return '<div class="daily-scene" aria-hidden="true"><svg preserveAspectRatio="xMidYMid meet" viewBox="0 0 320 104" xmlns="http://www.w3.org/2000/svg"><g stroke="#0b1530" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" fill="none">'+(cat === 'crypto' ? cryptoScene(cryptoSubject(title, img)) : Object.hasOwn(art, cat) ? art[cat] : art.culture)+'</g></svg></div>';
+  return '<div class="daily-scene" aria-hidden="true"><svg preserveAspectRatio="xMidYMid meet" viewBox="0 0 320 104" xmlns="http://www.w3.org/2000/svg"><g stroke="#0b1530" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" fill="none">'+(cat === 'crypto' ? cryptoScene(cryptoSubject(title, img)) : Object.hasOwn(art, cat) ? art[cat] : art.culture)+'</g></svg>'+overlay+'</div>';
 }

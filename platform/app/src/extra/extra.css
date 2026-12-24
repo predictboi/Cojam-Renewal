@@ -33,7 +33,6 @@
 .ex-expand svg:last-child{transform:rotate(90deg)}
 .ex-expand[aria-expanded=true] svg:last-child{transform:rotate(-90deg)}
 .ex-card>.ex-expand{margin:-8px 0;border-top:1px solid var(--line)}
-.ex-card>.ex-expand svg:last-child{transform:none}
 .ex details,.ex-archive{border-block:1px solid var(--line)}
 .ex summary,.ex-archive summary{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--ink-2)}
 .ex summary::after{content:'+';font-size:20px}
@@ -107,21 +106,11 @@
  grid-area:3/1/4/-1;top:calc(50% - 20px);max-width:40%;padding:7px 10px;
  font-size:clamp(16px,5cqw,21px);opacity:1;color:var(--ink);border-radius:12px;background:var(--lime)
 }
-.ex-card .qstamp--l{left:16px;right:auto}
-.ex-card .qstamp--r{right:16px;left:auto}
 /* A side thumbnail only occupies the right column. Use the buttons alone there. */
 @media(max-height:520px){.ex-card .qstamp{display:none}}
 @container (min-width:560px){.ex-card .qstamp{display:none}}
 .ex-choices button{display:flex;align-items:center;justify-content:center;gap:6px}
 .ex-choices svg{flex:none}
-.ex-card .qstamp ~ .ex-choices button{background:white;border-color:var(--line);color:var(--ink-2)}
-.ex-card .qstamp--l ~ .ex-choices button:first-child,
-.ex-card .qstamp--r ~ .ex-choices button:last-child,
-.ex-card .ex-choices button:active{
- background:var(--lime);border-color:var(--ink);color:var(--ink);opacity:1;
- box-shadow:inset 0 0 0 var(--choice-ring,0px) var(--ink)
-}
-.ex-card .qstamp.is-armed ~ .ex-choices{--choice-ring:2px}
 @media(prefers-reduced-motion:no-preference){
   .ex-card:not(.is-drag){transition:transform var(--ax-release,300ms ease-out)}
 }

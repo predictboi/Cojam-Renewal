@@ -45,13 +45,13 @@ export function LastChoice({ n, dir, answer }: { n: number; dir?: 'l' | 'r' | nu
 export interface BtnProps {
   kind?: 'primary' | 'ghost' | 'danger' | 'onband' | 'onink';
   block?: boolean; sm?: boolean; cls?: string; loading?: boolean; busy?: string | null;
-  icon?: string; iconEnd?: string; id?: string; to?: string; href?: string; ext?: boolean; disabled?: boolean;
+  icon?: string; id?: string; to?: string; href?: string; ext?: boolean; disabled?: boolean;
   onClick?: () => void; children?: ReactNode; attrs?: Record<string, string | boolean | undefined>;
 }
 export function Btn(p: BtnProps) {
   const cls = 'btn' + (p.kind ? ' btn-' + p.kind : '') + (p.block ? ' btn-block' : '') + (p.sm ? ' btn-sm' : '') + (p.cls ? ' ' + p.cls : '') + (p.busy ? ' is-busy' : '');
   const inner = p.busy ? (<><span className="spin" /><span>{p.busy}</span></>) : (
-    <>{p.loading && <span className="spin" />}{p.icon && <Icon name={p.icon} size={18} />}<span>{p.children}</span>{p.iconEnd && <Icon name={p.iconEnd} size={18} />}</>
+    <>{p.loading && <span className="spin" />}{p.icon && <Icon name={p.icon} size={18} />}<span>{p.children}</span></>
   );
   if (p.to && !p.disabled) return <Link className={cls} to={p.to} id={p.id} data-rr="" {...p.attrs}>{inner}</Link>;
   if (p.href && !p.disabled) return <a className={cls} href={p.href} id={p.id} target={p.ext ? '_blank' : undefined} rel={p.ext ? 'noopener' : undefined} {...p.attrs}>{inner}</a>;

@@ -16,8 +16,7 @@
 .trend-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
 .trend-card{width:100%;text-align:start;padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;border-radius:16px;border:1px solid var(--line);background:white;color:var(--ink)}
 .trend-cap{color:var(--accent);font-size:13px;font-weight:750;min-height:24px}
-.trend-cap svg{margin-inline-start:auto;color:var(--ink-2)}
-.trend-cap b{background:var(--accent-tint);color:var(--accent)}
+.trend-cap b{margin-inline-start:auto;background:var(--accent-tint);color:var(--accent)}
 .trend-title{font-size:16px;line-height:1.45;letter-spacing:-.025em;font-weight:750}
 .trend-bar{position:relative;display:block;background:#c2d0e9;height:8px;border-radius:16px;overflow:hidden}
 .trend-bar i{position:absolute;right:0;top:0;bottom:0;background:var(--accent);transform-origin:right}

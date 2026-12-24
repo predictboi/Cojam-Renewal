@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useConfig, useMe, useRanking, useResults } from '../api';
 import { t } from '../i18n';
 import { esc, F, reduceMotion } from '../lib/fmt';
-import { btn, errorNote, hold, icon, issue, nameHtml, note, skel, stamp, tag } from '../ui/h';
+import { btn, errorNote, hold, issue, nameHtml, note, skel, stamp, tag } from '../ui/h';
 import { Html, Shell, Seg } from '../ui/kit';
 import { usePreset, useHold } from '../state/app';
 import { sheet } from '../state/ui';
@@ -62,7 +62,7 @@ export default function Ranking() {
   }
   function pool(): string {
     if (loading || !d) return '<section class="sec pool" aria-busy="true">' + skel('120px') + skel('180px', '44px') + '</section>';
-    const right = '<div class="end"><button type="button" class="linkish" id="how">' + t('k.split.q') + icon('chev', 16) + '</button></div>';
+    const right = '<div class="end"><button type="button" class="linkish" id="how">' + t('k.split.q') + '</button></div>';
     const when = d.state === 'sent'
       ? t('k.sent') + (d.airdropTx ? ' <a href="' + (cfgQ.data?.explorer || CONFIG.chain.explorer) + '/tx/' + d.airdropTx + '" target="_blank" rel="noopener">' + t('w.scan') + '</a>' : '')
       : t('k.closed', { time: t('k.final.time') });

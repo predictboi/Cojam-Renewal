@@ -59,7 +59,7 @@ function ConsentCheck({id,children}:{id:string;children:ReactNode}) {
         <button className="btn btn-primary" onClick={()=>setState('checking')}>{t('common.retry')}</button></>}
       {state==='review'&&<>
         <p>{t('legal.draft')}</p>
-        {(['terms','privacy'] as const).map(kind=><a key={kind} href={legalUrl(kind,lang)} target="_blank" rel="noopener noreferrer">{t(kind+'.h')} ↗</a>)}
+        {(['terms','privacy'] as const).map(kind=><a key={kind} href={legalUrl(kind,lang)} target="_blank" rel="noopener noreferrer">{t(kind+'.h')}</a>)}
         <label><input type="checkbox" checked={checked} disabled={busy} onChange={e=>setChecked(e.target.checked)}/>
           {tr('이용약관과 개인정보 처리방침을 확인하고 동의합니다.','I have read and agree to the Terms of Use and Privacy Policy.','利用規約とプライバシーポリシーを確認し、同意します。','Tôi đã đọc và đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư.')}</label>
         <button className="btn btn-primary" disabled={!checked||busy} onClick={()=>void act(true)}>{tr('동의하고 계속하기','Agree and continue','同意して続ける','Đồng ý và tiếp tục')}</button>

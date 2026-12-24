@@ -1,5 +1,5 @@
 import {useRef, useState, type PointerEvent, type ReactNode} from 'react';
-import {releaseSpeed, swipeSide, type Sample} from '../deck/swipe';
+import {releaseSpeed, swipePreview, swipeSide, swipeTransform, type Sample} from '../deck/swipe';
 
 type Drag = {id:number; x:number; y:number; width:number; locked:boolean; points:Sample[]};
 type Props = {
@@ -13,7 +13,7 @@ type Props = {
 // Keyed by question. A refresh or expiry cannot transfer a drag to another question.
 export function SwipeCard({busy,left,right,pick,children}:Props) {
   const drag = useRef<Drag|null>(null);
-  const [preview,setPreview] = useState<{side:1|2; armed:boolean}|null>(null);
+  const [preview,setPreview] = useState<ReturnType<typeof swipePreview>>(null);
 
   function start(e:PointerEvent<HTMLElement>) {
     if (busy || !e.isPrimary || e.button !== 0 || drag.current ||
@@ -36,13 +36,9 @@ export function SwipeCard({busy,left,right,pick,children}:Props) {
     }
     d.points.push({x:e.clientX,t:e.timeStamp});
     if (d.points.length>8) d.points.shift();
-    // Keep both choices visible. Use the full gesture distance for the decision.
-    const lean = Math.tanh(dx / 90);
-    e.currentTarget.style.transform = `translateX(${lean*8}px) rotate(${lean*0.6}deg)`;
-    const side = dx<0 ? 1 : 2;
-    const armed = swipeSide(dx,dy,d.width)!==null;
-    setPreview(prev => Math.abs(dx)<10 ? null :
-      prev?.side===side && prev.armed===armed ? prev : {side,armed});
+    e.currentTarget.style.transform = swipeTransform(dx);
+    const next = swipePreview(dx,dy,d.width);
+    setPreview(prev => prev?.side===next?.side && prev?.armed===next?.armed ? prev : next);
   }
 
   async function finish(e:PointerEvent<HTMLElement>) {
@@ -68,7 +64,7 @@ export function SwipeCard({busy,left,right,pick,children}:Props) {
   }
 
   return <div className="ex-swipe">
-    <article className="ex-card" aria-busy={busy} onPointerDown={start} onPointerMove={move}
+    <article className="ex-card" aria-busy={busy} data-preview={preview?.side} data-armed={preview?.armed} onPointerDown={start} onPointerMove={move}
       onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}
       onDragStart={e=>e.preventDefault()}>
       {preview && <span aria-hidden="true" className={'qstamp qstamp--'+(preview.side===1?'l':'r')+(preview.armed?' is-armed':'')}>

@@ -101,7 +101,7 @@ export function playBannerHtml(state: string, slow: number): string {
   return '';
 }
 // the way to what on hold means is the same text link as on every hold notice
-export const holdPanel = () => empty({ icon: 'pause', title: t('hold.home.h'), body: t('hold.home.b'), action: '<a class="hold-more" id="hold-more" href="/system/blocked">' + t('hold.more') + icon('chev', 16) + '</a>' });
+export const holdPanel = () => empty({ icon: 'pause', title: t('hold.home.h'), body: t('hold.home.b'), action: '<a class="hold-more" id="hold-more" href="/system/blocked">' + t('hold.more') + '</a>' });
 export const otherDevicePanel = () => empty({ icon: 'phone', title: t('h.other.h'), body: t('h.other.b'), action: btn(t('h.other.btn'), { kind: 'primary', attrs: 'data-play-here' }) });
 export const loadingDeck = () => '<div class="deck" aria-busy="true"><div class="qcard" data-pos="0"><div class="qcard-top">' + skel('64px', '12px') + skel('72px', '12px') + '</div><div class="qimg"></div><div class="qcard-body">' + skel('92%', '24px') + skel('60%', '24px') +
   '<div class="daily-scene skel"></div>'+skel('100%', '48px') + '<div class="choices">' + skel('100%', '54px') + skel('100%', '54px') + '</div>'+skel('72%','16px')+'</div></div></div><p class="sr-only" role="status">' + t('common.loading') + '</p>';
@@ -253,7 +253,7 @@ export default function HomeCards() {
   else if (otherDevice) body = <Html as="div" style={{ display: 'contents' }} html={otherDevicePanel()} />;
   else if (hold) body = <Html as="div" style={{ display: 'contents' }} html={holdPanel()} />;
   else if (finRef.current && deckCards.length === 0) {
-    body = <Html as="div" className="deck is-empty home-fin" html={'<div class="deck-end">' + endRing() + '<h2>' + t('h.end.h') + '</h2><p>' + t('h.fin.b') + '</p>' + btn(t('h.fin.btn'), { kind: 'primary', href: today.data!.completed ? '/done' : '/done?moment=1', iconEnd: 'right' }) + '</div>'} />;
+    body = <Html as="div" className="deck is-empty home-fin" html={'<div class="deck-end">' + endRing() + '<h2>' + t('h.end.h') + '</h2><p>' + t('h.fin.b') + '</p>' + btn(t('h.fin.btn'), { kind: 'primary', href: today.data!.completed ? '/done' : '/done?moment=1' }) + '</div>'} />;
   } else {
     hasDeck = true;
     body = (
@@ -364,7 +364,7 @@ function PickBar({ held, items, slots, count, offline, onUndo, focusUndo, sendin
   } else if (recent && v === 'saving') {
     content = <span className="pickbar-msg is-quiet" role="status"><span className="spin" /><span dangerouslySetInnerHTML={{ __html: t('common.saving') + ' ' + label(recent) }} /></span>;
   } else if (confirmed && !offline && !p && (!recent || v === 'saved')) {
-    content = <button key={confirmed.m.marketId} className="crowd15" type="button" aria-haspopup="dialog" onClick={() => crowdDetails(confirmed.m)}><b>{confirmed.q.n}</b><span role="status" dangerouslySetInnerHTML={{__html:crowdLine(confirmed.m)}}/><Icon name="chev" size={16}/></button>;
+    content = <button key={confirmed.m.marketId} className="crowd15" type="button" aria-haspopup="dialog" onClick={() => crowdDetails(confirmed.m)}><b>{confirmed.q.n}</b><span role="status" dangerouslySetInnerHTML={{__html:crowdLine(confirmed.m)}}/></button>;
   } else if (recent && v === 'saved' && faded !== recent.id + ':saved') {
     content = <span className={'pickbar-msg is-quiet' + (out ? ' is-out' : '')} role="status"><Icon name="check" size={16} /><span dangerouslySetInnerHTML={{ __html: t('h.saved') + ' ' + label(recent) }} /></span>;
   } else if (!offline) {

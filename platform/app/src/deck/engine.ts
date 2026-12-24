@@ -1,11 +1,9 @@
-// The swipe card stack: a port of App.deck in platform/design-variants/paper/assets/app.js (spec 6.3, MOTION.md section 1).
-// Drag follows the finger; the sheet lifts (1.012, a flat ink shadow) and turns about the hand. Under the threshold the
-// answer shows as a dashed proof stamp; at the threshold it presses in. A release past the threshold (35% of the width) or
+// Bound movement during the preview so both answers stay visible. A drag of 35% of the width or
 // a flick (48 px at a peak of 0.6 px/ms) throws the card; across must be 1.3 times the vertical travel. A tap or a key holds
 // the sheet 130 ms while the stamp lands, then throws it. Guards: a tap within 400 ms of a pick is dropped, a swipe or a key
 // within 200 ms is queued. Differences from the prototype: React owns the card elements, so a thrown card is hidden (not
 // removed) after its throw, and restore() unhides it for Undo. The cards may sit in a display: contents wrapper.
-import { ARM, releaseSpeed, swipeSide } from './swipe';
+import { releaseSpeed, swipePreview, swipeSide, swipeTransform } from './swipe';
 import { reduceMotion } from '../lib/fmt';
 
 export type Dir = 'l' | 'r';
@@ -20,7 +18,7 @@ export interface DeckApi { layout(): void; live(): HTMLElement[]; restore(card: 
 
 const $ = (sel: string, root: ParentNode) => root.querySelector(sel) as HTMLElement | null;
 const $$ = (sel: string, root: ParentNode) => Array.from(root.querySelectorAll(sel)) as HTMLElement[];
-type Card = HTMLElement & { _rm?: ReturnType<typeof setTimeout>; _fly?: ReturnType<typeof setTimeout>; _bk?: ReturnType<typeof setTimeout>; _low?: boolean };
+type Card = HTMLElement & { _rm?: ReturnType<typeof setTimeout>; _fly?: ReturnType<typeof setTimeout>; _bk?: ReturnType<typeof setTimeout> };
 
 export function createDeck(root: HTMLElement, o: DeckOpts = {}): DeckApi {
   const reduce = reduceMotion();
@@ -78,32 +76,23 @@ export function createDeck(root: HTMLElement, o: DeckOpts = {}): DeckApi {
   // a face can arrive before this deck exists (fonts.ready resolves early with lazy subsets): measure once more after the first paints
   const refits = [setTimeout(onFonts, 400), setTimeout(onFonts, 1200)];
   function buzz(ms: number) { try { (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive && navigator.vibrate?.(ms); } catch { /* */ } }
-  /* under the threshold the stamp is a proof (an unfilled outline that grows with the travel); at the threshold it presses in */
-  function paint(card: HTMLElement, k: number, armed: boolean) {
-    const dir = k > 0 ? 'r' : k < 0 ? 'l' : '', a = Math.abs(k);
-    $$('.choice', card).forEach((b) => b.classList.toggle('is-hot', !!armed && b.getAttribute('data-dir') === dir));
-    const tint = $('.qtint', card); if (tint) { if (dir) tint.setAttribute('data-dir', dir); tint.style.opacity = armed ? '0.2' : '0'; }
-    ([['l', 7], ['r', -7]] as const).forEach(([d, rot]) => {
-      const el = $('.qstamp--' + d, card); if (!el) return; const on = dir === d;
-      el.style.opacity = String(on ? (armed ? 1 : Math.min(1, a * 12)) : 0);
-      el.style.transform = on && !armed ? 'rotate(' + rot + 'deg) scale(' + (0.8 + Math.min(0.2, a * 0.58)).toFixed(3) + ')' : '';
-      el.classList.toggle('is-armed', !!armed && on);
-    });
+  function paint(card: Card, side: 1|2|null, armed = false) {
+    const next = side === null ? undefined : String(side);
+    if (card.dataset.preview === next && card.dataset.armed === String(armed)) return;
+    if (next) card.dataset.preview = next;
+    else delete card.dataset.preview;
+    card.dataset.armed = String(armed);
+    $('.qstamp--l',card)?.classList.toggle('is-armed', armed && side === 1);
+    $('.qstamp--r',card)?.classList.toggle('is-armed', armed && side === 2);
   }
-  /* the sheet lifts off the stack while it is held: a flat shadow of ink follows it */
-  const lift = document.createElement('div'); lift.className = 'deck-lift'; lift.setAttribute('aria-hidden', 'true'); root.appendChild(lift);
-  function setLift(tf: string) { root.classList.toggle('is-lift', !!tf); lift.style.transform = tf || ''; }
-  function feedback(card: Card, dx: number, dy: number, w: number) {
-    const k = Math.max(-1, Math.min(1, dx / w));
-    const rot = reduce ? '' : ' rotate(' + (k * 7 * (card._low ? -1 : 1)).toFixed(2) + 'deg)', pos = 'translate(' + dx + 'px,' + (dy * 0.18).toFixed(1) + 'px)';
-    card.style.transform = pos + rot + (reduce ? '' : ' scale(1.012)');
-    if (!reduce) setLift('translate(' + (dx + 5) + 'px,' + (dy * 0.18 + 9).toFixed(1) + 'px)' + rot);
-    paint(card, k, Math.abs(k) >= ARM);
-    return k;
+  function feedback(card: Card, dx: number, dy: number, width: number) {
+    const preview = swipePreview(dx,dy,width);
+    if (!reduce) card.style.transform = swipeTransform(dx);
+    paint(card, preview?.side ?? null, preview?.armed);
   }
   /* let go under the threshold: the sheet flicks back onto the stack with a small overshoot */
   function back(card: Card) { card.classList.add('is-back'); clearTimeout(card._bk); card._bk = setTimeout(() => card.classList.remove('is-back'), 460); }
-  function reset(card: Card) { card.classList.remove('is-drag'); setLift(''); back(card); card.style.transform = ''; paint(card, 0, false); }
+  function reset(card: Card) { card.classList.remove('is-drag'); back(card); card.style.transform = ''; paint(card, null); }
   const off = (sign: number, w: number, dy?: number) => 'translate(' + sign * (innerWidth * 0.5 + w) + 'px,' + ((dy || 0) * 0.4 + 30).toFixed(0) + 'px) rotate(' + sign * 18 + 'deg)';
   function commit(card: Card, dir: Dir, v: number, dx: number, dy: number, src: PickSource) {
     if (card.classList.contains('is-out')) return;
@@ -112,8 +101,8 @@ export function createDeck(root: HTMLElement, o: DeckOpts = {}): DeckApi {
     guardUntil = Date.now() + GUARD; tapUntil = Date.now() + TAP_GUARD;
     const w = card.offsetWidth, sign = dir === 'r' ? 1 : -1, dist = innerWidth * 0.5 + w - Math.abs(dx || 0);
     const ms = reduce ? 200 : Math.round(Math.max(190, Math.min(380, dist / Math.max(v || 0, 1.6))));
-    card.classList.remove('is-drag', 'is-back'); card.classList.add('is-out'); card.setAttribute('data-pos', 'out'); setLift('');
-    paint(card, sign * 0.5, true);
+    card.classList.remove('is-drag', 'is-back'); card.classList.add('is-out'); card.setAttribute('data-pos', 'out');
+    paint(card, dir === 'l' ? 1 : 2, true);
     $('.qstamp--' + dir, card)?.classList.add('is-thunk');   // the stamp comes down for good
     // a tap or a key has no drag to show the stamp: the sheet holds 130 ms while it lands, then it is thrown. The pick is taken at once.
     const hold = src === 'swipe' || reduce ? 0 : 130;
@@ -137,7 +126,7 @@ export function createDeck(root: HTMLElement, o: DeckOpts = {}): DeckApi {
     card.hidden = false;
     card.style.transition = 'none'; card.style.opacity = '0';
     if (!reduce) card.style.transform = 'translate(' + sign * root.offsetWidth * 0.92 + 'px,26px) rotate(' + sign * 11 + 'deg)';
-    card.classList.remove('is-out', 'is-drag'); paint(card, 0, false); $$('.qstamp', card).forEach((q) => q.classList.remove('is-thunk')); back(card);
+    card.classList.remove('is-out', 'is-drag'); paint(card, null); $$('.qstamp', card).forEach((q) => q.classList.remove('is-thunk')); back(card);
     const parent = card.parentNode as HTMLElement;
     parent.insertBefore(card, first && first.parentNode === parent ? first : parent.firstChild);
     card.setAttribute('data-pos', '0');
@@ -151,7 +140,6 @@ export function createDeck(root: HTMLElement, o: DeckOpts = {}): DeckApi {
   const down = (e: PointerEvent) => {
     const card = (e.target as Element).closest('.qcard[data-pos="0"]') as Card | null;
     if (drag || !e.isPrimary || !card || card.classList.contains('is-out') || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    const cr = card.getBoundingClientRect(); card._low = e.clientY > cr.top + cr.height * 0.6;
     drag = { card, width:Math.max(1,card.offsetWidth), x: e.clientX, y: e.clientY, id: e.pointerId, lock: false, armed: false, pts: [{ x: e.clientX, t: e.timeStamp }] };
   };
   const move = (e: PointerEvent) => {
@@ -175,6 +163,7 @@ export function createDeck(root: HTMLElement, o: DeckOpts = {}): DeckApi {
   };
   const end = (e: PointerEvent) => {
     if (!drag || e.pointerId !== drag.id) return;
+    if (e.type === 'lostpointercapture' && e.target !== drag.card) return;
     const d = drag; drag = null; if (!d.lock) return;
     if (dragFrame) {
       cancelAnimationFrame(dragFrame); dragFrame = 0;
@@ -184,7 +173,7 @@ export function createDeck(root: HTMLElement, o: DeckOpts = {}): DeckApi {
     const dx = e.clientX - d.x, dy = e.clientY - d.y;
     const v = releaseSpeed(d.pts, e.timeStamp, dx);
     const side = swipeSide(dx, dy, d.width, v);
-    if (e.type !== 'pointercancel' && side) commit(d.card, side === 2 ? 'r' : 'l', v, dx, dy, 'swipe');
+    if (e.type === 'pointerup' && side) commit(d.card, side === 2 ? 'r' : 'l', v, dx, dy, 'swipe');
     else reset(d.card);
   };
   const click = (e: MouseEvent) => {
@@ -206,6 +195,7 @@ export function createDeck(root: HTMLElement, o: DeckOpts = {}): DeckApi {
   root.addEventListener('pointermove', move);
   root.addEventListener('pointerup', end);
   root.addEventListener('pointercancel', end);
+  root.addEventListener('lostpointercapture', end);
   root.addEventListener('click', click);
   if (!o.nokeys) document.addEventListener('keydown', key);
   root.setAttribute('tabindex', '-1');
@@ -216,9 +206,9 @@ export function createDeck(root: HTMLElement, o: DeckOpts = {}): DeckApi {
       cancelAnimationFrame(dragFrame);
       root.removeEventListener('pointerdown', down); root.removeEventListener('pointermove', move);
       root.removeEventListener('pointerup', end); root.removeEventListener('pointercancel', end);
+      root.removeEventListener('lostpointercapture', end);
       root.removeEventListener('click', click); document.removeEventListener('keydown', key); window.removeEventListener('resize', onResize); document.fonts?.removeEventListener?.('loadingdone', onFonts); refits.forEach(clearTimeout); clearTimeout(qTimer);
       watcher.disconnect(); cancelAnimationFrame(refitFrame);
-      lift.remove();
     },
   };
 }

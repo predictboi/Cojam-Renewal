@@ -124,7 +124,7 @@ export default function Staking() {
   if (st === 'error' || w.isError) return <Shell tab="stake" back="/wallet" title={t('s.title')} headerAction={help}><StakeTabs cur="new" n={openN} hq={hq} /><Html as="div" style={{ display: 'contents' }} html={errorNote()} /></Shell>;
   const notes = (paused ? note('warn', t('s.paused')) : '') + (full ? note('warn', t('s.full') + ' ' + t('s.full.none')) : '') + (max20 ? note('warn', t('s.max20'), btn(t('s.mine', { n: 20 }), { sm: true, href: '/stakes' })) : '');
   const after = (offline ? note('warn', t('s.offline')) : '') +
-    (held ? hold(t('hold.stake'), { action: btn(t('s.tab.mine'), { sm: true, href: '/stakes?state=hold', iconEnd: 'right', id: 'hold-mine' }) }) : '') +
+    (held ? hold(t('hold.stake'), { action: btn(t('s.tab.mine'), { sm: true, href: '/stakes?state=hold', id: 'hold-mine' }) }) : '') +
     (!loading && bal === 0 ? note('', t('s.zero'), QA_ROUND ? '' : '<div class="row">' + btn(t('w.deposit'), { sm: true, href: '/deposit' }) + btn(t('w.convert'), { sm: true, href: '/convert' }) + '</div>') : '');
   return (
     <Shell tab="stake" back="/wallet" title={t('s.title')} headerAction={help} pin={pin} pts={loading ? 'loading' : ''}>

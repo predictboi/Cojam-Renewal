@@ -171,7 +171,7 @@ export default function FirstRun() {
             <Seg<Lang> label={t('lang.label')} value={lang} onChange={(l) => { setLang(l); void api.patchMe({ language: l }).catch(() => {}); }} items={LANGS.map((l) => ({ label: LANG_NAMES[l], value: l }))} lang />
           </div>
           <button type="button" className={'btn btn-primary btn-block' + (waiting && !ready ? ' is-loading' : '')} id="next" onClick={next}>
-            {waiting && !ready ? <><span className="spin" /><span>{t('a.setup.h')}</span></> : <><span>{t(n === 3 ? (from === 'profile' ? 'common.done' : 'o.start') : 'o.next')}</span><Icon name="right" size={18} /></>}
+            {waiting && !ready ? <><span className="spin" /><span>{t('a.setup.h')}</span></> : <span>{t(n === 3 ? (from === 'profile' ? 'common.done' : 'o.start') : 'o.next')}</span>}
           </button>
           <p className="row setup-line" id="setup-line" role="status" hidden={from === 'profile'} dangerouslySetInnerHTML={{ __html: ready ? icon('check', 16) + '<span>' + t('o.3.wait') + '</span>' : '<span class="spin"></span><span>' + t('a.setup.h') + '</span>' }} />
         </div>

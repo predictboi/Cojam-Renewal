@@ -199,7 +199,32 @@ const ok = (name, cond, extra) => { results.push([cond ? 'PASS' : 'FAIL', name, 
     /* ---------- the primary flow by touch ---------- */
     const cdp = await ctx.newCDPSession(pg);
     const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-    async function drag(x0, y0, dx, steps = 12) { await touch('touchStart', x0, y0); for (let i = 1; i <= steps; i++) { await touch('touchMove', x0 + (dx * i) / steps, y0); await sleep(16); } await touch('touchEnd'); }
+    async function drag(x0, y0, dx, steps = 12) {
+      await touch('touchStart', x0, y0);
+      for (let i = 1; i <= steps; i++) {
+        await touch('touchMove', x0 + (dx * i) / steps, y0);
+        await sleep(16);
+      }
+      const dir = dx < 0 ? 'l' : 'r';
+      const matches = await pg.locator('.qcard[data-pos="0"]').evaluate(async (card, dir) => {
+        await new Promise(requestAnimationFrame);
+        const buttons = [...card.querySelectorAll('.choice')];
+        const selected = card.querySelector('.choice[data-dir="' + dir + '"]');
+        const stamp = card.querySelector('.qstamp--' + dir);
+        const visible = buttons.every(b => {
+          const r = b.getBoundingClientRect();
+          return r.left >= 0 && r.right <= innerWidth;
+        });
+        const stampRect = stamp.getBoundingClientRect();
+        const onLeft = stampRect.left + stampRect.width / 2 < innerWidth / 2;
+        return visible && getComputedStyle(buttons[0]).backgroundColor !== getComputedStyle(buttons[1]).backgroundColor
+          && card.dataset.preview === (dir === 'l' ? '1' : '2')
+          && stamp.textContent === selected.textContent
+          && (!stampRect.width || (+getComputedStyle(stamp).opacity > 0 && onLeft === (dir === 'l')));
+      }, dir);
+      await touch('touchEnd');
+      ok(lang + ' flow: swipe preview stays on the selected side ' + dir, matches);
+    }
     const front = () => pg.evaluate(() => { const c = document.querySelector('.qcard[data-pos="0"]'); return c ? +c.dataset.q : 0; });
     const cnt = () => pg.evaluate(() => +document.querySelector('#cnt').textContent);
     const box = () => pg.evaluate(() => { const r = document.querySelector('.qcard[data-pos="0"]').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });

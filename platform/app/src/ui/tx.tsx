@@ -77,13 +77,13 @@ function view(state: TxState, cfg: TxCfg, hash: string | null): string {
   if (state === 'sending' || state === 'slow') {
     return '<div class="sheet-state"><div class="sheet-ic"><span class="spin"></span></div><h2>' + t(state === 'slow' ? 'tx.slow.h' : 'tx.send.h') + '</h2><p class="sheet-lead">' + t(state === 'slow' ? 'tx.slow.b' : 'tx.send.b') + '</p></div>' +
       rows([[t('tx.hash'), '<span class="mono" translate="no">' + (hash ? F.short(hash) : '…') + '</span>']]) +
-      '<div class="sheet-acts">' + btn(t('tx.hide'), { block: true, attrs: 'data-tx="hide"' }) + (state === 'slow' ? btn(t('tx.scan'), { kind: 'ghost', block: true, iconEnd: 'ext', href: scan, ext: true }) : '') + '</div>';
+      '<div class="sheet-acts">' + btn(t('tx.hide'), { block: true, attrs: 'data-tx="hide"' }) + (state === 'slow' ? btn(t('tx.scan'), { kind: 'ghost', block: true, href: scan, ext: true }) : '') + '</div>';
   }
   if (state === 'success') {
     const ok = cfg.success;
     return '<div class="sheet-state sheet-state--ok">' + doneFig(ok) + '<h2>' + ok.title + '</h2></div>' + (ok.rows ? rows(ok.rows) : '') +
       '<div class="sheet-acts">' + (ok.btn ? btn(ok.btn.label, { kind: 'primary', block: true, attrs: 'data-tx="go"' }) + btn(t('common.done'), { kind: 'ghost', block: true, attrs: 'data-tx="done"' }) : btn(t('common.done'), { kind: 'primary', block: true, attrs: 'data-tx="done"' })) +
-      '<a class="linkish self-center" href="' + scan + '" target="_blank" rel="noopener">' + t('tx.scan') + icon('ext', 16) + '</a></div>';
+      '<a class="linkish self-center" href="' + scan + '" target="_blank" rel="noopener">' + t('tx.scan') + '</a></div>';
   }
   // a failure names the way to support too, quietly, for when it keeps failing
   return '<div class="sheet-state"><div class="sheet-ic is-bad">' + icon('x', 28) + '</div><h2>' + t('tx.fail.h') + '</h2><p class="sheet-lead">' + t(cfg.failKey || 'tx.fail.reverted') + '</p></div>' + contact() +
