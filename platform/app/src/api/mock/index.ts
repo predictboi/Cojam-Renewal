@@ -1,3 +1,4 @@
+import { STAGING_LEDGER } from '../../chain/kaia';
 // In app mock adapter: serves the Api interface from the design's mock data (design-mock.json, copied from
 // platform/design/assets/mock.js by scripts/gen-mock.mjs), shaped by the same ?state= presets the prototype uses.
 // A small "chain" lives in sessionStorage (picks made today, the completion reward, stakes, conversions), so a walk
@@ -80,7 +81,7 @@ const marketId = (slot: number) => String(dayId() * 5 + slot);
 function cfg(): AppConfig {
   const st = where().st;
   return {
-    ...(QA_ROUND ? {network:'local' as const,chainId:31337,rpcUrl:'/qa-disabled',explorer:'/qa-disabled'} :
+    ...(QA_ROUND ? STAGING_LEDGER :
       {network: 'kairos' as const, chainId: 1001, rpcUrl: 'https://public-en-kairos.node.kaia.io', explorer: 'https://kaiascan.io'}),
     contracts: { ct: M.token as Address, predict: '0x5064CD6b484d3A1B9a2f3A27c364370ffAa39f58', staking: '0x7879f0a137eae8e45eb670e9ac7bb08c5dfadb84' },
     params: {

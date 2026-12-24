@@ -1,5 +1,12 @@
 import {expect, test} from 'vitest';
 import {qrRecipient,recipientError} from '../src/lib/recipient';
+import {KAIA, STAGING_LEDGER} from '../src/chain/kaia';
+test('staging accepts Kaia addresses without enabling transactions',()=>{
+  expect(KAIA.id).toBe(8217);
+  expect(STAGING_LEDGER).toEqual({network:'kaia',chainId:8217,rpcUrl:'/qa-disabled',explorer:'/qa-disabled'});
+  expect(qrRecipient('kaia:'+address+'@1001',STAGING_LEDGER.chainId)).toBe('');
+  expect(qrRecipient('kaia:'+address+'@8217',STAGING_LEDGER.chainId)).toBe(address);
+});
 const address='0x52908400098527886E0F7030069857D2E4169EE7';
 test('only plain address and address-only URIs on the active chain are accepted',()=>{
   expect(qrRecipient(' '+address+'\n',8217)).toBe(address);

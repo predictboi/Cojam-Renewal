@@ -14,7 +14,7 @@ export const walletPolicy = [
   "frame-ancestors 'none'",
   'child-src ' + frames,
   'frame-src ' + frames,
-  "connect-src 'self' https://auth.privy.io https://*.rpc.privy.systems wss://relay.walletconnect.com wss://relay.walletconnect.org wss://www.walletlink.org https://explorer-api.walletconnect.com https://public-en-kairos.node.kaia.io https://challenges.cloudflare.com",
+  "connect-src 'self' https://auth.privy.io https://*.rpc.privy.systems wss://relay.walletconnect.com wss://relay.walletconnect.org wss://www.walletlink.org https://explorer-api.walletconnect.com https://public-en.node.kaia.io https://challenges.cloudflare.com",
   "worker-src 'self'",
   "manifest-src 'self'",
 ].join('; ');

@@ -101,12 +101,13 @@ type Siwe = {
   loginWithSiwe(o:{message:string;signature:string;connectorType:string}):Promise<unknown>;
 };
 export type LoginPhase='account'|'message'|'signature'|'verify';
-export type LoginFailure=LoginPhase|'origin'|'cancelled'|'pending'|'gesture';
+export type LoginFailure=LoginPhase|'network'|'origin'|'cancelled'|'pending'|'gesture';
 export function failureReason(e:unknown,phase:LoginPhase):LoginFailure{
   let err= e as {code?:unknown;privyErrorCode?:unknown;message?:unknown;cause?:unknown;error?:unknown};
   for(let depth=0;depth<4&&err;depth++){
     const code=String(err.code??'');
     const text=[code,err.privyErrorCode,err.message,typeof err==='string'?err:''].join(' ');
+    if(code==='WRONG_NETWORK')return 'network';
     if(/invalid_origin|origin (is )?not allowed/i.test(text))return 'origin';
     if(code==='4001'||/user (rejected|denied)|user_rejected/i.test(text))return 'cancelled';
     if(code==='-32002'||/already pending/i.test(text))return 'pending';
@@ -116,7 +117,7 @@ export function failureReason(e:unknown,phase:LoginPhase):LoginFailure{
   return phase;
 }
 // Login proof only. No switch, transfer, token approval or raw-hash request to an external wallet.
-export async function signInExternal(provider:Injected,siwe:Siwe,progress?:(phase:LoginPhase)=>void){
+export async function signInExternal(provider:Injected,siwe:Siwe,progress?:(phase:LoginPhase)=>void,requiredChain?:number){
   progress?.('account');
   let accounts:unknown;
   try{accounts=await provider.request({method:'eth_requestAccounts'})}
@@ -126,6 +127,8 @@ export async function signInExternal(provider:Injected,siwe:Siwe,progress?:(phas
   const chain=await provider.request({method:'eth_chainId'});
   if(!((typeof chain==='string'&&/^(?:0x[0-9a-f]+|[0-9]+)$/i.test(chain))||typeof chain==='number')||
       !Number.isSafeInteger(Number(chain))||Number(chain)<=0)throw Error('Invalid chain');
+  if(requiredChain!=null && Number(chain)!==requiredChain)
+    throw Object.assign(Error('Wrong wallet network'),{code:'WRONG_NETWORK'});
   progress?.('message');
   const message=await siwe.generateSiweMessage({address,chainId:`eip155:${Number(chain)}`});
   progress?.('signature');

@@ -8,13 +8,14 @@ import {
 } from '@privy-io/react-auth';
 import { defineChain, toHex, type Address, type Hex } from 'viem';
 import { signInExternal } from './external';
+import { QA_ROUND } from '../api/mock/qaRound';
 import { CONFIG } from '../config';
 import { ConsentBoundary } from './Consent';
 import { useWalletStore } from './wallet';
 
 const chain = defineChain({
   id: CONFIG.chain.id,
-  name: CONFIG.network === 'kaia' ? 'Kaia' : 'Kaia Kairos',
+  name: QA_ROUND || CONFIG.network === 'kaia' ? 'Kaia' : 'Kaia Kairos',
   nativeCurrency: { name: 'KAIA', symbol: 'KAIA', decimals: 18 },
   rpcUrls: { default: { http: [CONFIG.chain.rpc] } },
   blockExplorers: { default: { name: 'Kaiascan', url: CONFIG.chain.explorer } },
@@ -39,7 +40,7 @@ function Bridge() {
       kind: 'privy',
       loginKind: user?.email ? 'email' : user?.telegram ? 'telegram' : 'wallet',
       loginTelegram: async () => { await telegram.login(); },
-      loginExternal: async (provider,progress) => { await signInExternal(provider,siwe,progress); },
+      loginExternal: async (provider,progress) => { await signInExternal(provider,siwe,progress,QA_ROUND ? chain.id : undefined); },
       exportEmbedded: session && embedded && authenticated && user?.email?.address ? async () => {
         if (active.current!==session) throw Error('Account changed');
         await exportWallet({address:embedded.address});

@@ -26,7 +26,7 @@ export function WalletAssets({ct,offline}:{ct:number;offline:boolean}){
   return <section className="msec se-wallet">
     <button id="available" type="button" aria-label={t('w.avail')+' '+balance(asset)+' '+asset+' · '+tr('다음 자산','Next asset','次の資産','Tài sản tiếp theo')+' '+next} onClick={choose}>
       <span>{t('w.avail')} <ArrowLeftRight size={16} strokeWidth={2.5}/></span>
-      {asset==='CT'?(currentLang()==='ko'&&<small>{F.krw(ct)}</small>):<small>Kaia · TEST</small>}
+      {asset==='CT'?(currentLang()==='ko'&&<small>{F.krw(ct)}</small>):<small>Kaia</small>}
       <strong key={asset} id={asset==='CT'?'ct-fig':'stable-fig'}>{balance(asset)} <small>{asset}</small></strong>
     </button>
     {book.isError&&<button className="btn" onClick={retry}>{t('common.retry')}</button>}

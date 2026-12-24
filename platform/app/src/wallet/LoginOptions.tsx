@@ -51,6 +51,7 @@ export function LoginOptions({disabled,onBusy,onSuccess}:{disabled:boolean;onBus
     verify:tr('서명을 확인하고 있어요.','Verifying your signature…','署名を確認中です。','Đang xác minh chữ ký…'),
   };
   const errors={
+    network:tr('지갑에서 Kaia 메인넷으로 전환한 뒤 다시 시도해 주세요.','Switch to Kaia Mainnet in your wallet and try again.','ウォレットでKaiaメインネットに切り替えてから、もう一度お試しください。','Hãy chuyển ví sang mạng chính Kaia rồi thử lại.'),
     account:tr('지갑을 연결하지 못했어요. 잠금을 해제한 뒤 지갑을 다시 눌러 주세요.','Unlock your wallet and tap it again to connect.','ロックを解除し、ウォレットをもう一度選んでください。','Không thể kết nối ví. Hãy mở khóa ví rồi chọn lại.'),
     message:tr('로그인 메시지를 받지 못했어요. 잠시 후 다시 시도해 주세요.','Could not get a sign-in message. Please try again.','ログインメッセージを取得できませんでした。もう一度お試しください。','Không thể lấy thông điệp đăng nhập. Vui lòng thử lại sau.'),
     signature:tr('서명 창이 열리지 않았어요. 아래 지갑을 다시 눌러 주세요.','Tap your wallet below to reopen the signing prompt.','下のウォレットを押して署名画面を開いてください。','Chọn lại ví bên dưới để mở cửa sổ ký.'),

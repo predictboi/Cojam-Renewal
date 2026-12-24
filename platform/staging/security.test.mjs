@@ -28,10 +28,14 @@ test('only approved child origins can host wallet and authentication frames',()=
   assert.ok(rules.includes("manifest-src 'self'"));
   assert.ok(rules.find(r=>r.startsWith('connect-src ')).includes('https://auth.privy.io'));
 });
-test('the static app template carries the same wallet restrictions',()=>{
+test('only the production Kaia RPC is permitted for staging wallet login',()=>{
+  assert.match(walletPolicy,/ https:\/\/public-en\.node\.kaia\.io /);
+  assert.doesNotMatch(walletPolicy,/kairos|baobab/i);
+});
+test('the separate testnet blueprint uses the same policy except for its declared API, image and RPC origins',()=>{
   const blueprint=readFileSync(new URL('../../render.platform.yaml',import.meta.url),'utf8');
   const app=blueprint.split('    name: cojam-app\n')[1].split('    routes:')[0];
   assert.match(app,/name: X-Frame-Options\s+value: DENY/);
   const value=app.split('name: Content-Security-Policy\n        value: >-\n')[1].split('\n      - path:')[0].trim().replace(/\n +/g,' ');
-  assert.equal(value,walletPolicy.replace('img-src','img-src https://img.cojam.app').replace('connect-src','connect-src https://cojam-app-api.onrender.com'));
+  assert.equal(value,walletPolicy.replace('https://public-en.node.kaia.io','https://public-en-kairos.node.kaia.io').replace('img-src','img-src https://img.cojam.app').replace('connect-src','connect-src https://cojam-app-api.onrender.com'));
 });

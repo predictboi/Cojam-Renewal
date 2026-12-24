@@ -1,4 +1,5 @@
 import { QA_ROUND } from './api/mock/qaRound';
+import { KAIA } from './chain/kaia';
 // Build time configuration (Vite env). Every value here is public.
 const env = import.meta.env;
 const q = new URLSearchParams(location.search);
@@ -14,7 +15,7 @@ export const RELEASE = {
 const DEV_USER = env.MODE !== 'production' ? ((!PROD && q.get('devuser')) || (env.VITE_DEV_USER as string) || '') : '';
 
 export type Network = 'kaia' | 'kairos' | 'local';
-const NET = QA_ROUND ? 'local' : ((!PROD && q.get('net')) || env.VITE_NETWORK || 'kairos') as Network;
+const NET = QA_ROUND ? 'kaia' : ((!PROD && q.get('net')) || env.VITE_NETWORK || 'kairos') as Network;
 
 // Privy on staging is opt-in. Never sign real transactions from the local demo.
 export const qaLogin = QA_ROUND && (() => {
@@ -35,7 +36,7 @@ export const CONFIG = {
   devUser: DEV_USER,
   appVersion: '1.6.0',
   /** Every screen runs on the in app mock adapter fed from the design's mock data. */
-  mockApi: env.VITE_API_MOCK === '1',
+  mockApi: QA_ROUND || env.VITE_API_MOCK === '1',
   /** Privy is replaced by a local throwaway wallet. */
   mockWallet: !qaLogin && (env.VITE_WALLET_MOCK === '1' || env.VITE_API_MOCK === '1' || !!DEV_USER),
   /** Non production builds honour ?standalone=1 (play in a browser tab) and ?state= presets. */
@@ -43,9 +44,8 @@ export const CONFIG = {
   supportEmail: 'help@cojam.app',
   appUrl: QA_ROUND ? location.origin+'/' : 'https://app.cojam.app/',
   /** Chain defaults until GET /v1/config answers (the server is the source of truth). */
-  chain: QA_ROUND && !qaLogin ? { id:31337, rpc:'/qa-disabled', explorer:'/qa-disabled' } : NET === 'kaia'
-    ? { id: 8217, rpc: 'https://public-en.node.kaia.io', explorer: 'https://kaiascan.io' }
-    : qaLogin || NET === 'kairos'
+  chain: NET === 'kaia' ? KAIA
+    : NET === 'kairos'
       ? { id: 1001, rpc: 'https://public-en-kairos.node.kaia.io', explorer: 'https://kairos.kaiascan.io' }
       : { id: 31337, rpc: 'http://localhost:8545', explorer: 'https://kaiascan.io' },
 };

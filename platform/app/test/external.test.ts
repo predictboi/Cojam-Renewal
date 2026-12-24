@@ -8,7 +8,7 @@ describe('external sign-in',()=>{
   it('requests only the login proof from the chosen provider',async()=>{
     const request=vi.fn().mockResolvedValueOnce([address]).mockResolvedValueOnce('0x2019').mockResolvedValueOnce('0x1234');
     const auth=siwe();
-    await signInExternal({request},auth);
+    await signInExternal({request},auth,undefined,8217);
     expect(request.mock.calls.map(a=>a[0])).toEqual([
       {method:'eth_requestAccounts'},{method:'eth_chainId'},
       {method:'personal_sign',params:[stringToHex('COJAM test nonce'),address]}
@@ -21,6 +21,13 @@ describe('external sign-in',()=>{
     await expect(signInExternal({request,enable},auth)).rejects.toMatchObject({code:4001});
     expect(enable).not.toHaveBeenCalled();
     expect(auth.loginWithSiwe).not.toHaveBeenCalled();
+  });
+  it('never requests a signature or network switch on a testnet in Kaia-only mode',async()=>{
+    const auth=siwe(),request=vi.fn().mockResolvedValueOnce([address]).mockResolvedValueOnce('0x3e9');
+    const error=await signInExternal({request},auth,undefined,8217).catch(e=>e);
+    expect(failureReason(error,'account')).toBe('network');
+    expect(request.mock.calls.map(c=>c[0].method)).toEqual(['eth_requestAccounts','eth_chainId']);
+    expect(auth.generateSiweMessage).not.toHaveBeenCalled();
   });
   it('does not sign on an invalid chain',async()=>{
     const auth=siwe(),request=vi.fn().mockResolvedValueOnce([address]).mockResolvedValueOnce('garbage');
