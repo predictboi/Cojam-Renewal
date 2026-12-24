@@ -1,7 +1,7 @@
+import {stamp, natureTitle} from './metric-copy.mjs';
 import assert from 'node:assert/strict';
 const H=3600000,D=24*H;
 const iso=t=>new Date(t).toISOString(),date=t=>iso(t).slice(0,10);
-const stamp=t=>iso(t+9*H).slice(5,16).replace('T',' ').replace('-','/')+' KST';
 const quake='https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson';
 const flare='https://services.swpc.noaa.gov/json/goes/primary/xrays-1-day.json';
 export const netflix='https://www.netflix.com/tudum/top10/data/all-weeks-global.tsv';
@@ -14,7 +14,7 @@ export function metric(symbol,category,source,sourceUrl,t,at,threshold,titles,ru
   assert(Number.isFinite(threshold)&&at>t,'bad_metric');
   const text={};
   for(const [i,[lang,left,right]] of [['ko','아니요','예'],['en','No','Yes'],['ja','いいえ','はい'],['vi','Không','Có']].entries())
-    text[lang]={title:titles[i],rule:source+' · '+rules[i],left,right,settle:stamp(at)};
+    text[lang]={title:titles[i],rule:source+' · '+rules[i],left,right,settle:stamp(at,lang)};
   return {symbol,category,source,sourceUrl,t,at,threshold,level:String(threshold),text,route:'metric',price:null,votes:[0,0],...extra};
 }
 function usgs(doc,after){
@@ -28,13 +28,13 @@ export async function nature(id,t,read,now){
   if(id==='quake'){
     usgs(await read.json(quake),now-H);
     return metric(id,'world','USGS',quake,t,t+7*H,0,
-      [start+'부터 6시간 동안 전 세계에서 규모 5.0 이상 지진이 발생할까요?',start+' · Will there be a magnitude 5.0+ earthquake worldwide in the next 6 hours?',start+'から6時間以内に世界でM5.0以上の地震が起きる？',start+' · Trong 6 giờ tiếp theo, thế giới có động đất từ 5,0 độ trở lên không?'],
+      [start+'부터 6시간 동안 전 세계에서 규모 5.0 이상 지진이 발생할까요?',start+' · Will there be a magnitude 5.0+ earthquake worldwide in the next 6 hours?',natureTitle('quake',t,'ja'),natureTitle('quake',t,'vi')],
       ['최초 판정 시점의 전 세계 목록 · 발생 시각 기준','Global catalog at first check · Origin time','初回判定時の世界の観測一覧 · 発生時刻基準','Danh mục toàn cầu khi đối chiếu lần đầu · Theo giờ xảy ra']);
   }
   const data=rays(await read.json(flare));
   assert(data.some(r=>Date.parse(r.time_tag)>=now-H),'stale_xray');
   return metric(id,'world','NOAA GOES',flare,t,t+4*H,0,
-    [start+'부터 3시간 안에 태양 X선이 C1 이상에 도달할까요?',start+' · Will solar X-rays reach C1 or higher in the next 3 hours?',start+'から3時間以内に太陽X線がC1以上になる？',start+' · Tia X Mặt Trời có đạt mức C1 trong 3 giờ tiếp theo không?'],
+    [start+'부터 3시간 안에 태양 X선이 C1 이상에 도달할까요?',start+' · Will solar X-rays reach C1 or higher in the next 3 hours?',natureTitle('flare',t,'ja'),natureTitle('flare',t,'vi')],
     ['1분 관측치 · 0.1–0.8 nm · 1 µW/m² 이상','1-minute flux · 0.1–0.8 nm · ≥1 µW/m²','1分値 · 0.1–0.8 nm · 1 µW/m²以上','Số liệu từng phút · 0,1–0,8 nm · ≥1 µW/m²']);
 }
 function closes(raw,id){
@@ -62,7 +62,7 @@ export async function indexMarket(id,day,read){
   assert(ref&&day-Date.parse(ref[0])<=6*D,'no_previous_close');
   const name=id==='nasdaq'?'Nasdaq Composite':'S&P 500',s=date(day)+' '+name,v=Number(ref[1]);
   return metric(id,'markets','FRED',url,day+13*H,day+25*H,v,
-    [s+' 종가가 '+v+'을 넘을까요?',s+' · Will the closing value exceed '+v+'?',s+' の終値は'+v+'を超える？',s+' · Chỉ số có đóng cửa trên '+String(v).replace('.',',')+' không?'],
+    [s+' 종가가 '+v+'을 넘을까요?',s+' · Will the closing value exceed '+v+'?',date(day).slice(5).replace('-','月')+'日の'+name+'の終値は'+v+'を超えますか？','Ngày '+date(day).slice(8)+'/'+date(day).slice(5,7)+', chỉ số '+name+' có đóng cửa trên '+v.toLocaleString('vi-VN',{maximumFractionDigits:20})+' điểm không?'],
     ['미국 거래일 · 종가 기준','US trading date · Closing index','米国取引日 · 終値','Ngày giao dịch Mỹ · Điểm đóng cửa'],{day,referenceDate:ref[0]});
 }
 function release(raw,day){

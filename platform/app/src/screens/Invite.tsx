@@ -35,7 +35,7 @@ export default function Invite() {
   const highlight=QA_ROUND?'1P':rate+'%';
   const offer=esc(t('inv.hero.line',{r:rate})).replace(highlight,'<strong>'+highlight+'</strong>');
   const summary=QA_ROUND
-    ? '<p class="fact">'+t('inv.how.3')+' '+t('inv.hero.sub')+'</p>'+
+    ? '<p class="fact">'+t('inv.how.3')+'</p><p class="fact">'+t('inv.hero.sub')+'</p>'+
       '<div class="inv-progress"><b>'+t('inv.today')+'</b><strong>'+F.pts(V?.today?.points??0)+' / 10P</strong>'+
       '<small>'+t(V?.today?.unlocked?'inv.ready':'inv.unlock')+'</small></div>'
     : '<p class="example-caption">'+t('earn.example')+'</p><div class="inv-ex" role="img" aria-label="' + esc(t('inv.ex.sr', { a: day, b: cut })) + '"><div><span>' + t('inv.ex.friend') + '</span><b>+' + F.pts(day) + '</b></div>' + icon('right', 18) + '<div><span>' + t('inv.ex.you') + '</span><b>+' + F.pts(cut) + '</b></div></div>';
@@ -47,7 +47,7 @@ export default function Invite() {
   const codeSec = loading || !c || !link ? (loading?'<section class="sec" aria-busy="true">'+skel('100%','144px')+'</section>':held?hold(t('hold.invite')):note('error',t('inv.error'),btn(t('common.retry'),{attrs:'data-reload'}))) : held
     ? '<section class="sec inv-code" aria-labelledby="code-h"><h2 class="lbl" id="code-h">' + t('inv.code.h') + '</h2>' + hold(t('hold.invite')) + '</section>'
     : '<section class="sec inv-code" aria-labelledby="code-h"><h2 class="lbl" id="code-h">' + t('inv.code.h') + '</h2>' + code(c, { id: 'code', done: st === 'copied' }) +
-      '<div class="inv-acts">' + btn(t('inv.share'), { kind: 'primary', block: true, icon: 'share', id: 'share' }) +
+      '<div class="inv-acts">' + btn(t('inv.share'), { kind: 'primary', block: true, id: 'share' }) +
       btn(t('inv.copylink'), { block: true, icon: 'copy', id: 'copylink', attrs: 'data-copy="' + esc(link) + '" data-done="' + esc(t('inv.linkcopied')) + '"' }) + '</div>' +
       (qr ? '<details class="invite-qr"><summary>'+t('earn.qr')+'</summary><div>'+qr+'</div></details>' : '') +
       (offline ? '<p class="hold-why" id="inv-off">' + icon('offline', 16) + '<span>' + t('inv.offline') + '</span></p>' : '') +
@@ -81,7 +81,7 @@ export default function Invite() {
     <Shell cls="is-invite" back={back} title={t('inv.title')} pts={loading ? 'loading' : ''}>
       <Html as="div" style={{ display: 'contents' }} html={(loading ? '<section class="sec earn-load" aria-busy="true">'+skel('60%','56px')+skel('100%','88px')+'</section>' : V ? hero : '') + codeSec + (loading || V ? results : '')} onClick={onClick} />
       {!loading && V && !held && !q.isError && st !== 'error' && <aside className="fc-stack fc-mark fc-rule">
-        <h2>{tr('첫날 예측을 마친 친구','Friends who completed day one','初日の予想を終えた友達','Bạn bè đã hoàn thành ngày đầu')}</h2>
+        <h2>{tr('첫날 예측을 마친 친구','Friends who completed day one','初日の予想を終えた友だち','Bạn bè đã hoàn thành ngày đầu')}</h2>
         <strong>{active + tr('명','','人','')}{active < target && ' / ' + target + tr('명','','人','')}</strong>
         <progress max={target} value={Math.min(active, target)} aria-label={tr('첫날 완료 목표','First-day goal','初日の目標人数','Mục tiêu hoàn thành ngày đầu')} />
         <p>{active < target ? tr('친구 ' + (target - active) + '명이 더 완료하면 이번 목표를 달성해요.',

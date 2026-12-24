@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {attendance,dailyCalendar} from '../src/lib/attendance';
+import {attendance,dailyCalendar,rewardResetAt} from '../src/lib/attendance';
 import type {Today} from '../src/api/types';
 const day = (dayId:number,completed:boolean): Today => ({
   dayId,completed,opensAt:dayId*86400000,nextOpenAt:(dayId+1)*86400000,
@@ -30,4 +30,13 @@ describe('Daily completion calendar',()=>{
     expect(s).toContain('BEGIN:VALARM');
     expect(s).not.toContain('undefined');
   });
+});
+
+it('reminds at midnight KST for world QA while preserving replays and live schedules', () => {
+  const cutoff = Date.UTC(2026, 11, 31, 14, 59);
+  const next = rewardResetAt(cutoff, 'world-2026-12-31');
+  expect(dailyCalendar(next, 'vi')).toContain('DTSTART:20261231T150000Z');
+  expect(rewardResetAt(next, 'world-2026-12-31')).toBe(next);
+  expect(rewardResetAt(cutoff, 'replay-2026-12-31')).toBe(cutoff);
+  expect(rewardResetAt(cutoff, '')).toBe(cutoff);
 });

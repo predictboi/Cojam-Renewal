@@ -29,6 +29,13 @@ export const F = {
   rankingWeek: (weekId: number): string =>
     F.date(weekStart(weekId) * 1000) + ' – ' + F.date((weekEnd(weekId) - 86400) * 1000),
   dateLong: (d: Date | number) => new Intl.DateTimeFormat(currentLang(), { year: 'numeric', month: 'short', day: 'numeric', timeZone: TZ }).format(d),
+  // Vault snapshots are grouped by UTC day, personal earnings by Korean day.
+  chartDate: (at: number, zone: 'UTC' | 'KST', monthly = false) => {
+    const iso = new Date(at + (zone === 'KST' ? 9 * 3600000 : 0)).toISOString();
+    const year = iso.slice(0,4), month = iso.slice(5,7), day = iso.slice(8,10);
+    if (currentLang() === 'vi') return monthly ? month+'/'+year : day+'/'+month;
+    return monthly ? year+'/'+month : month+'/'+day;
+  },
   weekday: (d: Date | number) => new Intl.DateTimeFormat(currentLang(), { weekday: 'short', month: 'short', day: 'numeric', timeZone: TZ }).format(d),
   /** the day of the week and the clock: "Sat 07:00 KST", "토 오전 7시" */
   dayTime: (d: Date | number) => new Intl.DateTimeFormat(currentLang(), { weekday: 'short', timeZone: TZ }).format(d) + ' ' + F.time(d),

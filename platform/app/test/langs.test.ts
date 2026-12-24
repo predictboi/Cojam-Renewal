@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { ENABLED_LANGS, ENABLED_LANG_NAMES, resolveLang } from '../src/i18n/langs';
 import en from '../src/i18n/en.json';
@@ -6,6 +7,10 @@ import ja from '../src/i18n/ja.json';
 import vi from '../src/i18n/vi.json';
 
 describe('Daily languages', () => {
+  it('can regenerate all app translations without reverting reward rules or losing QR and Flash labels', () => {
+    execFileSync(process.execPath, ['scripts/gen-i18n.mjs', '--check']);
+  });
+
   it('starts in English and honors explicit selections before stored preferences', () => {
     expect(ENABLED_LANGS).toEqual(['en', 'ko', 'ja', 'vi']);
     expect(Object.keys(ENABLED_LANG_NAMES)).toEqual(ENABLED_LANGS);

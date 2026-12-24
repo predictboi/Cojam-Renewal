@@ -27,6 +27,7 @@
 .se-banner{grid-template-columns:1fr auto auto;align-items:center;gap:6px;text-decoration:none;padding:14px 10px 14px 16px}
 .se-banner span{display:grid;gap:3px;min-width:0}
 .se-banner b{font-weight:950;font-size:clamp(17px,5vw,21px);letter-spacing:-.04em;font-style:italic}
+.se-banner small>span{display:inline-block;max-width:100%;vertical-align:top}
 .se-banner small{font-size:13px;color:#e4edff;overflow-wrap:anywhere;font-weight:650}
 .se-banner .se-apr{text-align:right;gap:0}
 .se-banner strong{font-size:clamp(23px,7vw,30px);letter-spacing:-.04em;font-weight:900;line-height:1.1;color:var(--lime)}
@@ -97,7 +98,9 @@
 .se-balances-list dt,.se-readout span{color:var(--ink-2)}
 .se-balances-list dd{margin:0;font-weight:800;white-space:nowrap}
 .se-balances-list .se-potential{font-size:13px;line-height:1.35}
-.se-potential dd{color:#007354}
+.se-potential dt{white-space:pre-line;text-wrap:pretty}
+.se-potential dd{color:#007354;align-self:flex-end}
+.app:is(:lang(ja),:lang(vi)) .se-balances-list .se-potential{margin-top:6px;line-height:1.55}
 .se-yield{display:grid;gap:12px;border-top:1px solid var(--line);padding-top:14px}
 .se-yield-head h2{font-weight:850;font-size:18px}
 .se-yield-head>div{display:flex;gap:2px;border-radius:24px;padding:3px;background:#eaf0fc}

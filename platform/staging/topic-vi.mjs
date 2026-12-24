@@ -14,7 +14,7 @@ const kst = t => new Date(t + 9 * 3600000).toISOString();
 const hm = t => kst(t).slice(11,16);
 const date = iso => iso.slice(8,10) + '/' + iso.slice(5,7);
 const vi = (title, rule, settle) => ({title, rule, left:'Không', right:'Có', settle});
-const tie = ' · Bằng ngưỡng tính là “Không”';
+const tie = ' · Nếu bằng mốc này, đáp án là “Không”';
 
 // Unlike a binary float conversion, this also preserves trailing zeroes of the published level.
 function decimal(m) {

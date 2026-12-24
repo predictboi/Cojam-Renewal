@@ -19,3 +19,10 @@ export function dailyCalendar(next: number, lang: Lang) {
     'BEGIN:VALARM','TRIGGER:PT0S','ACTION:DISPLAY','DESCRIPTION:Cojam Daily',
     'END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n');
 }
+
+// World QA reports the 23:59 KST cutoff as nextOpenAt. The reward day resets at midnight.
+// Other rounds and the live API already carry their own schedule.
+export function rewardResetAt(nextOpenAt: number, roundId: string) {
+  return /^world-\d{4}-\d{2}-\d{2}$/.test(roundId) && nextOpenAt % 86400000 === (14 * 60 + 59) * 60000
+    ? nextOpenAt + 60000 : nextOpenAt;
+}

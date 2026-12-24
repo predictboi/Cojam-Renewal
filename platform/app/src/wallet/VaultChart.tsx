@@ -10,7 +10,7 @@ import {percent} from './assetBook';
 type Sample={at:number;value:number;count?:number|null};
 type Stats={tvl:Sample[];apy:Sample[];asOf:number};
 const day=86400000;
-const date=(at:number)=>new Date(at).toISOString().slice(5,10).replace('-','/');
+const date=(at:number)=>F.chartDate(at,'UTC');
 const dollars=(n:number)=>'$'+F.int(Math.round(n));
 
 export function VaultChart({owner,quote}:{owner:string;quote?:{at:number;rate:number}|null}){
@@ -22,7 +22,7 @@ export function VaultChart({owner,quote}:{owner:string;quote?:{at:number;rate:nu
   const {data,isPending,refetch}=useQuery({queryKey:['earnMetrics',owner],enabled:owner!=='pending',
     queryFn:({signal})=>post<Stats>(owner,{action:'earnMetrics'},signal),staleTime:240000,refetchInterval:300000,retry:1});
   const tvl=data?.tvl.at(-1);
-  const caption=tr('볼트 규모','Vault size','総預入額','Quy mô quỹ');
+  const caption=tr('볼트 규모','Vault size','総預入額','Tổng tiền gửi');
   const label=metric==='tvl'?caption:'APY';
   const format=metric==='tvl'?dollars:percent;
   const asOf=Math.max(data?.asOf??0,quote?.at??0);
@@ -56,12 +56,12 @@ export function VaultChart({owner,quote}:{owner:string;quote?:{at:number;rate:nu
     <div className="se-modes">
       <button aria-pressed={metric==='tvl'} onClick={()=>{choose('tvl');focus(null)}}>{caption}
         <strong>{tvl?dollars(tvl.value):'—'}</strong></button>
-      <button aria-pressed={metric==='apy'} onClick={()=>{choose('apy');focus(null)}}>{tr('7일 기준 APY','7-day APY','7日間のAPY','APY 7 ngày')}
+      <button aria-pressed={metric==='apy'} onClick={()=>{choose('apy');focus(null)}}>{tr('7일 기준 APY','7-day APY','7日間のAPY','APY trong 7 ngày')}
         <strong>{quote?percent(quote.rate):'—'}</strong></button>
     </div>
     <div className="se-legend">
       <span>{selected?date(selected.at)+' · '+format(selected.value):label}</span>
-      <div>{[7,30].map(n=><button key={n} aria-pressed={period===n} onClick={()=>{range(n);focus(null)}}>{n}{tr('일','D','日','N')}</button>)}</div>
+      <div>{[7,30].map(n=><button key={n} aria-pressed={period===n} onClick={()=>{range(n);focus(null)}}>{n}{tr('일','D','日',' ngày')}</button>)}</div>
     </div>
     {series.length>1?<div className="se-plot"><div className="se-chart" tabIndex={0} role="slider" aria-label={label+' · UTC'} aria-valuemin={1}
       aria-valuemax={series.length} aria-valuenow={index+1} aria-valuetext={date(selected.at)+' '+format(selected.value)}

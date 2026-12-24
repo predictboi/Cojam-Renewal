@@ -369,7 +369,7 @@ function PickBar({ held, items, slots, count, offline, onUndo, focusUndo, sendin
     content = <span className={'pickbar-msg is-quiet' + (out ? ' is-out' : '')} role="status"><Icon name="check" size={16} /><span dangerouslySetInnerHTML={{ __html: t('h.saved') + ' ' + label(recent) }} /></span>;
   } else if (!offline) {
     const left = 5 - count;
-    if (count === 0) content = <span className="pickbar-hint is-swipe"><Icon name="left" size={16} /><span className="gesture-help">{t(canHover ? 'h.hint.keys' : 'h.hint.touch')}</span><span className="pick-help">{t('h.final')}</span><Icon name="right" size={16} /></span>;
+    if (count === 0) content = <span className="pickbar-hint is-swipe"><span className="gesture-help">{t(canHover ? 'h.hint.keys' : 'h.hint.touch')}</span><span className="pick-help">{t('h.final')}</span></span>;
     else if (left) content = <span className="pickbar-hint"><span>{t('h.left', { n: left })}</span></span>;
   }
   return <div className="pin pickbar" id="pickbar">{content}</div>;

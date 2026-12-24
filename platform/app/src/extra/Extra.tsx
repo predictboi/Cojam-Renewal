@@ -80,7 +80,7 @@ export function Extra(){
   }
   const remaining=(end:number)=>F.hms(Math.max(0,Math.ceil((end-time)/1000))).join(':');
   const title=tr('추가 예측','Extra predictions','追加予想','Dự đoán thêm');
-  const statsLabel=tr('최근 7일 적중률','7-day accuracy','7日間の的中率','Tỷ lệ đúng 7 ngày');
+  const statsLabel=tr('최근 7일 적중률','7-day accuracy','7日間の的中率','Tỷ lệ đoán đúng trong 7 ngày qua');
   const alertLabel=tr('앱 내 새 문제 알림','In-app alerts','アプリ内通知','Báo trong ứng dụng');
   return <section className="ex" ref={root} aria-label={title}>
     <div className="ex-line ex-title"><h2>{title}</h2>
@@ -90,7 +90,7 @@ export function Extra(){
     </div>
     <div className="ex-line ex-next">
       <span>{tr('오늘 참여','Today','今日の参加','Hôm nay')} <b>{stats.today}/24</b> · +{stats.earned}P</span>
-      <span><Icon name="clock" size={16}/>{tr('다음 확인','Next check','次の更新','Lần kiểm tra tới')} <b>{remaining(feed.next)}</b></span>
+      <span><Icon name="clock" size={16}/>{tr('다음 확인','Next check','次の更新','Cập nhật sau')} <b>{remaining(feed.next)}</b></span>
     </div>
     <Seg<'open'|'mine'> label={title} value={page} onChange={v=>{setPage(v);open('')}} items={[
       {value:'open',label:tr('참여 가능','Open','受付中','Đang mở')+' '+available.length},
@@ -112,9 +112,9 @@ export function Extra(){
         <button disabled={busy} onClick={()=>void pick(1)}><Icon name="left" size={18}/>{text.left}</button>
         <button disabled={busy} onClick={()=>void pick(2)}>{text.right}<Icon name="right" size={18}/></button>
       </div>
-      <small>{tr('밀거나 누르면 확정 · 적중 시','Swipe or tap to lock in · Win','スワイプかタップで確定・的中で','Vuốt hoặc chạm để chốt · Đúng')} +{stats.nextReward}P</small>
+      <small>{tr('밀거나 누르면 확정 · 적중 시','Swipe or tap to lock in · Win','スワイプかタップで確定・的中で','Vuốt hoặc chạm để chọn · Đoán đúng')} +{stats.nextReward}P</small>
       {available.length>1&&<button className="ex-expand" disabled={busy} onClick={()=>select(available[(available.indexOf(q)+1)%available.length].id)}>
-        {tr('다른 문제 보기','Another question','別の予想を見る','Xem câu khác')} {available.indexOf(q)+1}/{available.length}<Icon name="chev"/>
+        {tr('다른 문제 보기','Another question','別の問題を見る','Xem câu khác')} {available.indexOf(q)+1}/{available.length}
       </button>}
     </SwipeCard>:<p className="ex-empty">{stats.today>=24?tr('오늘 24문제를 모두 풀었어요.','All 24 extra picks complete.','今日の24問が完了しました。','Đã hoàn thành 24 câu hôm nay.'):
       tr('지금 풀 수 있는 문제가 없어요. 매시 정각에 출처가 확인된 문제를 추가해요.','No open questions. We check for verified events every hour.','現在受付中の問題はありません。毎時、出典を確認して追加します。','Chưa có câu hỏi mở. Mỗi giờ chúng tôi kiểm tra và thêm sự kiện đã xác minh.')}</p>}
@@ -122,7 +122,7 @@ export function Extra(){
       <p>{tr('매일 한국 시간 자정부터 참여 순서대로 1~5번째는 15P, 6~10번째는 10P, 이후는 5P를 적중 시 받아요. 하루 최대 195P예요. 출처가 늦으면 기다리고, 판정 예정 시각 24시간 뒤에도 확인되지 않으면 무효예요.',
       'Correct picks earn 15P for entries 1–5, 10P for 6–10 and 5P thereafter, up to 195P per day. Resets at midnight KST. Unverified results are void 24 hours after the expected time.',
       '毎日0時（日本時間）から参加順に1〜5問目は15P、6〜10問目は10P、以降は5P。的中で1日最大195P。判定予定から24時間確認できない場合は無効です。',
-      'Tính từ 0h KST, dự đoán đúng câu 1–5 nhận 15P, câu 6–10 nhận 10P, sau đó là 5P, tối đa 195P mỗi ngày. Hủy nếu sau 24 giờ kể từ giờ dự kiến vẫn chưa xác minh được.')}</p>
+      'Mỗi câu đoán đúng được 15P cho 5 câu đầu, 10P cho 5 câu tiếp theo và 5P từ câu thứ 11. Mỗi ngày bạn nhận tối đa 195P. Lượt chơi được tính lại lúc 0 giờ (giờ Hàn Quốc). Câu hỏi sẽ bị hủy nếu sau 24 giờ kể từ giờ dự kiến vẫn chưa có kết quả.')}</p>
     </details>
   </section>;
 }

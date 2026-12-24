@@ -18,7 +18,7 @@
 .fm-line,.fm-info h1,.fm-source span,.fm-price,.fm-assets,.fm-assets button,.fm-unlock,.fm-period,.flash-dialog summary{display:flex;align-items:center;gap:6px}
 .fm-line,.fm-unlock{justify-content:space-between;flex-wrap:wrap}
 .fm-info{font-size:13px;color:var(--flash-muted)}
-.fm-info h1{color:var(--flash-up);font-weight:850;font-size:16px}
+.app .flash-body .fm-info h1{color:var(--flash-up);font-weight:850;font-size:16px}
 .fm-info span{font-weight:750}
 .fm-tabs,.fm-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .fm-tabs{border:1.5px solid var(--ink);border-radius:30px;padding:3px;background:white}
@@ -66,7 +66,8 @@
 .fm-stake-label{display:grid;gap:2px}
 .fm-stake-label b{font-size:15px}
 .fm-stake-label span{font-weight:750;color:var(--flash-down);font-size:13px}
-.fm-win{display:grid;grid-template-columns:1fr 1fr;align-items:center;text-align:center;color:var(--flash-muted);font-size:13px;font-weight:700;line-height:1.2}
+.fm-win{display:grid;grid-template-columns:1fr 1fr;align-items:end;text-align:center;color:var(--flash-muted);font-size:13px;font-weight:700;line-height:1.2}
+.fm-win>span{grid-column:1/-1;margin-bottom:3px;font-size:12px;font-weight:750}
 .fm-win>div+div{border-left:1px solid var(--flash-line)}
 .fm-win strong{display:block;color:var(--ink);font-weight:900;font-size:clamp(20px,6vw,25px);letter-spacing:-.035em;margin-top:2px}
 .fm-win>div+div strong{color:var(--flash-live)}
@@ -105,16 +106,18 @@
 .fm-record{padding:10px 0;border-bottom:1px solid var(--flash-line);display:grid;gap:4px}
 .fm-active{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .fm-active>button{padding:10px;min-height:54px;border-radius:14px;font-weight:800;background:var(--flash-up-soft);color:var(--flash-up)}
-.fm-active>.mx-current{display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;background:var(--ink);color:white}
+.fm-active>.mx-current,.fm-active>.mx-flip{display:flex;justify-content:center;align-items:center;gap:4px;font-size:13px;flex-wrap:wrap}
+.fm-active>.mx-current{column-gap:8px;background:var(--ink);color:white}
+.fm-active>button :is(span,strong){white-space:nowrap}
 .fm-active .mx-confirm{grid-column:1/-1}
 .flash-dialog .mx-confirm button{font-size:13px}
 .fm-error{color:var(--flash-down);border:1px solid;border-radius:12px;padding:10px}
 .fm-basis{font-size:13px;color:var(--flash-muted)}
 .fm-ticket .fm-record{padding:4px 0 9px}
-.fm-ticket .fm-active .mx-flip{display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px}
 .fm-active .mx-flip svg{flex:none;margin:0}
 @media(max-width:374px){
   .fm-ticket .fm-basis{font-size:12px}
+  .fm-active>.mx-current,.fm-active>.mx-flip{padding-inline:4px;font-size:12px;column-gap:4px}
   .fm-entry strong{display:none}
   .fm-actions button.flash-go{font-size:14px;padding:5px;gap:3px}
   .fm-actions button.flash-go svg{width:18px;height:18px}

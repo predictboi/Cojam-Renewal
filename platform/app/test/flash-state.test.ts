@@ -1,3 +1,4 @@
+import {flashRules} from '../src/flash/flash-copy';
 import {expect, test} from 'vitest';
 import {chartMinute, fillHistory} from '../src/flash/flash-motion';
 import {capacity, latestSnapshot, newWins, position, type Snapshot} from '../src/flash/flash-state';
@@ -80,4 +81,19 @@ test('only newly confirmed wins for watched open IDs trigger a celebration',()=>
   expect(newWins(new Set(['5']),results,now-1000,now)).toEqual([]);
   expect(newWins(watched,results,now-100,now)).toEqual([]);
   expect(newWins(watched,results,now-1000,now+9000)).toEqual([]);
+});
+
+
+test('flash terms follow the server values in all four languages', () => {
+  const config = {durationSec: 90, lockBeforeEndSec: 20, maxChanges: 2, changeFeeBps: 750, payoutMultiplierBps: 18500};
+  for (const lang of ['ko','en','ja','vi'] as const) {
+    const {hint, rules} = flashRules(lang,config);
+    expect(hint).toContain('70');
+    expect(rules).toContain('90');
+    for (const text of [hint, rules]) {
+      expect(text).toContain(lang==='vi' ? '1,85' : '1.85');
+      expect(text).toContain(lang==='vi' ? '7,5%' : '7.5%');
+      expect(text).not.toMatch(/\{\w+\}/);
+    }
+  }
 });

@@ -2,7 +2,7 @@ import {Portfolio,YieldSummary} from './Earnings';
 import {VaultChart} from './VaultChart';
 import {useState} from 'react';
 import {Navigate,useParams} from 'react-router-dom';
-import {ScanQrCode,Clock3,ArrowUpRight} from 'lucide-react';
+import {ScanQrCode,Clock3} from 'lucide-react';
 import {Shell} from '../ui/kit';
 import {t} from '../i18n';
 import {F} from '../lib/fmt';
@@ -78,7 +78,7 @@ export function SuperEarn(){
         <p className="se-note">{tr('테스트 인출은 신청 1분 후 수령할 수 있어요. 마지막 예치 시점의 APY를 전체 예치 잔액에 적용해요. 실제 수익률은 달라질 수 있어요.',
           'Claim test withdrawals after 1 minute. The latest deposit sets the simulated APY for the whole position. Actual returns vary.',
           'テスト引出は申請の1分後に受取可能。最後の預入時のAPYを残高全体に適用します。実際の利回りは変動します。',
-          'Nhận sau 1 phút khi rút thử. APY lần gửi cuối áp dụng cho toàn bộ số dư mô phỏng. Lợi suất thực tế có thể thay đổi.')}</p>
+          'Khi rút thử, bạn sẽ nhận tiền sau 1 phút. APY của lần gửi gần nhất áp dụng cho toàn bộ số dư mô phỏng. Lợi suất thực tế có thể thay đổi.')}</p>
       </>}
       <p className="se-note">{demo}</p>
       <History/>
@@ -119,7 +119,8 @@ export function AssetSend(){
         onClick={()=>review?update.mutate({action:'assetSend',asset,amount,recipient:to},{onSuccess:()=>{
           confirm(false);set('');setAddress('');toast(tr('모의 출금을 기록했어요.','Test withdrawal recorded.','テスト出金を記録しました。','Đã ghi nhận rút thử.'))
         }}):confirm(true)}>
-        {review?tr('모의 출금 확정','Confirm test withdrawal','テスト出金を確定','Xác nhận rút thử'):t('tx.review.h')}<ArrowUpRight size={18}/>
+        {review?tr('모의 출금 확정','Confirm test withdrawal','テスト出金を確定する','Xác nhận rút thử')
+          :t('x.review')}
       </button>
       {review&&<button className="btn" disabled={busy} onClick={()=>confirm(false)}>{t('common.cancel')}</button>}
       {update.isError&&<p role="alert">{error}</p>}

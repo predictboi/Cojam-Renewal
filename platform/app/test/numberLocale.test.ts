@@ -11,3 +11,15 @@ test('formatted Vietnamese and English wallet amounts round-trip at the app prec
   expect(parseAmount('0,125 CT').value).toBe(0.125);
   expect(parseAmount('1.2,34').bad).toBe(true);
 });
+
+test('earnings and vault charts honor their respective day boundaries and Vietnamese date order', () => {
+  const at = Date.UTC(2026, 11, 31, 15);
+  state.language = 'vi';
+  expect(F.chartDate(at, 'UTC')).toBe('31/12');
+  expect(F.chartDate(at, 'KST')).toBe('01/01');
+  expect(F.chartDate(at, 'KST', true)).toBe('01/2027');
+  expect(F.dec(.0021, 8)).toBe('0,0021');
+  state.language = 'ja';
+  expect(F.chartDate(at, 'UTC')).toBe('12/31');
+  expect(F.chartDate(at, 'KST', true)).toBe('2027/01');
+});

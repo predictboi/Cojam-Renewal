@@ -173,7 +173,7 @@
   .app.is-home .qcard :is(.choices,.qcard-final,.qcard-note){grid-column:1/-1}
  }
 }
-.app.is-home:lang(ja) .qcard .qcard-body h2{word-break:normal;line-break:strict;text-wrap:balance}
+.app.is-home:lang(ja) .qcard .qcard-body h2{text-wrap:balance}
 @container (height < 40px){.daily-scene.pop-scene img{display:none}}
 
 /* The set title and timer share a row. The reward belongs to the progress indicator. */
@@ -356,3 +356,11 @@
 .scan-preview span{position:absolute;inset:10%;border:2px solid var(--lime);border-radius:18px;box-shadow:0 0 0 100vmax #0b153050}
 .recipient-scanner p{font-size:14px;line-height:1.5;color:var(--ink-2);text-align:center;text-wrap:balance}
 .recipient-scanner [role=alert]{background:var(--paper-2);padding:16px;border-radius:14px;color:var(--ink)}
+
+/* Keep punctuation with its phrase. Leave room for Vietnamese tone marks. */
+.app.is-home:lang(ja) .qcard .qcard-body h2,
+.app:lang(ja) :is(.in-list,.inv-hero,.ex,.fm-score) :is(h2,h3,p){
+  line-break:strict;word-break:normal;letter-spacing:normal;
+}
+.app:lang(ja) :is(.in-list,.inv-hero,.ex-thread,.flash-body details) p{line-height:1.7}
+.app.is-home:lang(vi) .qcard .qcard-body h2{line-height:1.36;letter-spacing:-.015em}

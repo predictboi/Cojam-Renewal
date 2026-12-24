@@ -12,7 +12,7 @@ import {post} from '../api/mock/extraClient';
 import {useFlash,type FlashGame} from './use-flash';
 import {FlashChart} from './flash-chart';
 import {ActivePick,DirectionButtons,FlashBoard,Movement,StakeField,type StakeChoice} from './flash-board';
-import {fill,flashCopy} from './flash-copy';
+import {fill,flashCopy,flashRules} from './flash-copy';
 import {fmtPrice,fmtSigned,fmtWhen} from './flash-format';
 import {roundProgress} from './flash-math';
 import {useClock} from './use-flash-motion';
@@ -134,13 +134,14 @@ export default function Flash(){
   },[game.activeCount]);
   const [amount,setValue]=useState<number>();
   const value=amount ?? (game.config ? Math.min(game.config.maxStake,Math.max(game.config.minStake,25)) : 25);
+  const rules = game.config && flashRules(lang, game.config);
   const history=tr('최근 내역','Recent rounds','最近の履歴','Lịch sử gần đây');
   const error=game.configError?t.errUNAVAILABLE:game.failure==='422'?t.insufficient:game.failure==='503'?t.errPRICE_UNAVAILABLE:
     game.failure==='409'?tr('라운드가 변경됐어요. 내역을 확인해 주세요.','Round changed. Check history.','ラウンドが更新されました。履歴をご確認ください。','Vòng đã thay đổi. Hãy xem lịch sử.'):game.failure?t.errUNAVAILABLE:'';
   return <Shell tab="flash" docTitle={translate('flash.title')}>
     <div className="flash-dialog flash-body" onClickCapture={prepareWinSound}>
       <div className="fm-line fm-info">
-        <h1><Zap size={16}/>{translate('tab.flash')} · 60s</h1>
+        <h1><Zap size={16}/>{translate('tab.flash')}{game.config && ' · '+game.config.durationSec+'s'}</h1>
         <div className="fm-balance">
           <span>{tr('참여 가능','Available','利用可能','Khả dụng')} {game.balance??'—'}P</span>
           <WinSettingsButton />
@@ -153,14 +154,14 @@ export default function Flash(){
         <FlashBoard value={value} setValue={setValue} game={game} t={t} lang={lang} openChart={id=>{select(id);setTab(0)}}/>:
         <Single value={value} setValue={setValue} selected={selected} select={select} game={game}/>}
       {tab!==2&&game.config&&!game.config.enabled&&<Link className="fm-unlock" to="/">{tr('오늘의 5문제를 풀면 참여할 수 있어요','Complete today’s five picks to play','今日の5問を終えると参加できます','Hoàn thành 5 câu hôm nay để chơi')}<ChevronRight size={18}/></Link>}
-      {tab!==2&&<>
-        <p className="fm-hint">{tr('적중 시 원금 포함 2배 · 첫 45초 동안 1회 전환 · 수수료 10%','2× including stake · One switch in the first 45s · 10% switch fee','的中で元本込み2倍 · 最初の45秒に1回変更可 · 手数料10%','Đúng nhận 2× cả vốn · Đổi hướng 1 lần trong 45 giây đầu · Phí 10%')}</p>
-        <details><summary>{tr('참여 및 정산 규칙','Rules and settlement','参加・精算ルール','Quy tắc và thanh toán')}</summary>
-          <p>{fill(t.rules,{fee:10,multiple:2})} {t.flipReset}</p>
+      {tab!==2&&rules&&<>
+        <p className="fm-hint">{rules.hint}</p>
+        <details><summary>{tr('참여 및 정산 규칙','Rules and settlement','遊び方とポイントの計算','Cách chơi và tính điểm')}</summary>
+          <p>{rules.rules} {t.flipReset}</p>
           <p>{tr('수수료는 소수점을 버리고 최소 1P예요. 종료 후 60초 안의 첫 시세로 판정해요. 동률이거나 시세가 없으면 남은 참여 포인트를 돌려줘요.',
           'Switch fees round down, minimum 1P. The first quote within 60s after the end decides the result. A tie or missing quote returns your remaining stake.',
           '手数料は端数切り捨て、最低1Pです。終了後60秒以内の最初の価格で判定し、同値や価格未取得の場合は残りのポイントを返却します。',
-          'Phí làm tròn xuống, tối thiểu 1P. Dùng giá đầu tiên trong 60 giây sau khi kết thúc. Nếu hòa hoặc thiếu giá, bạn nhận lại số điểm còn lại.')} {t.noCash}</p>
+          'Phí được làm tròn xuống, tối thiểu 1P. Giá chốt là mức giá đầu tiên ghi nhận trong 60 giây sau khi hết giờ. Nếu hòa hoặc không có giá chốt, bạn được hoàn lại số điểm còn lại.')} {t.noCash}</p>
         </details>
       </>}
       {!!game.rounds.length&&<details><summary><History size={17}/>{history} · {game.rounds.length}</summary>{game.rounds.map(r=><RecordRow key={r.id} r={r}/>)}</details>}

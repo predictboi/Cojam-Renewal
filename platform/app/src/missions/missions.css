@@ -53,3 +53,10 @@
 .ms-live .ms-symbol[data-claimed=true]{background:var(--lime);color:var(--ink)}
 .ms-live .ms-list+.ms-ref{margin-top:6px}
 @media(max-width:355px){.ms-live .ms-symbol{display:none}.ms-live .ms-row h3{font-size:14px}}
+
+/* Keep the seven marks aligned even when today's label spans two words. */
+.is-missions:lang(vi) .ms-check ol{gap:4px}
+.is-missions:lang(vi) .ms-check li span{white-space:nowrap;font-size:11px}
+.is-missions:lang(ja) :is(.ms-top h2,.ms-row h3,.ms-ref,.pg p){word-break:normal;line-break:strict;letter-spacing:normal}
+.is-missions:is(:lang(ja),:lang(vi)) .ms-row h3{line-height:1.5}
+.is-missions:lang(ja) .pg p{line-height:1.7}

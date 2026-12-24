@@ -3,6 +3,7 @@ import { roundRewards } from '../../../../shared/src/rewardPolicy.ts';
 import {artwork} from '../../ui/editorial';
 import type { DataMarket, DataRoom, DataSplit, Lang, Localized, Market, QText, ResultRow, Results, Today } from '../types';
 import { DATA_MIN_PLAYERS } from '../../../../shared/src/dataRoom.ts';
+import { displayMetric } from '../../../../staging/metric-copy.mjs';
 import { topicVi, priceVi } from '../../../../staging/topic-vi.mjs';
 import { ApiError } from '../errors';
 
@@ -38,6 +39,7 @@ type Coin = typeof symbols[number];
 type Question = {
   key?:string;coin?:string;c?:string;variant?:number;
   symbol: string;
+  t?: number;
   at?: number;
   source?: string;
   sourceUrl?: string;
@@ -86,7 +88,10 @@ function parseSnapshot(payload: unknown): Question[] {
     }
     // A cached or archived publication may predate Vietnamese. Derive its display
     // text from the structured event so the signed payload stays untouched.
-    return input.markets.map(q => ({...q, text:{...q.text, vi:suppliedVi(q.text) ?? topicVi(q) ?? q.text.en}}));
+    return input.markets.map(q => {
+      const text = {...q.text, vi: suppliedVi(q.text) ?? topicVi(q) ?? q.text.en};
+      return {...q, text: displayMetric(q, text)};
+    });
   }
   return symbols.map(symbol=>{
     const raw=input.markets.find(m=>m?.symbol===symbol);

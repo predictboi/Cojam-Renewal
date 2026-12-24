@@ -134,17 +134,17 @@ export default function Insights() {
     if (view) search.set('view',view); else search.delete('view');
     return { pathname: '/insights', search: search.toString() };
   };
-  return <Shell tab="insights" cls="is-insights" noDateline docTitle={title} head={<div className="ph-top"><h1>{title}</h1><Link to="/results">{tr('결과 내역','History','結果履歴','Lịch sử')} →</Link></div>}>
+  return <Shell tab="insights" cls="is-insights" noDateline docTitle={title} head={<div className="ph-top"><h1>{title}</h1><Link to="/results">{tr('결과 내역','History','結果履歴','Lịch sử')}</Link></div>}>
     <nav className="in-nav" aria-label={title}>
       <Link to={path('')} aria-current={!showReport ? 'page' : undefined}>{tr('AI 브리핑','AI briefing','AI分析','Bản tin AI')}</Link>
       <Link to={path('report')} aria-current={showReport ? 'page' : undefined}>{tr('내 성적표','My report','成績表','Thành tích')}</Link>
     </nav>
     {loading ? <div className="in-load" role="status" aria-label={tr('불러오는 중','Loading','読み込み中','Đang tải')}><i/><i/><i/></div>
       : results.isError && !results.data ? <section className="in-list"><p>{tr('결과를 불러오지 못했어요.','Unable to load results.','結果を読み込めませんでした。','Không thể tải kết quả.')}</p><button onClick={() => void results.refetch()}>{tr('다시 시도','Try again','再試行','Thử lại')}</button></section>
-      : !report.settled.length ? <section className="in-list"><h2>{tr('아직 확정된 결과가 없어요','No results yet','確定した結果はまだありません','Chưa có kết quả')}</h2><p>{tr('참여한 예측의 결과가 나오면 여기서 확인할 수 있어요.','Your picks will appear here once resolved.','予想の結果が確定すると、ここに表示されます。','Kết quả dự đoán của bạn sẽ hiện ở đây sau khi được xác nhận.')}</p><Link to="/">{tr('오늘의 예측','Today’s picks','今日の予想','Dự đoán hôm nay')} →</Link></section>
+      : !report.settled.length ? <section className="in-list"><h2>{tr('아직 확정된 결과가 없어요','No results yet','確定した結果はまだありません','Chưa có kết quả')}</h2><p>{tr('참여한 예측의 결과가 나오면 여기서 확인할 수 있어요.','Your picks will appear here once resolved.','予想の結果が確定すると、ここに表示されます。','Kết quả sẽ hiện ở đây sau khi được xác nhận.')}</p><Link to="/">{tr('오늘의 예측','Today’s picks','今日の予想','Dự đoán hôm nay')}</Link></section>
       : showReport ? <Performance report={report}/> : <Briefing report={report}/>}
     <nav className="in-links" aria-label={tr('더 보기','Explore','もっと見る','Xem thêm')}>
-      {(showReport ? [['/share',tr('결과 공유','Share results','結果をシェア','Chia sẻ kết quả')],['/friends',tr('친구 순위','Friend rankings','友達ランキング','Xếp hạng bạn bè')]] : [['/oracle',tr('AI 오라클','AI oracle','AIオラクル','Oracle AI')],['/data',tr('참여 통계','Participation stats','参加データ','Thống kê tham gia')]]).map(([url,label]) => <Link to={url} key={url}>{label} →</Link>)}
+      {(showReport ? [['/share',tr('결과 공유','Share results','結果をシェア','Chia sẻ kết quả')],['/friends',tr('친구 순위','Friend rankings','友だちランキング','Xếp hạng bạn bè')]] : [['/oracle',tr('AI 오라클','AI oracle','AIオラクル','Oracle AI')],['/data',tr('참여 통계','Participation stats','参加データ','Số liệu tham gia')]]).map(([url,label]) => <Link to={url} key={url}>{label}</Link>)}
     </nav>
   </Shell>;
 }

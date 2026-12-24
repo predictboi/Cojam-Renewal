@@ -24,7 +24,9 @@ const { reviewed } = await import('./reviewed-i18n.mjs');
 // Vietnamese is maintained directly in vi.json. Parity is enforced in test/langs.test.ts.
 for (const l of ['en', 'ko', 'ja']) {
   Object.assign(dict[l], reviewed[l]);
-  const sorted = Object.fromEntries(Object.entries(dict[l]));
-  writeFileSync(new URL(`../src/i18n/${l}.json`, import.meta.url), JSON.stringify(sorted, null, 1) + '\n');
-  console.log(l, Object.keys(sorted).length, 'keys');
+  const file = new URL(`../src/i18n/${l}.json`, import.meta.url);
+  const content = JSON.stringify(dict[l], null, 1) + '\n';
+  if (!process.argv.includes('--check')) writeFileSync(file, content);
+  else if (readFileSync(file, 'utf8') !== content) throw new Error(`Regenerate ${l}.json with npm run i18n`);
+  console.log(l, Object.keys(dict[l]).length, 'keys');
 }
