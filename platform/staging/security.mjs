@@ -20,6 +20,13 @@ export const walletPolicy = [
 ].join('; ');
 
 export function protect(res) {
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  // Keep first-party QR scanning available without granting it to embedded frames.
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), display-capture=(), usb=()');
+  if (process.env.RENDER === 'true') res.setHeader('Strict-Transport-Security', 'max-age=15552000');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Content-Security-Policy', walletPolicy);
 }

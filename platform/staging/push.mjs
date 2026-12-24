@@ -134,7 +134,10 @@ export function createPush(db,rounds,{send=webpush.sendNotification.bind(webpush
       if(ttl<1)continue;
       const body=copy[p.lang][kinds.indexOf(k)]+(event.points>0?'  +'+event.points+'P':'');
       try{
-        await send(JSON.parse(row.subscription),JSON.stringify({kind:k,body}),{
+        const subscription=JSON.parse(row.subscription);
+        // Recheck previously saved destinations against the current provider policy.
+        check(device(subscription).id===id);
+        await send(subscription,JSON.stringify({kind:k,body}),{
           TTL:ttl,timeout:8000,vapidDetails:{...pair,subject:'https://cojam-daily-qa-6h.onrender.com'}
         });
       }catch(e){

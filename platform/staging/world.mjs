@@ -1,6 +1,7 @@
 import {roundRewards} from '../shared/src/rewardPolicy.ts';
 import {needsCatchup,settleMarkets} from './market-settlement.mjs';
 import {chooseArt} from './art-choice.mjs';
+import {childEnv} from './child-env.mjs';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
@@ -21,7 +22,7 @@ export function dayInfo(now){
 export const historical={id:replayId,kind:'replay',target:Date.UTC(2026,11,16),cutoff:Date.UTC(2026,11,15,14,59)};
 export function sandbox(data){
   return new Promise((resolve,reject)=>{
-    const env=Object.fromEntries(['PATH','HOME','XDG_CONFIG_HOME','XDG_DATA_HOME','XDG_CACHE_HOME'].filter(k=>process.env[k]).map(k=>[k,process.env[k]]));
+    const env=childEnv();
     const child=spawn(process.execPath,[fileURLToPath(new URL('./topic-chain.mjs',import.meta.url))],{env,timeout:90000});
     let body='';
     child.stdout.on('data',d=>{body+=d});

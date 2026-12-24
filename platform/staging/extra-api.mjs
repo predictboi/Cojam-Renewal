@@ -1,3 +1,4 @@
+import {allowedInput,allowedRequest} from './request-policy.mjs';
 import {whiteHouseWindow} from './topics.mjs';
 import {completeQuestion} from './editorial.mjs';
 import {earnMetrics} from './earn-metrics.mjs';
@@ -172,14 +173,16 @@ export async function extraRequest(db,rounds,req,reply,flash,push){
   if(req.url==='/qa/extra/status'&&req.method==='GET')return json(200,{...status(db),auth:authentication()});
   try{
     requireThat(req.method==='POST',405);
-    requireThat(req.headers['content-type']==='application/json'&&req.headers['x-cojam-extra']==='1',403);
-    if(req.headers.origin)requireThat(new URL(req.headers.origin).host===req.headers.host,403);
+    requireThat(req.url==='/qa/extra',405);
+    requireThat(allowedRequest(req.headers),403);
+    const length=req.headers['content-length'];
+    if(length!==undefined)requireThat(Number(length)<=4096,413);
     const parts=[];let len=0;
     for await(const chunk of req){len+=chunk.length;requireThat(len<=4096,413);parts.push(chunk)}
     const input=JSON.parse(Buffer.concat(parts).toString());
-    requireThat(input&&typeof input==='object');
     // Older clients may still have the conversion form open.
-    if(input.action==='convert')return json(403,{error:'coming_soon'});
+    if(input?.action==='convert')return json(403,{error:'coming_soon'});
+    requireThat(allowedInput(input));
     const minute=Math.floor(Date.now()/60000);
     if(limits.get('minute')!==minute){limits.clear();limits.set('minute',minute)}
     const addr=String(req.headers['x-forwarded-for']??req.socket.remoteAddress).split(',').at(-1);
@@ -201,5 +204,5 @@ export async function extraRequest(db,rounds,req,reply,flash,push){
       return json(200,flash.state(user,input.action==='flash'?input.selected:undefined,input.action==='flash'&&input.multi===true));
     }
     return json(200,interact(db,rounds(),user,input));
-  }catch(e){return json(Number.isInteger(e.code)?e.code:400,{error:'rejected'})}
+  }catch(e){return json(Number.isInteger(e.code)&&e.code>=400&&e.code<=599?e.code:400,{error:'rejected'})}
 }

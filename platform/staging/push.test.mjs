@@ -113,3 +113,14 @@ test('temporary failure backs off, expired subscriptions are removed',async()=>{
   await tick(at('09:01'));assert.equal(calls,2);
   assert.equal(push.request('a',{action:'pushState',subscription}).prefs,null);
 });
+
+test('delivery checks the saved device identity before dispatch',async()=>{
+  const {save,db,messages,tick}=fixture(at('08:00'));
+  save();
+  const changed={...subscription,endpoint:subscription.endpoint+'2'};
+  db.prepare('UPDATE push_devices SET subscription=?').run(JSON.stringify(changed));
+  await tick(at('08:31'));
+  assert.equal(messages.length,0);
+  assert.equal(db.prepare('SELECT failures FROM push_devices').get().failures,1);
+  db.close();
+});

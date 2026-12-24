@@ -35,11 +35,8 @@ function activeRounds(){
   return [main,current.kind==='preview'?view(visible??state):null].filter(Boolean);
 }
 const mime={'.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.html':'text/html; charset=utf-8','.woff2':'font/woff2','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.json':'application/json','.ico':'image/x-icon','.webp':'image/webp'};
-createServer(async(req,res)=>{
+createServer({headersTimeout:15000,requestTimeout:30000,connectionsCheckingInterval:5000},async(req,res)=>{
   res.setHeader('X-Robots-Tag','noindex, nofollow, noarchive');
-  res.setHeader('Referrer-Policy','no-referrer');
-  res.setHeader('Cache-Control','no-store');
-  res.setHeader('X-Content-Type-Options','nosniff');
   protect(res);
   const reply=(status,body='',type='text/plain')=>{res.writeHead(status,{'Content-Type':type});res.end(body);};
   if(relay && req.url==='/qa/model-result' && req.method==='POST'){

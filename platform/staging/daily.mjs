@@ -1,5 +1,5 @@
 // Single instance on a Render disk. No cross-network signer, webhook or request-triggered jobs.
-import {DatabaseSync} from 'node:sqlite';
+import {privateStore} from './private-store.mjs';
 import {randomBytes,createHash} from 'node:crypto';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {statSync} from 'node:fs';
@@ -22,7 +22,7 @@ export function slot(now,previous){
   return {id,kind:'daily',cutoff};
 }
 export function journal(path){
-  const db=new DatabaseSync(path);
+  const db=privateStore(path);
   db.exec(`PRAGMA busy_timeout=4000; PRAGMA synchronous=FULL;
     CREATE TABLE IF NOT EXISTS rounds(id TEXT PRIMARY KEY, seed TEXT, rev INTEGER NOT NULL, body TEXT NOT NULL);`);
   const decode=row=>row&&JSON.parse(row.body);

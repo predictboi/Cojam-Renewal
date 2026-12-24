@@ -2,7 +2,7 @@ import {migrateEarn} from './earn.mjs';
 import {migrateActivity} from './activity.mjs';
 import {chooseArt} from './art-choice.mjs';
 import {migrate,reconcile,dailyReport} from './ledger.mjs';
-import { DatabaseSync } from 'node:sqlite';
+import {privateStore} from './private-store.mjs';
 import { messages } from './claude.mjs';
 import { hourlyCandidates, observe, H, D, iso, date } from './topics.mjs';
 import {editorialGuide} from '../shared/src/languagePack.ts';
@@ -41,7 +41,7 @@ export function prepareOptions(rows,now,blocked){
 }
 
 export function database(file){
-  const db=new DatabaseSync(file);
+  const db=privateStore(file);
   db.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
     CREATE TABLE IF NOT EXISTS batches(id INTEGER PRIMARY KEY, state TEXT, reserve TEXT, model TEXT);
     CREATE TABLE IF NOT EXISTS questions(id TEXT PRIMARY KEY, event TEXT UNIQUE, published INTEGER,
