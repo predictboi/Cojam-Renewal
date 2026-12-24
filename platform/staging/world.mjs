@@ -4,7 +4,7 @@ import {chooseArt} from './art-choice.mjs';
 import {childEnv} from './child-env.mjs';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {createHash} from 'node:crypto';
+import {archivedId,fingerprint,mayResume} from './archived-round.mjs';
 import assert from 'node:assert/strict';
 import {journal} from './daily.mjs';
 import {model} from './claude.mjs';
@@ -14,7 +14,6 @@ import {candidates,draftTopics,observe,judgeTopics,D,H,date,iso} from './topics.
 
 export const replayId='replay-2026-12-16';
 const msg=e=>String(e.code==='ERR_ASSERTION'?e.message:e.code??e.message).split('\n')[0].replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,52);
-const fingerprint=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 export function dayInfo(now){
   const day=Math.floor((now+9*H)/D)*D;
   return {id:'world-'+date(day),target:day+D,cutoff:day+D-9*H-60000,kind:day===Date.UTC(2026,11,18)?'preview':'daily'};
@@ -39,7 +38,7 @@ export function summary(s){
   if(!s)return {status:'starting'};
   return {id:s.id,kind:s.kind,mode:'world-v1',source:'MULTI',delivery:'direct',zone:'Asia/Seoul',cutoff:'23:59',status:s.status,
     events:s.events,calls:s.calls,failure:s.failure,attempts:s.attempts,missing:s.missing,nextCheck:s.retryAt&&iso(s.retryAt),
-    confirmed:s.outcomes?.filter(Boolean).length??0,
+    confirmed:s.outcomes?.filter(Boolean).length??0,recovery:s.recovery,
     topics:s.round?.markets.map((m,i)=>{
       const c=s.marketChecks?.[i];
       return {category:m.category,source:m.source,expected:iso(m.at),observed:!!s.final?.[i],
@@ -66,7 +65,8 @@ export function snapshot(s,now=Date.now()){
 export async function advance(record,{now=Date.now,pool=candidates,draft=draftTopics,judge=judgeTopics,read=observe,chain=sandbox,recent=[],onResolved=()=>{}}={}){
   const {state:s,seed,write}=record;
   const replay=s.kind==='replay';
-  if(['held','settled'].includes(s.status)||(s.retryAt>now()&&!needsCatchup(s)))return s;
+  const recovering=mayResume(s);
+  if(!recovering&&(['held','settled'].includes(s.status)||(s.retryAt>now()&&!needsCatchup(s))))return s;
   const save=()=>write(s);
   const event=(status,extra={})=>{
     s.status=status;
@@ -74,6 +74,13 @@ export async function advance(record,{now=Date.now,pool=candidates,draft=draftTo
     s.events.push(entry);save();
     console.log('COJAM_WORLD',s.id,JSON.stringify(entry));
   };
+  if(recovering){
+    s.recovery={method:'archived-ballots',at:iso(now()),previousFailure:s.failure,attempts:s.attempts};
+    s.attempts=0;delete s.failure;
+    s.status='closed';
+    s.events.push({status:'sandbox_recovery',at:s.recovery.at,method:s.recovery.method});
+    save();
+  }
   const ask=async(stage,fn)=>{
     assert(s.calls[stage]<3,'model_limit');
     s.calls[stage]++;save();
@@ -165,12 +172,12 @@ export function launchWorld(onResolved){
       if(Date.now()<Date.UTC(2026,11,20))work.push(historical,
         {...historical,id:'replay-2026-12-15',target:historical.target-D,cutoff:historical.cutoff-D});
       for(const item of store.history()){
-        if(item.status==='held'||item.status==='settled'||work.some(w=>w.id===item.id))continue;
+        if((item.status==='held'&&item.id!==archivedId)||item.status==='settled'||work.some(w=>w.id===item.id))continue;
         work.push({id:item.id});
       }
       for(const info of work){
         const old=store.find(info.id);
-        if(old&&(['held','settled'].includes(old.status)||(old.retryAt>Date.now()&&!needsCatchup(old))||old.status==='voted'&&old.cutoff>Date.now()))continue;
+        if(old&&!mayResume(old)&&(['held','settled'].includes(old.status)||(old.retryAt>Date.now()&&!needsCatchup(old))||old.status==='voted'&&old.cutoff>Date.now()))continue;
         const recent=old?.round||old?.plan?[]:store.history().filter(x=>x.id!==info.id&&x.id.startsWith('world-'))
           .slice(0,7).flatMap(x=>store.find(x.id)?.round?.markets??[]);
         await advance(store.claim(info),{recent,onResolved});

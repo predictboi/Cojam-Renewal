@@ -1,3 +1,4 @@
+import {replaying} from './archived-round.mjs';
 import {roundRewards} from '../shared/src/rewardPolicy.ts';
 import assert from 'node:assert/strict';
 import {isDeepStrictEqual} from 'node:util';
@@ -33,6 +34,7 @@ export async function settleMarkets(s,{seed,save,event,now,read,judge,chain,onRe
     }
     if(order.length===5&&s.status!=='paying')event('paying',{model,outcomes});
     const {rewards}=await chain({round:s.round,seed,outcomes,order,
+      archivedBallots:replaying(s)?s.ballots:undefined,
       commitment:{publication:s.publication,ballotHash:s.round.ballotHash}});
     assert(isDeepStrictEqual(rewards.settlements.slice(0,s.order.length),s.rewards?.settlements??[]),'receipt_changed');
     assert(rewards.settlements.length===order.length&&order.every((i,n)=>{

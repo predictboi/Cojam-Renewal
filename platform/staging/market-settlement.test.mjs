@@ -133,3 +133,18 @@ test('a model upgrade preserves the previous draft and receipts and judges only 
   assert.deepEqual(result.rewards.settlements[0],receipt);
   assert.equal(report().hitPoints,250);
 });
+
+test('ledger audit distinguishes correct recipients from equal totals credited to a different account',async()=>{
+  const {run,report,db,restore}=await setup();
+  await run(t);
+  assert.equal(report().completionCount,2);
+  assert.equal(report().completionPoints,200);
+  const slot=()=>report().markets[0];
+  assert.equal(slot().eligibleHits,1);
+  assert.equal(slot().matchedHits,1);
+  restore();
+  assert.equal(slot().rewardedHits,1);
+  db.prepare("UPDATE credits SET player='other' WHERE id=?").run('hit/'+info.id+'#0');
+  assert.equal(slot().rewardedHits,1);
+  assert.equal(slot().matchedHits,0);
+});

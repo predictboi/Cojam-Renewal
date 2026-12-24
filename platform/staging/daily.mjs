@@ -1,4 +1,5 @@
 // Single instance on a Render disk. No cross-network signer, webhook or request-triggered jobs.
+import {mayResume,replaying} from './archived-round.mjs';
 import {privateStore} from './private-store.mjs';
 import {randomBytes,createHash} from 'node:crypto';
 import {setTimeout as sleep} from 'node:timers/promises';
@@ -34,14 +35,20 @@ export function journal(path){
     current:()=>recent("WHERE json_extract(body,'$.round') IS NOT NULL"),
     history:()=>db.prepare("SELECT id, json_extract(body,'$.status') status, json_extract(body,'$.round.openedAt') openedAt, json_extract(body,'$.round.closesAt') closesAt, json_extract(body,'$.rewards.points') points FROM rounds ORDER BY rowid DESC LIMIT 31").all(),
     claim(info){
-      const state={...info,stagingOnly:true,source:'OKX',quote:'USDT',status:'created',events:[],calls:{draft:0,oracle:0}};
-      db.prepare('INSERT OR IGNORE INTO rounds VALUES(?,?,0,?)').run(info.id,randomBytes(32).toString('hex'),JSON.stringify(state));
+      const initial={...info,stagingOnly:true,source:'OKX',quote:'USDT',status:'created',events:[],calls:{draft:0,oracle:0}};
+      db.prepare('INSERT OR IGNORE INTO rounds VALUES(?,?,0,?)').run(info.id,randomBytes(32).toString('hex'),JSON.stringify(initial));
       const row=db.prepare('SELECT * FROM rounds WHERE id=?').get(info.id);
       let rev=row.rev;
-      return {state:decode(row),seed:row.seed,write(s){
+      const state=decode(row);
+      // A seedless row is immutable except for the pinned recovery. Keep the
+      // revision fence and never give a terminal record a replacement seed.
+      let writable=row.seed!==null || mayResume(state) || (!terminal(state)&&replaying(state));
+      return {state,seed:row.seed,write(s){
         assert.equal(s.id,info.id);
-        const r=db.prepare('UPDATE rounds SET body=?,rev=rev+1,seed=? WHERE id=? AND rev=? AND seed IS NOT NULL')
+        if(!writable || (row.seed===null && !replaying(s)))throw Error('stale_writer');
+        const r=db.prepare('UPDATE rounds SET body=?,rev=rev+1,seed=? WHERE id=? AND rev=?')
           .run(JSON.stringify(s),terminal(s)?null:row.seed,s.id,rev);
+        writable=!terminal(s);
         if(!r.changes)throw Error('stale_writer');
         rev++;
       }};

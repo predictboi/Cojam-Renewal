@@ -13,13 +13,14 @@ const reject=async (contract,name,tx)=>{
   try{await tx}catch(e){assert.equal(contract.interface.parseError(e.data?.data??e.data)?.name,name);return}
   assert.fail('unexpected acceptance');
 };
-module.exports=async function publish(round,seed){
+module.exports=async function publish(round,seed,{expected,archivedBallots}={}){
   assert.equal(network.name,'hardhat');
   assert.equal(network.config.forking,undefined);
   assert.equal((await ethers.provider.getNetwork()).chainId,31337n);
   // Reconstruct each daily sandbox in isolation, even after a deployment.
-  if(seed){
-    assert.match(seed,/^[a-f0-9]{64}$/);
+  if(archivedBallots)assert(!seed&&expected&&round.stagingOnly&&archivedBallots.length===30);
+  if(seed||archivedBallots){
+    if(seed)assert.match(seed,/^[a-f0-9]{64}$/);
     await network.provider.send('hardhat_reset');
   }
   const [,master,operator,treasury]=await ethers.getSigners();
@@ -29,7 +30,7 @@ module.exports=async function publish(round,seed){
   const pred=await deploy('CojamPredict',[token.target,master.address,operator.address,treasury.address],{libraries:{PredictLogic:lib.target}});
   // Pin the post-deployment base fee of the original staging fixture. A change
   // in constructor gas must not alter published createDay / ballot transaction hashes.
-  if(seed)await network.provider.send('hardhat_setNextBlockBaseFeePerGas',[ethers.toQuantity(607966202n)]);
+  if(seed||archivedBallots)await network.provider.send('hardhat_setNextBlockBaseFeePerGas',[ethers.toQuantity(607966202n)]);
   const op=pred.connect(operator);
   await send(ct.transfer(pred.target,100000n*E18));
   const policy=roundRewards(round.id);
@@ -45,17 +46,33 @@ module.exports=async function publish(round,seed){
   const day=BigInt(Math.floor((await time.latest())/86400)+2);
   const close=Number(day+1n)*86400, resolve=close+3600;
   const first=day*5n,week=weekOf(day);
-  const inputs=round.markets.map(m=>({closesAt:close,resolvesAt:resolve,contentHash:hash(canonicalJson(contentHashPayload({
-    ...m.text,closesAt:close,resolvesAt:resolve,sources:[{name:m.source||'OKX',url:m.sourceUrl},...(m.secondary?[{name:'Cross-check',url:m.secondary}]:[])]})))}));
+  // Older publications committed only en/ko/ja, even for cards with a vi
+  // translation. Select a format for the entire round, never change a question.
+  const encode=includeVi=>round.markets.map(m=>({closesAt:close,resolvesAt:resolve,contentHash:hash(canonicalJson(contentHashPayload({
+    ...m.text,vi:includeVi?m.text.vi:undefined,closesAt:close,resolvesAt:resolve,sources:[{name:m.source||'OKX',url:m.sourceUrl},...(m.secondary?[{name:'Cross-check',url:m.secondary}]:[])]})))}));
+  let inputs=encode(true);
+  if(expected){
+    if(inputs.some((m,i)=>m.contentHash!==expected.inputs[i]?.contentHash))inputs=encode(false);
+    assert.deepEqual(inputs,expected.inputs,'publication_inputs_changed');
+  }
   await at(close-7200);
   const creation=await send(op.createDay(day,inputs));
   const publication={chainId:31337,network:'hardhat',token:token.target,predict:pred.target,createdTx:creation.hash,inputs};
+  if(expected)assert.deepEqual(publication,expected,'publication_changed');
   return {publication,async play(){
-    const wallets=Array.from({length:30},(_,i)=>seed
+    // In the forkless, in-process test EVM replay the archived simulated actors.
+    // They have no remote provider. Original ballot receipts stay immutable.
+    const wallets=archivedBallots
+      ? await Promise.all(archivedBallots.map(b=>ethers.getImpersonatedSigner(b.address)))
+      : Array.from({length:30},(_,i)=>seed
       ? new ethers.Wallet(hash(seed+':'+round.id+':'+i),ethers.provider)
       : ethers.Wallet.createRandom(ethers.provider));
     const addresses=wallets.map(w=>w.address);
     const invites=addresses.map((_,i)=>i<5?ethers.ZeroAddress:addresses[i%5]);
+    if(archivedBallots){
+      assert.equal(new Set(addresses).size,30);
+      assert.equal(new Set(archivedBallots.flatMap(b=>b.txs)).size,150);
+    }
     await send(op.registerPlayers(addresses,invites));
     const ballots=[];
     for(const [i,w] of wallets.entries()){
@@ -69,7 +86,13 @@ module.exports=async function publish(round,seed){
         choices.push(choice);txs.push(r.hash);
       }
       assert.deepEqual(Array.from((await pred.dayOf(w.address,day)).choices,Number),choices);
-      ballots.push({address:w.address,invitedBy:i<5?null:invites[i],choices,txs});
+      const cast={address:w.address,invitedBy:i<5?null:invites[i],choices,txs};
+      if(archivedBallots){
+        const original=archivedBallots[i];
+        assert.equal(original.txs.length,5);
+        assert.deepEqual({...cast,txs:original.txs},original,'archive_choice_changed');
+      }
+      ballots.push(archivedBallots?.[i]??cast);
     }
     assert.equal(new Set(ballots.flatMap(b=>b.txs)).size,150);
     assert.equal(await pred.totalSupply(),BigInt(30*completionPoints+25*(100+(legacy?10:0))));

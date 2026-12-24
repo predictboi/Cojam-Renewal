@@ -91,6 +91,13 @@ export function convert(db,user,points,requestId,now,dayStart){
   db.prepare('INSERT INTO credits VALUES(?,?,?,?)').run(user,id,-points,now);
 }
 export function dailyReport(db){
+  // Compare recipients with eligible votes, without publishing player identifiers.
+  const eligible=db.prepare(`SELECT count(*) eligibleHits,
+    count(CASE WHEN c.amount=? THEN 1 END) matchedHits
+    FROM picks p LEFT JOIN credits c ON c.player=p.player AND c.id='hit/'||p.id
+    WHERE p.id=? AND p.choice=? AND p.at<? AND p.reward=0`);
+  const completions=db.prepare(`SELECT count(*) completionCount,coalesce(sum(amount),0) completionPoints
+    FROM credits WHERE id=?`);
   const slots=db.prepare(`SELECT slot,outcome,settled,
     (SELECT count(*) FROM credits WHERE id='hit/'||s.round||'#'||s.slot) rewardedHits,
     (SELECT coalesce(sum(amount),0) FROM credits WHERE id='hit/'||s.round||'#'||s.slot) hitPoints
@@ -99,5 +106,11 @@ export function dailyReport(db){
     (SELECT count(*) FROM picks p WHERE p.id BETWEEN round||'#0' AND round||'#4') AS submissions,
     (SELECT count(*) FROM credits c WHERE c.id BETWEEN 'hit/'||round||'#0' AND 'hit/'||round||'#4') AS rewardedHits,
     (SELECT coalesce(sum(amount),0) FROM credits c WHERE c.id BETWEEN 'hit/'||round||'#0' AND 'hit/'||round||'#4') AS hitPoints
-    FROM daily_settlement ORDER BY rowid DESC LIMIT 7`).all().map(r=>({...r,policy:roundRewards(r.round),markets:slots.all(r.round)}));
+    FROM daily_settlement ORDER BY rowid DESC LIMIT 7`).all().map(r=>{
+      const policy=roundRewards(r.round),markets=slots.all(r.round);
+      if(!/^world-\d{4}-\d{2}-\d{2}$/.test(r.round))return {...r,policy,markets};
+      const day=r.round.slice(6),cutoff=Date.parse(day+'T23:59:00+09:00');
+      for(const m of markets)Object.assign(m,eligible.get(policy.hitPoints,r.round+'#'+m.slot,m.outcome,cutoff));
+      return {...r,policy,markets,...completions.get('complete/'+day)};
+    });
 }
