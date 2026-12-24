@@ -11,7 +11,7 @@ const t=Date.UTC(2026,11,18,1);
 const langs=['ko','en','ja','vi'];
 const market=(n=0)=>({t:t+5*H+n*60000,at:t+6*H+n*60000,category:'sports',symbol:'NHL',
   gameId:String(n),home:'A',away:'B',source:'NHL',sourceUrl:'https://api-web.nhle.com/v1/score/2026-12-18',
-  threshold:0,text:Object.fromEntries(langs.map(l=>[l,{title:'Home win?',rule:'OT included',left:'No',right:'Yes'}]))});
+  threshold:0,text:Object.fromEntries(langs.map(l=>[l,{title:'Home win?',rule:'OT included',settle:iso(t+6*H+n*60000),left:'No',right:'Yes'}]))});
 const round={id:'world-2026-12-18',openedAt:iso(t-H),closesAt:iso(t+13*H),markets:[1,2,3,4,5].map(market)};
 const daily={action:'join',answers:[1,2,1,2,1]};
 const call=(db,user,input,now=t)=>interact(db,[round],String(user),{roundId:round.id,...input},now);

@@ -7,6 +7,7 @@ import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {journal} from './daily.mjs';
 import {model} from './claude.mjs';
+import {resultBriefing} from './briefing.mjs';
 import {topicVi} from './topic-vi.mjs';
 import {candidates,draftTopics,observe,judgeTopics,D,H,date,iso} from './topics.mjs';
 
@@ -58,6 +59,7 @@ export function snapshot(s,now=Date.now()){
       text:m.text && {...m.text,vi:m.text.vi ?? topicVi(m)},
       decision:s.marketChecks?.[i]?.status,confirmedAt:s.marketChecks?.[i]?.confirmedAt,
       price:confirmed(i)?s.final[i].value:null,outcome:confirmed(i)?s.outcomes[i]:undefined,
+      briefing:confirmed(i)?resultBriefing(m,s.final[i],s.outcomes[i]):undefined,
       detail:confirmed(i)?s.final[i].detail:undefined,observed:!!s.final?.[i]}))};
 }
 export async function advance(record,{now=Date.now,pool=candidates,draft=draftTopics,judge=judgeTopics,read=observe,chain=sandbox,recent=[],onResolved=()=>{}}={}){

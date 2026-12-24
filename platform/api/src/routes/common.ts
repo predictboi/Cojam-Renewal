@@ -105,7 +105,7 @@ export function imageUrls(m: Pick<Market, "image_url" | "image_key">, base: stri
 
 export function marketTexts(m: Pick<Market, "content">): MarketTexts {
   const c = m.content as unknown as MarketTexts;
-  return { en: c.en, ko: c.ko, ja: c.ja };
+  return { en: c.en, ko: c.ko, ja: c.ja, vi: c.vi };
 }
 
 export function asChoice(n: number | null | undefined): Choice | null {

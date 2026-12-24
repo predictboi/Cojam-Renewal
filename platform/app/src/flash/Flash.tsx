@@ -4,7 +4,7 @@ import { WinNotice } from './WinNotice';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
-import {ChartCandlestick, ChevronRight, Clock3, History, TrendingUp, Zap} from 'lucide-react';
+import {ChartCandlestick, Clock3, History, TrendingUp, Zap} from 'lucide-react';
 import {Shell} from '../ui/kit';
 import {useLang, t as translate} from '../i18n';
 import {inlineText} from '../i18n/inline';
@@ -153,7 +153,7 @@ export default function Flash(){
       {!game.config?(!error&&<p>{t.loading}</p>):tab===2?<Ranking game={game}/>:tab===1?
         <FlashBoard value={value} setValue={setValue} game={game} t={t} lang={lang} openChart={id=>{select(id);setTab(0)}}/>:
         <Single value={value} setValue={setValue} selected={selected} select={select} game={game}/>}
-      {tab!==2&&game.config&&!game.config.enabled&&<Link className="fm-unlock" to="/">{tr('오늘의 예측 5문제를 모두 풀면 참여할 수 있어요','Answer all 5 daily questions to play','今日の5問を終えると参加できます','Hoàn thành 5 câu hôm nay để chơi')}<ChevronRight size={18}/></Link>}
+      {tab!==2&&game.config&&!game.config.enabled&&<Link className="fm-unlock" to="/">{tr('오늘의 예측 5문제를 모두 풀면 참여할 수 있어요','Answer all 5 daily questions to play','今日の5問を終えると参加できます','Hoàn thành 5 câu hôm nay để chơi')}</Link>}
       {tab!==2&&rules&&<>
         <p className="fm-hint">{rules.hint}</p>
         <details><summary>{tr('참여 방법과 정산 기준','How Flash works','遊び方とポイントの計算','Cách chơi và tính điểm')}</summary>

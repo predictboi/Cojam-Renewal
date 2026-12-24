@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useMe, useResults } from '../api';
 import { call } from '../api/client';
+import type { Localized } from '../api/types';
 import { CONFIG } from '../config';
 import { t, useLang } from '../i18n';
 import { F } from '../lib/fmt';
@@ -13,7 +14,7 @@ import { Shell } from '../ui/kit';
 import { reportFor, score, tiers, type PickResult } from '../insights/report';
 import '../insights/styles.css';
 
-type Evidence = { marketId: string; answer: string; summary: string; quote: string; url: string };
+type Evidence = { marketId: string; answer: string; summary: string; briefing?: Localized<string>; quote: string; url: string };
 type Report = ReturnType<typeof reportFor>;
 function useLabels() {
   const { lang } = useLang();
@@ -32,6 +33,7 @@ function EvidenceRow({ pick, item, expanded }: { pick: PickResult; item?: Eviden
   const text = pick.text[lang] || pick.text.en;
   const label = (side: string) => side === 'l' ? text.left : text.right;
   const url = safeUrl(item?.url ?? pick.evidenceUrl);
+  const summary = pick.briefing?.[lang] ?? item?.briefing?.[lang] ?? (lang === 'en' ? item?.summary : undefined);
   return <details open={expanded}>
     <summary>
       <span className="in-meta">{t('cat.' + pick.category)} · <b className={pick.hit ? 'in-hit' : ''}>{pick.hit ? tr('적중','Correct','的中','Đúng') : tr('빗나감','Incorrect','不的中','Sai')}</b></span>
@@ -42,7 +44,9 @@ function EvidenceRow({ pick, item, expanded }: { pick: PickResult; item?: Eviden
         <div>{tr('내 예측','My pick','自分の予想','Tôi chọn')}<strong>{label(pick.choice)}</strong></div>
         <div>{tr('결과','Outcome','結果','Kết quả')}<strong>{label(pick.answer)}</strong></div>
       </div>
-      {item && <><strong>{tr('AI 판정 요약','AI results summary','AI判定の要約','Tóm tắt kết luận của AI')}</strong><p dir="auto">{item.summary}</p><blockquote dir="auto">{item.quote}</blockquote></>}
+      {summary && <><strong>{tr('AI 판정 요약','AI results summary','AI判定の要約','Tóm tắt kết luận của AI')}</strong><p dir="auto">{summary}</p></>}
+      {item && !summary && <details><summary>{tr('기존 요약 원문','Original summary','要約の原文','Bản tóm tắt gốc')}</summary><p dir="auto">{item.summary}</p></details>}
+      {item && <><strong>{tr('출처 원문','Original excerpt','出典の原文','Trích dẫn nguyên văn')}</strong><blockquote dir="auto">{item.quote}</blockquote></>}
       {text.rule && <><strong>{tr('판정 기준','How we check the result','判定基準','Tiêu chí xác định kết quả')}</strong><p>{text.rule}</p></>}
       {url && <a href={url.href} rel="noopener noreferrer" target="_blank">{tr('출처','Source','出典','Nguồn')} · {url.hostname.replace(/^www\./,'')} ↗</a>}
     </div>
@@ -62,7 +66,7 @@ function Briefing({ report }: { report: Report }) {
     retry: false,
   });
   const details = picks.map(pick => ({ pick, item: evidence.data?.items.find(it => it.marketId === pick.marketId && it.answer === pick.answer && safeUrl(it.url)) }));
-  const verified = details.findIndex(d => d.item);
+  const verified = details.findIndex(d => d.item || d.pick.briefing);
   const { count, hits } = score(picks);
   const missed = picks.filter(p => !p.hit).map(p => t('cat.' + p.category));
   const headline = missed.length === 0 ? tr('모든 예측을 맞혔어요.','You got every prediction right.','すべての予想が的中しました。','Bạn đã dự đoán đúng tất cả các câu.')
@@ -74,7 +78,7 @@ function Briefing({ report }: { report: Report }) {
         {report.settled.length > 1 ? <select aria-label={tr('예측 날짜','Prediction date','予想日','Ngày dự đoán')} value={day.dayId} onChange={e => select(Number(e.target.value))}>
           {report.settled.map(d => <option key={d.day.dayId} value={d.day.dayId}>{F.date(d.day.date)}</option>)}
         </select> : <b>{F.date(day.date)}</b>}
-        <span>{CONFIG.mockApi ? tr('브리핑 예시','Sample briefing','分析の例','Bản tin mẫu') : verified >= 0 ? tr('AI 오라클','AI oracle','AIオラクル','Oracle AI') : tr('결과 집계','Results summary','結果集計','Thống kê kết quả')}</span>
+        <span>{verified >= 0 ? tr('AI 오라클','AI oracle','AIオラクル','Oracle AI') : CONFIG.mockApi ? tr('브리핑 예시','Sample briefing','分析の例','Bản tin mẫu') : tr('결과 집계','Results summary','結果集計','Thống kê kết quả')}</span>
       </div>
       <h2>{tr(`${count}개 중 ${hits}개 적중`,`${hits} of ${count} correct`,count+'問中'+hits+'問的中','Đúng '+hits+'/'+count+' câu')}</h2>
       <div className="in-markers" aria-hidden>{picks.map(p => <i key={p.marketId} className={p.hit ? 'is-hit' : ''}>{p.hit ? '✓' : '×'}</i>)}</div>

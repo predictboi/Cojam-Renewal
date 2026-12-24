@@ -5,6 +5,7 @@
 // punctuation rule, absolute dates (no relative day words) and duplicates.
 
 import { dayEnd, dayOpensAt, kstDate, kstDateLabels, kstParts, MAX_RESOLVE_AFTER_OPEN_SECONDS, SECONDS_PER_DAY, SHORT_ANSWER_WINDOW_SECONDS } from '../../../shared/src/time.ts';
+import { isLocalizedLine } from '../../../shared/src/languagePack.ts';
 import { LANGS, type Category, type Draft, type Lang } from './schemas.ts';
 import type { OutsideMarket } from '../dataRoom/polymarket.ts';
 
@@ -24,6 +25,7 @@ export const TEXT_LIMITS: Record<Lang, TextLimits> = {
   en: { title: 70, choice: 12, rule: 60, settle: 28 },
   ko: { title: 44, choice: 8, rule: 40, settle: 22 },
   ja: { title: 44, choice: 8, rule: 40, settle: 22 },
+  vi: { title: 86, choice: 15, rule: 72, settle: 30 },
 };
 
 export const MIN_PROBABILITY = 0.25;
@@ -77,6 +79,7 @@ export function hasDashBreak(s: string): boolean {
  * later, where "tomorrow" would be wrong. English is matched on word boundaries.
  */
 const RELATIVE_DAY_WORDS: RegExp[] = [
+  /(?<!\p{L})(?:hôm nay|ngày mai|tối nay|hôm qua|tuần tới)(?!\p{L})/iu,
   /\b(tomorrow|tonight|today|yesterday|this evening|next week)\b/i,
   /(내일|모레|오늘|어제)/,
   /(明後日|明日|今日|今夜|昨日|あした|あさって)/,
@@ -117,6 +120,11 @@ export function statedDates(lang: Lang, s: string): StatedDate[] {
   if (lang === 'en') {
     for (const m of t.matchAll(EN_DATE_RE)) {
       out.push({ month: EN_MONTHS.indexOf(m[2].slice(0, 3).toLowerCase()) + 1, day: Number(m[3]), weekday: m[1] ? EN_WEEKDAYS.indexOf(m[1].slice(0, 3).toLowerCase()) : null, text: m[0] });
+    }
+  } else if (lang === 'vi') {
+    for (const m of t.matchAll(/(?:(CN|T[2-7]),?\s+)?\b(\d{1,2})\/(\d{1,2})\b/gi)) {
+      const code = m[1]?.toUpperCase();
+      out.push({ month: Number(m[3]), day: Number(m[2]), weekday: !code ? null : code === 'CN' ? 0 : Number(code[1])-1, text: m[0] });
     }
   } else {
     const re = lang === 'ko' ? /(\d{1,2})\s*월\s*(\d{1,2})\s*일(?:\s*\(\s*([일월화수목금토])\s*\))?/g : /(\d{1,2})\s*月\s*(\d{1,2})\s*日(?:\s*\(\s*([日月火水木金土])\s*\))?/g;
@@ -265,8 +273,9 @@ export function largeNumbers(text: string): number[] {
   return out.filter((n) => n >= 100).map((n) => Math.round(n * 1e6) / 1e6);
 }
 
-function numbersOf(l: { title: string; rule: string; left: string; right: string }): Set<number> {
-  return new Set([l.title, l.rule, l.left, l.right].flatMap(largeNumbers));
+function numbersOf(l: { title: string; rule: string; left: string; right: string }, lang: Lang = 'en'): Set<number> {
+  const normalize = (s: string) => lang === 'vi' ? s.replace(/(?<=\d)\.(?=\d{3}\b)/g, '').replace(/(\d),(?=\d)/g, '$1.') : s;
+  return new Set([l.title, l.rule, l.left, l.right].map(normalize).flatMap(largeNumbers));
 }
 
 /**
@@ -326,7 +335,10 @@ export function checkDraft(d: Draft, ctx: CheckContext): CodeCheckResult {
   // Texts in every language.
   for (const lang of LANGS) {
     const t = d[lang];
+    if (!t) { errors.push(`${lang} missing`); continue; }
     const lim = TEXT_LIMITS[lang];
+    if (lang === 'vi' && !isLocalizedLine(t.title, lang, lim.title)) errors.push('vi.title must be written in Vietnamese');
+    if (lang === 'vi' && !/\bKST\b/.test(t.settle)) errors.push('vi.settle must state KST');
     const fields: [keyof typeof t, number][] = [
       ['title', lim.title],
       ['left', lim.choice],
@@ -349,6 +361,7 @@ export function checkDraft(d: Draft, ctx: CheckContext): CodeCheckResult {
   const settleLabel = kstDateLabels(dayEnd(ctx.dayId));
   for (const lang of LANGS) {
     for (const f of ['title', 'settle'] as const) {
+      if (!d[lang]) continue;
       const v = d[lang][f];
       const rel = relativeDayWord(v);
       if (rel) errors.push(`${lang}.${f} uses the relative day word "${rel}"; name the date (${settleLabel[lang]})`);
@@ -365,10 +378,11 @@ export function checkDraft(d: Draft, ctx: CheckContext): CodeCheckResult {
     }
   }
 
-  // Same large numbers in all three languages.
+  // Compare localized numbers after normalizing separators.
   const en = numbersOf(d.en);
-  for (const lang of ['ko', 'ja'] as const) {
-    const diff = numberMismatch(en, numbersOf(d[lang]));
+  for (const lang of ['ko', 'ja', 'vi'] as const) {
+    if (!d[lang]) continue;
+    const diff = numberMismatch(en, numbersOf(d[lang], lang));
     if (diff) errors.push(`${lang} numbers differ from en: ${diff}`);
   }
 

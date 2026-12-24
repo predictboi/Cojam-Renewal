@@ -238,6 +238,7 @@ export function registerAdminExtraRoutes(app: FastifyInstance, kit: RouteKit, h:
           en: d?.en ?? null,
           ko: d?.ko ?? null,
           ja: d?.ja ?? null,
+          vi: d?.vi ?? null,
           criteria: d?.criteria ?? null,
           sources: [d?.primarySource, d?.secondarySource].filter(Boolean),
           resolvesAt: d?.resolvesAt ?? null,
@@ -291,7 +292,7 @@ export function registerAdminExtraRoutes(app: FastifyInstance, kit: RouteKit, h:
       throw e;
     }
     return {
-      category: x.d.category, content: JSON.stringify({ en: x.d.en, ko: x.d.ko, ja: x.d.ja }), resolves_at: new Date(x.resolvesAt * 1000),
+      category: x.d.category, content: JSON.stringify({ en: x.d.en, ko: x.d.ko, ja: x.d.ja, vi: x.d.vi }), resolves_at: new Date(x.resolvesAt * 1000),
       observes_at: x.observesAt ? new Date(x.observesAt * 1000) : null, kind: x.d.kind ?? null, sources: JSON.stringify(x.sources), criteria: x.d.criteria, rationale: x.d.rationale ?? null, draft_id: Number(x.r.id),
     };
   }

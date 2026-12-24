@@ -1,3 +1,5 @@
+import {editorialGuide} from '../shared/src/languagePack.ts';
+import {priceVi} from './topic-vi.mjs';
 import {coins,units,okxURL} from './quotes.mjs';
 import assert from 'node:assert/strict';
 // Keep the separate legacy relay on its configured model. Daily startup
@@ -15,7 +17,7 @@ export async function complete(stage,input){
   if(!key)throw Error('missing_claude');
   const draft=stage==='draft';
   const system=draft?
-    'You edit a global daily prediction app. Create one fair binary spot-price prediction per symbol. Pick a price from its exact string options using the reference close and recent OHLC. Aim for a mix of levels. Write concise natural Korean, English and Japanese questions asking whether that specific ticker will close STRICTLY ABOVE your selected price. Include its uppercase ticker and exact ungrouped price string followed by USDT in each title. No dates or times (the UI adds them), no advice, no markup. Use 넘을까요 in Korean, above or exceed in English, 超える in Japanese. Do not invent sources or other numbers. End each title with ? or ？.':
+    editorialGuide('question')+'\nVietnamese is rendered by a fixed price template using your selected price. You edit a global daily prediction app. Create one fair binary spot-price prediction per symbol. Pick a price from its exact string options using the reference close and recent OHLC. Aim for a mix of levels. Write concise natural Korean, English and Japanese questions asking whether that specific ticker will close STRICTLY ABOVE your selected price. Include its uppercase ticker and exact ungrouped price string followed by USDT in each title. No dates or times (the UI adds them), no advice, no markup. Use 넘을까요 in Korean, above or exceed in English, 超える in Japanese. Do not invent sources or other numbers. End each title with ? or ？.':
     'Act as the independent COJAM price oracle. Use only the provided confirmed OKX spot 1-minute candle for each ticker. Copy the closing price (candle index 4) as the exact original decimal string, including trailing zeroes. Compare it numerically with the published threshold. Strictly greater is YES, equal or lower is NO. Do not choose rewards, recipients or amounts.';
   return messages(stage,input,system,draft?draftSchema:verdictSchema);
 }
@@ -65,6 +67,7 @@ export function questions(input,result,target){
       const [left,right]=labels[lang];
       text[lang]={title:when+' KST · '+s,left,right,settle:when+' KST',rule:rules[lang]};
     }
+    text.vi=priceVi({symbol,threshold:Number(q.price),level:q.price},target);
     return {symbol,threshold:Number(q.price),level:q.price,sourceUrl:okxURL(symbol,target),votes:[0,0],text,price:null};
   });
 }

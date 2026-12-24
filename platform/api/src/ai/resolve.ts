@@ -23,6 +23,7 @@ import type { WDb } from '../worker/db.ts';
 import type { Logger } from '../worker/log.ts';
 import { PROMPT_VERSIONS, RESOLVE_SYSTEM, resolveUser, type ResolvePromptMarket } from './prompts.ts';
 import { runLogged, type AiProvider, type FetchedDoc } from './provider.ts';
+import { languages, isLocalizedLine } from '../../../shared/src/languagePack.ts';
 import { resolutionJson, resolutionZ, type Resolution } from './schemas.ts';
 import { FOMC, PRESIDENTIAL, hostOf, registrableDomain } from './validate.ts';
 
@@ -140,6 +141,19 @@ export async function loadPromptMarket(db: WDb, marketId: number): Promise<Resol
   };
 }
 
+// Keep the decision and its verbatim quote independent of optional display copy.
+export function supportedBriefing(copy: Resolution['briefing'], quotes: string[]) {
+  if (!copy || !quotes.length) return null;
+  const numbers = (s: string) => (s.normalize('NFKC').match(/-?\d+(?:[.,]\d+)?%?/g) ?? []).map(x => x.replace(',', '.')).sort();
+  const source = new Set(quotes.flatMap(numbers));
+  const figures = numbers(copy.en);
+  if (figures.some(n => !source.has(n)) || new Set(Object.values(copy)).size !== languages.length) return null;
+  for (const lang of languages) {
+    if (!isLocalizedLine(copy[lang],lang,160) || numbers(copy[lang]).join('|') !== figures.join('|')) return null;
+  }
+  return copy;
+}
+
 /** One AI resolution run, stored in `resolutions` and `evidence` (with the fetched text, gzip). */
 export async function runResolution(deps: ResolveDeps, pm: ResolvePromptMarket, run: 1 | 2 | 3): Promise<RunSummary> {
   const domains = [...new Set([hostOf(pm.primary.url), hostOf(pm.secondary.url)].filter(Boolean) as string[])];
@@ -188,6 +202,9 @@ export async function runResolution(deps: ResolveDeps, pm: ResolvePromptMarket, 
       run: String(run) as '1' | '2' | '3',
       outcome: summary.outcome,
       confidence: summary.confidence.toFixed(4),
+      briefing: summary.verifiedQuotes > 0 && summary.confidence >= 0.9 && resolution && ['A','B'].includes(summary.outcome)
+        ? supportedBriefing(resolution.briefing, resolution.evidence.filter((_, i) => docs[i]).map(e => e.quote))
+        : null,
       reasoning: resolution ? `${resolution.reasoningSummary}${summary.verifiedQuotes === 0 && resolution.evidence.length ? ' [required quotes not found on all necessary sources]' : ''}`.slice(0, 4000) : 'run failed',
       ai_run_id: runId,
     })

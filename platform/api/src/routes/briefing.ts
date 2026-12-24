@@ -10,11 +10,11 @@ export function registerBriefingRoutes(app: FastifyInstance, kit: RouteKit) {
     const { wallet } = await requirePlayer(kit, req);
     reply.header('Cache-Control', 'private, no-store');
     const results = await sql<{
-      marketId: string; answer: 'l' | 'r'; summary: string; quote: string; url: string
+      marketId: string; answer: 'l' | 'r'; summary: string; briefing: Record<string,string> | null; quote: string; url: string
     }>`
       SELECT DISTINCT ON (r.market_id) r.market_id::text AS "marketId",
         CASE r.outcome WHEN 'A' THEN 'l' ELSE 'r' END AS answer,
-        r.reasoning AS summary, e.quote, e.url
+        r.reasoning AS summary, r.briefing, e.quote, e.url
       FROM predictions p
       JOIN markets m ON m.market_id = p.market_id
       JOIN resolutions r ON r.market_id = m.market_id
@@ -29,6 +29,6 @@ export function registerBriefingRoutes(app: FastifyInstance, kit: RouteKit) {
         AND r.reasoning NOT LIKE 'fake resolution %'
       ORDER BY r.market_id, r.created_at DESC, r.id DESC, e.id
     `.execute(kit.deps.db);
-    return { items: results.rows };
+    return { items: results.rows.map(({briefing,...item}) => briefing ? {...item,briefing} : item) };
   });
 }

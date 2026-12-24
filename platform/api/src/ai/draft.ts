@@ -121,7 +121,7 @@ async function schedule(db: WDb, dayId: number, chosen: { draftId: number; d: Dr
         { name: d.primarySource.name, url: d.primarySource.url, role: 'primary' as const },
         { name: d.secondarySource.name, url: d.secondarySource.url, role: 'secondary' as const },
       ];
-      const hash = contentHash({ en: d.en, ko: d.ko, ja: d.ja, closesAt, resolvesAt, sources: sources.map(({ name, url }) => ({ name, url })) });
+      const hash = contentHash({ en: d.en, ko: d.ko, ja: d.ja, vi: d.vi, closesAt, resolvesAt, sources: sources.map(({ name, url }) => ({ name, url })) });
       await tx
         .insertInto('markets')
         .values({
@@ -129,7 +129,7 @@ async function schedule(db: WDb, dayId: number, chosen: { draftId: number; d: Dr
           day_id: dayId,
           slot,
           category: d.category,
-          content: JSON.stringify({ en: d.en, ko: d.ko, ja: d.ja }),
+          content: JSON.stringify({ en: d.en, ko: d.ko, ja: d.ja, vi: d.vi }),
           closes_at: new Date(closesAt * 1000),
           resolves_at: new Date(resolvesAt * 1000),
           observes_at: new Date(observesAt * 1000),

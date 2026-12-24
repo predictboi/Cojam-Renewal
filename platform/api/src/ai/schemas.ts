@@ -15,7 +15,7 @@ export function normCategory(c: string): Category | null {
   return hit ?? null;
 }
 
-export const LANGS = ['en', 'ko', 'ja'] as const;
+export const LANGS = ['en', 'ko', 'ja', 'vi'] as const;
 export type Lang = (typeof LANGS)[number];
 
 // ---------- one question ----------
@@ -37,6 +37,7 @@ export const draftZ = z.object({
   en: langTextZ,
   ko: langTextZ,
   ja: langTextZ,
+  vi: langTextZ.optional(), // Stored drafts may predate Vietnamese.
   criteria: z.string(), // one English sentence with the exact time and time zone, how A and B are decided
   primarySource: sourceZ,
   secondarySource: sourceZ,
@@ -56,7 +57,7 @@ export const draftZ = z.object({
 });
 export type Draft = z.infer<typeof draftZ>;
 
-export const draftSetZ = z.object({ candidates: z.array(draftZ) });
+export const draftSetZ = z.object({ candidates: z.array(draftZ.extend({ vi: langTextZ })) });
 
 const langTextJson = {
   type: 'object',
@@ -87,6 +88,7 @@ export const draftJson = {
     'en',
     'ko',
     'ja',
+    'vi',
     'criteria',
     'primarySource',
     'secondarySource',
@@ -103,6 +105,7 @@ export const draftJson = {
     en: langTextJson,
     ko: langTextJson,
     ja: langTextJson,
+    vi: langTextJson,
     criteria: { type: 'string' },
     primarySource: sourceJson,
     secondarySource: sourceJson,
@@ -204,6 +207,8 @@ export const resolutionZ = z.object({
   confidence: z.number(),
   evidence: z.array(z.object({ url: z.string(), quote: z.string(), observedAt: z.string() })),
   reasoningSummary: z.string(),
+  // A translation problem must not invalidate an independently verifiable decision.
+  briefing: z.object({ ko: z.string(), en: z.string(), ja: z.string(), vi: z.string() }).optional().catch(undefined),
   /** True when the event was postponed or cancelled: the market is voided. */
   eventCancelled: z.boolean(),
 });
@@ -212,7 +217,7 @@ export type Resolution = z.infer<typeof resolutionZ>;
 export const resolutionJson = {
   type: 'object',
   additionalProperties: false,
-  required: ['outcome', 'confidence', 'evidence', 'reasoningSummary', 'eventCancelled'],
+  required: ['outcome', 'confidence', 'evidence', 'reasoningSummary', 'eventCancelled', 'briefing'],
   properties: {
     outcome: { type: 'string', enum: ['A', 'B', 'undeterminable', 'void'] },
     confidence: { type: 'number' },
@@ -230,6 +235,10 @@ export const resolutionJson = {
       },
     },
     reasoningSummary: { type: 'string' },
+    briefing: {
+      type: 'object', additionalProperties: false, required: [...LANGS],
+      properties: Object.fromEntries(LANGS.map(lang => [lang, {type:'string'}])),
+    },
     eventCancelled: { type: 'boolean' },
   },
 } as const;

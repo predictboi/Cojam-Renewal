@@ -1,3 +1,5 @@
+import {whiteHouseWindow} from './topics.mjs';
+import {completeQuestion} from './editorial.mjs';
 import {earnMetrics} from './earn-metrics.mjs';
 import {earn,earnQuote} from './earn.mjs';
 import {invitation,missions,referralSummary,recordParticipation} from './activity.mjs';
@@ -149,7 +151,15 @@ export function interact(db,rounds,user,input,now=Date.now()){
       earned:today.reduce((sum,q)=>sum+(q.amount||0),0),nextReward:today.length<24?reward(today.length+1):0},
     daily:daily.map(key=>info(key,db.prepare('SELECT body FROM opinions WHERE id=?').get(key)?.body)),
     items:rows.map(q=>{
-      const {category,text,source,symbol,key,coin,c,variant}=JSON.parse(q.market);
+      const m=JSON.parse(q.market);
+      const {category,text,source,symbol,key,coin,c,variant}=m;
+      // Repair missing display fields in earlier eight-hour cards, without changing stored markets.
+      if(symbol==='whitehouse' && m.until===m.t+8*H && m.at===m.until+H && !completeQuestion(m)){
+        const defaults=whiteHouseWindow(m.t).text;
+        for(const [lang,fields] of Object.entries(defaults)){
+          text[lang]={...fields,...text[lang],settle:fields.settle};
+        }
+      }
       return {...info(q.id,q.choice?q.opinion:null),category,text,source,symbol,key,coin,c,variant,closes:q.closes,due:q.due,opened:q.published,
         choice:q.choice,picked:q.picked,reward:q.reward,answer:q.answer,amount:q.amount??0,day:q.day,
         ...resultFields(q.evidence)};

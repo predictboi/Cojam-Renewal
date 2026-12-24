@@ -243,14 +243,16 @@ export interface KstDateLabels {
   ko: string;
   /** "11月29日(日)" */
   ja: string;
+  vi: string;
 }
 
-/** The KST calendar date of a unix time written as question texts write it, in EN, KO and JA. */
+/** The KST calendar date of a unix time written as question texts write it, in EN, KO, JA and VI. */
 export function kstDateLabels(unix: Int): KstDateLabels {
   const p = kstParts(unix);
   return {
     en: `${EN_WEEKDAYS[p.weekday]}, ${EN_MONTHS[p.month - 1]} ${p.day}`,
     ko: `${p.month}월 ${p.day}일(${KO_WEEKDAYS[p.weekday]})`,
+    vi: `${['CN','T2','T3','T4','T5','T6','T7'][p.weekday]}, ${p.day}/${p.month}`,
     ja: `${p.month}月${p.day}日(${JA_WEEKDAYS[p.weekday]})`,
   };
 }

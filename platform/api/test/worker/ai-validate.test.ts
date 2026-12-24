@@ -30,9 +30,9 @@ const SUN = THU + 3;
 const ctx = (dayId: number) => ({ dayId, minResolveGapSec: 3600 });
 const iso = (unix: number) => new Date(unix * 1000).toISOString();
 const clone = (d: Draft): Draft => JSON.parse(JSON.stringify(d));
-/** Rewrites the texts of a draft from one date's labels to another's (EN, KO and JA forms). */
+/** Rewrites the texts of a draft from one date's labels to another's (all four locales). */
 const redate = (d: Draft, from: ReturnType<typeof kstDateLabels>, to: ReturnType<typeof kstDateLabels>): Draft => {
-  for (const l of ['en', 'ko', 'ja'] as const) for (const f of ['title', 'settle'] as const) d[l][f] = d[l][f].split(from[l]).join(to[l]);
+  for (const l of ['en', 'ko', 'ja', 'vi'] as const) for (const f of ['title', 'settle'] as const) d[l]![f] = d[l]![f].split(from[l]).join(to[l]);
   return d;
 };
 
@@ -137,6 +137,7 @@ describe('texts in three languages', () => {
     expect(largeNumbers('10万2千ドル')).toEqual([102000]);
     expect(largeNumbers('1,400원 at 21:00, 3 goals')).toEqual([1400]);
     const d = clone(fakeDraft(THU, 'Crypto', 2));
+    d.vi!.title = d.vi!.title.replace('100.200', '102.000');
     d.en.title = 'Will Bitcoin be above $102,000 at 21:00 KST on Fri, Nov 27?';
     d.ko.title = '11월 27일(금) 오후 9시, 비트코인은 10만 2천 달러 위에 있을까요?';
     d.ja.title = '11月27日(金)21時、ビットコインは10万2千ドルを超えている？';
@@ -154,8 +155,8 @@ describe('texts in three languages', () => {
 
 describe('absolute dates: no relative day words, and the date named is the settle date', () => {
   it('gives the drafter the settle date in each language form, with the weekday', () => {
-    expect(settleDateLabels(THU)).toEqual({ en: 'Fri, Nov 27', ko: '11월 27일(금)', ja: '11月27日(金)' });
-    expect(settleDateLabels(SAT)).toEqual({ en: 'Sun, Nov 29', ko: '11월 29일(일)', ja: '11月29日(日)' });
+    expect(settleDateLabels(THU)).toEqual({ en: 'Fri, Nov 27', ko: '11월 27일(금)', ja: '11月27日(金)', vi: 'T6, 27/11' });
+    expect(settleDateLabels(SAT)).toEqual({ en: 'Sun, Nov 29', ko: '11월 29일(일)', ja: '11月29日(日)', vi: 'CN, 29/11' });
     const d = fakeDraft(SAT, 'Crypto', 2);
     expect(d.en.title).toBe('Will Bitcoin be above $100,200 at 21:00 KST on Sun, Nov 29?');
     expect(d.ko.title).toBe('11월 29일(일) 오후 9시, 비트코인은 100,200달러 위에 있을까요?');

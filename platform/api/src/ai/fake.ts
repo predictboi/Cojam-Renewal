@@ -23,7 +23,7 @@ function iso(unix: number): string {
 /** A valid draft of `category` for `dayId`; `n` varies the threshold so titles differ. */
 export function fakeDraft(dayId: number, category: Category, n: number): Draft {
   const close = dayEnd(dayId);
-  const base: Omit<Draft, 'category' | 'kind' | 'en' | 'ko' | 'ja' | 'criteria' | 'primarySource' | 'secondarySource' | 'observesAt' | 'resolvesAt'> = {
+  const base: Omit<Draft, 'category' | 'kind' | 'en' | 'ko' | 'ja' | 'vi' | 'criteria' | 'primarySource' | 'secondarySource' | 'observesAt' | 'resolvesAt'> = {
     probabilityRight: 0.5,
     entities: [],
     imageSubject: 'a coin and a rising price line',
@@ -46,6 +46,7 @@ export function fakeDraft(dayId: number, category: Category, n: number): Draft {
         kind: 'continuous',
         en: { title: `Will ${coin} be above $${lv} at 21:00 KST on ${sd.en}?`, left: 'No', right: 'Yes', rule: `Binance price at 21:00 KST`, settle: settle.en },
         ko: { title: `${sd.ko} 오후 9시, ${ko}은 ${lv}달러 위에 있을까요?`, left: '아니요', right: '예', rule: '바이낸스 오후 9시 가격', settle: settle.ko },
+        vi: { title: `Lúc 21:00 KST ${sd.vi}, giá ${coin} có vượt ${level.toLocaleString('vi-VN')} USD không?`, left: 'Không', right: 'Có', rule: 'Giá trên Binance lúc 21:00 KST', settle: `21:00 KST ${sd.vi}` },
         ja: { title: `${sd.ja}21時、${ja}は${lv}ドルを超えている？`, left: '超えない', right: '超える', rule: 'Binanceの21時の価格', settle: settle.ja },
         criteria: `Binance ${coin} USDT last price at 21:00 KST on the day after the set; above ${lv} is Yes, equal or below is No.`,
         primarySource: { name: 'Binance', url: 'https://www.binance.com/en/trade/BTC_USDT' },
@@ -63,6 +64,7 @@ export function fakeDraft(dayId: number, category: Category, n: number): Draft {
         imageSubject: 'a ball flying into a net',
         en: { title: `Match ${n} at 05:00 KST on ${nd.en}: ${goals} goals or more?`, left: `${goals - 1} or fewer`, right: `${goals} or more`, rule: 'Total goals at full time', settle: `07:00 KST on ${nd.en}` },
         ko: { title: `${nd.ko} 오전 5시 ${n}번 경기, ${goals}골 이상 나올까요?`, left: `${goals - 1}골 이하`, right: `${goals}골 이상`, rule: '정규 시간 기준 합계 득점', settle: `${nd.ko} 오전 7시` },
+        vi: { title: `Trận ${n} lúc 05:00 KST ${nd.vi} có ít nhất ${goals} bàn thắng không?`, left: `Tối đa ${goals-1} bàn`, right: `Ít nhất ${goals} bàn`, rule: 'Tổng số bàn thắng khi trận đấu kết thúc', settle: `07:00 KST ${nd.vi}` },
         ja: { title: `${nd.ja}5時の第${n}試合、合計${goals}点以上入る？`, left: `${goals - 1}点以下`, right: `${goals}点以上`, rule: '90分終了時の合計得点', settle: `${nd.ja}7時` },
         criteria: `Total goals at full time of the match that starts 20:00 UTC on the day after the set; ${goals} or more is the right choice.`,
         primarySource: { name: 'Premier League', url: 'https://www.premierleague.com/matches' },
@@ -81,6 +83,7 @@ export function fakeDraft(dayId: number, category: Category, n: number): Draft {
         imageSubject: 'two coins over a bar chart',
         en: { title: `Will the Nikkei 225 close above ${lv} on ${sd.en}?`, left: 'No', right: 'Yes', rule: 'Nikkei 225 official close', settle: `15:40 KST on ${sd.en}` },
         ko: { title: `${sd.ko} 닛케이 225, ${lv} 위에서 마감할까요?`, left: '아니요', right: '예', rule: '닛케이 225 공식 종가', settle: `${sd.ko} 오후 3시 40분` },
+        vi: { title: `${sd.vi}, chỉ số Nikkei 225 có đóng cửa trên ${level.toLocaleString('vi-VN')} điểm không?`, left: 'Không', right: 'Có', rule: 'Mức đóng cửa chính thức của Nikkei 225', settle: `15:40 KST ${sd.vi}` },
         ja: { title: `${sd.ja}の日経平均、終値は${lv}円を超える？`, left: '超えない', right: '超える', rule: '日経平均株価の終値', settle: `${sd.ja}15時40分` },
         criteria: `Nikkei 225 official closing value at 15:30 JST on the day after the set; above ${lv} is Yes.`,
         primarySource: { name: 'Nikkei Indexes', url: 'https://indexes.nikkei.co.jp/en/nkave' },
@@ -98,6 +101,7 @@ export function fakeDraft(dayId: number, category: Category, n: number): Draft {
         imageSubject: 'a city skyline under a cloud',
         en: { title: `Will Tokyo reach ${t}°C between 09:00 and 21:00 KST on ${sd.en}?`, left: 'No', right: 'Yes', rule: 'JMA Tokyo station, high', settle: `22:00 KST on ${sd.en}` },
         ko: { title: `${sd.ko} 도쿄 낮 기온, ${t}도까지 오를까요?`, left: '아니요', right: '예', rule: '일본 기상청 도쿄 관측소 최고기온', settle: `${sd.ko} 오후 10시` },
+        vi: { title: `Từ 9 giờ đến 21 giờ (KST) ${sd.vi}, nhiệt độ ở Tokyo có đạt ${t}°C không?`, left: 'Không', right: 'Có', rule: 'Nhiệt độ cao nhất tại trạm Tokyo của JMA', settle: `22:00 KST ${sd.vi}` },
         ja: { title: `${sd.ja}の東京、最高気温は${t}℃に届く？`, left: '届かない', right: '届く', rule: '気象庁・東京の最高気温', settle: `${sd.ja}22時` },
         criteria: `Highest temperature at JMA Tokyo station between 09:00 and 21:00 JST on the day after the set; ${t}.0 or more is Yes.`,
         primarySource: { name: 'JMA', url: 'https://www.data.jma.go.jp/obd/stats/data/mdrr/tem_rct/alltable/mxtemsadext00.html' },
@@ -114,6 +118,7 @@ export function fakeDraft(dayId: number, category: Category, n: number): Draft {
         imageSubject: 'a film reel and a star',
         en: { title: `Chart ${n}: will the No. 1 song change on ${sd.en}?`, left: 'No', right: 'Yes', rule: 'Weekly chart published at 17:00 KST', settle: `18:00 KST on ${sd.en}` },
         ko: { title: `${n}번 차트, ${sd.ko} 1위 곡이 바뀔까요?`, left: '아니요', right: '예', rule: '오후 5시에 발표되는 주간 차트', settle: `${sd.ko} 오후 6시` },
+        vi: { title: `${sd.vi}, bài hát đứng đầu bảng xếp hạng ${n} có thay đổi không?`, left: 'Không', right: 'Có', rule: 'Bảng xếp hạng tuần công bố lúc 17:00 KST', settle: `17:00 KST ${sd.vi}` },
         ja: { title: `第${n}チャート、${sd.ja}の1位は入れ替わる？`, left: '変わらない', right: '変わる', rule: '17時発表の週間チャート', settle: `${sd.ja}18時` },
         criteria: `The weekly chart published at 08:00 UTC on the day after the set; a different No. 1 song than last week is Yes.`,
         primarySource: { name: 'Melon', url: 'https://www.melon.com/chart/week/index.htm' },

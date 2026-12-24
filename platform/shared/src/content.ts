@@ -20,6 +20,7 @@ export interface ContentHashInput {
   en: ContentLangText;
   ko: ContentLangText;
   ja: ContentLangText;
+  vi?: ContentLangText;
   closesAt: number; // unix seconds
   resolvesAt: number; // unix seconds
   sources: { name: string; url: string }[]; // primary first
@@ -45,7 +46,7 @@ export function canonicalJson(value: unknown): string {
 const lang = (t: ContentLangText) => ({ title: t.title.trim(), left: t.left.trim(), right: t.right.trim(), rule: t.rule.trim() });
 
 /**
- * The object whose canonical JSON is hashed into `markets(id).contentHash` (DEV-PLAN 3.3): the three
+ * The object whose canonical JSON is hashed into `markets(id).contentHash` (DEV-PLAN 3.3): the published
  * languages (title, left, right, rule), the close and resolve times and the sources. The settle phrase
  * and the image are not part of it, so they may change after publish.
  */
@@ -54,6 +55,7 @@ export function contentHashPayload(h: ContentHashInput) {
     en: lang(h.en),
     ko: lang(h.ko),
     ja: lang(h.ja),
+    ...(h.vi ? { vi: lang(h.vi) } : {}), // Preserve payloads for already published three-language rounds.
     closesAt: h.closesAt,
     resolvesAt: h.resolvesAt,
     sources: h.sources.map((s) => ({ name: s.name.trim(), url: s.url.trim() })),

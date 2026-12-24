@@ -138,6 +138,7 @@ export interface MarketContent {
   en: MarketText;
   ko: MarketText;
   ja: MarketText;
+  vi?: MarketText;
 }
 export interface MarketSource {
   name: string;
@@ -223,6 +224,7 @@ export interface ResolutionsTable {
   outcome: "A" | "B" | "undeterminable" | "void";
   confidence: string | null;
   reasoning: string | null;
+  briefing: JsonDefault<Record<"en" | "ko" | "ja" | "vi", string> | null>;
   ai_run_id: number | null;
   created_at: DefaultTimestamp;
 }

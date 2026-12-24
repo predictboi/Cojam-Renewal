@@ -70,7 +70,7 @@ describe('long questions (no database)', () => {
     const t = CLOSE + days * 86400;
     const sd = settleDateLabels(THU);
     const L = kstDateLabels(t);
-    const json = JSON.stringify(base).split(sd.en).join(L.en).split(sd.ko).join(L.ko).split(sd.ja).join(L.ja);
+    const json = JSON.stringify(base).split(sd.en).join(L.en).split(sd.ko).join(L.ko).split(sd.ja).join(L.ja).split(sd.vi).join(L.vi);
     return { ...JSON.parse(json), observesAt: new Date((t + 12 * 3600) * 1000).toISOString(), resolvesAt: new Date((t + 12 * 3600 + 300) * 1000).toISOString() };
   }
   it('is refused without the long allowance and accepted with it, naming its real date', () => {
@@ -158,7 +158,7 @@ run('questions from Polymarket on Postgres', () => {
     expect(aside.status).toBe('cancelled');
     expect(await t.db.selectFrom('audit_log').select('action').where('action', '=', 'question.replaced_by_outside').executeTakeFirst()).toBeTruthy();
     const call = ai.calls.find((c) => c.job === 'draft_outside')!;
-    expect(call.promptVersion).toBe('draft-outside-v2');
+    expect(call.promptVersion).toBe('draft-outside-v3');
     expect(call.user).toContain('bitcoin-above-150k-on-december-4');
   });
 

@@ -50,6 +50,7 @@ type Question = {
   confirmedAt?:string;
   outcome?:1|2;
   focus?:Localized<string>;
+  briefing?:Localized<string>;
   detail?:{winner?:string;goals?:number;homeScore?:number;awayScore?:number};
   threshold: number;
   price: number | null;
@@ -193,7 +194,7 @@ export function qaResults(picks: Picks, paid: boolean): Results {
     const answer=outcome(q);
     rows.push({marketId:id,category:q.category??'crypto',text:q.text,choice:choice===1?'l':'r',
       outcome:answer===null?'wait':answer===choice?'hit':'miss',expectedAt:q.at??RESOLVE,split:split(q),
-      ...(answer===null?{}:{answer:answer===1?'l':'r',setAt:q.confirmedAt?Date.parse(q.confirmedAt):RESOLVE})});
+      ...(answer===null?{}:{answer:answer===1?'l':'r',briefing:q.briefing,evidenceUrl:q.sourceUrl,setAt:q.confirmedAt?Date.parse(q.confirmedAt):RESOLVE})});
   }
   const {completionPoints,hitPoints}=qaRewards();
   const hits=qaHits(picks), points=(paid?completionPoints:0)+hits*hitPoints, answered=rows.length;

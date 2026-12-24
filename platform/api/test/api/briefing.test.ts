@@ -19,6 +19,9 @@ test('AI briefing exposes only matching, verified evidence for the signed-in pla
     expect(await read(user)).toEqual([]);
     await k.db.updateTable('evidence').set({ fetched_text_sha256:'verified' }).where('resolution_id','=',run.id).execute();
     expect(await read(user)).toEqual([{ marketId:String(id), answer:'l', summary:'The match ended 2–1.', quote:'2–1', url:'https://example.org/' }]);
+    const briefing = { ko:'홈팀이 이겼어요.', en:'The home team won.', ja:'ホームチームが勝ちました。', vi:'Đội chủ nhà thắng.' };
+    await k.db.updateTable('resolutions').set({briefing}).where('id','=',run.id).execute();
+    expect((await read(user))[0]).toMatchObject({briefing,quote:'2–1',answer:'l'});
     expect(await read(other)).toEqual([]);
     await k.db.updateTable('markets').set({ corrected_outcome:2 }).where('market_id','=',id).execute();
     expect(await read(user)).toEqual([]);

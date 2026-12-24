@@ -98,6 +98,7 @@ export interface ResultRow {
   choice: Dir | null; outcome: Outcome;
   expectedAt?: number;                  // wait: when the answer is expected (ms)
   landsAt?: number;                     // pend: when the +50P lands (ms)
+  briefing?: Localized<string>;
   answer?: Dir; setAt?: number; evidenceUrl?: string; correctedAt?: number;
   /** How the players picked (DECISIONS "Data room"): sent only once the player's own pick is in. */
   split?: DataSplit;
