@@ -27,7 +27,7 @@ function RecordRow({item:q,interactive=false}:{item:Item;interactive?:boolean}){
   return <article className="ex-record">
     <div className="ex-line"><b>{tr('내 답','My pick','自分の回答','Đã chọn')} · {q.choice===2?text.right:text.left}</b>
       <strong>{q.answer===null?tr('판정 대기','Pending','判定待ち','Chờ kết quả'):q.answer===0?tr('무효','Void','無効','Đã hủy'):
-        q.amount?'+'+q.amount+'P':tr('오답','Miss','不正解','Sai')}</strong></div>
+        q.amount?'+'+q.amount+'P':tr('빗나감','Miss','不正解','Sai')}</strong></div>
     <QuestionTitle title={text.title}/>
     <small>{q.source} · {q.answer?tr('결과','Result','結果','Kết quả')+' '+(q.answer===2?text.right:text.left)+' · '+actual:F.date(q.due,true)}</small>
     {interactive&&<Discussion item={q}/>}
@@ -107,20 +107,20 @@ export function Extra(){
       </div>
       <QuestionTitle title={text.title}/>
       <div dangerouslySetInnerHTML={{__html:scene(q.category,artwork(q.category,q),q.symbol+' '+text.title)}}/>
-      <div className="ex-rule">{text.rule}<small>{tr('판정 예정','Expected','判定予定','Dự kiến')} · {F.date(q.due,true)}</small></div>
+      <div className="ex-rule">{text.rule}<small>{tr('결과 확인 예정','Result expected','判定予定','Dự kiến')} · {F.date(q.due,true)}</small></div>
       <div className="ex-choices">
         <button disabled={busy} onClick={()=>void pick(1)}><Icon name="left" size={18}/>{text.left}</button>
         <button disabled={busy} onClick={()=>void pick(2)}>{text.right}<Icon name="right" size={18}/></button>
       </div>
-      <small>{tr('밀거나 누르면 확정 · 적중 시','Swipe or tap to lock in · Win','スワイプかタップで確定・的中で','Vuốt hoặc chạm để chọn · Đoán đúng')} +{stats.nextReward}P</small>
+      <small>{tr('밀거나 누르면 바로 확정 · 적중 시','Swipe or tap to confirm now · Correct pick','スワイプかタップで確定・的中で','Vuốt hoặc chạm để chọn · Đoán đúng')} +{stats.nextReward}P</small>
       {available.length>1&&<button className="ex-expand" disabled={busy} onClick={()=>select(available[(available.indexOf(q)+1)%available.length].id)}>
-        {tr('다른 문제 보기','Another question','別の問題を見る','Xem câu khác')} {available.indexOf(q)+1}/{available.length}
+        {tr('다른 문제 보기','See another question','別の問題を見る','Xem câu khác')} {available.indexOf(q)+1}/{available.length}
       </button>}
-    </SwipeCard>:<p className="ex-empty">{stats.today>=24?tr('오늘 24문제를 모두 풀었어요.','All 24 extra picks complete.','今日の24問が完了しました。','Đã hoàn thành 24 câu hôm nay.'):
-      tr('지금 풀 수 있는 문제가 없어요. 매시 정각에 출처가 확인된 문제를 추가해요.','No open questions. We check for verified events every hour.','現在受付中の問題はありません。毎時、出典を確認して追加します。','Chưa có câu hỏi mở. Mỗi giờ chúng tôi kiểm tra và thêm sự kiện đã xác minh.')}</p>}
+    </SwipeCard>:<p className="ex-empty">{stats.today>=24?tr('오늘 24문제를 모두 풀었어요.','You’ve made all 24 extra picks today.','今日の24問が完了しました。','Đã hoàn thành 24 câu hôm nay.'):
+      tr('지금은 풀 수 있는 문제가 없어요. 매시 정각에 새로 낼 문제가 있는지 확인해요.','No questions are open right now. We check for new ones every hour.','現在受付中の問題はありません。毎時、出典を確認して追加します。','Chưa có câu hỏi mở. Mỗi giờ chúng tôi kiểm tra và thêm sự kiện đã xác minh.')}</p>}
     <details><summary>{tr('참여와 보상 안내','How rewards work','参加と報酬','Quy tắc nhận điểm')}</summary>
-      <p>{tr('매일 한국 시간 자정부터 참여 순서대로 1~5번째는 15P, 6~10번째는 10P, 이후는 5P를 적중 시 받아요. 하루 최대 195P예요. 출처가 늦으면 기다리고, 판정 예정 시각 24시간 뒤에도 확인되지 않으면 무효예요.',
-      'Correct picks earn 15P for entries 1–5, 10P for 6–10 and 5P thereafter, up to 195P per day. Resets at midnight KST. Unverified results are void 24 hours after the expected time.',
+      <p>{tr('오늘 답한 순서에 따라 맞힌 문제마다 포인트를 받아요. 첫 5문제는 각 15P, 6~10번째는 각 10P, 11~24번째는 각 5P예요. 하루 최대 195P까지 받을 수 있고, 한국 시간 자정에 다시 시작해요. 결과 확인 예정 시각에서 24시간이 지나도 결과를 확인할 수 없으면 해당 문제는 무효예요.',
+      'Rewards depend on the order you answer. Each correct pick earns 15P for your first 5 questions, 10P for questions 6–10 and 5P for questions 11–24. You can earn up to 195P a day. The count resets at midnight KST. If we can’t verify a result within 24 hours of the expected time, we void that question.',
       '毎日0時（日本時間）から参加順に1〜5問目は15P、6〜10問目は10P、以降は5P。的中で1日最大195P。判定予定から24時間確認できない場合は無効です。',
       'Mỗi câu đoán đúng được 15P cho 5 câu đầu, 10P cho 5 câu tiếp theo và 5P từ câu thứ 11. Mỗi ngày bạn nhận tối đa 195P. Lượt chơi được tính lại lúc 0 giờ (giờ Hàn Quốc). Câu hỏi sẽ bị hủy nếu sau 24 giờ kể từ giờ dự kiến vẫn chưa có kết quả.')}</p>
     </details>

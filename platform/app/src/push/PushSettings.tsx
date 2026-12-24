@@ -57,13 +57,13 @@ export function PushSettings(){
   },[key,available,reload]);
   const prefs=device?.prefs;
   const labels={
-    daily:tr('오늘의 예측 오픈','Daily picks open','今日の予想が始まったとき','Có câu hỏi mới trong ngày'),
-    reminder:tr('미완료 예측 마감 전 알림','Unfinished picks reminder','未回答の問題があれば締切前に通知','Nhắc trước khi hết hạn nếu còn câu chưa trả lời'),
-    results:tr('예측 결과 및 포인트 지급','Results and points','予想結果とポイント付与','Kết quả và điểm thưởng'),
-    extra:tr('새 추가 예측','New extra predictions','新しい追加予想','Có câu dự đoán thêm'),
+    daily:tr('오늘의 예측이 열릴 때','When today’s questions are ready','今日の予想が始まったとき','Có câu hỏi mới trong ngày'),
+    reminder:tr('남은 문제가 있을 때 마감 전 알림','Deadline reminders for unanswered questions','未回答の問題があれば締切前に通知','Nhắc trước khi hết hạn nếu còn câu chưa trả lời'),
+    results:tr('예측 결과와 포인트 지급','Results and points','予想結果とポイント付与','Kết quả và điểm thưởng'),
+    extra:tr('추가 예측이 열릴 때','When new extra questions are available','新しい追加予想','Có câu dự đoán thêm'),
     flash:tr('플래시 적중','Flash wins','フラッシュ的中','Thắng Flash'),
-    friends:tr('친구 가입 및 초대 보너스','Friend sign-ups and bonuses','友だちの登録と招待ボーナス','Bạn bè đăng ký và điểm mời bạn'),
-    quiet:tr('야간 알림 제한','Quiet hours','通知を休止する時間帯','Khung giờ tạm dừng thông báo')
+    friends:tr('친구 가입과 초대 보너스','Friend sign-ups and invite bonuses','友だちの登録と招待ボーナス','Bạn bè đăng ký và điểm mời bạn'),
+    quiet:tr('방해 금지 시간','Quiet hours','通知を休止する時間帯','Khung giờ tạm dừng thông báo')
   };
   const invalid=!times.start||!times.end||times.start===times.end;
   async function change(patch?:Partial<Prefs>){
@@ -87,15 +87,15 @@ export function PushSettings(){
       if(prefs)setTimes({start:prefs.start,end:prefs.end});
     }finally{setBusy(false)}
   }
-  const hint=install?tr('iOS 16.4 이상에서 Safari 공유 → 홈 화면에 추가 후 앱을 열어주세요.','On iOS 16.4+, use Safari → Share → Add to Home Screen, then open the app.','iOS 16.4以降では、Safariの共有メニューで「ホーム画面に追加」を選び、ホーム画面からアプリを開いてください。','Trên iOS 16.4 trở lên, mở Safari, chạm vào “Chia sẻ” rồi chọn “Thêm vào Màn hình chính”. Sau đó, mở ứng dụng từ Màn hình chính.'):
-    !available?tr('이 브라우저에서는 푸시를 지원하지 않아요.','Push is unavailable in this browser.','このブラウザはプッシュ通知に対応していません。','Trình duyệt không hỗ trợ thông báo đẩy.'):
+  const hint=install?tr('iOS 16.4 이상에서는 Safari 공유 메뉴에서 ‘홈 화면에 추가’를 선택한 뒤 홈 화면에서 앱을 열어 주세요.','On iOS 16.4 or later, choose Add to Home Screen from Safari’s Share menu. Then open the app from your home screen.','iOS 16.4以降では、Safariの共有メニューで「ホーム画面に追加」を選び、ホーム画面からアプリを開いてください。','Trên iOS 16.4 trở lên, mở Safari, chạm vào “Chia sẻ” rồi chọn “Thêm vào Màn hình chính”. Sau đó, mở ứng dụng từ Màn hình chính.'):
+    !available?tr('이 브라우저에서는 푸시를 지원하지 않아요.','This browser doesn’t support push notifications.','このブラウザはプッシュ通知に対応していません。','Trình duyệt không hỗ trợ thông báo đẩy.'):
     denied?tr('기기 또는 브라우저 설정에서 알림을 허용한 후 새로고침하세요.','Allow notifications in device or browser settings, then refresh.','端末またはブラウザ設定で通知を許可し、再読み込みしてください。','Cho phép thông báo trong cài đặt thiết bị hoặc trình duyệt rồi tải lại.'):
     tr('앱을 닫아도 이 기기에서 알림을 받아요.','Receive alerts on this device even with the app closed.','アプリを閉じてもこの端末で通知を受け取れます。','Nhận thông báo trên thiết bị này kể cả khi đã đóng ứng dụng.');
   return <section className="sec fm-settings push-settings" aria-busy={busy}>
     <div className="fm-settings-title"><h2>{tr('푸시 알림','Push notifications','プッシュ通知','Thông báo đẩy')}</h2></div>
     <button className="fm-effect" type="button" role="switch" data-push="master" aria-checked={!!prefs&&!denied}
       disabled={!device||busy||denied} onClick={()=>change()}>
-      <Bell size={19}/><span>{tr('이 기기에서 받기','Notify this device','この端末で受け取る','Nhận trên thiết bị này')}<small>{hint}</small></span><i/>
+      <Bell size={19}/><span>{tr('이 기기에서 알림 받기','Allow notifications on this device','この端末で受け取る','Nhận trên thiết bị này')}<small>{hint}</small></span><i/>
     </button>
     {prefs&&!denied&&<>
       {([...kinds,'quiet'] as const).map(k=><button key={k} className="fm-effect" type="button" role="switch"
@@ -106,12 +106,12 @@ export function PushSettings(){
         <div>{(['start','end'] as const).map(k=><label key={k}>{k==='start'?tr('시작','From','開始','Từ'):tr('종료','Until','終了','Đến')}
           <input type="time" required disabled={busy} value={times[k]} onChange={e=>setTimes({...times,[k]:e.target.value})}/>
         </label>)}</div>
-        <small>{zone()} · {tr('제한 시간에는 알림을 쉬고, 종료 후 유효한 소식만 모아 보내요.','Only relevant updates are grouped and sent after quiet hours.','通知の再開時に、まだ有効なお知らせだけをまとめてお届けします。','Hết thời gian tạm dừng, bạn sẽ nhận một bản tổng hợp các thông báo còn hiệu lực.')}</small>
+        <small>{zone()} · {tr('이 시간에는 알림을 보내지 않아요. 시간이 끝나면 아직 유효한 소식만 모아서 보내요.','We’ll pause notifications during quiet hours, then send a summary of updates that still apply.','通知の再開時に、まだ有効なお知らせだけをまとめてお届けします。','Hết thời gian tạm dừng, bạn sẽ nhận một bản tổng hợp các thông báo còn hiệu lực.')}</small>
         {invalid?<small role="alert">{tr('시작과 종료 시간을 다르게 설정하세요.','Choose different start and end times.','開始と終了を別の時刻にしてください。','Chọn giờ bắt đầu và kết thúc khác nhau.')}</small>:
-          (times.start!==prefs.start||times.end!==prefs.end)&&<button type="button" className="btn btn-primary btn-block" disabled={busy} onClick={()=>change(times)}>{tr('시간 저장','Save hours','時間を保存','Lưu giờ')}</button>}
+          (times.start!==prefs.start||times.end!==prefs.end)&&<button type="button" className="btn btn-primary btn-block" disabled={busy} onClick={()=>change(times)}>{tr('시간 저장','Save quiet hours','時間を保存','Lưu giờ')}</button>}
       </div>}
-      {prefs.reminder&&prefs.quiet&&<small>{tr('마감 1시간 전이 제한 시간에 포함되면 제한 시작 5분 전에 알려드려요.','If the one-hour reminder falls in quiet hours, we’ll remind you 5 minutes before they start.','締切1時間前の通知が休止時間に重なる場合は、休止開始の5分前にお知らせします。','Nếu lời nhắc trước hạn 1 giờ rơi vào khung giờ này, bạn sẽ được nhắc 5 phút trước khi tạm dừng thông báo.')}</small>}
+      {prefs.reminder&&prefs.quiet&&<small>{tr('마감 1시간 전 알림이 방해 금지 시간과 겹치면, 방해 금지 시작 5분 전에 알려 드려요.','If the 1-hour deadline reminder falls during quiet hours, we’ll send it 5 minutes before they start.','締切1時間前の通知が休止時間に重なる場合は、休止開始の5分前にお知らせします。','Nếu lời nhắc trước hạn 1 giờ rơi vào khung giờ này, bạn sẽ được nhắc 5 phút trước khi tạm dừng thông báo.')}</small>}
     </>}
-    {failed&&!denied&&<div role="alert">{tr('알림 설정을 확인할 수 없어요.','Could not confirm notification settings.','通知設定を確認できませんでした。','Không thể xác nhận cài đặt thông báo.')} <button type="button" onClick={()=>setReload(n=>n+1)}>{tr('다시 확인','Retry','再試行','Thử lại')}</button></div>}
+    {failed&&!denied&&<div role="alert">{tr('알림 설정을 확인할 수 없어요.','We couldn’t load your notification settings.','通知設定を確認できませんでした。','Không thể xác nhận cài đặt thông báo.')} <button type="button" onClick={()=>setReload(n=>n+1)}>{tr('다시 확인','Retry','再試行','Thử lại')}</button></div>}
   </section>;
 }

@@ -70,7 +70,7 @@ function WinPreview({ t, lang, stake, multiplier, initial = stake }: {
 }) {
   const total = payoutFor(stake, multiplier);
   return <div className="fm-win" aria-live="polite" aria-atomic="true">
-    {t.winCondition && <span>{t.winCondition}</span>}
+    <span>{t.winCondition}</span>
     <div>{t.ifWin}<strong>{fmtInt(lang, total)}P</strong></div>
     <div>{t.netProfit}<strong>{fmtSigned(lang, total - initial)}P</strong></div>
   </div>;

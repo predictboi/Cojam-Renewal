@@ -13,9 +13,9 @@ export function stagingCopy() {
   const {completionPoints,hitPoints}=qaRewards();
   const interpolation=i18n.options.interpolation;
   if(interpolation) interpolation.defaultVariables={completionPoints,hitPoints};
-  const review = ['테스트에서는 1시간의 이의 제기 기간을 생략해요.', 'The test skips the one-hour appeal period.', 'テストでは1時間の異議申立期間を省略します。', 'Bản thử nghiệm bỏ qua thời hạn khiếu nại 1 giờ.'] as const;
+  const review = ['테스트에서는 1시간의 이의 제기 기간 없이 바로 정산해요.', 'In test mode, we skip the one-hour appeal period.', 'テストでは1時間の異議申立期間を省略します。', 'Bản thử nghiệm bỏ qua thời hạn khiếu nại 1 giờ.'] as const;
   const copy:Record<string,[string,string,string,string]>={
-    'd.hit.1':['문제마다 결과가 확인되면 적중 포인트를 지급해요.','Correct picks earn points as each result is verified.','各問題の結果が確定すると、的中した予想にポイントが付きます。','Bạn nhận điểm cho từng câu đoán đúng ngay khi kết quả được xác nhận.'],
+    'd.hit.1':['맞힌 문제마다 결과가 확정되는 즉시 포인트를 받아요.','You earn points for each correct pick as soon as the result is confirmed.','各問題の結果が確定すると、的中した予想にポイントが付きます。','Bạn nhận điểm cho từng câu đoán đúng ngay khi kết quả được xác nhận.'],
     'd.hit.2':[...review],
     'r.o.pend.help':[...review],
     'h.ai':['{time} 이후 판정','Result after {time}','{time}以降に判定','Dự kiến có kết quả sau {time}'],
@@ -24,15 +24,15 @@ export function stagingCopy() {
     'h.ai.2':['마감 직후 시작하는 OKX 현물 1분봉의 종가를 확인해요.','We use the closing price of the one-minute OKX spot candle that starts at the cutoff.','締切と同時に始まるOKX現物の1分足の終値を使います。','Dùng giá đóng cửa của nến 1 phút trên thị trường giao ngay OKX bắt đầu ngay khi hết thời gian dự đoán.'],
     'h.ai.3':['종가가 기준가를 넘으면 ‘예’, 같거나 낮으면 ‘아니요’로 판정해요.','The answer is “Yes” if the close is above the threshold. An equal or lower close counts as “No”.','終値が基準値を上回れば「はい」、同じか下回れば「いいえ」です。','Kết quả là “Có” nếu giá đóng cửa cao hơn giá mốc. Nếu bằng hoặc thấp hơn, kết quả là “Không”.'],
     'r.bal.note':['보유 포인트와 적립 내역은 지갑에서 확인할 수 있어요. CT 전환은 준비 중이에요.','See your points and history in Wallet. Conversion to CT is coming soon.','ポイント残高と履歴はウォレットで確認できます。CTへの交換は準備中です。','Xem số dư và lịch sử điểm trong Ví. Tính năng đổi điểm sang CT sẽ sớm ra mắt.'],
-    'inv.hero.line':['친구가 5문제를 풀 때마다 1P','Earn 1P for every 5 picks a friend makes','招待した友だちが5問答えるごとに1P','Nhận 1P mỗi khi một người bạn trả lời đủ 5 câu'],
-    'inv.how.3':['나도 데일리 5개를 완료한 날에만 받아요. 친구별로 그날의 데일리와 추가 예측을 합산해 5개마다 1P를 지급해요.','Finish your daily five to earn 1P for every five daily or extra picks each friend makes that day.','自分も「今日の予想」全5問に答えた日が対象です。友だちの回答は追加予想も含め、1人ずつ数えます。','Để nhận thưởng, bạn cần trả lời đủ 5 câu trong mục “Dự đoán hôm nay”. Số câu trả lời được tính riêng cho từng người bạn, kể cả các câu dự đoán thêm.'],
-    'inv.hero.sub':['코드 연결일 포함 30일간, 친구당 하루 최대 3P, 합계 최대 10P예요. 한국 시간 자정에 초기화돼요.','For 30 days including the day the code is linked, earn up to 3P per friend and 10P total per day. Resets at midnight KST.','友だちが招待コードを登録した日から30日間、1日につき友だち1人あたり最大3P、合計で最大10Pもらえます。毎日0時にリセットされます。','Bạn nhận thưởng trong 30 ngày, tính từ ngày người được mời nhập mã. Mỗi ngày, bạn nhận tối đa 3P từ mỗi người và 10P từ tất cả bạn bè. Hạn mức được đặt lại lúc 22 giờ Việt Nam (0 giờ KST).'],
-    'inv.empty.b':['내 초대 링크를 보내고 함께 데일리 5문제를 풀어 보세요.','Share your link and complete the daily five together.','招待リンクを送って、一緒にデイリー5問に挑戦しましょう。','Chia sẻ liên kết mời và cùng trả lời 5 câu hằng ngày.'],
-    'inv.example.daily':['한 친구가 10개를 풀면 2P예요. 두 친구가 각각 3개와 2개를 풀면 아직 0P예요.','One friend answering 10 questions earns you 2P. Two friends answering 3 and 2 separately earn you 0P.','たとえば、友だち1人が10問答えると2Pもらえます。2人がそれぞれ3問と2問に答えた場合は0Pです。','Ví dụ, nếu một người bạn trả lời 10 câu, bạn nhận 2P. Nếu một người trả lời 3 câu và người kia trả lời 2 câu, bạn chưa được điểm nào.'],
+    'inv.hero.line':['초대한 친구가 5문제를 풀 때마다 1P','Earn 1P for every 5 questions a friend answers','招待した友だちが5問答えるごとに1P','Nhận 1P mỗi khi một người bạn trả lời đủ 5 câu'],
+    'inv.how.3':['친구 한 명이 하루에 참여한 ‘오늘의 예측’과 ‘추가 예측’을 합산해요. 나도 오늘의 예측 5문제를 모두 풀어야 보상을 받아요.','Answer all 5 daily questions to qualify that day. We count daily and extra picks together for each friend.','自分も「今日の予想」全5問に答えた日が対象です。友だちの回答は追加予想も含め、1人ずつ数えます。','Để nhận thưởng, bạn cần trả lời đủ 5 câu trong mục “Dự đoán hôm nay”. Số câu trả lời được tính riêng cho từng người bạn, kể cả các câu dự đoán thêm.'],
+    'inv.hero.sub':['친구가 내 코드를 등록한 날부터 30일 동안 받을 수 있어요. 하루 한도는 친구 한 명당 3P, 전체 10P예요. 매일 한국 시간 자정에 한도가 초기화돼요.','Earn up to 3P per friend and 10P in total each day for 30 days, starting the day your friend uses your code. Daily limits reset at midnight KST.','友だちが招待コードを登録した日から30日間、1日につき友だち1人あたり最大3P、合計で最大10Pもらえます。毎日0時にリセットされます。','Bạn nhận thưởng trong 30 ngày, tính từ ngày người được mời nhập mã. Mỗi ngày, bạn nhận tối đa 3P từ mỗi người và 10P từ tất cả bạn bè. Hạn mức được đặt lại lúc 22 giờ Việt Nam (0 giờ KST).'],
+    'inv.empty.b':['친구에게 링크를 보내고 오늘의 예측 5문제를 함께 풀어 보세요.','Share your link and answer today’s 5 questions together.','招待リンクを送って、一緒にデイリー5問に挑戦しましょう。','Chia sẻ liên kết mời và cùng trả lời 5 câu hằng ngày.'],
+    'inv.example.daily':['한 친구가 10문제를 풀면 2P를 받아요. 두 친구가 각각 3문제와 2문제를 풀면 둘 다 5문제 미만이라 0P예요.','You earn 2P if one friend answers 10 questions. If one answers 3 and another answers 2, you earn 0P because neither has reached 5.','たとえば、友だち1人が10問答えると2Pもらえます。2人がそれぞれ3問と2問に答えた場合は0Pです。','Ví dụ, nếu một người bạn trả lời 10 câu, bạn nhận 2P. Nếu một người trả lời 3 câu và người kia trả lời 2 câu, bạn chưa được điểm nào.'],
     'inv.st.expired':['기간 종료','Expired','期間終了','Hết hạn'],
     'inv.today':['오늘 받은 초대 보상','Earned today','今日の招待ボーナス','Điểm mời bạn hôm nay'],
-    'inv.unlock':['내 데일리 5개를 완료하면 오늘 보상이 적립돼요.','Finish your daily five to unlock today’s rewards.','「今日の予想」全5問に答えると、招待ボーナスを受け取れます。','Hoàn thành “Dự đoán hôm nay” để nhận thưởng.'],
-    'inv.ready':['오늘은 친구가 먼저 푼 문제도 포함돼요.','Your friends’ earlier picks today count too.','友だちが今日先に答えた分も対象です。','Những câu bạn bè đã trả lời trước đó trong ngày cũng được tính.'],
+    'inv.unlock':['오늘의 예측을 마치면 친구가 앞서 푼 문제도 포함돼요.','Finish your daily picks to count your friends’ earlier picks today.','「今日の予想」全5問に答えると、招待ボーナスを受け取れます。','Hoàn thành “Dự đoán hôm nay” để nhận thưởng.'],
+    'inv.ready':['오늘 친구가 나보다 먼저 푼 문제도 포함돼요.','Your friends’ earlier picks today count too.','友だちが今日先に答えた分も対象です。','Những câu bạn bè đã trả lời trước đó trong ngày cũng được tính.'],
     'inv.rule.2':['CT 전환은 준비 중이에요.','Conversion to CT is coming soon.','CTへの交換は準備中です。','Tính năng đổi điểm sang CT sẽ sớm ra mắt.'],
     's.zero':['아직 스테이킹할 CT가 없어요.','You have no CT to stake yet.','ステーキングできるCTがありません。','Bạn chưa có CT để stake.'],
     'w.offline':['출금하려면 인터넷에 연결해 주세요.','Connect to the internet to withdraw.','出金するにはインターネットに接続してください。','Kết nối Internet để rút tiền.'],
@@ -118,19 +118,19 @@ export function QaPlay({children}:{children:ReactNode}) {
   if(status==='open' && home && readyForTrends(today.data))return <Trends day={today.data}/>;
   if(status==='open') return <>{children}</>;
   const count=round.data?.filter(q=>outcome(q)).length || 0;
-  const title=status==='early'?tr('아직 예측을 시작하지 않았어요','Not open yet','受付開始前です','Chưa mở dự đoán'):tr('예측을 마감했어요','Round closed','受付を終了しました','Đã đóng dự đoán');
+  const title=status==='early'?tr('아직 참여 시간이 아니에요','Not open yet','受付開始前です','Chưa mở dự đoán'):tr('예측을 마감했어요','Round closed','受付を終了しました','Đã đóng dự đoán');
   if(multi)return <Shell tab="home" cls="qa-close" badges={{home:0}} docTitle={title}>
     <section className="qa-clock">
       <strong>COJAM · {new Date(OPEN+9*3600000).toISOString().slice(0,10)} · {clock(CLOSE)} KST</strong>
       <h1>{roundKind==='replay'?tr('지난 판정 다시 확인하기','Review past results','過去データで検証','Đối chiếu dữ liệu cũ'):title}</h1>
       <p>{count===5?
         tr('다섯 문제의 출처와 판정 결과를 확인하세요.','Check the results and sources for all five questions.','全5問の結果と出典を確認できます。','Xem kết quả và nguồn của cả 5 câu.'):
-        stage==='held'?tr('미확정 문제는 검토 중이에요. 이미 받은 포인트는 유지돼요.','Unresolved questions are under review. Previous rewards are unchanged.','未確定の問題は確認中です。付与済みのポイントは変わりません。','Các câu chưa chốt đang được kiểm tra. Điểm đã nhận vẫn được giữ.'):
+        stage==='held'?tr('결과가 나오지 않은 문제는 검토 중이에요. 이미 받은 포인트는 그대로예요.','Unresolved questions are under review. Previous rewards are unchanged.','未確定の問題は確認中です。付与済みのポイントは変わりません。','Các câu chưa chốt đang được kiểm tra. Điểm đã nhận vẫn được giữ.'):
         tr('적중한 문제마다 '+hitPoints+'P를 받아요. 테스트에선 1시간의 정정 기간을 건너뛰어요.','Each correct pick earns '+hitPoints+'P. Tests fast-forward the one-hour review.','的中ごとに'+hitPoints+'Pを付与します。テストでは1時間の確認期間を早送りします。','Mỗi câu đúng nhận '+hitPoints+'P. Bản thử nghiệm bỏ qua thời hạn khiếu nại 1 giờ.')}</p>
       <strong role="status">{count}/5 · {tr('판정 완료','Resolved','判定完了','Đã có kết quả')}</strong>
-      {payout&&<p>{tr('모의 지갑 합계','Test wallet total','テストウォレット合計','Tổng ví thử nghiệm')} · {payout.points.toLocaleString(lang)}P · {payout.ct.toLocaleString(lang)} {tr('테스트 CT','test CT','テストCT','CT thử nghiệm')}</p>}
+      {payout&&<p>{tr('모의 지갑 합계','Total across test wallets','テストウォレット合計','Tổng ví thử nghiệm')} · {payout.points.toLocaleString(lang)}P · {payout.ct.toLocaleString(lang)} {tr('테스트 CT','test CT','テストCT','CT thử nghiệm')}</p>}
     </section>
-    {archived&&<a className="btn btn-primary" href={'/?topics=1&lang='+lang}>{tr('오늘의 예측','Today’s predictions','今日の予想','Dự đoán hôm nay')}</a>}
+    {archived&&<a className="btn btn-primary" href={'/?topics=1&lang='+lang}>{tr('오늘의 예측','Today’s picks','今日の予想','Dự đoán hôm nay')}</a>}
     <div className="qa-grid">{round.data?.map(q=>{
       const result=outcome(q);
       const {winner,goals,homeScore,awayScore}=q.detail??{};
@@ -141,7 +141,7 @@ export function QaPlay({children}:{children:ReactNode}) {
         <h2>{i18n.t('cat.'+q.category)}<b>{result?q.text[lang][result===2?'right':'left']:q.decision==='held'?tr('판정 보류','On hold','保留','Tạm hoãn'):tr('판정 대기','Pending','判定待ち','Chờ kết quả')}</b></h2>
         <h3>{q.text[lang].title}</h3>
         <p>{q.text[lang].rule}</p>
-        <p className="qa-result">{result?tr('확인 결과','Verified result','確認結果','Kết quả ghi nhận'):tr('확인 예정 시각','Expected','確認予定','Dự kiến xác minh')} <strong>{result?actual:q.text[lang].settle}</strong></p>
+        <p className="qa-result">{result?tr('확인 결과','Verified result','確認結果','Kết quả ghi nhận'):tr('결과 확인 예정','Expected','確認予定','Dự kiến xác minh')} <strong>{result?actual:q.text[lang].settle}</strong></p>
       </section>
     })}</div>
   </Shell>;

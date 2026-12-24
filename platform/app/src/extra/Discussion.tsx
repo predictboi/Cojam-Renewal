@@ -11,14 +11,14 @@ function Chart({item}:{item:Detail}){
   const start=series[0]?.[0],end=series.at(-1)?.[0]??start;
   const value=count?Math.round(100*yes/count):0;
   return <div className="ex-chart">
-    <div className="ex-line"><b>{tr('참여자 선택','Player picks','参加者の選択','Lựa chọn')} · {count}</b>
+    <div className="ex-line"><b>{tr('참여자 예측','How others voted','参加者の選択','Lựa chọn')} · {count}</b>
       {!!count&&<strong>{tr('예','Yes','はい','Có')} {value}% · {tr('아니요','No','いいえ','Không')} {100-value}%</strong>}</div>
-    {series.length>1?<><svg viewBox="0 0 300 80" role="img" aria-label={tr('예 선택 비율 추이','Yes share over time','はいの割合の推移','Tỷ lệ chọn Có theo thời gian')}>
+    {series.length>1?<><svg viewBox="0 0 300 80" role="img" aria-label={tr('‘예’를 선택한 비율','Share of Yes picks over time','はいの割合の推移','Tỷ lệ chọn Có theo thời gian')}>
       <path d="M4 40H296" stroke="#9cadd4" strokeDasharray="4 4"/>
       {[1,2].map(side=><polyline key={side} fill="none" stroke={side===2?'#124cc4':'#74819c'} strokeLinecap="round" strokeWidth="3"
         points={series.map(([time,y])=>[4+292*(time-start)/(end-start),6+68*(side===2?100-y:y)/100].join(',')).join(' ')} />)}
     </svg><small className="ex-line"><span>{hm(start)}</span><span>{tr('누적 · 5분 단위','Cumulative · 5 min','累積・5分ごと','Lũy kế · 5 phút')}</span><span>{hm(end)} KST</span></small></>:
-    <small>{tr('다른 5분 구간에 답이 쌓이면 추이가 표시돼요.','The chart appears once picks span two 5-minute intervals.','異なる5分間に回答が集まると推移を表示します。','Biểu đồ sẽ hiện khi có dự đoán ở hai khoảng 5 phút khác nhau.')}</small>}
+    <small>{tr('5분 단위로 집계해요. 두 구간 이상에 답변이 모이면 그래프가 나타나요.','The chart appears when we have picks from at least two 5-minute intervals.','異なる5分間に回答が集まると推移を表示します。','Biểu đồ sẽ hiện khi có dự đoán ở hai khoảng 5 phút khác nhau.')}</small>}
   </div>;
 }
 export function Discussion({item}:{item?:Detail}){
@@ -41,9 +41,9 @@ export function Discussion({item}:{item?:Detail}){
       </div>}
       <Chart item={item}/>
       <form onSubmit={async e=>{e.preventDefault();if(text.trim()&&await send('comment',{text:text.trim()}))setText('')}}>
-        <label>{tr('내 예측의 근거','Why did you pick that?','予想の理由','Lý do bạn chọn')}
+        <label>{tr('왜 그렇게 예측했나요?','Why did you pick that?','予想の理由','Lý do bạn chọn')}
           <textarea value={text} disabled={busy} maxLength={200} rows={2} onChange={e=>setText(e.target.value)}
-            placeholder={tr('개인정보 없이 의견을 남겨주세요','Leave out personal details','個人情報は書かないでください','Không nhập thông tin cá nhân')}/>
+            placeholder={tr('개인정보는 빼고 의견을 남겨 주세요','Share your thoughts without personal details','個人情報は書かないでください','Không nhập thông tin cá nhân')}/>
         </label>
         <div className="ex-line"><small>{tr('전체 공개','Public','全体公開','Công khai')} · {text.length}/200</small>
           <button className="ex-post" disabled={busy||!text.trim()}>{tr('등록','Post','投稿','Đăng')}</button>

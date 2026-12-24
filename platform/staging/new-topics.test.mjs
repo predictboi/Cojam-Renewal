@@ -68,6 +68,8 @@ test('index and streaming observations must match the designated day and week',a
 test('partial NOAA and stale USGS never supply a false No',async()=>{
   const feed=Array.from({length:180},(_,i)=>({time_tag:new Date(day+i*60000).toISOString(),flux:i===15?1e-6:0,energy:'0.1-0.8nm'}));
   const m=await nature('flare',day,stub(feed),day);
+  assert.match(m.text.ko.title,/12월 10일 09:00 KST부터 3시간.*C1 이상/);
+  assert.match(m.text.en.title,/C1 or higher.*3 hours starting at 09:00 KST on Dec 10/);
   assert.match(m.text.vi.title,/3 giờ kể từ 09:00 KST ngày 10\/12.*C1 trở lên/);
   assert.match(m.text.ja.title,/12月10日 09:00 KSTから3時間以内.*C1以上/);
   assert.equal(m.text.vi.settle,'13:00 KST ngày 10/12');
@@ -76,6 +78,8 @@ test('partial NOAA and stale USGS never supply a false No',async()=>{
   const doc={type:'FeatureCollection',metadata:{generated:day,status:200,count:1},features:[{properties:{mag:4.6,time:day}}]};
   const q=await nature('quake',day,stub(doc),day);
   const late=await nature('quake',day+14*H,stub(doc),day);
+  assert.match(late.text.ko.title,/12월 10일 23:00 KST부터 6시간.*규모 5.0 이상/);
+  assert.match(late.text.en.title,/magnitude 5.0 or stronger.*6 hours starting at 23:00 KST on Dec 10/);
   assert.match(late.text.vi.title,/6 giờ kể từ 23:00 KST ngày 10\/12.*5,0 trở lên/);
   assert.equal(late.text.vi.settle,'06:00 KST ngày 11/12');
   assert.equal(late.text.ja.settle,'12月11日 06:00 KST');
@@ -147,4 +151,20 @@ test('localize known legacy prompts without changing archived questions, custom 
   assert.deepEqual(displayMetric({...q,symbol:'ecb'},text),text);
   const custom={...vi,title:'Câu hỏi riêng'};
   assert.equal(displayMetric(q,{...text,vi:custom}).vi,custom);
+});
+
+test('legacy nature questions name the original observation window in Korean and English',()=>{
+  const t=Date.parse('2026-12-25T06:00:00Z');
+  const text=Object.freeze({
+    ko:Object.freeze({title:'12/25 15:00 KST부터 3시간 안에 태양 X선이 C1 이상에 도달할까요?',rule:'1 µW/m² 이상'}),
+    en:Object.freeze({title:'12/25 15:00 KST · Will solar X-rays reach C1 or higher in the next 3 hours?',settle:'12/25 19:00 KST'}),
+  });
+  const q={symbol:'flare',t,at:t+4*H};
+  const copy=displayMetric(q,text);
+  assert.match(copy.ko.title,/12월 25일 15:00 KST부터 3시간/);
+  assert.equal(copy.ko.rule,text.ko.rule);
+  assert.match(copy.en.title,/3 hours starting at 15:00 KST on Dec 25/);
+  assert.equal(copy.en.settle,'19:00 KST on Dec 25');
+  assert.deepEqual(displayMetric({...q,t:t+H},text),text);
+  assert.deepEqual(displayMetric(q,copy),copy);
 });

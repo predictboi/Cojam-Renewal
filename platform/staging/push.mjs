@@ -6,8 +6,8 @@ import webpush from 'web-push';
 const MIN=60000, DAY=1440*MIN;
 const kinds=['daily','reminder','results','extra','flash','friends'];
 const copy={
-  ko:['오늘의 예측 5문제가 열렸어요','오늘의 예측 마감이 다가와요. 남은 문제를 확인하세요.','예측 결과와 포인트 내역을 확인하세요.','새 추가 예측이 열렸어요','플래시 예측 적중!','친구 가입 및 초대 보너스 내역을 확인하세요.'],
-  en:['Five daily predictions are open','Finish your remaining picks before today’s deadline.','Check your prediction results and points.','New extra predictions are open','Flash prediction won!','Check your friend referrals and bonuses.'],
+  ko:['오늘의 예측 5문제가 공개됐어요.','곧 오늘의 예측이 마감돼요. 남은 문제를 풀어 보세요.','예측 결과와 포인트 내역을 확인하세요.','추가 예측에 새 문제가 나왔어요.','플래시 예측을 맞혔어요!','가입한 친구와 초대 보너스를 확인해 보세요.'],
+  en:['Today’s 5 questions are ready.','There’s still time to finish today’s picks.','Check your prediction results and points.','New questions are available in Extra predictions.','You got your Flash prediction right!','See who joined and check your invite bonuses.'],
   ja:['今日の予想5問が公開されました','締切が近づいています。残りの予想をチェックしましょう。','予想結果とポイントを確認しましょう。','追加予想が公開されました','フラッシュ予想が的中しました！','友達の登録と招待ボーナスを確認しましょう。'],
   vi:['Đã mở 5 dự đoán hôm nay','Sắp hết giờ. Hãy hoàn tất dự đoán hôm nay.','Xem kết quả dự đoán và điểm của bạn.','Có dự đoán bổ sung mới','Bạn đã thắng Flash!','Xem bạn bè đã đăng ký và thưởng giới thiệu.']
 };

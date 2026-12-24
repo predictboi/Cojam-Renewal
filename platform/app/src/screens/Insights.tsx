@@ -34,7 +34,7 @@ function EvidenceRow({ pick, item, expanded }: { pick: PickResult; item?: Eviden
   const url = safeUrl(item?.url ?? pick.evidenceUrl);
   return <details open={expanded}>
     <summary>
-      <span className="in-meta">{t('cat.' + pick.category)} · <b className={pick.hit ? 'in-hit' : ''}>{pick.hit ? tr('적중','Hit','的中','Đúng') : tr('빗나감','Miss','不的中','Sai')}</b></span>
+      <span className="in-meta">{t('cat.' + pick.category)} · <b className={pick.hit ? 'in-hit' : ''}>{pick.hit ? tr('적중','Correct','的中','Đúng') : tr('빗나감','Incorrect','不的中','Sai')}</b></span>
       <span>{text.title}</span>
     </summary>
     <div className="in-body">
@@ -42,8 +42,8 @@ function EvidenceRow({ pick, item, expanded }: { pick: PickResult; item?: Eviden
         <div>{tr('내 예측','My pick','自分の予想','Tôi chọn')}<strong>{label(pick.choice)}</strong></div>
         <div>{tr('결과','Outcome','結果','Kết quả')}<strong>{label(pick.answer)}</strong></div>
       </div>
-      {item && <><strong>{tr('AI 판정 요약','AI decision summary','AI判定の要約','Tóm tắt kết luận của AI')}</strong><p dir="auto">{item.summary}</p><blockquote dir="auto">{item.quote}</blockquote></>}
-      {text.rule && <><strong>{tr('판정 기준','Decision rule','判定基準','Tiêu chí xác định kết quả')}</strong><p>{text.rule}</p></>}
+      {item && <><strong>{tr('AI 판정 요약','AI results summary','AI判定の要約','Tóm tắt kết luận của AI')}</strong><p dir="auto">{item.summary}</p><blockquote dir="auto">{item.quote}</blockquote></>}
+      {text.rule && <><strong>{tr('판정 기준','How we check the result','判定基準','Tiêu chí xác định kết quả')}</strong><p>{text.rule}</p></>}
       {url && <a href={url.href} rel="noopener noreferrer" target="_blank">{tr('출처','Source','出典','Nguồn')} · {url.hostname.replace(/^www\./,'')} ↗</a>}
     </div>
   </details>;
@@ -81,8 +81,8 @@ function Briefing({ report }: { report: Report }) {
       <p>{headline}</p>
     </section>
     <section className="in-list">
-      <h2>{tr('예측별 판정 근거','How each pick was decided','各問題の判定根拠','Căn cứ cho từng kết quả')}</h2>
-      {!CONFIG.mockApi && verified < 0 && <p className="in-note">{evidence.isFetching ? tr('AI 판정 근거를 불러오는 중이에요.','Loading AI decisions…','AIの判定根拠を読み込んでいます…','Đang tải kết luận của AI…') : tr('AI 요약이 없어 확정된 결과만 표시해요.','The AI summary is unavailable. Only confirmed results are shown.','AIの要約がないため、確定結果のみ表示しています。','Chưa có tóm tắt của AI. Chỉ hiển thị kết quả đã xác nhận.')}</p>}
+      <h2>{tr('문제별 판정 근거','How we verified each result','各問題の判定根拠','Căn cứ cho từng kết quả')}</h2>
+      {!CONFIG.mockApi && verified < 0 && <p className="in-note">{evidence.isFetching ? tr('AI 판정 근거를 불러오는 중이에요.','Loading the AI’s reasoning…','AIの判定根拠を読み込んでいます…','Đang tải kết luận của AI…') : tr('AI 요약이 없어 확정된 결과만 표시해요.','The AI summary is unavailable. Only confirmed results are shown.','AIの要約がないため、確定結果のみ表示しています。','Chưa có tóm tắt của AI. Chỉ hiển thị kết quả đã xác nhận.')}</p>}
       {details.map((d,i) => <EvidenceRow key={day.dayId + '-' + d.pick.marketId} {...d} expanded={i === Math.max(0, verified)}/>)}
     </section>
   </>;
@@ -96,7 +96,7 @@ function Performance({ report }: { report: Report }) {
   const tierVI = ['Tân binh', 'Bạc', 'Vàng', 'Cao thủ'];
   return <>
     <section className="in-hero">
-      <div className="in-row"><b>{tr('최근 참여일 기준 · 최대 7일','Last 7 days played','直近の参加7日間','7 ngày tham gia gần nhất')}</b><span>{tr(tier.name[0],tier.name[1],tierJA[totals.tier],tierVI[totals.tier])}</span></div>
+      <div className="in-row"><b>{tr('최근 참여한 날 기준 · 최대 7일','Last 7 days you played','直近の参加7日間','7 ngày tham gia gần nhất')}</b><span>{tr(tier.name[0],tier.name[1],tierJA[totals.tier],tierVI[totals.tier])}</span></div>
       <h2>{tr('적중률','Accuracy','的中率','Tỷ lệ đúng')} {totals.rate}%</h2>
       <div className="in-track" aria-hidden><i style={{ width: totals.rate + '%' }}/></div>
       <p>{tr(`결과가 나온 예측 ${totals.count}개 중 ${totals.hits}개를 맞혔어요.`,`You got ${totals.hits} of ${totals.count} resolved picks right.`,'判定済みの'+totals.count+'問中、'+totals.hits+'問が的中しました。','Bạn dự đoán đúng '+totals.hits+'/'+totals.count+' câu đã có kết quả.')}</p>
@@ -141,10 +141,10 @@ export default function Insights() {
     </nav>
     {loading ? <div className="in-load" role="status" aria-label={tr('불러오는 중','Loading','読み込み中','Đang tải')}><i/><i/><i/></div>
       : results.isError && !results.data ? <section className="in-list"><p>{tr('결과를 불러오지 못했어요.','Unable to load results.','結果を読み込めませんでした。','Không thể tải kết quả.')}</p><button onClick={() => void results.refetch()}>{tr('다시 시도','Try again','再試行','Thử lại')}</button></section>
-      : !report.settled.length ? <section className="in-list"><h2>{tr('아직 확정된 결과가 없어요','No results yet','確定した結果はまだありません','Chưa có kết quả')}</h2><p>{tr('참여한 예측의 결과가 나오면 여기서 확인할 수 있어요.','Your picks will appear here once resolved.','予想の結果が確定すると、ここに表示されます。','Kết quả sẽ hiện ở đây sau khi được xác nhận.')}</p><Link to="/">{tr('오늘의 예측','Today’s picks','今日の予想','Dự đoán hôm nay')}</Link></section>
+      : !report.settled.length ? <section className="in-list"><h2>{tr('아직 확정된 결과가 없어요','No results yet','確定した結果はまだありません','Chưa có kết quả')}</h2><p>{tr('참여한 예측의 결과가 나오면 여기서 확인할 수 있어요.','You’ll see your results here as soon as they’re confirmed.','予想の結果が確定すると、ここに表示されます。','Kết quả sẽ hiện ở đây sau khi được xác nhận.')}</p><Link to="/">{tr('오늘의 예측','Today’s picks','今日の予想','Dự đoán hôm nay')}</Link></section>
       : showReport ? <Performance report={report}/> : <Briefing report={report}/>}
     <nav className="in-links" aria-label={tr('더 보기','Explore','もっと見る','Xem thêm')}>
-      {(showReport ? [['/share',tr('결과 공유','Share results','結果をシェア','Chia sẻ kết quả')],['/friends',tr('친구 순위','Friend rankings','友だちランキング','Xếp hạng bạn bè')]] : [['/oracle',tr('AI 오라클','AI oracle','AIオラクル','Oracle AI')],['/data',tr('참여 통계','Participation stats','参加データ','Số liệu tham gia')]]).map(([url,label]) => <Link to={url} key={url}>{label}</Link>)}
+      {(showReport ? [['/share',tr('결과 공유','Share results','結果をシェア','Chia sẻ kết quả')],['/friends',tr('친구 순위','Friends leaderboard','友だちランキング','Xếp hạng bạn bè')]] : [['/oracle',tr('AI 오라클','AI oracle','AIオラクル','Oracle AI')],['/data',tr('참여 통계','Participation stats','参加データ','Số liệu tham gia')]]).map(([url,label]) => <Link to={url} key={url}>{label}</Link>)}
     </nav>
   </Shell>;
 }

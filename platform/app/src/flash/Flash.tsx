@@ -43,7 +43,7 @@ function Ranking({game}:{game:FlashGame}){
       <b><Zap size={15} fill="currentColor"/>{tr('내 순위','My rank','自分の順位','Hạng của tôi')}</b>
       {mine?<><div><strong>#{mine.rank}</strong><span data-loss={mine.net<0}>{fmtSigned(lang,mine.net)}P</span></div>
         <small>{stats(mine)}</small></>:<p>{q.isError?t.errUNAVAILABLE:!q.data?t.loading:
-          tr('예측이 정산되면 순위가 표시돼요.','Your rank appears after a round settles.','精算後に順位が表示されます。','Thứ hạng sẽ hiện sau khi có kết quả.')}</p>}
+          tr('첫 라운드 정산이 끝나면 내 순위가 표시돼요.','Your rank appears after a round settles.','精算後に順位が表示されます。','Thứ hạng sẽ hiện sau khi có kết quả.')}</p>}
     </div>
     {q.isError?<button className="btn" onClick={()=>void q.refetch()}>{t.retry}</button>:!q.data?null:!q.data.length?<p className="fm-empty">{t.rankEmpty}</p>:<>
       <div className="fm-line fm-rank-title"><strong>TOP 20</strong><span>{t.rankNote}</span></div>
@@ -137,7 +137,7 @@ export default function Flash(){
   const rules = game.config && flashRules(lang, game.config);
   const history=tr('최근 내역','Recent rounds','最近の履歴','Lịch sử gần đây');
   const error=game.configError?t.errUNAVAILABLE:game.failure==='422'?t.insufficient:game.failure==='503'?t.errPRICE_UNAVAILABLE:
-    game.failure==='409'?tr('라운드가 변경됐어요. 내역을 확인해 주세요.','Round changed. Check history.','ラウンドが更新されました。履歴をご確認ください。','Vòng đã thay đổi. Hãy xem lịch sử.'):game.failure?t.errUNAVAILABLE:'';
+    game.failure==='409'?tr('라운드가 바뀌었어요. 최근 내역을 확인해 주세요.','The round has changed. Check your recent rounds.','ラウンドが更新されました。履歴をご確認ください。','Vòng đã thay đổi. Hãy xem lịch sử.'):game.failure?t.errUNAVAILABLE:'';
   return <Shell tab="flash" docTitle={translate('flash.title')}>
     <div className="flash-dialog flash-body" onClickCapture={prepareWinSound}>
       <div className="fm-line fm-info">
@@ -153,13 +153,13 @@ export default function Flash(){
       {!game.config?(!error&&<p>{t.loading}</p>):tab===2?<Ranking game={game}/>:tab===1?
         <FlashBoard value={value} setValue={setValue} game={game} t={t} lang={lang} openChart={id=>{select(id);setTab(0)}}/>:
         <Single value={value} setValue={setValue} selected={selected} select={select} game={game}/>}
-      {tab!==2&&game.config&&!game.config.enabled&&<Link className="fm-unlock" to="/">{tr('오늘의 5문제를 풀면 참여할 수 있어요','Complete today’s five picks to play','今日の5問を終えると参加できます','Hoàn thành 5 câu hôm nay để chơi')}<ChevronRight size={18}/></Link>}
+      {tab!==2&&game.config&&!game.config.enabled&&<Link className="fm-unlock" to="/">{tr('오늘의 예측 5문제를 모두 풀면 참여할 수 있어요','Answer all 5 daily questions to play','今日の5問を終えると参加できます','Hoàn thành 5 câu hôm nay để chơi')}<ChevronRight size={18}/></Link>}
       {tab!==2&&rules&&<>
         <p className="fm-hint">{rules.hint}</p>
-        <details><summary>{tr('참여 및 정산 규칙','Rules and settlement','遊び方とポイントの計算','Cách chơi và tính điểm')}</summary>
+        <details><summary>{tr('참여 방법과 정산 기준','How Flash works','遊び方とポイントの計算','Cách chơi và tính điểm')}</summary>
           <p>{rules.rules} {t.flipReset}</p>
-          <p>{tr('수수료는 소수점을 버리고 최소 1P예요. 종료 후 60초 안의 첫 시세로 판정해요. 동률이거나 시세가 없으면 남은 참여 포인트를 돌려줘요.',
-          'Switch fees round down, minimum 1P. The first quote within 60s after the end decides the result. A tie or missing quote returns your remaining stake.',
+          <p>{tr('방향 변경 수수료는 소수점 아래를 버려 계산해요. 최소 수수료는 1P예요. 종료 후 60초 안에 처음 확인한 가격으로 판정해요. 기준가와 같거나 그 안에 가격을 확인할 수 없으면 남은 참여 포인트를 돌려드려요.',
+          'We round the switch fee down to the nearest point, with a minimum of 1P. We use the first price we get within 60 seconds after the round ends. If it matches the target or we get no price in time, you get your remaining stake back.',
           '手数料は端数切り捨て、最低1Pです。終了後60秒以内の最初の価格で判定し、同値や価格未取得の場合は残りのポイントを返却します。',
           'Phí được làm tròn xuống, tối thiểu 1P. Giá chốt là mức giá đầu tiên ghi nhận trong 60 giây sau khi hết giờ. Nếu hòa hoặc không có giá chốt, bạn được hoàn lại số điểm còn lại.')} {t.noCash}</p>
         </details>

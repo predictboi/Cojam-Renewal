@@ -19,13 +19,13 @@ export function Trends({day}:{day:Today}) {
   const reward=useConfig().data?.params?.completionPoints;
   const {rows,same,decided,tight,ties}=trendRows(day.markets);
   const sorted=closeFirst?[...rows].sort((a,b)=>(a.gap??101)-(b.gap??101)):rows;
-  const title=tr('오늘의 예측 동향','Today’s prediction trends','今日の予想傾向','Xu hướng hôm nay');
+  const title=tr('오늘의 예측 분포','Today’s prediction trends','今日の予想傾向','Xu hướng hôm nay');
   const stamp=day.checkedAt && new Date(day.checkedAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
   const counts=rows.map(r=>r.m.split?.players);
   const count=counts.every(n=>n===counts[0])?counts[0]:null;
   const ids=new Intl.ListFormat(lang,{type:'conjunction'}).format(tight.map(String));
   const closest=ties?tr(ids+'번은 동률이에요.', 'Tied · '+ids, ids+'番は同率です。','Tỷ lệ ngang nhau ở câu '+ids+'.')
-    :tight.length===5?tr('모든 문제에서 두 답변의 선택 비율 차이가 같아요.','Every question has the same margin.','どの問題も回答の割合の差が同じです。','Cả 5 câu đều có cùng mức chênh lệch.')
+    :tight.length===5?tr('모든 문제에서 ‘예’와 ‘아니요’의 비율 차이가 같아요.','The gap between Yes and No is the same for every question.','どの問題も回答の割合の差が同じです。','Cả 5 câu đều có cùng mức chênh lệch.')
     :tr(ids+'번에서 의견이 가장 팽팽해요.', 'Closest split · '+ids, ids+'番が最も接戦です。','Tỷ lệ sát nhau nhất ở câu '+ids+'.');
   return <Shell tab="home" badges={{home:0}} cls="trend-home" docTitle={title}>
     <ExtraProvider day={day}>
@@ -36,14 +36,14 @@ export function Trends({day}:{day:Today}) {
     {FLASH_ENABLED&&<Link className="fm-entry" to="/live">
       <span className="fm-bolt"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 1 3 14h8l-1 9 11-14h-8z"/></svg></span>
       <span><b>{t('flash.title')}</b>
-        <small>{tr('포인트로 60초 뒤 가격 예측','Predict the price in 60s with points','ポイントで60秒後の価格を予想','Dùng điểm dự đoán giá sau 60 giây')}</small></span>
+        <small>{tr('포인트로 60초 뒤 가격 예측하기','Use points to predict the price 60 seconds from now','ポイントで60秒後の価格を予想','Dùng điểm dự đoán giá sau 60 giây')}</small></span>
       <strong>UP / DOWN</strong><Icon name="chev" size={18}/>
     </Link>}
     <Extra/>
     <h2 className="ex-daily-title">{title}</h2>
     <section className="trend-summary">
       <div><Icon name="chartRing" size={16}/>{tr('COJAM 예측 분석','COJAM trends','COJAMの予想分析','Xu hướng trên COJAM')}</div>
-      <h2>{decided?<>{tr('다수와 일치한 예측','Agreed with the majority','多数派と一致','Cùng ý kiến với số đông')} <em>{same} / {decided}</em></>
+      <h2>{decided?<>{tr('다수와 일치한 예측','Picks in line with the majority','多数派と一致','Cùng ý kiến với số đông')} <em>{same} / {decided}</em></>
         :ties?tr('아직 우세한 쪽이 없어요','No majority yet','まだ差がありません','Chưa có lựa chọn nào dẫn đầu'):t('daily.counting')}</h2>
       {!!tight.length && <p>{closest}</p>}
     </section>
@@ -67,7 +67,7 @@ export function Trends({day}:{day:Today}) {
           <button type="button" className="trend-card" data-ai-info={m.marketId} aria-haspopup="dialog">
             <span className="trend-cap">
               <span>{m.n} · {t('cat.'+m.category)}</span>
-              {gap===0?<b>{tr('동률','Tie','同率','Ngang nhau')}</b>:tight.length<5 && tight.includes(m.n) && <b>{tr('가장 팽팽해요','Closest','最も接戦','Sít sao nhất')}</b>}
+              {gap===0?<b>{tr('동률','Tie','同率','Ngang nhau')}</b>:tight.length<5 && tight.includes(m.n) && <b>{tr('가장 치열한 접전','Closest','最も接戦','Sít sao nhất')}</b>}
               <Icon name="chev" size={16}/>
             </span>
             <span className="trend-title">{q.title}</span>

@@ -88,7 +88,7 @@ export default function Friends() {
           <h2>{!active ? tr('이번 주, 누가 더 잘 맞힐까요?', 'Who’s ahead this week?','今週いちばん当てるのは誰？','Tuần này ai đoán đúng nhiều nhất?') :
             members.length < 2 ? tr('친구를 기다리고 있어요', 'Waiting for friends','友だちの参加を待っています','Đang chờ bạn bè') :
             gap ? tr('1위까지 ' + F.pts(gap), F.pts(gap) + ' behind first','1位まであと'+F.pts(gap),'Còn '+F.pts(gap)+' để bắt kịp hạng nhất') : tr('지금 1위예요!', 'You’re in first place!','現在1位です！','Bạn đang dẫn đầu!')}</h2>
-          <p>{tr('매주 월요일 오전 9시에 새로 시작해요.', 'Resets Mondays at 00:00 UTC.','毎週月曜の午前9時にリセットされます。','Bắt đầu lại lúc 0 giờ UTC thứ Hai hằng tuần.')}</p>
+          <p>{tr('매주 월요일 오전 9시(한국 시간)에 새로 시작해요.', 'A new challenge starts every Monday at 00:00 UTC.','毎週月曜の午前9時にリセットされます。','Bắt đầu lại lúc 0 giờ UTC thứ Hai hằng tuần.')}</p>
         </div>
         <svg aria-hidden="true" width="88" height="88" viewBox="0 0 88 88" stroke="currentColor" strokeWidth="3" strokeLinejoin="round">
           <path d="M13 12h62v10q0 22-31 22T13 22z" fill="white"/>
@@ -99,8 +99,8 @@ export default function Friends() {
       </section>
       {!active ? <>
         <section className="fc-stack">
-          <p>{tr('최대 12명이 주간 포인트로 겨뤄요. 참여하면 이번 주 포인트와 적중 수, 완료 일수만 다른 참가자에게 익명으로 공개돼요.',
-            'Up to 12 players compete on weekly points. Join to share your points, hits and days completed anonymously with the group.','最大12人で今週のポイントを競います。参加すると、今週のポイント、的中数、完了日数だけが他の参加者に匿名で公開されます。','Tối đa 12 người thi đấu theo điểm tuần. Khi tham gia, bạn chỉ chia sẻ ẩn danh số điểm, số câu đúng và số ngày hoàn thành trong tuần với nhóm.')}</p>
+          <p>{tr('최대 12명이 이번 주에 모은 포인트로 겨뤄요. 다른 참가자에게는 이름 없이 이번 주 포인트, 맞힌 문제 수, 5문제를 모두 푼 날의 수만 보여요.',
+            'Up to 12 players compete to earn the most points this week. Other players see only your weekly points, correct picks and the number of days you answered all 5 questions. Your name stays private.','最大12人で今週のポイントを競います。参加すると、今週のポイント、的中数、完了日数だけが他の参加者に匿名で公開されます。','Tối đa 12 người thi đấu theo điểm tuần. Khi tham gia, bạn chỉ chia sẻ ẩn danh số điểm, số câu đúng và số ngày hoàn thành trong tuần với nhóm.')}</p>
           <Btn block kind="primary" disabled={busy} onClick={() => update.mutate({ action: 'create' })}>{tr('챌린지 만들기', 'Create challenge','チャレンジを作成','Tạo thử thách')}</Btn>
         </section>
         <form className="fc-stack" onSubmit={e => { e.preventDefault(); if (!busy && code.length === 10) update.mutate({ action: 'join', code }); }}>
@@ -111,7 +111,7 @@ export default function Friends() {
             <button type="submit" className="btn" disabled={busy || code.length !== 10}>{tr('참여하기', 'Join','参加する','Tham gia')}</button>
           </div>
           {error}
-          {CONFIG.mockApi && <button type="button" className="fc-text" onClick={() => { update.reset(); setCode(sampleCode); }}>{tr('체험용 코드 입력', 'Fill in demo code','体験用コードを入力','Điền mã dùng thử')}</button>}
+          {CONFIG.mockApi && <button type="button" className="fc-text" onClick={() => { update.reset(); setCode(sampleCode); }}>{tr('체험용 코드 채우기', 'Use demo code','体験用コードを入力','Điền mã dùng thử')}</button>}
         </form>
       </> : <>
         <section className="fc-stack">
@@ -141,7 +141,7 @@ export default function Friends() {
         </section>
       </>}
       <aside className="fc-stack fc-rule">
-        <p>{tr('처음 오는 친구에게는 가입 초대 링크를 보내세요. 챌린지 코드와 별개예요.', 'Send new players an invite link. It’s separate from the challenge code.','初めての友だちには登録用の招待リンクを送ってください。チャレンジの参加コードとは別です。','Hãy gửi liên kết mời đăng ký cho người mới. Liên kết này khác với mã thử thách.')}</p>
+        <p>{tr('친구가 처음 가입한다면 초대 링크를 보내 주세요. 챌린지 코드는 순위를 겨룰 때만 써요.', 'Send new players an invite link. It’s separate from the challenge code.','初めての友だちには登録用の招待リンクを送ってください。チャレンジの参加コードとは別です。','Hãy gửi liên kết mời đăng ký cho người mới. Liên kết này khác với mã thử thách.')}</p>
         <Btn block to="/invite?from=friends">{tr('친구 초대하고 포인트 받기', 'Invite friends and earn points','友だちを招待してポイントを獲得','Mời bạn bè nhận điểm')}</Btn>
       </aside>
     </>}

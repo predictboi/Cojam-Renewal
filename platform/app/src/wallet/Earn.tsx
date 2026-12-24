@@ -67,16 +67,16 @@ export function SuperEarn(){
         <Amount asset="USDT" limit={limit} raw={raw} set={set} disabled={busy} max={tr('최대','Max','最大','Tối đa')}/>
         {n>limit&&<p role="alert">{tr('잔액이 부족해요.','Insufficient balance.','残高不足です。','Số dư không đủ.')}</p>}
         <div className="se-preview">
-          {!!after&&projection!=null&&<div><span>{tr('모의 적용 APY','Simulated APY','適用APY（テスト）','APY mô phỏng')}</span><b>{percent(projection)}</b></div>}
-          <div><span>{redeem?tr('인출 후 잔액','Remaining position','引出後の残高','Số dư sau khi rút'):tr('예치 후 잔액','Position after deposit','預入後の残高','Số dư sau khi gửi')}</span><b>{d?qty(after):'—'} USDT</b></div>
-          <div><span>{tr('7일 예상 수익','Est. 7-day yield','7日間の予想収益','Lãi ước tính 7 ngày')}</span><strong>{projection==null?'—':'+'+qty(week(after,projection))} USDT</strong></div>
+          {!!after&&projection!=null&&<div><span>{tr('테스트 APY','Simulated APY','適用APY（テスト）','APY mô phỏng')}</span><b>{percent(projection)}</b></div>}
+          <div><span>{redeem?tr('인출 후 예치 잔액','Balance after withdrawal','引出後の残高','Số dư sau khi rút'):tr('예치 후 총액','Balance after deposit','預入後の残高','Số dư sau khi gửi')}</span><b>{d?qty(after):'—'} USDT</b></div>
+          <div><span>{tr('7일 예상 수익','Estimated earnings for 7 days','7日間の予想収益','Lãi ước tính 7 ngày')}</span><strong>{projection==null?'—':'+'+qty(week(after,projection))} USDT</strong></div>
         </div>
         <button className="btn btn-primary btn-block" disabled={busy||!valid||(!redeem&&rate==null)||book.isError}
           onClick={()=>update.mutate({action:redeem?'earnRedeem':'earnDeposit',asset:'USDT',amount:n,rate,all:redeem&&n===limit},{onSuccess:done})}>
           {busy?'…':redeem?request:deposit} {valid&&qty(n)+' USDT'}</button>
         {update.isError&&<p role="alert">{error}</p>}
-        <p className="se-note">{tr('테스트 인출은 신청 1분 후 수령할 수 있어요. 마지막 예치 시점의 APY를 전체 예치 잔액에 적용해요. 실제 수익률은 달라질 수 있어요.',
-          'Claim test withdrawals after 1 minute. The latest deposit sets the simulated APY for the whole position. Actual returns vary.',
+        <p className="se-note">{tr('테스트 인출을 신청하면 1분 뒤에 받을 수 있어요. 마지막으로 예치했을 때의 APY가 전체 예치 잔액에 적용돼요. 실제 수익률은 달라질 수 있어요.',
+          'You can claim a test withdrawal 1 minute after requesting it. The APY from your most recent deposit applies to your entire deposited balance. Actual returns may vary.',
           'テスト引出は申請の1分後に受取可能。最後の預入時のAPYを残高全体に適用します。実際の利回りは変動します。',
           'Khi rút thử, bạn sẽ nhận tiền sau 1 phút. APY của lần gửi gần nhất áp dụng cho toàn bộ số dư mô phỏng. Lợi suất thực tế có thể thay đổi.')}</p>
       </>}
@@ -117,9 +117,9 @@ export function AssetSend(){
       {amount>limit&&<p role="alert">{tr('잔액이 부족해요.','Insufficient balance.','残高不足です。','Số dư không đủ.')}</p>}
       <button className="btn btn-primary btn-block" disabled={busy||!!issue||!amount||amount>limit||book.isError||!wallet.data}
         onClick={()=>review?update.mutate({action:'assetSend',asset,amount,recipient:to},{onSuccess:()=>{
-          confirm(false);set('');setAddress('');toast(tr('모의 출금을 기록했어요.','Test withdrawal recorded.','テスト出金を記録しました。','Đã ghi nhận rút thử.'))
+          confirm(false);set('');setAddress('');toast(tr('테스트 출금을 완료했어요.','Test withdrawal complete.','テスト出金を記録しました。','Đã ghi nhận rút thử.'))
         }}):confirm(true)}>
-        {review?tr('모의 출금 확정','Confirm test withdrawal','テスト出金を確定する','Xác nhận rút thử')
+        {review?tr('테스트 출금 확정','Confirm test withdrawal','テスト出金を確定する','Xác nhận rút thử')
           :t('x.review')}
       </button>
       {review&&<button className="btn" disabled={busy} onClick={()=>confirm(false)}>{t('common.cancel')}</button>}

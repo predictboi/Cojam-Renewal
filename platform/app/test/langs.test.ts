@@ -34,3 +34,10 @@ describe('Daily languages', () => {
     });
   }
 });
+
+it.each([ko, en])('distinguishes review from confirmation and keeps shared address errors asset-neutral', (copy) => {
+  expect(copy['x.review']).not.toEqual(copy['tx.review.h']);
+  expect(copy['x.e.zero'] + copy['x.e.contract']).not.toMatch(/\bCT\b/);
+  expect(copy['h.final']).toContain('{hitPoints}');
+  expect(copy['h.final']).toContain('3');
+});

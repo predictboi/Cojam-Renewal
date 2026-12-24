@@ -13,13 +13,14 @@ export function creditLabel(id: string, lang: Lang): string {
     case 'welcome':
       return tr('초대 환영 보너스','Welcome bonus','招待特典','Thưởng chào mừng');
     case 'complete':
-      return tr('데일리 5문제 완료','Daily completion','今日の5問に回答','Trả lời đủ 5 câu trong ngày');
+      return tr('데일리 5문제 완료','All 5 daily picks completed','今日の5問に回答','Trả lời đủ 5 câu trong ngày');
     case 'hit': {
       const [round, slot] = action.split('#');
       const date = /^world-\d{4}-(\d{2})-(\d{2})$/.exec(round);
       const day = date ? (lang === 'vi' ? date[2]+'/'+date[1] : date[1]+'/'+date[2])+' · ' : '';
-      const label = tr('데일리 적중','Correct daily pick','デイリー予想的中','Đoán đúng câu');
-      return day + label + (/^[0-4]$/.test(slot) ? ' '+(Number(slot)+1) : '');
+      if (!/^[0-4]$/.test(slot)) return day + tr('오늘의 예측 적중','Correct daily pick','デイリー予想的中','Đoán đúng câu');
+      const n = Number(slot) + 1;
+      return day + tr(n+'번 문제 적중','Correct pick #'+n,'デイリー予想的中 '+n,'Đoán đúng câu '+n);
     }
     case 'flash':
       if (action === 'stake') return tr('플래시 참여','Flash entry','フラッシュに参加','Chơi Flash');

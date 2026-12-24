@@ -4,7 +4,8 @@ import { creditLabel } from '../src/extra/creditLabel';
 test('point history uses the prediction date, local calendar order and one-based question number', () => {
   const id = 'hit/world-2026-12-19#4';
   expect(creditLabel(id,'vi')).toBe('19/12 · Đoán đúng câu 5');
-  expect(creditLabel(id,'ko')).toBe('12/19 · 데일리 적중 5');
+  expect(creditLabel(id,'ko')).toBe('12/19 · 5번 문제 적중');
+  expect(creditLabel(id,'en')).toBe('12/19 · Correct pick #5');
   expect(creditLabel('hit/world-2026-12-19#0','ja')).toContain('1');
 });
 

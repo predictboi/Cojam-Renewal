@@ -55,7 +55,7 @@ export default function Staking() {
   const blocked = paused || st === 'fullnone' || max20 || bal === 0 || loading || offline || held;
   const lastTier = useRef<number | null>(null);
   const [roll, setRoll] = useState<{ dir: 'up' | 'down'; seq: number } | null>(null);
-  const lang = currentLang(), ko = lang === 'ko';
+  const ko = currentLang() === 'ko';
 
   const p = parseAmount(val), a = p.value || 0;
   let err = '', fix = '';
@@ -67,16 +67,10 @@ export default function Staking() {
   useEffect(() => { if (lastTier.current !== null && lastTier.current !== ti) setRoll({ dir: ti > lastTier.current ? 'up' : 'down', seq: Date.now() }); lastTier.current = ti; }, [ti]);
   // under the field: the minimum until it is met, then the next tier as a short cue (the full sentence is in the "?" sheet)
   const apr = rates[String(period)];
-  function tierCue() {
-    if (a < minStake) return t('s.min');
-    if (lang === 'ja' || lang === 'vi') {
-      return ti < th.length
-        ? t('s.next.apr', { days: period, amount: F.int(th[ti]), rate: F.dec(apr[ti + 1]) })
-        : t('s.top.apr', { days: period, rate: F.dec(apr[ti]) });
-    }
-    return t(['pp.tier1', 'pp.tier2', 's.tier.cue2'][ti]);
-  }
-  const msgHtml = err ? '<span>' + err + '</span>' + fix : '<span class="tier-cue' + (a >= minStake && ti ? ' is-on' : '') + '">' + (a >= minStake && ti ? icon('check', 16) : '') + '<span>' + tierCue() + '</span></span>' + (ko && a ? '<span>' + F.krw(a) + '</span>' : '');
+  const cue = a < minStake ? t('s.min') : ti < th.length
+    ? t('s.next.apr', { days: period, amount: F.int(th[ti]), rate: F.dec(apr[ti + 1]) })
+    : t('s.top.apr', { days: period, rate: F.dec(apr[ti]) });
+  const msgHtml = err ? '<span>' + err + '</span>' + fix : '<span class="tier-cue' + (a >= minStake && ti ? ' is-on' : '') + '">' + (a >= minStake && ti ? icon('check', 16) : '') + '<span>' + cue + '</span></span>' + (ko && a ? '<span>' + F.krw(a) + '</span>' : '');
   // over the room left: only when there is some room (with none, the one "full" notice says it and nothing offers "Stake 0 CT")
   const over = !err && room > 0 && a > room;
   const valid = !err && !p.empty && !blocked && !over && !full;
@@ -86,7 +80,7 @@ export default function Staking() {
   const sumHtml = useRoll(shown ? interest : 0, (x) => (shown ? F.dec(x) + '<small>CT</small>' : '<span class="is-zero">0 CT</span>'));
 
   const txCfg = (amt: number): TxCfg => {
-    const rr = rates[String(period)][tierOf(amt, th)], A = F.dec(amt);
+    const rr = apr[tierOf(amt, th)], A = F.dec(amt);
     return {
       key: 'stake', label: t('s.chip', { a: A }), stepsTitle: t('tx.stake.h', { a: A }), steps: [t('tx.step1', { a: A }), t('tx.step2', { a: A })], cancelMsg: t('s.cancelled'),
       review: { title: t('s.rv.h', { a: A, d: period }), rows: [[t('s.amount'), F.ct(amt)], [t('s.period'), t('s.days', { d: period })], [t('s.apr'), rr + '%'], [t('s.interest', { d: period }), F.ct(((amt * rr) / 100) * period / 365), true]], warn: t('s.noexit', { date: unlock }), confirm: t('s.btn', { a: A }) },

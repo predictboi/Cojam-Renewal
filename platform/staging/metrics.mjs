@@ -24,17 +24,17 @@ function usgs(doc,after){
 }
 const rays=rows=>rows.filter(r=>r.energy==='0.1-0.8nm'&&Number.isFinite(r.flux)&&r.flux>=0&&r.electron_contaminaton!==true&&r.electron_contamination!==true);
 export async function nature(id,t,read,now){
-  const start=stamp(t);
+  const titles=['ko','en','ja','vi'].map(lang=>natureTitle(id,t,lang));
   if(id==='quake'){
     usgs(await read.json(quake),now-H);
     return metric(id,'world','USGS',quake,t,t+7*H,0,
-      [start+'부터 6시간 동안 전 세계에서 규모 5.0 이상 지진이 발생할까요?',start+' · Will there be a magnitude 5.0+ earthquake worldwide in the next 6 hours?',natureTitle('quake',t,'ja'),natureTitle('quake',t,'vi')],
+      titles,
       ['최초 판정 시점의 전 세계 목록 · 발생 시각 기준','Global catalog at first check · Origin time','初回判定時の世界の観測一覧 · 発生時刻基準','Danh mục toàn cầu khi đối chiếu lần đầu · Theo giờ xảy ra']);
   }
   const data=rays(await read.json(flare));
   assert(data.some(r=>Date.parse(r.time_tag)>=now-H),'stale_xray');
   return metric(id,'world','NOAA GOES',flare,t,t+4*H,0,
-    [start+'부터 3시간 안에 태양 X선이 C1 이상에 도달할까요?',start+' · Will solar X-rays reach C1 or higher in the next 3 hours?',natureTitle('flare',t,'ja'),natureTitle('flare',t,'vi')],
+    titles,
     ['1분 관측치 · 0.1–0.8 nm · 1 µW/m² 이상','1-minute flux · 0.1–0.8 nm · ≥1 µW/m²','1分値 · 0.1–0.8 nm · 1 µW/m²以上','Số liệu từng phút · 0,1–0,8 nm · ≥1 µW/m²']);
 }
 function closes(raw,id){
