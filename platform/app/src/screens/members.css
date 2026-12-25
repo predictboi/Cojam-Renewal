@@ -1,0 +1,16 @@
+.ops-members select,.member-support textarea {
+  width:100%;min-height:44px;font:inherit;color:inherit;background:white;
+  border:1px solid #afbfdd;border-radius:12px;padding:10px 12px;margin:8px 0;
+}
+.ops-members section .ops-pair {gap:12px}
+.ops-members .ops-pair button {flex:none}
+.ops-members .ops-pair small {margin:2px 0 0}
+.ops-members input[type=text] {font-size:16px}
+.member-support {overflow-wrap:anywhere}
+.member-support .member-code {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.member-support .member-code b {user-select:all;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.member-support [role=status]:empty {display:none}
+.member-support [role=status] {background:white;padding:14px;border-radius:14px;display:grid;gap:8px}
+.member-support form {display:grid;gap:10px}
+.member-support textarea {display:block;resize:vertical;font-size:16px;margin-bottom:0}
+.member-support [role=alert] {color:#ae1b3d}

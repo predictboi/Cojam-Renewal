@@ -64,3 +64,18 @@ test('missing round, premature hit credits and invalid finalization are reported
   db.exec('DELETE FROM daily_settlement');
   assert.deepEqual(read().ledgerIssues,[date+' 데일리 원장 등록 누락']);
 });
+
+test('historical batch awards can be audited using the saved outcomes without writing inferred receipts',t=>{
+  const {db,seed}=fixture(t);
+  seed();
+  db.prepare('UPDATE daily_settlement SET settled=?').run(now);
+  db.prepare('INSERT INTO credits VALUES(?,?,?,?)').run('player-example','hit/'+round+'#0',40,now);
+  const inspect=legacyOutcomes=>dashboard(db,viewer,now,env,[{id:round,status:'settled',legacyOutcomes}]);
+  assert.ok(inspect().ledgerIssues.length);
+  const result=inspect([1,2,2,2,2]);
+  assert.equal(result.ledgers[0].legacy,true);
+  assert.deepEqual(result.ledgerIssues,[]);
+  assert.deepEqual(result.marketIssues,[]);
+  assert.ok(inspect([2,1,2,2,2]).marketIssues.length);
+  assert.equal(db.prepare('SELECT count(*) n FROM daily_market_settlement').get().n,0);
+});

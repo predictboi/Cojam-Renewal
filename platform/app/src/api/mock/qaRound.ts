@@ -1,3 +1,4 @@
+import {requestWithRecovery,temporary} from './availability';
 import { roundRewards } from '../../../../shared/src/rewardPolicy.ts';
 // Daily snapshots are read-only. Optional extra predictions use a separate sandbox ledger.
 import {artwork} from '../../ui/editorial';
@@ -19,8 +20,11 @@ export let multi=false,stage='',roundKind='';
 export let OPEN=0, CLOSE=0, CANDLE=0, RESOLVE=0, ROUND_DAY=0, CACHE_ID='';
 export let payout:{wallets:number;points:number;ct:number;hits:number}|undefined;
 export const clock=(t:number)=>new Date(t+9*3600_000).toISOString().slice(11,16);
+function readRound(signal:AbortSignal){
+  return requestWithRecovery(()=>fetch(endpoint,{cache:'no-store',credentials:'omit',redirect:'error',signal}),signal,'round');
+}
 export async function connectRound(){
-  const res=await fetch(endpoint,{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(10000)});
+  const res=await readRound(AbortSignal.timeout(10000));
   const r=await res.json();
   if(res.status===202)return String(r.status);
   const start=Date.parse(r.openedAt),close=Date.parse(r.closesAt),end=Date.parse(r.resolvesAt);
@@ -121,7 +125,8 @@ async function freshRound() {
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),8000);
   try {
-    response=await fetch(endpoint,{cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal});
+    response=await readRound(controller.signal);
+    if(temporary(response.status)&&last)return last;
   } catch {
     if (last) return last;
     try { return parseSnapshot(JSON.parse(localStorage.getItem(CACHE_ID) || 'null')); }

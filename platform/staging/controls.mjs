@@ -1,3 +1,4 @@
+import {journals} from './ops-flow.mjs';
 // The service holds a single SQLite writer. A settings revision and its audit entry are the same insert.
 import {createHash} from 'node:crypto';
 import {appId} from './privy.mjs';
@@ -98,6 +99,9 @@ export function update(db,user,input,now,env=process.env){
 export function dashboard(db,user,now,env=process.env,rounds=[]){
   const access=role(user,env);
   guard(access,403);
+  return {access,...operationalReport(db,now,env,rounds)};
+}
+export function operationalReport(db,now,env,rounds){
   const {revision,values}=current(db);
   const history=db.prepare('SELECT * FROM ops_versions ORDER BY rev DESC LIMIT 21').all();
   const audit=history.slice(0,20).map(({config,...row},i)=>{
@@ -105,9 +109,7 @@ export function dashboard(db,user,now,env=process.env,rounds=[]){
     return {...row,diff:Object.entries(v).filter(([key,val])=>old[key]!==val).map(([key,val])=>({key,before:old[key],after:val}))};
   });
   const D=86400000,today=Math.floor((now+32400000)/D)*D-32400000;
-  const journal=db.prepare(`SELECT coalesce(sum(max(amount,0)),0) issued,coalesce(-sum(min(amount,0)),0) spent,
-    coalesce(sum(amount),0) net,coalesce(sum(case when id GLOB 'flash/*' then amount else 0 end),0) flashNet
-    FROM credits WHERE at>=? AND at<?`);
+  const journal=journals(db);
   const play=db.prepare('SELECT count(distinct player) users,count(*) picks FROM picks WHERE at>=? AND at<?');
   // Reuse the participation scan. Equal totals can hide a bonus paid to the wrong account.
   const activity=db.prepare(`SELECT count(*) participants,count(case when n=5 then 1 end) completed,
@@ -116,16 +118,18 @@ export function dashboard(db,user,now,env=process.env,rounds=[]){
       AND at<? GROUP BY player) p LEFT JOIN credits c ON c.player=p.player AND c.id=?`);
   const participation=date=>activity.get(roundRewards('world-'+date).completionPoints,date,
     Date.parse(date+'T23:59:00+09:00'),'complete/'+date);
-  const bonus=db.prepare('SELECT coalesce(sum(amount),0) missions FROM mission_claims WHERE at>=? AND at<?');
   const daily=Array.from({length:7},(_,i)=>{
     const t=today-i*D;
     const date=new Date(t+32400000).toISOString().slice(0,10);
-    return {date,...participation(date),...journal.get(t,t+D),...play.get(t,t+D),...bonus.get(t,t+D)};
+    const flow=journal(t,Math.min(t+D,now+1));
+    return {date,...participation(date),...play.get(t,t+D),missions:flow.missions,
+      issued:flow.incoming,spent:flow.outgoing,net:flow.ledgerNet,supply:flow.net,
+      flashNet:flow.payouts+flow.refunds-flow.reserved,mismatch:flow.mismatch};
   });
   const unsettled=db.prepare(`SELECT count(*) waiting,count(case when due<? then 1 end) late FROM questions WHERE answer IS NULL`).get(now-values.warnLate*60000);
   const isDaily=id=>/^world-\d{4}-\d{2}-\d{2}$/.test(id);
   const archive=new Map(rounds.filter(r=>isDaily(r.id)).map(r=>[r.id,r.stage??r.status]));
-  const ledgers=dailyReport(db).filter(r=>isDaily(r.round));
+  const ledgers=dailyReport(db,rounds).filter(r=>isDaily(r.round));
   const marketIssues=[],ledgerIssues=[];
   for(const r of ledgers){
     const date=r.round.slice(6);
@@ -148,11 +152,12 @@ export function dashboard(db,user,now,env=process.env,rounds=[]){
   }
   const registered=db.prepare('SELECT 1 FROM daily_settlement WHERE round=?');
   for(const day of daily){
+    if(day.mismatch)ledgerIssues.push(day.date+' 플래시 지급 원장 불일치');
     if(day.participants&&!registered.get('world-'+day.date))ledgerIssues.push(day.date+' 데일리 원장 등록 누락');
   }
   const blocked=[...archive].filter(([,status])=>status==='held').map(([id])=>id);
   const ai=db.prepare('SELECT (SELECT count(*) FROM coach_calls WHERE at>=?) used,count(body) generated FROM weekly_coach WHERE at>=?').get(today,today);
-  return {access,settings,revision,values,audit,coachReady:Boolean(env.ANTHROPIC_API_KEY?.trim()),daily,unsettled,marketIssues,ledgerIssues,blocked,ledgers,ai,
+  return {settings,revision,values,audit,coachReady:Boolean(env.ANTHROPIC_API_KEY?.trim()),daily,unsettled,marketIssues,ledgerIssues,blocked,ledgers,ai,
     policy:roundRewards('world-'+daily[0].date),now};
 }
 export function permitted(action,v){

@@ -4,6 +4,9 @@ import {useQuery,useMutation,useQueryClient} from '@tanstack/react-query';
 import {account,post} from '../api/mock/extraClient';
 import {useWalletStore} from '../wallet/wallet';
 import './operations.css';
+import OperationsMembers from './OperationsMembers';
+import OperationsAnalytics from './OperationsAnalytics';
+import OperationsAlerts,{useAlerts} from './OperationsAlerts';
 
 type Value=number|boolean;
 type Spec={label:string;group:string;value:Value;min?:number;max?:number;step?:number};
@@ -12,16 +15,16 @@ type Snapshot={
   coachReady?:boolean;access:'viewer'|'owner';revision:number;now:number;
   settings:Record<string,Spec>;values:Record<string,Value>;
   audit:{at:number;rev:number;note:string;actor:string;diff:Diff[]}[];
-  daily:{date:string;participants:number;completed:number;users:number;picks:number;issued:number;spent:number;net:number;flashNet:number;missions:number}[];
+  daily:{date:string;participants:number;completed:number;users:number;picks:number;issued:number;spent:number;net:number;supply:number;flashNet:number;missions:number}[];
   ai:{used:number;generated:number};policy:{completionPoints:number;hitPoints:number;flashMission:number};
-  ledgers:{round:string;settled:number|null;submissions:number;hitPoints:number;completionPoints:number;rewardedHits:number;
+  ledgers:{legacy?:boolean;round:string;settled:number|null;submissions:number;hitPoints:number;completionPoints:number;rewardedHits:number;
     expectedCompletions?:number;matchedCompletions?:number;completionCount?:number;
     markets:{slot:number;rewardedHits:number;eligibleHits:number;matchedHits:number;hitPoints:number}[]}[];
   ledgerIssues?:string[];blocked:string[];marketIssues:string[];unsettled:{waiting:number;late:number};
 };
 const fmt=(v:Value)=>typeof v==='boolean'?(v?'켜짐':'꺼짐'):v.toLocaleString('ko-KR');
-const stamp=(t:number)=>new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false});
-const tabs=['운영 현황','시스템 설정','변경 이력'] as const;
+const stamp=(t:number)=>new Date(t+32400000).toISOString().slice(0,19).replace('T',' ');
+const tabs=['운영 현황','알림센터','회원 관리','서비스 분석','시스템 설정','변경 이력'] as const;
 
 function OperatorAccess({accountKey}:{accountKey:string}){
   const [copied,setCopied]=useState(false);
@@ -59,7 +62,8 @@ export default function Operations(){
     return ()=>window.removeEventListener('beforeunload',warn);
   },[dirty]);
   const queryKey=['operations',key];
-  const q=useQuery({queryKey,enabled:key!=='pending',retry:false,gcTime:0,refetchOnWindowFocus:false,refetchOnReconnect:false,
+  const q=useQuery<Snapshot>({queryKey,enabled:key!=='pending',retry:false,gcTime:0,refetchOnWindowFocus:false,refetchOnReconnect:!dirty,
+    refetchInterval:q=>!q.state.data&&q.state.status==='error'&&!['401','403'].includes(q.state.error?.message??'')?15000:false,
     queryFn:({signal})=>post<Snapshot>(key,{action:'operations'},signal)});
   const store=useMutation({
     mutationFn:(input:object)=>post<Snapshot>(key,{action:'opsSave',...input}),
@@ -74,12 +78,17 @@ export default function Operations(){
       e.message==='400'?'설정 범위와 변경 사유를 확인해 주세요.':'저장 결과를 확인할 수 없어요. 새로고침 후 이력을 확인해 주세요.'),
   });
   const d=q.data;
-  const denied=['401','403'].includes(q.error?.message??'');
+  const alerts=useAlerts(key,!!d&&!q.isError);
+  const denied=[q.error,alerts.error].some(e=>['401','403'].includes(e?.message??''));
+  const unread=alerts.data?.open.filter(a=>!a.ack).length??0;
   async function refresh(){
     if(!canLeave())return;
     say('');
     const result=await q.refetch();
-    if(result.isSuccess)setDirty(false);
+    if(result.isSuccess){
+      setDirty(false);
+      for(const name of ['opsAlerts','opsAnalytics','opsAppeals'])void client.invalidateQueries({queryKey:[name,key]});
+    }
   }
   return <div className="ops"><main>
     <header><Link to="/profile" onClick={e=>{if(!canLeave())e.preventDefault()}}>설정으로 돌아가기</Link><b>COJAM · 스테이징</b></header>
@@ -87,13 +96,17 @@ export default function Operations(){
     {q.isError&&<p role="alert">{denied?'접근 권한이 없습니다.':d?'새로고침에 실패해 이전 자료를 표시합니다.':'현황을 불러오지 못했습니다.'}</p>}
     {denied?<OperatorAccess key={key} accountKey={key}/>:!d?q.isError?null:<p>접근 권한 확인 중…</p>:<>
       <p>{d.access==='owner'?'관리자':'조회 전용'} · 버전 {d.revision} · {stamp(d.now)} KST</p>
-      <nav>{tabs.map(t=><button key={t} disabled={store.isPending} aria-pressed={tab===t} onClick={()=>{select(t);say('')}}>{t}</button>)}</nav>
+      <nav>{tabs.map(t=><button key={t} disabled={store.isPending} aria-pressed={tab===t} onClick={()=>{select(t);say('')}}>{t}{t==='알림센터'&&unread>0&&<span className="ops-count">{unread}</span>}</button>)}</nav>
       <div role="status">{notice}</div>
       {tab===tabs[0]&&<Overview d={d}/>}
-      <div hidden={tab!==tabs[1]}>
+      {alerts.isError&&<p role="alert">알림센터 연결이 끊겼어요. 30초마다 다시 연결합니다.</p>}
+      {tab==='알림센터'&&(alerts.data?<OperationsAlerts key={key} accountKey={key} owner={d.access==='owner'} data={alerts.data}/>:!alerts.isError&&<p>알림을 불러오는 중…</p>)}
+      {tab==='회원 관리'&&<OperationsMembers accountKey={key} access={d.access}/>}
+      {tab==='서비스 분석'&&<OperationsAnalytics key={key} accountKey={key}/>}
+      <div hidden={tab!=='시스템 설정'}>
         <Editor key={key+d.revision+d.now} d={d} setDirty={setDirty} busy={store.isPending||q.isFetching} save={store.mutate} notice={notice}/>
       </div>
-      {tab===tabs[2]&&<section><h2>최근 변경 20건</h2>
+      {tab==='변경 이력'&&<section><h2>최근 변경 20건</h2>
         {!d.audit.length&&<p>아직 변경 이력이 없어요.</p>}
         {d.audit.map(a=><article key={a.rev}><b>버전 {a.rev} · {stamp(a.at)}</b>
           <p>{a.note} · 담당자 {a.actor}</p><Diffs d={d} diff={a.diff}/></article>)}</section>}
@@ -104,11 +117,11 @@ export default function Operations(){
 function Overview({d}:{d:Snapshot}){
   const today=d.daily[0];
   const warnings=[...(d.ledgerIssues??[]),...d.blocked.map(r=>r+' 정산 보류'),...d.marketIssues.map(r=>r+' 지급 불일치'),
-    ...d.daily.filter(r=>r.net>=Number(d.values.warnPoints)).map(r=>r.date+' 순발행 기준 도달')];
+    ...d.daily.filter(r=>r.supply>=Number(d.values.warnPoints)).map(r=>r.date+' 순발행 기준 도달')];
   if(d.unsettled.late)warnings.push('추가 문제 관측 지연 '+d.unsettled.late+'건');
   return <>
     <div className="ops-kpis">
-      {[['오늘 순발행',today?fmt(today.net)+'P':'—'],['예측 참여자',today?fmt(today.users)+'명':'—'],
+      {[['오늘 순발행',today?fmt(today.supply)+'P':'—'],['예측 참여자',today?fmt(today.users)+'명':'—'],
         ['데일리 완료율',today?.participants?Math.round(today.completed/today.participants*100)+'%':'—'],
         ['추가 문제 대기',d.unsettled.waiting+'건']].map(([label,value])=><section key={label}>{label}<strong>{value}</strong></section>)}
     </div>
@@ -122,34 +135,35 @@ function Overview({d}:{d:Snapshot}){
       {today?<NetTrend rows={d.daily} limit={Number(d.values.warnPoints)}/>:<p>집계할 기록이 없어요.</p>}
     </section>
     <section><h2>최근 7일 포인트와 참여</h2>
-      <div className="ops-scroll" role="region" tabIndex={0} aria-label="7일 포인트와 참여 내역, 가로로 스크롤 가능"><table><thead><tr>{['날짜','참여자','예측 수','완료 / 데일리 참여','발행 P','차감 P','순발행 P','플래시 순액 P','별도 미션 P'].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
+      <div className="ops-scroll" role="region" tabIndex={0} aria-label="7일 포인트와 참여 내역, 가로로 스크롤 가능"><table><thead><tr>{['날짜','참여자','예측 수','완료 / 데일리 참여','입금 P','출금 P','잔액 증감 P','플래시 잔액 증감 P','순발행 P','별도 미션 P'].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
         <tbody>{d.daily.map(r=><tr key={r.date}><td>{r.date.slice(5)}</td><td>{fmt(r.users)}</td><td>{fmt(r.picks)}</td><td>{fmt(r.completed)} / {fmt(r.participants)}</td>
-          {[r.issued,r.spent,r.net,r.flashNet,r.missions].map((n,i)=><td key={i}>{fmt(n)}</td>)}</tr>)}</tbody></table></div>
-      <p>참여자는 데일리·추가 예측 기준입니다. 순발행은 포인트 원장의 발행액에서 차감액을 뺀 값으로 플래시를 포함합니다. 미션 보너스는 별도 집계합니다.</p>
+          {[r.issued,r.spent,r.net,r.flashNet,r.supply,r.missions].map((n,i)=><td key={i}>{fmt(n)}</td>)}</tr>)}</tbody></table></div>
+      <p>참여자는 데일리·추가 예측 기준입니다. 잔액 증감에는 플래시 참여 원금이 포함돼요. 순발행은 정산된 손익만 반영하고 미션 보너스는 따로 집계해요.</p>
     </section>
     <section><h2>데일리 정산</h2><p>오늘 정책 · 5문제 완료 {d.policy.completionPoints}P · 적중당 {d.policy.hitPoints}P</p>
       {!d.ledgers.length&&<p>집계할 기록이 없어요.</p>}
       {d.ledgers.map(r=><details key={r.round}><summary>{r.round.slice(6)} · {r.settled?'정산 완료':r.markets.length+'/5 확정'} · 적중 {fmt(r.hitPoints)}P</summary>
         <p>제출 {fmt(r.submissions)}건 · 완료 보너스 {fmt(r.completionPoints)}P · 적중 지급 {fmt(r.rewardedHits)}건</p>
         {r.expectedCompletions!=null&&<p>완료 대상 {fmt(r.expectedCompletions)}명 · 금액 일치 {fmt(r.matchedCompletions??0)}명 · 지급 {fmt(r.completionCount??0)}건</p>}
+        {r.legacy&&<p>일괄 정산 라운드 · 당시 판정과 지급 원장으로 검산했어요. 문제별 영수증은 없어요.</p>}
         <p>문제별 적중 대상 / 금액 일치 / 지급 건수</p>
         {r.markets.map(m=><div className="ops-pair" key={m.slot}><b>문제 {m.slot+1}</b><span>{m.eligibleHits} / {m.matchedHits} / {m.rewardedHits} · {fmt(m.hitPoints)}P</span></div>)}
       </details>)}</section>
   </>;
 }
 function NetTrend({rows,limit}:{rows:Snapshot['daily'];limit:number}){
-  const max=Math.max(0,...rows.map(r=>r.net));
-  const min=Math.min(0,...rows.map(r=>r.net));
+  const max=Math.max(0,...rows.map(r=>r.supply));
+  const min=Math.min(0,...rows.map(r=>r.supply));
   const span=max-min||1;
   const zero=-min/span*100;
   return <ol className="ops-trend">
-    {[...rows].reverse().map(r=><li key={r.date} data-limit={r.net>=limit}>
+    {[...rows].reverse().map(r=><li key={r.date} data-limit={r.supply>=limit}>
       <time dateTime={r.date}>{r.date.slice(5)}</time>
       <span className="ops-track" aria-hidden="true">
         <i style={{left:zero+'%'}}/>
-        {r.net!==0&&<span style={{left:Math.min(zero,(r.net-min)/span*100)+'%',width:Math.abs(r.net)/span*100+'%'}}/>}
+        {r.supply!==0&&<span style={{left:Math.min(zero,(r.supply-min)/span*100)+'%',width:Math.abs(r.supply)/span*100+'%'}}/>}
       </span>
-      <b>{r.net>=limit?'주의 · ':''}{fmt(r.net)}P</b>
+      <b>{r.supply>=limit?'주의 · ':''}{fmt(r.supply)}P</b>
     </li>)}
   </ol>;
 }

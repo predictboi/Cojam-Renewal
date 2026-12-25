@@ -70,7 +70,7 @@ export default defineConfig({
         }],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/launch(\/|$)/, /^\/v1\//, /^\/admin\//, /^\/dev\//],
+        navigateFallbackDenylist: [/^\/(qa|topics)(\/|$)/, /^\/(healthz|round\.json|status\.json|audit\.json|history\.json)(\?|$)/, /^\/launch(\/|$)/, /^\/v1\//, /^\/admin\//, /^\/dev\//],
         runtimeCaching: [
           // API and chain answers are never cached (fresh balances, picks and receipts): network only
           { urlPattern: ({ url }) => /\/(v1|admin\/v1|dev\/rpc)(\/|$)/.test(url.pathname) || /(^|\.)kaia\.io$|kaiascan\.io$/.test(url.hostname), handler: 'NetworkOnly' },

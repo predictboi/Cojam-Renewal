@@ -1,3 +1,7 @@
+import {ensureParticipation,participationAllowed,memberAction} from './ops-members.mjs';
+import {readAnalytics} from './ops-analytics-reader.mjs';
+import {recordActive} from './ops-analytics.mjs';
+import {readAlerts,acknowledge} from './ops-alerts.mjs';
 import {current,permitted,defaults,update,dashboard,role,operatorCode} from './controls.mjs';
 import {playRoom,coach} from './player-report.mjs';
 import {allowedInput,allowedRequest} from './request-policy.mjs';
@@ -32,6 +36,7 @@ function register(db,round,user,pairs,now){
       added+=insert.run(user,id,v,now,day).changes;
       requireThat(myVote(db,user,id)===v,409);
     }
+    if(added)ensureParticipation(db,user,now);
     recordDaily(db,round,user,day,now);
     if(round.id==='world-'+day)recordParticipation(db,user,day,now,added,true);
   });
@@ -85,6 +90,7 @@ function answer(db,user,id,side,now,expectedReward,v){
     requireThat(row,404);
     const prior=myVote(db,user,id);
     if(prior){requireThat(prior===side,409);return}
+    ensureParticipation(db,user,now);
     requireThat(row.published<=now&&now<row.closes&&row.answer===null,409);
     const n=db.prepare('SELECT count(*) AS n FROM picks WHERE player=? AND day=? AND reward>0').get(user,dayKey(now)).n;
     requireThat(n<v.extraLimit,409);
@@ -126,7 +132,7 @@ export function interact(db,rounds,user,input,now=Date.now()){
     atomic(db,()=>convert(db,user,input.points,input.requestId,now,Date.parse(day+'T00:00:00+09:00')));
     return statement(db,user,round,now);
   }
-  if(action==='balance')return {...statement(db,user,round,now),operator:!!role(user),dailyOpen:v.play&&v.daily,referral:referralSummary(db,user,now),
+  if(action==='balance')return {...statement(db,user,round,now),operator:!!role(user),dailyOpen:v.play&&v.daily&&participationAllowed(db,user,now),referral:referralSummary(db,user,now),
     enabled:!!db.prepare('SELECT enabled FROM notices WHERE player=?').get(user)?.enabled,
     newest:db.prepare('SELECT max(published) AS at FROM questions WHERE closes>?').get(now).at};
   if(action==='history'){
@@ -164,7 +170,7 @@ export function interact(db,rounds,user,input,now=Date.now()){
   const info=(id,ai)=>({id,...trend(db,id),opinion:ai?JSON.parse(ai):null,
     comments:id===input.thread?thread(db,id,user):undefined});
   return {...totals(db,user),now,next:(Math.floor(now/H)+1)*H,enabled:!!db.prepare('SELECT enabled FROM notices WHERE player=?').get(user)?.enabled,
-    extraPolicy:{limit:v.extraLimit,tiers:[v.extraFirst,v.extraNext,v.extraTail],enabled:v.play&&v.extra},
+    extraPolicy:{limit:v.extraLimit,tiers:[v.extraFirst,v.extraNext,v.extraTail],enabled:v.play&&v.extra&&participationAllowed(db,user,now)},
     stats:{today:today.length,total:history.length,decided:decided.length,hits:decided.filter(x=>x.amount).length,
       earned:today.reduce((sum,q)=>sum+(q.amount||0),0),nextReward:v.play&&v.extra&&today.length<v.extraLimit?pickReward(today.length+1,v):0},
     daily:daily.map(key=>info(key,db.prepare('SELECT body FROM opinions WHERE id=?').get(key)?.body)),
@@ -206,6 +212,15 @@ export async function extraRequest(db,rounds,req,reply,flash,push,archive=()=>[]
     const hits=(limits.get(addr)??0)+1;
     limits.set(addr,hits);requireThat(hits<=300,429);
     const user=await identify(req.headers.authorization,input.token);
+    if(input.action==='balance'){
+      // An unavailable analytics table must not make a player's balance unavailable.
+      try{recordActive(db,user)}catch{console.error('COJAM_ACTIVITY unavailable')}
+    }
+    if(input.action==='opsAnalytics')return json(200,await readAnalytics(db,user,Date.now(),input.scope));
+    if(['opsMember','opsAppeals','opsRestrict','opsReview','mySupport','submitAppeal'].includes(input.action))
+      return json(200,atomic(db,()=>memberAction(db,user,input)));
+    if(input.action==='opsAck')return json(200,atomic(db,()=>acknowledge(db,user,input.id)));
+    if(input.action==='opsAlerts')return json(200,readAlerts(db,user));
     if(input.action==='opsIdentity')return json(200,{code:operatorCode(user)});
     if(input.action==='operations'||input.action==='opsSave'){
       requireThat(role(user),403);

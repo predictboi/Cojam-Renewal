@@ -34,7 +34,8 @@ installBehaviours();
 installTxHandlers();
 
 async function boot() {
-  if(QA_ROUND){
+  // Operators must be able to inspect a held or missing round before it is playable.
+  if(QA_ROUND&&location.pathname!=='/operations'){
     const el=document.getElementById('root')!;
     const msg=document.createElement('p');
     msg.style.cssText='max-width:520px;margin:15vh auto;padding:24px;border-radius:24px;background:#124cc4;color:white;font:700 17px/1.7 sans-serif;text-align:center;white-space:pre-line';

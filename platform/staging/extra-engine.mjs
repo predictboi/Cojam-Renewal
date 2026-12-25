@@ -1,8 +1,11 @@
-import {migrateControls,current} from './controls.mjs';
+import {migrateMembers} from './ops-members.mjs';
+import {migrateAnalytics} from './ops-analytics.mjs';
+import {migrateAlerts} from './ops-alerts.mjs';
+import {migrateControls,current,settings} from './controls.mjs';
 import {migrateEarn} from './earn.mjs';
 import {migrateActivity} from './activity.mjs';
 import {chooseArt} from './art-choice.mjs';
-import {migrate,reconcile,dailyReport} from './ledger.mjs';
+import {migrate,reconcile,dailyReport,postHits,flagSettlement} from './ledger.mjs';
 import {privateStore} from './private-store.mjs';
 import { messages } from './claude.mjs';
 import { hourlyCandidates, observe, H, D, iso, date } from './topics.mjs';
@@ -47,6 +50,8 @@ export function database(file){
     CREATE TABLE IF NOT EXISTS batches(id INTEGER PRIMARY KEY, state TEXT, reserve TEXT, model TEXT);
     CREATE TABLE IF NOT EXISTS questions(id TEXT PRIMARY KEY, event TEXT UNIQUE, published INTEGER,
       closes INTEGER, due INTEGER, market TEXT, opinion TEXT, answer INTEGER, evidence TEXT, retry INTEGER DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS extra_pending(
+      id TEXT PRIMARY KEY, terms TEXT NOT NULL, observed INTEGER NOT NULL, evidence TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS opinions(id TEXT PRIMARY KEY, body TEXT);
     CREATE TABLE IF NOT EXISTS picks(player TEXT, id TEXT, choice INTEGER, at INTEGER, day TEXT, reward INTEGER,
       PRIMARY KEY(player,id));
@@ -59,7 +64,7 @@ export function database(file){
   `);
   if(!db.prepare("SELECT 1 FROM pragma_table_info('questions') WHERE name='answered'").get())
     db.exec('ALTER TABLE questions ADD COLUMN answered INTEGER');
-  atomic(db,()=>{migrateActivity(db);migrate(db);migrateEarn(db);migrateControls(db)});
+  atomic(db,()=>{migrateActivity(db);migrate(db);migrateEarn(db);migrateControls(db);migrateMembers(db);migrateAnalytics(db);migrateAlerts(db)});
   return db;
 }
 export function atomic(db,fn){
@@ -133,39 +138,72 @@ export function publish(db,rounds,now){
   console.log('COJAM_EXTRA_OPEN',id,m.category,m.source,iso(m.at));
   return id;
 }
+function validObservation(e){
+  return Number.isFinite(e?.value)&&Array.isArray(e.sources)&&e.sources.length>0&&
+    e.sources.every(source=>typeof source?.url==='string'&&source.url.length>0);
+}
+async function settleQuestion(db,q,now,read){
+  const {id,published,closes,due,market}=q,m=JSON.parse(market);
+  if(!Number.isFinite(m.threshold)||!(published<closes&&closes<due))throw Error('invalid_question');
+  const terms=JSON.stringify([published,closes,due,market]);
+  // A good observation must survive an interrupted award, even if the next
+  // attempt is after the source timeout. Keep it private until the commit.
+  let pending=db.prepare('SELECT * FROM extra_pending WHERE id=?').get(id);
+  if(!pending){
+    let evidence;
+    if(now>=due+24*H)evidence={reason:'timeout'};
+    else try{
+      evidence=await read(m,now);
+      if(!validObservation(evidence))throw Error('invalid_observation');
+    }catch(e){
+      if(e.message!=='source_conflict'){
+        db.prepare(`UPDATE questions SET retry=? WHERE id=? AND answer IS NULL
+          AND NOT EXISTS(SELECT 1 FROM extra_pending WHERE id=?)`).run(now+300000,id,id);
+        return;
+      }
+      evidence={reason:'conflict'};
+    }
+    pending={terms,observed:now,evidence:JSON.stringify(evidence)};
+    if(!db.prepare(`INSERT INTO extra_pending(id,terms,observed,evidence)
+      SELECT id,?,?,? FROM questions WHERE id=? AND answer IS NULL ON CONFLICT(id) DO NOTHING`)
+      .run(terms,now,pending.evidence,id).changes)return;
+  }
+  if(pending.terms!==terms||pending.observed<due||pending.observed>now)throw Error('observation_conflict');
+  const saved=JSON.parse(pending.evidence);
+  const answer=validObservation(saved)?(saved.value>m.threshold?2:1):0;
+  if(!answer&&!['timeout','conflict'].includes(saved.reason))throw Error('invalid_observation');
+  atomic(db,()=>{
+    if(!db.prepare(`UPDATE questions SET answer=?,evidence=?,answered=? WHERE id=? AND answer IS NULL
+        AND published=? AND closes=? AND due=? AND market=?`)
+      .run(answer,pending.evidence,now,id,published,closes,due,market).changes)throw Error('question_changed');
+    const limit=Math.max(settings.extraFirst.max,settings.extraNext.max,settings.extraTail.max);
+    postHits(db,{id,side:answer||null,opens:published,closes,at:now,limit});
+    db.prepare("DELETE FROM settlement_issues WHERE source='extra' AND id=?").run(id);
+    db.prepare('DELETE FROM extra_pending WHERE id=?').run(id);
+  });
+  console.log('COJAM_EXTRA_RESULT',id,answer);
+}
 export async function settle(db,now,read=observe){
   const pending=db.prepare('SELECT * FROM questions WHERE answer IS NULL AND due<=? AND retry<=?').all(now,now);
+  let failure;
   for(const q of pending){
-    const m=JSON.parse(q.market);
-    let evidence,answer;
-    try {
-      if(now>=q.due+24*H)throw Error('expired');
-      evidence=await read(m,now);
-      if(!Number.isFinite(evidence.value)||!evidence.sources?.length)throw Error('invalid_observation');
-      answer=evidence.value>m.threshold?2:1;
-    }catch(e){
-      if(now<q.due+24*H&&e.message!=='source_conflict'){
-        db.prepare('UPDATE questions SET retry=? WHERE id=?').run(now+300000,q.id);continue;
-      }
-      answer=0;evidence={reason:e.message==='source_conflict'?'conflict':'timeout'};
+    try{await settleQuestion(db,q,now,read)}
+    catch(e){
+      flagSettlement(db,'extra',q.id,e,now);
+      console.error('COJAM_EXTRA_LEDGER retry',q.id);
+      failure??=e;
     }
-    atomic(db,()=>{
-      if(!db.prepare('UPDATE questions SET answer=?,evidence=?,answered=? WHERE id=? AND answer IS NULL')
-        .run(answer,JSON.stringify(evidence),now,q.id).changes)return;
-      if(answer)db.prepare('INSERT INTO credits SELECT player,id,reward,? FROM picks WHERE id=? AND choice=?')
-        .run(now,q.id,answer);
-    });
-    console.log('COJAM_EXTRA_RESULT',q.id,answer);
   }
+  if(failure)throw failure;
 }
 export function status(db){
   const last=db.prepare('SELECT id,state,model FROM batches ORDER BY id DESC LIMIT 1').get();
   const rows=db.prepare('SELECT id,published,closes,due,answer,market,evidence FROM questions ORDER BY published DESC LIMIT 24').all();
   const paid=db.prepare('SELECT count(*) AS recipients,coalesce(sum(amount),0) AS paidPoints FROM credits WHERE id=?');
-  const picks=db.prepare('SELECT count(*) AS entries, sum(choice=?) AS correct FROM picks WHERE id=?');
+  const picks=db.prepare('SELECT count(*) AS entries, sum(choice=? AND at>=? AND at<?) AS correct FROM picks WHERE id=?');
   return {stagingOnly:true,batch:last,daily:dailyReport(db),questions:rows.map(({market,evidence,...q})=>{
     const {category,source,text}=JSON.parse(market);
-    return {...q,...paid.get(q.id),...picks.get(q.answer,q.id),category,source,title:text.en.title,evidence:evidence?JSON.parse(evidence):undefined};
+    return {...q,...paid.get(q.id),...picks.get(q.answer,q.published,q.closes,q.id),category,source,title:text.en.title,evidence:evidence?JSON.parse(evidence):undefined};
   })};
 }
 export function schedule(db,getRounds,lookup){

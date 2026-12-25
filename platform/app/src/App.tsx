@@ -1,7 +1,7 @@
 import {PushSync} from './push/PushSettings';
 import {ExtraSync} from './extra/useExtra';
 import Flash from './flash/Flash';
-import { QA_ROUND, FLASH_ENABLED, qaSource } from './api/mock/qaRound';
+import { QA_ROUND, FLASH_ENABLED, qaSource, qaRoundId } from './api/mock/qaRound';
 import { QaPlay, QaStyles } from './api/mock/QaStage';
 import {PasskeyOffer} from './wallet/PasskeySettings';
 import Operations from './screens/Operations';
@@ -112,7 +112,7 @@ function Guard({ children }: { children: ReactNode }) {
   const cfg = useConfig();
   const loc = useLocation();
   const [keyOk, setKeyOk] = useState<boolean | null>(CONFIG.mockApi ? true : null);
-  const me = useMe(w.authenticated);
+  const me = useMe(w.authenticated && (!QA_ROUND || !!qaRoundId));
   useEffect(() => { setTokenSource(() => walletApi().getAccessToken()); }, []);
   useEffect(() => { setSessionEmail(w.email); }, [w.email]);
   // a new device: the language saved on the account applies until the player picks one here (never the device language)
@@ -152,6 +152,9 @@ export function App() {
     }
   },[loc.pathname]);
   const sa = QA_ROUND || isStandalone() || webLogin || loc.pathname==='/login';
+  const bootRound=QA_ROUND&&!qaRoundId&&!['/operations','/login'].includes(loc.pathname);
+  useEffect(()=>{if(bootRound)location.reload()},[bootRound]);
+  if(bootRound)return null;
   const gateRoute = /^\/gate/.test(loc.pathname);
 
   let content: ReactNode;
@@ -204,7 +207,7 @@ export function App() {
   );
   return (
     <>
-      {QA_ROUND && <><QaStyles /><ExtraSync />{FLASH_ENABLED&&<PushSync/>}</>}
+      {QA_ROUND && !!qaRoundId && <><QaStyles /><ExtraSync />{FLASH_ENABLED&&<PushSync/>}</>}
       <Wiring />
       {content}
       <Toasts />

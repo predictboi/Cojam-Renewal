@@ -9,6 +9,13 @@ const retrySource=60000;
 const code=e=>String(e.message??'unknown').split('\n')[0].replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,52);
 export const needsCatchup=s=>s.kind==='daily'&&s.status==='closed'&&!s.marketChecks&&s.final?.some(Boolean);
 
+function validEvidence(m,f,now){
+  const observed=Date.parse(f?.at);
+  return Number.isFinite(f?.value)&&Number.isFinite(m.threshold)&&Number(m.level)===m.threshold&&
+    observed>=m.at&&observed<=now&&Array.isArray(f.sources)&&f.sources.length>0&&
+    f.sources.every(p=>p?.url&&/^[a-f0-9]{64}$/.test(p.sha256));
+}
+
 // Save the evidence, then the verdict, then the verified receipt. After a restart
 // only the unfinished step runs again. Unconfirmed verdicts never reach the ledger.
 export async function settleMarkets(s,{seed,save,event,now,read,judge,chain,onResolved}){
@@ -21,6 +28,14 @@ export async function settleMarkets(s,{seed,save,event,now,read,judge,chain,onRe
     check.status='held';check.error=reason;delete check.retryAt;
     check.heldAt=iso(now());save();
   };
+  // A persisted verification bypasses checkMarket on restart. Recheck the
+  // evidence and receipt order before reusing it without another model call.
+  assert(new Set(s.order).size===s.order.length&&s.order.every(i=>checks[i]?.status==='confirmed')&&
+    checks.every((c,i)=>c.status!=='confirmed'||(s.order.includes(i)&&s.outcomes[i]===c.outcome)),
+    'invalid_receipt_order');
+  checks.forEach((c,i)=>{
+    if(c.status==='verified'&&!validEvidence(markets[i],s.final[i],now()))hold(c,'invalid_evidence');
+  });
   // Parallel sources and independent model budgets. Serialize EVM reconstruction
   // within this round and coalesce any other verdicts ready during a run.
   async function pay(){
@@ -69,10 +84,8 @@ export async function settleMarkets(s,{seed,save,event,now,read,judge,chain,onRe
         save();return;
       }
     }
-    const f=s.final[i],observed=Date.parse(f?.at);
-    if(!Number.isFinite(f?.value)||!Number.isFinite(m.threshold)||Number(m.level)!==m.threshold||
-       !(observed>=m.at&&observed<=now())||!f.sources?.length||
-       !f.sources.every(p=>p.url&&/^[a-f0-9]{64}$/.test(p.sha256)))return hold(c,'invalid_evidence');
+    const f=s.final[i];
+    if(!validEvidence(m,f,now()))return hold(c,'invalid_evidence');
     if(c.calls>=3)return hold(c,'model_limit');
     c.status='judging';c.calls++;s.calls.oracle++;delete c.error;
     s.events.push({status:'market_judging',slot:i,at:iso(now()),attempt:c.calls});

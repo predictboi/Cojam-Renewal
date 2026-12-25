@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {database,atomic} from './extra-engine.mjs';
+import {operatorCode,update,dashboard} from './controls.mjs';
+import {acknowledge,readAlerts,sample} from './ops-alerts.mjs';
+import {allowedInput} from './request-policy.mjs';
+
+const owner='privy:'+'a'.repeat(64),viewer='privy:'+'b'.repeat(64);
+const env={QA_OPS_OWNER_IDS:operatorCode(owner),QA_OPS_VIEWER_IDS:operatorCode(viewer)};
+const now=Date.parse('2026-12-26T10:00:00+09:00');
+function fixture(t){
+  const db=database(':memory:');
+  t.after(()=>db.close());
+  const read=()=>readAlerts(db,viewer,now,env);
+  const ack=(id,user=owner)=>atomic(db,()=>acknowledge(db,user,id,now+1000,env));
+  return {db,read,ack};
+}
+test('alerts keep one incident per occurrence with separate owner acknowledgment, resolution and recurrence',t=>{
+  const {db,read,ack}=fixture(t);
+  const held=[{id:'world-2026-12-25',status:'held'},{id:'replay-2026-12-24',status:'held'}];
+  sample(db,held,now);
+  const {id}=read().open[0];
+  assert.throws(()=>readAlerts(db,'demo',now,env),{code:403});
+  assert.throws(()=>ack(id,viewer),{code:403});
+  assert.throws(()=>ack(String(id)),{code:400});
+  assert.equal(allowedInput({action:'opsAck',id,actor:'fake'}),false);
+  assert.equal(allowedInput({action:'opsAck',id}),true);
+  assert.equal(ack(id).open[0].ack,now+1000);
+  assert.throws(()=>ack(id),{code:409});
+  sample(db,held,now+30000);
+  assert.equal(read().open.length,1);
+  assert.equal(read().open[0].seen,now+30000);
+  sample(db,[],now+60000);
+  assert.equal(read().recent[0].closed,now+60000);
+  assert.equal(read().open.length,0);
+  sample(db,held,now+90000);
+  assert.notEqual(read().open[0].id,id);
+  assert.equal(read().open[0].ack,null);
+  assert.throws(()=>ack(id),{code:409});
+  assert.ok(!JSON.stringify(read()).includes(owner));
+});
+test('distinguish health gaps, failed probes, errors, and late observations from normal waiting',t=>{
+  const {db,read}=fixture(t);
+  const rounds=[{id:'world-2026-12-25',status:'closed',topics:[{expected:new Date(now).toISOString()}]}];
+  sample(db,rounds,now);
+  assert.equal(read().open.length,0);
+  sample(db,rounds,now+90000,{probe:false,errors:2,policy:false});
+  assert.equal(read().recent.length,1);
+  assert.equal(read().open.length,3);
+  assert.match(read().recent[0].title,/공백/);
+  sample(db,rounds,now+3*3600000);
+  assert.equal(read().open.length,1);
+  assert.match(read().open[0].title,/관측 지연/);
+  rounds[0].topics[0].observed=true;
+  sample(db,rounds,now+3*3600000+1);
+  assert.equal(read().open.length,0);
+});
+test('alerts reflect unresolved failed awards without disclosing identifiers or changing the journal',t=>{
+  const {db,read}=fixture(t);
+  db.prepare("INSERT INTO settlement_issues VALUES('extra','private-id','credit_mismatch',?)").run(now);
+  db.prepare("INSERT INTO credits VALUES('player','x1',100,?)").run(now);
+  update(db,owner,{revision:0,changes:{warnPoints:100},note:'임계값 테스트'},now,env);
+  sample(db,[],now);
+  assert.equal(read().open.length,2);
+  assert.equal(dashboard(db,viewer,now,env).daily[0].supply,100);
+  assert.doesNotMatch(JSON.stringify(read()),/private-id|player/);
+  db.exec('DELETE FROM settlement_issues');
+  sample(db,[],now+30000);
+  assert.equal(read().open.length,1);
+  assert.equal(db.prepare('SELECT sum(amount) n FROM credits').get().n,100);
+});

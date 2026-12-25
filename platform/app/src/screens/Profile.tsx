@@ -4,6 +4,7 @@ import {UsersRound, SlidersHorizontal} from 'lucide-react';
 import {confirmLogout} from '../wallet/Logout';
 import {requestPasskey} from '../wallet/returnLogin';
 import './profile.css';
+import MemberSupport from './MemberSupport';
 import { inlineText } from '../i18n/inline';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -210,6 +211,7 @@ export default function Profile() {
             <Seg<'card' | 'term'> label={t('p.view')} value={view} onChange={(v) => { saveHomeView(v); setView(v); }} items={[{ label: t('h.view.card'), value: 'card' }, { label: t('h.view.term'), value: 'term' }]} /></div>
         </section>
         {QA_ROUND && info?.operator && <button className="btn btn-block" onClick={()=>nav('/operations')}>운영자 대시보드</button>}
+        {QA_ROUND && <MemberSupport/>}
         {FLASH_ENABLED && !inNativeApp() && <PushSettings />}
         {FLASH_ENABLED && <div className="sec"><WinSettings /></div>}
         <section className="sec">

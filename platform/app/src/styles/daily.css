@@ -171,3 +171,4 @@ body{background:var(--stage);letter-spacing:-.012em}
   box-shadow:inset 0 0 0 var(--choice-ring,0px) var(--ink)
 }
 @media(prefers-reduced-motion:reduce){.qcard .daily-scene .qstamp{animation:none;transform:none}}
+.qa-reconnect{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;z-index:2000;background:#0b1530;color:white;font-size:13px;line-height:1.5;font-weight:650;pointer-events:none;padding:10px 16px;border-radius:16px;box-shadow:0 3px 16px #05102b22;text-align:center}

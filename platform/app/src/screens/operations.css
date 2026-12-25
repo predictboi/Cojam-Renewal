@@ -47,3 +47,14 @@
 .ops .ops-pair span{min-width:0;overflow-wrap:anywhere}
 .ops label.ops-pair{min-height:54px;cursor:pointer}
 @media(max-width:520px){.ops input[type=number]{width:100px}.ops .ops-trend{font-size:12px}.ops .ops-trend li{gap:6px;grid-template-columns:auto minmax(32px,1fr) 95px}}
+.ops nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-radius:24px}
+.ops nav button{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0}
+.ops-count{background:#ad1637;color:white;border-radius:12px;min-width:17px;font-size:11px;line-height:17px;padding:0 4px}
+.ops .ops-incident{padding:16px;background:#f4f6fc;border:0;border-radius:16px;margin-top:12px}
+.ops-incident div{display:flex;align-items:baseline;gap:10px;overflow-wrap:anywhere}
+.ops-incident span{flex:none;font-size:12px;font-weight:800;padding:5px 9px;border-radius:20px;background:#dce6f5;color:#344465}
+.ops-incident[data-level=critical] span{background:#ffe0e6;color:#a51435}
+.ops-incident[data-level=warning] span{background:#fff0c2;color:#754200}
+.ops-incident p{font-size:13px}
+.ops-incident button{color:#124bcf}
+@media(max-width:790px){.ops nav{grid-template-columns:repeat(3,minmax(0,1fr))}}

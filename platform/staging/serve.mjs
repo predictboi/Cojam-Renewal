@@ -1,3 +1,4 @@
+import {sample,smoke} from './ops-alerts.mjs';
 import {current} from './controls.mjs';
 import {createPush} from './push.mjs';
 import {checkPolicy} from './policy-check.mjs';
@@ -31,6 +32,16 @@ let state={status:'starting',events:[]};
 const fixture=!process.env.RENDER && process.env.QA_LOCAL_FIXTURE;
 if(fixture)state=JSON.parse(readFileSync(fixture));
 let push,extra,liveCheck,dailyCheck,flash,policyCheck;
+// Only the archived verdicts of pre-market settlements can replace missing slot
+// receipts in a report. This never writes inferred receipts into the journal.
+function monitoredRounds(){
+  return (world?.history()??[]).filter(r=>r.id.startsWith('world-')).map(r=>{
+    const state=world.find(r.id);
+    if(!state)return r;
+    if(state.status!=='settled')return summary(state);
+    return state.marketChecks?r:{...r,legacyOutcomes:state.outcomes};
+  });
+}
 function activeRounds(){
   if(fixture)return [snapshot(state)].filter(Boolean);
   const current=dayInfo(Date.now());
@@ -38,9 +49,11 @@ function activeRounds(){
   return [main,current.kind==='preview'?view(visible??state):null].filter(Boolean);
 }
 const mime={'.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.html':'text/html; charset=utf-8','.woff2':'font/woff2','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.json':'application/json','.ico':'image/x-icon','.webp':'image/webp'};
-createServer({headersTimeout:15000,requestTimeout:30000,connectionsCheckingInterval:5000},async(req,res)=>{
+let serverErrors=0;
+const server=createServer({headersTimeout:15000,requestTimeout:30000,connectionsCheckingInterval:5000},async(req,res)=>{
   res.setHeader('X-Robots-Tag','noindex, nofollow, noarchive');
   protect(res);
+  if(daily)res.once('finish',()=>{if(res.statusCode>=500)serverErrors++});
   const reply=(status,body='',type='text/plain')=>{res.writeHead(status,{'Content-Type':type});res.end(body);};
   if(relay && req.url==='/qa/model-result' && req.method==='POST'){
     if(!relay.job() || !req.headers['x-qa-signature'])return reply(403);
@@ -57,7 +70,7 @@ createServer({headersTimeout:15000,requestTimeout:30000,connectionsCheckingInter
   if(policyCheck&&req.method==='GET'&&req.url==='/qa/daily/policy')return reply(200,JSON.stringify(policyCheck),'application/json');
   if(dailyCheck&&req.method==='GET'&&req.url==='/qa/daily/verification')return reply(200,JSON.stringify(dailyCheck()),'application/json');
   if(liveCheck&&req.method==='GET'&&req.url==='/qa/extra/verification')return reply(200,JSON.stringify(liveCheck()),'application/json');
-  if(req.url==='/qa/extra'||req.url==='/qa/extra/status')return extraRequest(extra,activeRounds,req,reply,flash,push,()=>world?.history()??[]);
+  if(req.url==='/qa/extra'||req.url==='/qa/extra/status')return extraRequest(extra,activeRounds,req,reply,flash,push,monitoredRounds);
   if(!['GET','HEAD'].includes(req.method))return reply(405);
   if(req.url.startsWith('/.well-known/'))return associations.serve(req,reply);
   try{
@@ -142,6 +155,21 @@ createServer({headersTimeout:15000,requestTimeout:30000,connectionsCheckingInter
   });
   if(extra){
     flash=createFlash(extra);
+    if(daily&&!fixture){
+      const scan=async()=>{
+        try{
+          const probe=await smoke(server.address().port).catch(()=>false);
+          sample(extra,monitoredRounds(),Date.now(),{errors:serverErrors,probe,policy:policyCheck?.status!=='failed'});
+          serverErrors=0;
+          if(!probe)console.error('COJAM_SMOKE unavailable');
+          else if(first)console.log('COJAM_SMOKE verified');
+          first=false;
+        }catch{console.error('COJAM_MONITOR retry')}
+        finally{setTimeout(scan,30000).unref()}
+      };
+      let first=true;
+      void scan();
+    }
     try{
       push=createPush(extra,activeRounds);
       if(daily&&!fixture)setInterval(()=>current(extra).values.push&&push.tick().catch(()=>console.error('COJAM_PUSH retry')),20000).unref();

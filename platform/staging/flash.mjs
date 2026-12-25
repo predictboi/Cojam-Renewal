@@ -1,3 +1,4 @@
+import {ensureParticipation,participationAllowed} from './ops-members.mjs';
 // Forecast fc-api 90b01f6d, adapted for COJAM's single-writer SQLite staging ledger.
 import {createHash, randomUUID} from 'node:crypto';
 import prices from './flash-feed.cjs';
@@ -37,6 +38,7 @@ export function createFlash(db,feed=prices.feed,clock=Date.now){
       UNIQUE(player,batch,asset));
     CREATE UNIQUE INDEX IF NOT EXISTS flash_one ON flash_rounds(player,asset) WHERE settled IS NULL;
     CREATE INDEX IF NOT EXISTS flash_open ON flash_rounds(ends) WHERE settled IS NULL;
+    CREATE INDEX IF NOT EXISTS ops_flash_settled ON flash_rounds(settled) WHERE settled IS NOT NULL;
     CREATE INDEX IF NOT EXISTS flash_recent ON flash_rounds(player,ends DESC);
   `);
   const earned=(player,t)=>!!db.prepare('SELECT 1 FROM credits WHERE player=? AND id=?').get(player,'complete/'+dayKey(t));
@@ -78,11 +80,13 @@ export function createFlash(db,feed=prices.feed,clock=Date.now){
     check(current(db).values.play&&current(db).values.flash&&earned(player,clock()),403);
     const total=stake*chosen.length;
     check(totals(db,player).points>=total,422);
+    ensureParticipation(db,player,clock());
     const quotes=await Promise.all(chosen.map(a=>feed.quote(a)));
     const ends=atomic(db,()=>{
       if(replay())return null;
       const t=clock(),end=t+terms.durationSec*1000;
       const v=current(db).values;
+      ensureParticipation(db,player,t);
       check(v.play&&v.flash&&earned(player,t),403);
       check(JSON.stringify(terms)===JSON.stringify(termsNow()),409);
       const open=db.prepare('SELECT count(*) n FROM flash_rounds WHERE player=? AND settled IS NULL').get(player).n;
@@ -186,7 +190,7 @@ export function createFlash(db,feed=prices.feed,clock=Date.now){
     const rows=db.prepare(`SELECT body FROM flash_rounds WHERE player=? AND settled IS NULL
       UNION ALL SELECT body FROM (SELECT body FROM flash_rounds WHERE player=? AND settled IS NOT NULL ORDER BY ends DESC LIMIT 30)`).all(player,player);
     return {sequence:++sequence,config:{...termsNow(),assets:list,serverNow,spentStake:cap(player,t),
-      paused:!current(db).values.play||!current(db).values.flash,enabled:earned(player,t)},...totals(db,player),
+      paused:!participationAllowed(db,player,t)||!current(db).values.play||!current(db).values.flash,enabled:earned(player,t)},...totals(db,player),
       rounds:rows.map(({body})=>({...JSON.parse(body),serverNow}))};
   }
   function ranks(player,period){

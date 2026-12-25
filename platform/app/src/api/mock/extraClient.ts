@@ -1,3 +1,4 @@
+import {requestWithRecovery} from './availability';
 import {useWalletStore,walletApi} from '../../wallet/wallet';
 import {qaRoundId,marketId} from './qaRound';
 
@@ -46,9 +47,12 @@ export async function post<T>(key:string,body:Record<string,unknown>,signal?:Abo
     headers.authorization='Bearer '+token;
   }
   const timeout=AbortSignal.timeout(body.action==='weeklyCoach'?32000:12000);
-  const res=await fetch('/qa/extra',{method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
-    signal:signal?AbortSignal.any([signal,timeout]):timeout,
-    headers,body:JSON.stringify(payload)});
+  const deadline=signal?AbortSignal.any([signal,timeout]):timeout;
+  const res=await requestWithRecovery(()=>{
+    if(account()!==key)throw Error('Account changed');
+    return fetch('/qa/extra',{method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
+      signal:deadline,headers,body:JSON.stringify(payload)});
+  },deadline,String(body.action));
   if(account()!==key)throw Error('Account changed');
   if(!res.ok)throw Error(String(res.status));
   return res.json();

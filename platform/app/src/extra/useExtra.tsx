@@ -1,3 +1,5 @@
+import {useSyncExternalStore} from 'react';
+import {subscribeAvailability,isReconnecting,recovered} from '../api/mock/availability';
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import type {Localized,Market,QText,Today} from '../api/types';
@@ -28,6 +30,27 @@ export function ExtraSync(){
   const key=useWalletStore(()=>account());
   const client=useQueryClient();
   const tr=inlineText(useLang().lang);
+  const down=useSyncExternalStore(subscribeAvailability,isReconnecting);
+  useEffect(()=>{
+    if(!down)return;
+    const controller=new AbortController();
+    let timer:number,attempt=0;
+    async function check(){
+      try{
+        const response=await fetch('/healthz',{cache:'no-store',credentials:'omit',redirect:'error',
+          signal:AbortSignal.any([controller.signal,AbortSignal.timeout(4000)])});
+        if(response.ok&&await response.text()==='COJAM daily staging'&&!controller.signal.aborted){
+          recovered();
+          for(const name of ['extraBalance','opsAlerts','today','results'])
+            void client.invalidateQueries({queryKey:[name]});
+          return;
+        }
+      }catch{/* Continue with one bounded health check, never resubmit a mutation. */}
+      if(!controller.signal.aborted)timer=window.setTimeout(check,Math.min(12000,2000*2**attempt++)+Math.random()*800);
+    }
+    timer=window.setTimeout(check,2000);
+    return ()=>{clearTimeout(timer);controller.abort()};
+  },[client,down]);
   const last=useRef<{key:string;at:number}>();
   const {data}=useQuery({queryKey:['extraBalance',key],enabled:auth&&key!=='pending',
     queryFn:({signal})=>post<Balance>(key,{action:'balance'},signal),refetchInterval:30000,retry:1});
@@ -38,7 +61,12 @@ export function ExtraSync(){
       toast(tr('새 추가 예측이 열렸어요','A new extra prediction is open','追加予想が届きました','Đã có câu dự đoán mới'),{key:'extra-open'});
     last.current={key,at:data.newest??0};
   },[data,key,client]);
-  return null;
+  return down?<div className="qa-reconnect" role="status">{tr(
+    '서버에 다시 연결하고 있어요. 표시된 정보가 늦을 수 있어요.',
+    'Reconnecting. Some information may be out of date.',
+    '再接続しています。表示内容が最新でない場合があります。',
+    'Đang kết nối lại. Dữ liệu có thể chưa được cập nhật.'
+  )}</div>:null;
 }
 
 function useFeed(day:Today){

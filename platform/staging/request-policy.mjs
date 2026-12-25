@@ -4,6 +4,9 @@ const asset = ['asset','amount','requestId','revision'];
 const reaction = ['id','thread','n'];
 const fields = {
   performance:['lang'],weeklyCoach:['lang'],friendRoom:[],friendCreate:[],friendJoin:['code'],friendLeave:[],
+  opsAnalytics:['scope'],opsAlerts:[],opsAck:['id'],opsMember:['ref','before'],opsAppeals:[],
+  opsRestrict:['ref','revision','hours','note'],opsReview:['ref','revision','appealId','decision','note'],
+  mySupport:[],submitAppeal:['revision','note'],
   opsIdentity:[],operations:[],opsSave:['revision','note','changes'],balance:[], history:[], daily:['slot','side'], join:['answers','thread'], feed:['thread'],
   pick:['id','thread','side','expectedReward'], notice:['id','thread','enabled'], comment:['id','thread','text'],
   like:reaction, unlike:reaction, delete:reaction, report:reaction,
