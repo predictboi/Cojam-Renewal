@@ -2,6 +2,7 @@ import { inlineText } from '../../i18n/inline';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {useQAInfo} from '../../extra/useExtra';
 import { useToday } from '..';
 import { Trends } from '../../insights/Trends';
 import { readyForTrends } from '../../insights/trendStats';
@@ -94,6 +95,7 @@ export function QaPlay({children}:{children:ReactNode}) {
   const [status,change]=useState(phase);
   const home=useLocation().pathname!=='/done';
   const today=useToday(home && status==='open');
+  const info=useQAInfo();
   const client=useQueryClient();
   const {lang}=useLang();
   const tr=inlineText(lang);
@@ -116,6 +118,14 @@ export function QaPlay({children}:{children:ReactNode}) {
     for(const key of ['wallet','results','data','me']) void client.invalidateQueries({queryKey:[key]});
   },[round.data,client]);
   if(status==='open' && home && readyForTrends(today.data))return <Trends day={today.data}/>;
+  if(status==='open' && home && info?.dailyOpen===false && !archived){
+    const label=tr('데일리 참여를 잠시 쉬고 있어요','Daily picks are paused','デイリー予想の受付を一時停止しています','Tạm dừng nhận dự đoán hằng ngày');
+    return <Shell tab="home" cls="qa-close" docTitle={label}><section className="qa-clock">
+      <h1>{label}</h1>
+      <p>{tr('이미 제출한 예측은 그대로 유지돼요.','Your saved picks still count.','すでに参加した予想はそのまま有効です。','Những dự đoán đã gửi vẫn được giữ nguyên.')}</p>
+      <Link className="btn btn-block" to="/results">{tr('결과 내역','Results','結果履歴','Lịch sử kết quả')}</Link>
+    </section></Shell>;
+  }
   if(status==='open') return <>{children}</>;
   const count=round.data?.filter(q=>outcome(q)).length || 0;
   const title=status==='early'?tr('아직 참여 시간이 아니에요','Not open yet','受付開始前です','Chưa mở dự đoán'):tr('예측을 마감했어요','Round closed','受付を終了しました','Đã đóng dự đoán');

@@ -1,7 +1,7 @@
 import type { ResultDay, ResultRow } from '../api/types';
 
 export function resolvedPick(row: ResultRow) {
-  if (!row.choice || !['hit', 'corr', 'pend', 'miss'].includes(row.outcome)) return [];
+  if (!row.choice || (row.outcome === 'corr' && !row.answer) || !['hit', 'corr', 'pend', 'miss'].includes(row.outcome)) return [];
   // A correction may change either side. The final answer takes priority over the original stamp.
   const answer = row.answer ?? (row.outcome === 'miss' ? (row.choice === 'l' ? 'r' : 'l') : row.choice);
   return [{ ...row, choice: row.choice, answer, hit: row.choice === answer }];

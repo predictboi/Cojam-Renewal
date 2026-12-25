@@ -1,3 +1,4 @@
+import {migrateControls,current} from './controls.mjs';
 import {migrateEarn} from './earn.mjs';
 import {migrateActivity} from './activity.mjs';
 import {chooseArt} from './art-choice.mjs';
@@ -58,7 +59,7 @@ export function database(file){
   `);
   if(!db.prepare("SELECT 1 FROM pragma_table_info('questions') WHERE name='answered'").get())
     db.exec('ALTER TABLE questions ADD COLUMN answered INTEGER');
-  atomic(db,()=>{migrateActivity(db);migrate(db);migrateEarn(db)});
+  atomic(db,()=>{migrateActivity(db);migrate(db);migrateEarn(db);migrateControls(db)});
   return db;
 }
 export function atomic(db,fn){
@@ -76,6 +77,7 @@ function blocked(db,rounds){
 }
 // At most one paid request per six-hour bucket, even after a restart.
 export async function refill(db,rounds,now=Date.now(),pool=hourlyCandidates,ask=messages){
+  if(!current(db).values.drafts)return;
   const id=batch(now);
   if(!rounds.length||db.prepare('SELECT 1 FROM batches WHERE id=?').get(id))return;
   const candidates=prepareOptions(await pool(now),now,blocked(db,rounds));
@@ -111,6 +113,7 @@ export async function refill(db,rounds,now=Date.now(),pool=hourlyCandidates,ask=
   }
 }
 export function publish(db,rounds,now){
+  if(!current(db).values.extraPublish)return;
   const id='x'+slot(now);
   if(!rounds.length||db.prepare('SELECT 1 FROM questions WHERE id=?').get(id))return;
   const used=blocked(db,rounds);

@@ -33,6 +33,8 @@ export type FlashConfig = {
   maxChanges: number;
   payoutMultiplierBps: number;
   maxConcurrentPerUser: number;
+  paused?:boolean;
+  spentStake?:number;
   dailyStakeCapPerUser: number;
   assets: FlashAsset[];
   serverNow: string;

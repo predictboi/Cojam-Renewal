@@ -1,6 +1,12 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import type { ResultDay } from '../src/api/types';
-import { mark, optInCode, publicScore, summary } from '../src/share/score';
+import { mark, optInCode, publicScore, summary, shareText, xIntent } from '../src/share/score';
+
+import {challengeLink,challengeReturn,codeFromLink} from '../src/friends/challenge';
+vi.mock('../src/config',()=>({CONFIG:{}}));
+vi.mock('../src/api/mock/extraClient',()=>({}));
+vi.mock('../src/api/mock/qaRound',()=>({QA_ROUND:true}));
+vi.mock('../src/api/client',()=>({}));
 
 describe('shareable daily result', () => {
   it('ignores unpublished answers, voided and skipped picks', () => {
@@ -30,5 +36,34 @@ describe('shareable daily result', () => {
     expect(optInCode(true, true, 'ABC123')).toBe('');
     expect(optInCode(true, false, 'https://example.com')).toBe('');
     expect(optInCode(true, false, 'ABC123')).toBe('ABC123');
+  });
+});
+
+describe('private invitation and public score links',()=>{
+  const base='https://qa.example/friends?wallet=private&round=previous#old';
+  const code='ABC1234567';
+  it('uses only this origin, the correct QA mode and a fragment for the room',()=>{
+    expect(challengeLink(base,code,'privy')).toBe('https://qa.example/friends?topics=1&auth=privy#challenge='+code);
+    expect(challengeLink(base,code,'demo')).toBe('https://qa.example/friends?topics=1&demo=1#challenge='+code);
+    expect(challengeLink(base,code,'app')).toBe('https://qa.example/friends#challenge='+code);
+    expect(challengeLink(base,code+'&extra','privy')).toBe('');
+  });
+  it('allows only a known return route, prefills validated codes and accepts legacy links',()=>{
+    expect(challengeReturn('/friends#challenge='+code.toLowerCase())).toBe('/friends?topics=1#challenge='+code);
+    expect(challengeReturn('//other.example/friends#challenge='+code)).toBeUndefined();
+    expect(challengeReturn('/friends#challenge='+code+'&bad')).toBeUndefined();
+    expect(codeFromLink('#challenge='+code,null)).toBe(code);
+    expect(codeFromLink('',code)).toBe(code);
+    expect(codeFromLink('#challenge='+code+'1',null)).toBe('');
+  });
+  it('only includes the date and localized summary in text shares',()=>{
+    const score=Object.assign(publicScore({dayId:1,rows:[{choice:'r',outcome:'hit'}]} as ResultDay),{wallet:'private',code});
+    for(const lang of ['ko','en','ja','vi'] as const){
+      const url=new URL(xIntent(score,lang));
+      expect([...url.searchParams.keys()]).toEqual(['text']);
+      expect(url.searchParams.get('text')).toBe(shareText(score,lang));
+      expect(url.href).not.toContain(code);
+      expect(url.href).not.toContain('private');
+    }
   });
 });

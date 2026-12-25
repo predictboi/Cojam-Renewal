@@ -29,3 +29,4 @@
 .inv-progress{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px;background:var(--paper-2);padding:12px 14px;border-radius:16px;font-size:14px}
 .inv-progress strong{font-size:18px;color:var(--accent);font-variant-numeric:tabular-nums}
 .inv-progress small{grid-column:1/-1;color:var(--ink-2);font-size:13px;line-height:1.4}
+.fc-url{overflow-wrap:anywhere;user-select:all;background:var(--paper-2);padding:12px;border-radius:12px;font-size:14px}

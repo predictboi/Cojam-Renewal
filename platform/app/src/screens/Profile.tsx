@@ -5,6 +5,7 @@ import { inlineText } from '../i18n/inline';
 // points as three figures, then sections between rules: account, display name, language and view, one Help row, log out. The invite code can be added once, within 24 hours of sign up (DECISIONS "Invite code entry").
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {useQAInfo} from '../extra/useExtra';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, useConfig, useInvite, useMe, useWallet } from '../api';
 import { ApiError } from '../api/errors';
@@ -92,6 +93,7 @@ export function CodeSheet({ preset, own, onLinked }: { preset?: string; own: str
 export default function Profile() {
   const st = usePreset();
   const nav = useNavigate();
+  const info=useQAInfo();
   const qc = useQueryClient();
   const me = useMe();
   const w = useWallet();
@@ -209,6 +211,7 @@ export default function Profile() {
           <div className="stack-8"><p className="small">{t('p.view')}</p>
             <Seg<'card' | 'term'> label={t('p.view')} value={view} onChange={(v) => { setView(v); try { localStorage.setItem('cjp.view', v); } catch { /* */ } }} items={[{ label: t('h.view.card'), value: 'card' }, { label: t('h.view.term'), value: 'term' }]} /></div>
         </section>
+        {QA_ROUND && info?.operator && <button className="btn btn-block" onClick={()=>nav('/operations')}>운영자 대시보드</button>}
         {FLASH_ENABLED && !inNativeApp() && <PushSettings />}
         {FLASH_ENABLED && <div className="sec"><WinSettings /></div>}
         <section className="sec">

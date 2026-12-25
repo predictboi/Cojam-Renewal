@@ -1,3 +1,5 @@
+import { QA_ROUND } from '../api/mock/qaRound';
+import { post } from '../api/mock/extraClient';
 import type { Results } from '../api/types';
 import { call } from '../api/client';
 import { CONFIG } from '../config';
@@ -7,7 +9,41 @@ export type Member = { slot: number; me: boolean; hits: number; days: number; po
 export type Room = { weekId: number; code: string | null; members: Member[] };
 export const sampleCode = 'C0DA15ABCD';
 
+// A fragment stays out of HTTP requests, server access logs and referrers.
+// Deliberately rebuild links instead of forwarding any current page parameters.
+export function challengeLink(base:string, code:string, mode:'demo'|'privy'|'app'){
+  if (!/^[A-F0-9]{10}$/.test(code)) return '';
+  const url = new URL('/friends',base);
+  if (mode !== 'app') {
+    url.searchParams.set('topics','1');
+    if(mode==='demo') url.searchParams.set('demo','1');
+    else url.searchParams.set('auth','privy');
+  }
+  url.hash = 'challenge='+code;
+  return url.href;
+}
+export function challengeReturn(candidate:unknown){
+  if(typeof candidate!=='string')return;
+  const match = /^\/friends#challenge=([A-Fa-f0-9]{10})$/.exec(candidate);
+  if (match) return '/friends?topics=1#challenge='+match[1].toUpperCase();
+}
+export function codeFromLink(hash:string,oldCode:string|null){
+  const code=hash.startsWith('#challenge=')?hash.slice('#challenge='.length):oldCode;
+  return code && /^[A-F0-9]{10}$/i.test(code) ? code.toUpperCase() : '';
+}
+
 export async function challenge(wallet: string, weekId: number, results?: Results, action?: Action): Promise<Room> {
+  if (QA_ROUND) {
+    const request = action?.action === 'join' ? {action:'friendJoin',code:action.code}
+      : {action:action?.action === 'leave' ? 'friendLeave' : action ? 'friendCreate' : 'friendRoom'};
+    try { return await post<Room>(wallet,request); }
+    catch (error) {
+      const status = error instanceof Error ? error.message : '';
+      const code = ({404:'INVITE_UNKNOWN',409:'INVITE_ALREADY_LINKED',422:'INVITE_LIMIT',429:'RATE_LIMITED_USER'} as Record<string,string>)[status];
+      if (!code) throw error;
+      throw Object.assign(new Error(code),{code});
+    }
+  }
   if (!CONFIG.mockApi) return call<Room>(action ? 'POST' : 'GET', '/v1/friends', action);
 
   // Demo membership lives only on this browser. The example league is opt-in.

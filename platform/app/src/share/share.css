@@ -28,3 +28,7 @@
 .cs15-invite input:checked::after{width:12px;height:7px;border:solid var(--ink);border-width:0 0 3px 3px;transform:translateY(-1px) rotate(-45deg)}
 @media(prefers-reduced-motion:no-preference){.cs15-invite input::before{transition:background-color .16s ease}}
 @media(forced-colors:active){.cs15-invite input{appearance:auto}}
+.cs15-preview figcaption{user-select:all;line-height:1.45}
+.cs15-tip{font-size:13px;line-height:1.5;color:var(--ink-2)}
+.cs15-caption{border-top:var(--rule);padding-top:12px}
+.cs15-caption .btn{font-size:14px;white-space:normal;text-align:center;text-decoration:none}

@@ -1,13 +1,13 @@
-import {useRef, useState} from 'react';
+import {useRef, useState, useEffect} from 'react';
 import {KeyRound} from 'lucide-react';
 import {useLang} from '../i18n';
 import {inlineText} from '../i18n/inline';
 import {useOffline} from '../state/app';
-import {sheet, toast} from '../state/ui';
+import {sheet, toast, useUi} from '../state/ui';
 import {useWalletStore} from './wallet';
 import {passkeyError, type Passkey} from './passkeys';
 
-export function PasskeySettings() {
+export function PasskeySettings({onAdded}:{onAdded?:()=>void}={}) {
   const {lang,t} = useLang();
   const tr = inlineText(lang);
   const {address, authenticated, kind, ready, passkeys} = useWalletStore();
@@ -27,7 +27,11 @@ export function PasskeySettings() {
     setBusy(true);
     try {
       if (id) await active.passkeys.unlink!(id);
-      else await active.passkeys.link();
+      else {
+        await active.passkeys.link();
+        if (useWalletStore.getState().address !== address) return;
+        onAdded?.();
+      }
       toast(id ? tr('패스키 연결을 해제했어요.','Passkey removed.','パスキーの連携を解除しました。','Đã hủy liên kết khóa truy cập.')
         : tr('패스키를 추가했어요. 다음부터 패스키로 로그인할 수 있어요.','Passkey added. You can use it next time you sign in.','パスキーを追加しました。次回からパスキーでログインできます。','Đã thêm khóa truy cập. Bạn có thể dùng khóa này cho lần đăng nhập sau.'));
     } catch (error) {
@@ -74,8 +78,47 @@ export function PasskeySettings() {
               aria-label={remove+' · '+label} onClick={()=>confirm(key,[label,date].filter(Boolean).join(' · '))}>{remove}</button>}
       </div>;
     })}
-    <button type="button" id="passkey-add" className="btn btn-block" disabled={disabled} onClick={()=>void change()}>
+    <button type="button" id="passkey-add" className={onAdded?"btn btn-block btn-primary":"btn btn-block"} disabled={disabled} onClick={()=>void change()}>
       {busy && <span className="spin"/>}{tr('패스키 추가','Add a passkey','パスキーを追加','Thêm khóa truy cập')}
     </button>
   </div>;
+}
+
+const seen = new Set<string>();
+
+// This sheet only offers setup. The platform prompt always requires an explicit tap.
+export function PasskeyOffer() {
+  const {ready, authenticated, kind, address, passkeys} = useWalletStore();
+  const offline = useOffline();
+  const occupied = useUi(s=>!!s.sheet);
+  const {lang}=useLang();
+  const label=inlineText(lang)('패스키 설정','Set up a passkey','パスキー設定','Thiết lập khóa truy cập');
+  const key = ready && authenticated && kind==='privy' && address && passkeys?.items.length===0
+    ? 'cjp.passkey.seen.v1.'+address.toLowerCase() : '';
+  const own = useRef<JSX.Element>();
+  useEffect(()=>{
+    if (!key || offline || occupied || seen.has(key)) return;
+    try { if (localStorage.getItem(key)) return; } catch { /* memory fallback */ }
+    const timer = setTimeout(()=>{
+      if (sheet.isOpen() || seen.has(key)) return;
+      const close = ()=>{ if (own.current && useUi.getState().sheet?.content===own.current) sheet.close(); };
+      own.current = <OfferBody close={close}/>;
+      seen.add(key);
+      try { localStorage.setItem(key,'1'); } catch { /* memory fallback */ }
+      sheet.open(own.current,{label});
+    },600);
+    return ()=>clearTimeout(timer);
+  },[key,offline,occupied,label]);
+  useEffect(()=>()=>{ if (own.current && useUi.getState().sheet?.content===own.current) sheet.close(true); },[key]);
+  return null;
+}
+
+function OfferBody({close}:{close:()=>void}) {
+  const tr = inlineText(useLang().lang);
+  return <>
+    <h2>{tr('다음부터 더 간편하게 로그인할까요?','Want a faster way to sign in?','次回からもっと手軽にログインしませんか？','Bạn muốn đăng nhập nhanh hơn lần sau không?')}</h2>
+    <PasskeySettings onAdded={close}/>
+    <p className="sheet-lead">{tr('나중에 설정에서 패스키를 추가해도 돼요.','You can also add a passkey later in Settings.','あとで設定からも追加できます。','Bạn cũng có thể thêm khóa truy cập sau trong phần Cài đặt.')}</p>
+    <button type="button" className="btn btn-ghost btn-block" onClick={close}>{tr('나중에','Maybe later','あとで','Để sau')}</button>
+  </>;
 }

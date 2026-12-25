@@ -1,3 +1,4 @@
+import {challengeReturn} from '../friends/challenge';
 import {logoutPush} from '../push/client';
 import { inlineText } from '../i18n/inline';
 // A1 Log in, the cover of the paper (platform/design-variants/paper/login.html): email (allow listed providers, typo help), the six digit code, then
@@ -131,7 +132,12 @@ export default function Login() {
           return;
         }
         if(fromSite){location.replace('/launch/?lang='+lang);return}
-        nav(sp.has('topics')?'/?topics=1':'/',{replace:true});
+        if((loc.state as {from?:string}|null)?.from==='/operations'){
+          nav('/operations?topics=1&auth=privy',{replace:true});
+          return;
+        }
+        const challenge = challengeReturn((loc.state as {from?:string}|null)?.from);
+        nav(challenge ?? (sp.has('topics')?'/?topics=1':'/'),{replace:true});
         return;
       }
       await sleep(fromPreset || CONFIG.mockApi ? 900 : 0);

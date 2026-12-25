@@ -16,10 +16,12 @@ export function mark(row: Pick<ResultRow,'choice'|'outcome'|'answer'>): Mark {
   return row.outcome === 'miss' ? 'miss' : 'hit';
 }
 export function publicScore(day: ResultDay): Score {
-  const marks = day.rows.map(mark);
+  return scoreForMarks(new Date(day.dayId*86400000).toISOString().slice(0,10),day.rows.map(mark));
+}
+export function scoreForMarks(date:string,marks:Mark[]):Score {
   const count = (m:Mark) => marks.filter(x=>x === m).length;
   return {
-    date: new Date(day.dayId*86400000).toISOString().slice(0,10),
+    date,
     marks, correct: count('hit'), decided: count('hit') + count('miss'), waiting: count('wait'),
   };
 }
@@ -32,4 +34,12 @@ export function summary(score:Score, lang: Lang) {
   if (lang === 'vi') return `Đúng ${correct}/${decided} câu đã có kết quả` + (waiting ? `, còn ${waiting} câu đang chờ` : '');
   return lang === 'ko' ? `판정된 ${decided}문제 중 ${correct}문제 적중` + (waiting ? `, ${waiting}문제 대기 중` : '') :
     `${correct} of ${decided} resolved predictions correct` + (waiting ? `, ${waiting} pending` : '');
+}
+
+// Text exports are always anonymous, independently of the image's invite-code toggle.
+export function shareText(score:Score, lang:Lang){
+  return 'COJAM · '+score.date+' · '+summary(score,lang);
+}
+export function xIntent(score:Score,lang:Lang){
+  return 'https://twitter.com/intent/tweet?'+new URLSearchParams({text:shareText(score,lang)});
 }

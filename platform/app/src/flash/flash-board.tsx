@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { Lang } from '../i18n/langs';
 
 import type { FlashCopy } from './flash-copy';
+import {inlineText} from '../i18n/inline';
 import { fill } from './flash-copy';
 import { fmtInt, fmtPct, fmtPrice, fmtSigned } from './flash-format';
 import { change, flipBlock, flipPreview, opposite, payoutFor, STAKE_CHIPS } from './flash-math';
@@ -44,11 +45,14 @@ export type StakeChoice = { value: number; setValue: (value: number) => void };
 
 type ActionProps = { game: FlashGame; value: number; asset: FlashAsset; ready: boolean };
 
+function overCap(config:{dailyStakeCapPerUser:number;spentStake?:number},value:number){
+  return config.dailyStakeCapPerUser>0 && (config.spentStake??0)+value>config.dailyStakeCapPerUser;
+}
 export function DirectionButtons({ game, value, asset, ready }: ActionProps) {
   const { enabled, minStake, maxStake } = game.config!;
   const pending = game.pending(asset.id);
   const valid = value >= minStake && value <= maxStake;
-  const blocked = !ready || !enabled || !valid || game.full || !!pending ||
+  const blocked = game.config!.paused || overCap(game.config!,value) || !ready || !enabled || !valid || game.full || !!pending ||
     !!game.views[asset.id] || value > (game.balance ?? 0);
   return <div className="fm-actions">
     {(['UP','DOWN'] as const).map(dir => {
@@ -85,7 +89,10 @@ export function StakeField({ game, t, lang, value, setValue, multi }: StakeProps
   const label = t.stake;
   const ceiling = Math.max(min, Math.min(max, balance));
   const slider = Math.max(min, Math.min(ceiling, value));
-  const message = game.full ? fill(t.limit, { n: config.maxConcurrentPerUser }) : value > balance ? t.insufficient : '';
+  const tr=inlineText(lang);
+  const message = config.paused ? tr('신규 참여 일시 중지','New picks paused','新規参加は一時停止中です','Tạm dừng lượt chơi mới')
+    : overCap(config,value) ? tr('하루 참여 한도를 초과해요.','Over your daily limit','1日の上限を超えます','Vượt hạn mức trong ngày')
+    : game.full ? fill(t.limit, { n: config.maxConcurrentPerUser }) : value > balance ? t.insufficient : '';
 
   const step = (by: number) => setValue(Math.max(min, Math.min(max, value + by)));
   return (

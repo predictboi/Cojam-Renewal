@@ -1,3 +1,4 @@
+import {current} from './controls.mjs';
 import {createPush} from './push.mjs';
 import {checkPolicy} from './policy-check.mjs';
 import {review} from './source-review.mjs';
@@ -56,7 +57,7 @@ createServer({headersTimeout:15000,requestTimeout:30000,connectionsCheckingInter
   if(policyCheck&&req.method==='GET'&&req.url==='/qa/daily/policy')return reply(200,JSON.stringify(policyCheck),'application/json');
   if(dailyCheck&&req.method==='GET'&&req.url==='/qa/daily/verification')return reply(200,JSON.stringify(dailyCheck()),'application/json');
   if(liveCheck&&req.method==='GET'&&req.url==='/qa/extra/verification')return reply(200,JSON.stringify(liveCheck()),'application/json');
-  if(req.url==='/qa/extra'||req.url==='/qa/extra/status')return extraRequest(extra,activeRounds,req,reply,flash,push);
+  if(req.url==='/qa/extra'||req.url==='/qa/extra/status')return extraRequest(extra,activeRounds,req,reply,flash,push,()=>world?.history()??[]);
   if(!['GET','HEAD'].includes(req.method))return reply(405);
   if(req.url.startsWith('/.well-known/'))return associations.serve(req,reply);
   try{
@@ -120,6 +121,10 @@ createServer({headersTimeout:15000,requestTimeout:30000,connectionsCheckingInter
     visible??=store.current();
     extra=database('/var/data/extra-v1.sqlite');
     world=launchWorld(s=>reconcile(extra,()=>snapshot(s),Date.now(),s.id));
+    const put=extra.prepare('INSERT OR IGNORE INTO pick_topics VALUES(?,?)');
+    for(const row of world.history().filter(x=>/^world-/.test(x.id)).slice(0,31)){
+      world.find(row.id)?.round?.markets?.forEach((m,i)=>put.run(row.id+'#'+i,m.category??'other'));
+    }
     dailyCheck=launchDailyCheck(world);
     policyCheck={status:'checking'};
     void checkPolicy().then(r=>{policyCheck=r}).catch(()=>{policyCheck={status:'failed'}});
@@ -139,10 +144,10 @@ createServer({headersTimeout:15000,requestTimeout:30000,connectionsCheckingInter
     flash=createFlash(extra);
     try{
       push=createPush(extra,activeRounds);
-      if(daily&&!fixture)setInterval(()=>push.tick().catch(()=>console.error('COJAM_PUSH retry')),20000).unref();
+      if(daily&&!fixture)setInterval(()=>current(extra).values.push&&push.tick().catch(()=>console.error('COJAM_PUSH retry')),20000).unref();
     }catch{console.error('COJAM_PUSH unavailable')}
     if(daily&&!fixture&&!process.env.FLASH_HL_INFO_URL)flash.watchCharts();
-    const sweep=()=>{try{flash.tick()}catch{console.error('COJAM_FLASH settlement retry')}};
+    const sweep=()=>flash.sweep().catch(()=>console.error('COJAM_FLASH settlement retry'));
     sweep();
     setInterval(sweep,500).unref();
   }

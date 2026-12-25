@@ -19,7 +19,7 @@ function credential(){
 }
 export type Journal={referral?:{registered:number;inviter:string|null;week:number};points:number;revision:number;converted:number;spentToday:number;verified:boolean;
   answers:number[];entries:{id:string;at:number;amount:number}[]};
-export type Balance=Journal&{enabled:boolean;newest:number|null};
+export type Balance=Journal&{operator?:boolean;dailyOpen?:boolean;enabled:boolean;newest:number|null};
 const records=new Map<string,Journal>();
 export function journal(){return records.get(account())}
 export function dailyAnswers(){
@@ -45,8 +45,9 @@ export async function post<T>(key:string,body:Record<string,unknown>,signal?:Abo
     if(!token||account()!==key)throw Error('401');
     headers.authorization='Bearer '+token;
   }
+  const timeout=AbortSignal.timeout(body.action==='weeklyCoach'?32000:12000);
   const res=await fetch('/qa/extra',{method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
-    signal:signal?AbortSignal.any([signal,AbortSignal.timeout(12000)]):AbortSignal.timeout(12000),
+    signal:signal?AbortSignal.any([signal,timeout]):timeout,
     headers,body:JSON.stringify(payload)});
   if(account()!==key)throw Error('Account changed');
   if(!res.ok)throw Error(String(res.status));

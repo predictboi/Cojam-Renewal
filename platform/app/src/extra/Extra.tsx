@@ -63,14 +63,16 @@ export function Extra(){
   },[feed?.now]);
   if(!feed)return failed?<button className="ex-retry" onClick={()=>void retry()}>{tr('추가 예측 다시 불러오기','Retry extra predictions','追加予想を再読み込み','Tải lại dự đoán thêm')}</button>:<div className="skel ex-wait" aria-busy="true"/>;
   const {items,stats}=feed;
+  const {limit,tiers,enabled}=feed.extraPolicy??{limit:24,tiers:[15,10,5],enabled:true};
+  const bands=[1,6,11].filter(n=>n<=limit).map((n,i)=>n+'–'+Math.min([5,10,limit][i],limit)+' · '+tiers[i]+'P');
   const available=items.filter(q=>!q.choice&&q.closes>time&&stats.nextReward);
   const history=items.filter(q=>q.choice).sort((a,b)=>b.picked-a.picked);
   const q=available.find(m=>m.id===selected)??available[0];
   const text=q?.text[lang];
   async function pick(side:1|2){
     if(busy || !q || q.closes<=time)return;
-    const result=await send('pick',{id:q.id,side});
-    if(!result)return;
+    const result=await send('pick',{id:q.id,side,expectedReward:stats.nextReward});
+    if(!result){void retry();return;}
     const more=result.stats.nextReward&&result.items.some(m=>!m.choice&&m.closes>result.now);
     select('');
     setTime(result.now);
@@ -89,7 +91,7 @@ export function Extra(){
       </button>
     </div>
     <div className="ex-line ex-next">
-      <span>{tr('오늘 참여','Today','今日の参加','Hôm nay')} <b>{stats.today}/24</b> · +{stats.earned}P</span>
+      <span>{tr('오늘 참여','Today','今日の参加','Hôm nay')} <b>{stats.today}/{limit}</b> · +{stats.earned}P</span>
       <span><Icon name="clock" size={16}/>{tr('다음 확인','Next check','次の更新','Cập nhật sau')} <b>{remaining(feed.next)}</b></span>
     </div>
     <Seg<'open'|'mine'> label={title} value={page} onChange={v=>{setPage(v);open('')}} items={[
@@ -116,13 +118,15 @@ export function Extra(){
       {available.length>1&&<button className="ex-expand" disabled={busy} onClick={()=>select(available[(available.indexOf(q)+1)%available.length].id)}>
         {tr('다른 문제 보기','See another question','別の問題を見る','Xem câu khác')} {available.indexOf(q)+1}/{available.length}
       </button>}
-    </SwipeCard>:<p className="ex-empty">{stats.today>=24?tr('오늘 24문제를 모두 풀었어요.','You’ve made all 24 extra picks today.','今日の24問が完了しました。','Đã hoàn thành 24 câu hôm nay.'):
+    </SwipeCard>:<p className="ex-empty">{!enabled?tr('지금은 새 예측을 받지 않아요.','New picks are paused.','新規の受付を停止中です。','Tạm dừng nhận dự đoán mới.'):stats.today>=limit?tr('오늘 참여할 수 있는 문제를 모두 풀었어요.','You’ve reached today’s limit.','本日の参加上限に達しました。','Bạn đã đạt giới hạn hôm nay.'):
       tr('지금은 풀 수 있는 문제가 없어요. 매시 정각에 새로 낼 문제가 있는지 확인해요.','No questions are open right now. We check for new ones every hour.','現在受付中の問題はありません。毎時、出典を確認して追加します。','Chưa có câu hỏi mở. Mỗi giờ chúng tôi kiểm tra và thêm sự kiện đã xác minh.')}</p>}
     <details><summary>{tr('참여와 보상 안내','How rewards work','参加と報酬','Quy tắc nhận điểm')}</summary>
-      <p>{tr('오늘 답한 순서에 따라 맞힌 문제마다 포인트를 받아요. 첫 5문제는 각 15P, 6~10번째는 각 10P, 11~24번째는 각 5P예요. 하루 최대 195P까지 받을 수 있고, 한국 시간 자정에 다시 시작해요. 결과 확인 예정 시각에서 24시간이 지나도 결과를 확인할 수 없으면 해당 문제는 무효예요.',
-      'Rewards depend on the order you answer. Each correct pick earns 15P for your first 5 questions, 10P for questions 6–10 and 5P for questions 11–24. You can earn up to 195P a day. The count resets at midnight KST. If we can’t verify a result within 24 hours of the expected time, we void that question.',
-      '毎日0時（日本時間）から参加順に1〜5問目は15P、6〜10問目は10P、以降は5P。的中で1日最大195P。判定予定から24時間確認できない場合は無効です。',
-      'Mỗi câu đoán đúng được 15P cho 5 câu đầu, 10P cho 5 câu tiếp theo và 5P từ câu thứ 11. Mỗi ngày bạn nhận tối đa 195P. Lượt chơi được tính lại lúc 0 giờ (giờ Hàn Quốc). Câu hỏi sẽ bị hủy nếu sau 24 giờ kể từ giờ dự kiến vẫn chưa có kết quả.')}</p>
+      <p>{tr('오늘 참여한 순서에 따른 문제당 적중 보상','Reward per correct pick in the order played today','本日の参加順に応じた1問あたりの的中ポイント','Điểm cho mỗi câu đúng theo thứ tự tham gia hôm nay')}</p>
+      {bands.map(b=><p key={b}>{b}</p>)}
+      <p>{tr('한국 시간 자정에 다시 시작해요. 판정 예정 시각에서 24시간이 지나도 확인할 수 없으면 무효예요.',
+        'Resets at midnight KST. A question is void if still unverified 24 hours after its expected result.',
+        '毎日0時にリセットされます。判定予定から24時間以内に確認できなければ無効です。',
+        'Đặt lại lúc 0 giờ Hàn Quốc. Câu hỏi bị hủy nếu quá 24 giờ kể từ giờ dự kiến mà vẫn chưa xác minh được kết quả.')}</p>
     </details>
   </section>;
 }

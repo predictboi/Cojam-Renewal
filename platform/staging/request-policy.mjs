@@ -3,8 +3,9 @@
 const asset = ['asset','amount','requestId','revision'];
 const reaction = ['id','thread','n'];
 const fields = {
-  balance:[], history:[], daily:['slot','side'], join:['answers','thread'], feed:['thread'],
-  pick:['id','thread','side'], notice:['id','thread','enabled'], comment:['id','thread','text'],
+  performance:['lang'],weeklyCoach:['lang'],friendRoom:[],friendCreate:[],friendJoin:['code'],friendLeave:[],
+  opsIdentity:[],operations:[],opsSave:['revision','note','changes'],balance:[], history:[], daily:['slot','side'], join:['answers','thread'], feed:['thread'],
+  pick:['id','thread','side','expectedReward'], notice:['id','thread','enabled'], comment:['id','thread','text'],
   like:reaction, unlike:reaction, delete:reaction, report:reaction,
   missions:[], missionVisit:['kind'], missionClaim:['key'],
   invite:[], inviteLookup:['code'], inviteRedeem:['code'],

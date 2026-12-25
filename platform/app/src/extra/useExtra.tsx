@@ -13,10 +13,16 @@ export type Detail={id:string;count:number;yes:number;series:[number,number][];c
   opinion:(Localized<string>&{side:'yes'|'no'})|null};
 export type Item=Detail&{text:Localized<QText>;category:Market['category'];symbol:string;source:string;key?:string;coin?:string;c?:string;variant?:number;
   opened:number;picked:number;closes:number;due:number;choice:number|null;reward:number;answer:null|number;amount:number;value?:number;winner?:string;goals?:number;homeScore?:number;awayScore?:number};
-type Feed={points:number;now:number;next:number;enabled:boolean;daily:Detail[];items:Item[];
+type Feed={extraPolicy?:{limit:number;tiers:number[];enabled:boolean};points:number;now:number;next:number;enabled:boolean;daily:Detail[];items:Item[];
   stats:{today:number;total:number;decided:number;hits:number;earned:number;nextReward:number}};
 
 
+// ExtraSync owns polling. Passive readers share the same account-scoped snapshot.
+export function useQAInfo(){
+  const key=useWalletStore(()=>account());
+  return useQuery<Balance>({queryKey:['extraBalance',key],enabled:false,
+    queryFn:({signal})=>post<Balance>(key,{action:'balance'},signal)}).data;
+}
 export function ExtraSync(){
   const auth=useWalletStore(s=>s.authenticated);
   const key=useWalletStore(()=>account());

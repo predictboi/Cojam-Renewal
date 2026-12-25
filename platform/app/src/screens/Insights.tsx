@@ -13,6 +13,8 @@ import { usePreset } from '../state/app';
 import { Shell } from '../ui/kit';
 import { reportFor, score, tiers, type PickResult } from '../insights/report';
 import '../insights/styles.css';
+import {QA_ROUND} from '../api/mock/qaRound';
+import {PersonalReport} from '../insights/PersonalReport';
 
 type Evidence = { marketId: string; answer: string; summary: string; briefing?: Localized<string>; quote: string; url: string };
 type Report = ReturnType<typeof reportFor>;
@@ -143,7 +145,7 @@ export default function Insights() {
       <Link to={path('')} aria-current={!showReport ? 'page' : undefined}>{tr('AI 브리핑','AI briefing','AI分析','Bản tin AI')}</Link>
       <Link to={path('report')} aria-current={showReport ? 'page' : undefined}>{tr('내 성적표','My report','成績表','Thành tích')}</Link>
     </nav>
-    {loading ? <div className="in-load" role="status" aria-label={tr('불러오는 중','Loading','読み込み中','Đang tải')}><i/><i/><i/></div>
+    {showReport && QA_ROUND ? <PersonalReport/> : loading ? <div className="in-load" role="status" aria-label={tr('불러오는 중','Loading','読み込み中','Đang tải')}><i/><i/><i/></div>
       : results.isError && !results.data ? <section className="in-list"><p>{tr('결과를 불러오지 못했어요.','Unable to load results.','結果を読み込めませんでした。','Không thể tải kết quả.')}</p><button onClick={() => void results.refetch()}>{tr('다시 시도','Try again','再試行','Thử lại')}</button></section>
       : !report.settled.length ? <section className="in-list"><h2>{tr('아직 확정된 결과가 없어요','No results yet','確定した結果はまだありません','Chưa có kết quả')}</h2><p>{tr('참여한 예측의 결과가 나오면 여기서 확인할 수 있어요.','You’ll see your results here as soon as they’re confirmed.','予想の結果が確定すると、ここに表示されます。','Kết quả sẽ hiện ở đây sau khi được xác nhận.')}</p><Link to="/">{tr('오늘의 예측','Today’s picks','今日の予想','Dự đoán hôm nay')}</Link></section>
       : showReport ? <Performance report={report}/> : <Briefing report={report}/>}

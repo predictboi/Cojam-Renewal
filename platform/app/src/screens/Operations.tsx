@@ -1,0 +1,198 @@
+import {useEffect,useState} from 'react';
+import {Link} from 'react-router-dom';
+import {useQuery,useMutation,useQueryClient} from '@tanstack/react-query';
+import {account,post} from '../api/mock/extraClient';
+import {useWalletStore} from '../wallet/wallet';
+import './operations.css';
+
+type Value=number|boolean;
+type Spec={label:string;group:string;value:Value;min?:number;max?:number;step?:number};
+type Diff={key:string;before:Value;after:Value};
+type Snapshot={
+  coachReady?:boolean;access:'viewer'|'owner';revision:number;now:number;
+  settings:Record<string,Spec>;values:Record<string,Value>;
+  audit:{at:number;rev:number;note:string;actor:string;diff:Diff[]}[];
+  daily:{date:string;participants:number;completed:number;users:number;picks:number;issued:number;spent:number;net:number;flashNet:number;missions:number}[];
+  ai:{used:number;generated:number};policy:{completionPoints:number;hitPoints:number;flashMission:number};
+  ledgers:{round:string;settled:number|null;submissions:number;hitPoints:number;completionPoints:number;rewardedHits:number;
+    expectedCompletions?:number;matchedCompletions?:number;completionCount?:number;
+    markets:{slot:number;rewardedHits:number;eligibleHits:number;matchedHits:number;hitPoints:number}[]}[];
+  ledgerIssues?:string[];blocked:string[];marketIssues:string[];unsettled:{waiting:number;late:number};
+};
+const fmt=(v:Value)=>typeof v==='boolean'?(v?'켜짐':'꺼짐'):v.toLocaleString('ko-KR');
+const stamp=(t:number)=>new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false});
+const tabs=['운영 현황','시스템 설정','변경 이력'] as const;
+
+function OperatorAccess({accountKey}:{accountKey:string}){
+  const [copied,setCopied]=useState(false);
+  const demo=accountKey==='demo';
+  const identity=useQuery({queryKey:['opsIdentity',accountKey],enabled:!demo&&accountKey!=='pending',
+    queryFn:({signal})=>post<{code:string}>(accountKey,{action:'opsIdentity'},signal),retry:false,gcTime:0});
+  if(demo||identity.isError)return <section>
+    <h2>로그인이 필요해요</h2><p>운영자로 사용할 코잼 계정으로 로그인하세요.</p>
+    <a className="btn btn-block" href="/operations?topics=1&auth=privy">코잼 계정으로 로그인</a>
+  </section>;
+  const code=identity.data?.code;
+  return <section>
+    <h2>운영자 등록 코드</h2>
+    <p>이 계정은 아직 운영자로 등록되지 않았어요. 권한을 요청할 때 아래 코드만 전달하세요. 비밀번호나 로그인 인증번호는 필요하지 않아요.</p>
+    {code?<><p><code style={{userSelect:'all'}}>{code}</code></p>
+      <button type="button" onClick={async()=>{
+        try{await navigator.clipboard.writeText(code);setCopied(true)}
+        catch{setCopied(false)}
+      }}>{copied?'복사했어요':'등록 코드 복사'}</button>
+      <p>복사가 안 되면 코드를 길게 눌러 복사하세요. 등록이 끝나면 위의 새로고침을 눌러 주세요.</p></>:<p>등록 코드 확인 중…</p>}
+  </section>;
+}
+
+export default function Operations(){
+  const key=useWalletStore(()=>account());
+  const client=useQueryClient();
+  const [tab,select]=useState<typeof tabs[number]>(tabs[0]);
+  const [notice,say]=useState('');
+  const [dirty,setDirty]=useState(false);
+  const canLeave=()=>!dirty||window.confirm('저장하지 않은 설정을 버릴까요?');
+  useEffect(()=>{
+    if(!dirty)return;
+    const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue=true};
+    window.addEventListener('beforeunload',warn);
+    return ()=>window.removeEventListener('beforeunload',warn);
+  },[dirty]);
+  const queryKey=['operations',key];
+  const q=useQuery({queryKey,enabled:key!=='pending',retry:false,gcTime:0,refetchOnWindowFocus:false,refetchOnReconnect:false,
+    queryFn:({signal})=>post<Snapshot>(key,{action:'operations'},signal)});
+  const store=useMutation({
+    mutationFn:(input:object)=>post<Snapshot>(key,{action:'opsSave',...input}),
+    onSuccess:d=>{
+      setDirty(false);
+      client.setQueryData(queryKey,d);
+      say('버전 '+d.revision+' 저장 완료');
+      select('변경 이력');
+      for(const name of ['extra','performance','extraBalance'])void client.invalidateQueries({queryKey:[name]});
+    },
+    onError:e=>say(e.message==='409'?'다른 변경이 먼저 저장됐어요. 새로고침 후 다시 확인해 주세요.':
+      e.message==='400'?'설정 범위와 변경 사유를 확인해 주세요.':'저장 결과를 확인할 수 없어요. 새로고침 후 이력을 확인해 주세요.'),
+  });
+  const d=q.data;
+  const denied=['401','403'].includes(q.error?.message??'');
+  async function refresh(){
+    if(!canLeave())return;
+    say('');
+    const result=await q.refetch();
+    if(result.isSuccess)setDirty(false);
+  }
+  return <div className="ops"><main>
+    <header><Link to="/profile" onClick={e=>{if(!canLeave())e.preventDefault()}}>설정으로 돌아가기</Link><b>COJAM · 스테이징</b></header>
+    <header><h1>운영자 대시보드</h1><button disabled={store.isPending||q.isFetching} onClick={()=>void refresh()}>새로고침</button></header>
+    {q.isError&&<p role="alert">{denied?'접근 권한이 없습니다.':d?'새로고침에 실패해 이전 자료를 표시합니다.':'현황을 불러오지 못했습니다.'}</p>}
+    {denied?<OperatorAccess key={key} accountKey={key}/>:!d?q.isError?null:<p>접근 권한 확인 중…</p>:<>
+      <p>{d.access==='owner'?'관리자':'조회 전용'} · 버전 {d.revision} · {stamp(d.now)} KST</p>
+      <nav>{tabs.map(t=><button key={t} disabled={store.isPending} aria-pressed={tab===t} onClick={()=>{select(t);say('')}}>{t}</button>)}</nav>
+      <div role="status">{notice}</div>
+      {tab===tabs[0]&&<Overview d={d}/>}
+      <div hidden={tab!==tabs[1]}>
+        <Editor key={key+d.revision+d.now} d={d} setDirty={setDirty} busy={store.isPending||q.isFetching} save={store.mutate} notice={notice}/>
+      </div>
+      {tab===tabs[2]&&<section><h2>최근 변경 20건</h2>
+        {!d.audit.length&&<p>아직 변경 이력이 없어요.</p>}
+        {d.audit.map(a=><article key={a.rev}><b>버전 {a.rev} · {stamp(a.at)}</b>
+          <p>{a.note} · 담당자 {a.actor}</p><Diffs d={d} diff={a.diff}/></article>)}</section>}
+    </>}
+  </main></div>;
+}
+
+function Overview({d}:{d:Snapshot}){
+  const today=d.daily[0];
+  const warnings=[...(d.ledgerIssues??[]),...d.blocked.map(r=>r+' 정산 보류'),...d.marketIssues.map(r=>r+' 지급 불일치'),
+    ...d.daily.filter(r=>r.net>=Number(d.values.warnPoints)).map(r=>r.date+' 순발행 기준 도달')];
+  if(d.unsettled.late)warnings.push('추가 문제 관측 지연 '+d.unsettled.late+'건');
+  return <>
+    <div className="ops-kpis">
+      {[['오늘 순발행',today?fmt(today.net)+'P':'—'],['예측 참여자',today?fmt(today.users)+'명':'—'],
+        ['데일리 완료율',today?.participants?Math.round(today.completed/today.participants*100)+'%':'—'],
+        ['추가 문제 대기',d.unsettled.waiting+'건']].map(([label,value])=><section key={label}>{label}<strong>{value}</strong></section>)}
+    </div>
+    <section><h2>확인할 항목 · {warnings.length}</h2>
+      {warnings.length?warnings.map(w=><p className="ops-danger" key={w}>{w}</p>):<p>현재 집계에서 경보 기준에 해당하는 항목이 없어요.</p>}
+      {d.coachReady===false&&<p>AI 제공자 연결이 필요해요. 연결 전에는 집계 기반 리포트만 제공돼요.</p>}
+      <p>오늘 AI 리포트 요청 {d.ai.used} / {d.values.aiDailyCap}건 · 생성 {d.ai.generated}건</p>
+    </section>
+    <section><h2>최근 7일 순발행</h2>
+      <p>하루 주의 기준 {fmt(d.values.warnPoints)}P · 오늘은 현재 시각까지 집계합니다.</p>
+      {today?<NetTrend rows={d.daily} limit={Number(d.values.warnPoints)}/>:<p>집계할 기록이 없어요.</p>}
+    </section>
+    <section><h2>최근 7일 포인트와 참여</h2>
+      <div className="ops-scroll" role="region" tabIndex={0} aria-label="7일 포인트와 참여 내역, 가로로 스크롤 가능"><table><thead><tr>{['날짜','참여자','예측 수','완료 / 데일리 참여','발행 P','차감 P','순발행 P','플래시 순액 P','별도 미션 P'].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
+        <tbody>{d.daily.map(r=><tr key={r.date}><td>{r.date.slice(5)}</td><td>{fmt(r.users)}</td><td>{fmt(r.picks)}</td><td>{fmt(r.completed)} / {fmt(r.participants)}</td>
+          {[r.issued,r.spent,r.net,r.flashNet,r.missions].map((n,i)=><td key={i}>{fmt(n)}</td>)}</tr>)}</tbody></table></div>
+      <p>참여자는 데일리·추가 예측 기준입니다. 순발행은 포인트 원장의 발행액에서 차감액을 뺀 값으로 플래시를 포함합니다. 미션 보너스는 별도 집계합니다.</p>
+    </section>
+    <section><h2>데일리 정산</h2><p>오늘 정책 · 5문제 완료 {d.policy.completionPoints}P · 적중당 {d.policy.hitPoints}P</p>
+      {!d.ledgers.length&&<p>집계할 기록이 없어요.</p>}
+      {d.ledgers.map(r=><details key={r.round}><summary>{r.round.slice(6)} · {r.settled?'정산 완료':r.markets.length+'/5 확정'} · 적중 {fmt(r.hitPoints)}P</summary>
+        <p>제출 {fmt(r.submissions)}건 · 완료 보너스 {fmt(r.completionPoints)}P · 적중 지급 {fmt(r.rewardedHits)}건</p>
+        {r.expectedCompletions!=null&&<p>완료 대상 {fmt(r.expectedCompletions)}명 · 금액 일치 {fmt(r.matchedCompletions??0)}명 · 지급 {fmt(r.completionCount??0)}건</p>}
+        <p>문제별 적중 대상 / 금액 일치 / 지급 건수</p>
+        {r.markets.map(m=><div className="ops-pair" key={m.slot}><b>문제 {m.slot+1}</b><span>{m.eligibleHits} / {m.matchedHits} / {m.rewardedHits} · {fmt(m.hitPoints)}P</span></div>)}
+      </details>)}</section>
+  </>;
+}
+function NetTrend({rows,limit}:{rows:Snapshot['daily'];limit:number}){
+  const max=Math.max(0,...rows.map(r=>r.net));
+  const min=Math.min(0,...rows.map(r=>r.net));
+  const span=max-min||1;
+  const zero=-min/span*100;
+  return <ol className="ops-trend">
+    {[...rows].reverse().map(r=><li key={r.date} data-limit={r.net>=limit}>
+      <time dateTime={r.date}>{r.date.slice(5)}</time>
+      <span className="ops-track" aria-hidden="true">
+        <i style={{left:zero+'%'}}/>
+        {r.net!==0&&<span style={{left:Math.min(zero,(r.net-min)/span*100)+'%',width:Math.abs(r.net)/span*100+'%'}}/>}
+      </span>
+      <b>{r.net>=limit?'주의 · ':''}{fmt(r.net)}P</b>
+    </li>)}
+  </ol>;
+}
+
+function Diffs({d,diff}:{d:Snapshot;diff:Diff[]}){
+  return <>{diff.map(x=><div key={x.key} className="ops-pair"><span>{d.settings[x.key]?.label??x.key}</span><b>{fmt(x.before)} → {fmt(x.after)}</b></div>)}</>;
+}
+
+function Editor({d,save,busy,notice,setDirty}:{d:Snapshot;setDirty:(dirty:boolean)=>void;save:(v:object)=>void;busy:boolean;notice:string}){
+  const [values,set]=useState(d.values);
+  const [note,why]=useState('');
+  const [review,show]=useState(false);
+  const readonly=d.access!=='owner';
+  const specs=Object.entries(d.settings);
+  const diff=specs.filter(([k])=>values[k]!==d.values[k]).map(([key])=>({key,before:d.values[key],after:values[key]}));
+  const unsaved=diff.length>0||note.length>0;
+  useEffect(()=>setDirty(unsaved),[unsaved,setDirty]);
+  const invalid=values.minStake>values.maxStake||!!values.dailyStakeCapPerUser&&values.dailyStakeCapPerUser<values.maxStake
+    ||values.extraFirst<values.extraNext||values.extraNext<values.extraTail;
+  const preview=(patch:Record<string,Value>)=>{set({...d.values,...patch});show(false);why('')};
+  return <form onSubmit={e=>{e.preventDefault();if(!invalid&&diff.length)show(true)}}>
+    <p>변경은 저장 후 신규 참여에 적용됩니다. 진행 중인 플래시와 확정된 보상 조건은 유지됩니다. 로그인 권한, 결제 키, 데일리 지급 정책은 여기서 변경할 수 없습니다.</p>
+    <fieldset disabled={busy||readonly||review}>
+      {[...new Set(specs.map(([,s])=>s.group))].map(group=><section key={group}><h2>{group}</h2>
+        {specs.filter(([,s])=>s.group===group).map(([key,s])=><label className="ops-pair" key={key}>
+          <span>{s.label}{s.min!=null&&<small>{fmt(s.min)} ~ {fmt(s.max!)} · 단위 {s.step}</small>}</span>
+          {typeof s.value==='boolean'?<input type="checkbox" role="switch" checked={!!values[key]} onChange={e=>set({...values,[key]:e.target.checked})}/>
+           :<input type="number" required min={s.min} max={s.max} step={s.step} value={Number.isNaN(values[key])?'':Number(values[key])} onChange={e=>set({...values,[key]:e.target.valueAsNumber})}/>}
+        </label>)}</section>)}
+      {!readonly&&<footer>
+        <button type="button" onClick={()=>preview({})}>수정 취소</button>
+        {d.audit[0]&&<button type="button" onClick={()=>preview(Object.fromEntries(d.audit[0].diff.map(x=>[x.key,x.before])))}>직전 버전 불러오기</button>}
+        <button type="button" onClick={()=>preview(Object.fromEntries(specs.map(([key,s])=>[key,s.value])))}>기본값 불러오기</button>
+        {invalid&&<p role="alert">최소·최대·일일 한도와 추가 예측 보상 내림차순을 확인해 주세요.</p>}
+        <button type="submit" className="ops-main" disabled={invalid||!diff.length}>변경 {diff.length}건 검토</button>
+      </footer>}
+    </fieldset>
+    {review&&!readonly&&<section><h2>적용할 설정 확인</h2><Diffs d={d} diff={diff}/>
+      <label>변경 사유<input autoFocus type="text" maxLength={140} value={note} placeholder="4자 이상, 개인정보 제외" onChange={e=>why(e.target.value)}/></label>
+      <p role="status">{notice}</p>
+      <footer><button type="button" disabled={busy} onClick={()=>show(false)}>다시 수정</button>
+        <button type="button" className="ops-main" disabled={busy||note.trim().length<4} onClick={()=>save({
+          revision:d.revision,note:note.trim(),changes:Object.fromEntries(diff.map(x=>[x.key,x.after]))})}>변경 적용</button></footer>
+    </section>}
+  </form>;
+}

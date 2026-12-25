@@ -3,6 +3,8 @@ import {ExtraSync} from './extra/useExtra';
 import Flash from './flash/Flash';
 import { QA_ROUND, FLASH_ENABLED, qaSource } from './api/mock/qaRound';
 import { QaPlay, QaStyles } from './api/mock/QaStage';
+import {PasskeyOffer} from './wallet/PasskeySettings';
+import Operations from './screens/Operations';
 import Insights from "./screens/Insights";
 import Missions from "./screens/Missions";
 import Oracle from "./screens/Oracle";
@@ -116,11 +118,13 @@ function Guard({ children }: { children: ReactNode }) {
   }, [w.authenticated, w.address]);
   useEffect(() => { if (cfg.data && w.authenticated && keyOk) { setChainConfig(cfg.data); startPlay(cfg.data); } }, [cfg.data, w.authenticated, keyOk]);
   if (!w.ready) return null;
-  if (!w.authenticated) return <Navigate to="/login" replace state={{ from: loc.pathname }} />;
-  if (!w.address) return <Navigate to="/login?setup=1" replace />;
+  const from = loc.pathname === '/friends' && /^#challenge=[A-F0-9]{10}$/i.test(loc.hash)
+    ? loc.pathname + loc.hash : loc.pathname;
+  if (!w.authenticated) return <Navigate to="/login" replace state={{ from }} />;
+  if (!w.address) return <Navigate to="/login?setup=1" replace state={{from}} />;
   if (keyOk === null) return null;
-  if (!keyOk || me.data?.registration === 'pending') return <Navigate to="/login?setup=1" replace />;
-  return <>{children}</>;
+  if (!keyOk || me.data?.registration === 'pending') return <Navigate to="/login?setup=1" replace state={{from}} />;
+  return <>{children}{me.isSuccess && !['/profile','/operations'].includes(loc.pathname) && <PasskeyOffer/>}</>;
 }
 
 export function App() {
@@ -177,6 +181,7 @@ export function App() {
       <Route path="/convert" element={<Guard>{QA_ROUND ? <Navigate to="/wallet" replace/> : <Convert />}</Guard>} />
       <Route path="/deposit" element={<Guard>{QA_ROUND ? <Navigate to="/wallet" replace/> : <Deposit />}</Guard>} />
       <Route path="/withdraw" element={<Guard><Withdraw /></Guard>} />
+      {QA_ROUND && <Route path="/operations" element={<Guard><Operations/></Guard>} />}
       <Route path="/profile" element={<Guard><Profile /></Guard>} />
       <Route path="/rewards" element={<Guard><Rewards /></Guard>} />
       <Route path="/insights" element={<Guard><Insights /></Guard>} />
