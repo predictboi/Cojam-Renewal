@@ -1,0 +1,345 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		004901C75A169EA7356EBBF4 /* Daily.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = E43135514979F23AC1D9B5A6 /* Daily.swift */;
+		};
+		ACFB7FF14321E0D8BC7AEAD7 /* Deployment.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = A6E33030E4FAA9A7166A5C4D /* Deployment.swift */;
+		};
+		65A96169084FB96D6CBC424C /* Browser.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 1D75C574D486469E9A10F544 /* Browser.swift */;
+		};
+		5566A979F96E85BB95FEB5FA /* CojamApp.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = A43FCB76830C122C43AB433A /* CojamApp.swift */;
+		};
+		76B5EC0FDB3E23A325DF1A7D /* DailyReader.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 47C1590F9B9F6FA837C19BE8 /* DailyReader.swift */;
+		};
+		67DE6A7FC00F6575CF2A3A68 /* ReaderStore.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = D4D29BA9F3DDA301F5168181 /* ReaderStore.swift */;
+		};
+		6DA1DA42B789AB282292C46C /* Assets.xcassets in Resources */ = {
+			isa = PBXBuildFile;
+			fileRef = 5600091E76D0DFD5974C2BE5 /* Assets.xcassets */;
+		};
+		69A190A84D11D05E8188CB3D /* InfoPlist.strings in Resources */ = {
+			isa = PBXBuildFile;
+			fileRef = FD303EEBAD6353E42980EDB9 /* InfoPlist.strings */;
+		};
+		07E5B7C2E812535002E72226 /* Localizable.strings in Resources */ = {
+			isa = PBXBuildFile;
+			fileRef = EEE4853D693E5A2BAB74E745 /* Localizable.strings */;
+		};
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		E43135514979F23AC1D9B5A6 /* Daily.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Daily.swift;
+			sourceTree = "<group>";
+		};
+		A6E33030E4FAA9A7166A5C4D /* Deployment.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Deployment.swift;
+			sourceTree = "<group>";
+		};
+		1D75C574D486469E9A10F544 /* Browser.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Browser.swift;
+			sourceTree = "<group>";
+		};
+		A43FCB76830C122C43AB433A /* CojamApp.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = CojamApp.swift;
+			sourceTree = "<group>";
+		};
+		47C1590F9B9F6FA837C19BE8 /* DailyReader.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = DailyReader.swift;
+			sourceTree = "<group>";
+		};
+		D4D29BA9F3DDA301F5168181 /* ReaderStore.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = ReaderStore.swift;
+			sourceTree = "<group>";
+		};
+		C8337FC703CF92938AAD6071 /* Build.xcconfig */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.xcconfig;
+			path = Build.xcconfig;
+			sourceTree = "<group>";
+		};
+		E449653AEB58EBB1A04ADD13 /* Info.plist */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = Info.plist;
+			sourceTree = "<group>";
+		};
+		C224AD96FDFD1DD4A2DE58CF /* Cojam.entitlements */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.entitlements;
+			path = Cojam.entitlements;
+			sourceTree = "<group>";
+		};
+		5600091E76D0DFD5974C2BE5 /* Assets.xcassets */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder.assetcatalog;
+			path = Assets.xcassets;
+			sourceTree = "<group>";
+		};
+		CACB7699053DFC2F99E77687 /* en InfoPlist.strings */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.strings;
+			name = en;
+			path = en.lproj/InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+		11B22E16DF00225EB122D294 /* ko InfoPlist.strings */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.strings;
+			name = ko;
+			path = ko.lproj/InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+		B854440A65AA4E52F10E6F1B /* ja InfoPlist.strings */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.strings;
+			name = ja;
+			path = ja.lproj/InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+		069D74FD7E36F9BF32E6D926 /* vi InfoPlist.strings */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.strings;
+			name = vi;
+			path = vi.lproj/InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+		3345F5C2AC03A59CAD004C7F /* en Localizable.strings */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.strings;
+			name = en;
+			path = en.lproj/Localizable.strings;
+			sourceTree = "<group>";
+		};
+		6CFF7104B709C2DB8F33C447 /* ko Localizable.strings */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.strings;
+			name = ko;
+			path = ko.lproj/Localizable.strings;
+			sourceTree = "<group>";
+		};
+		8CD3CE30BC73BA93AEE623C4 /* ja Localizable.strings */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.strings;
+			name = ja;
+			path = ja.lproj/Localizable.strings;
+			sourceTree = "<group>";
+		};
+		60B2C490C596D2DF0A4BF2A3 /* vi Localizable.strings */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.strings;
+			name = vi;
+			path = vi.lproj/Localizable.strings;
+			sourceTree = "<group>";
+		};
+		AAD7FFBE8EA864D653B7E3FE /* Cojam.app */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = Cojam.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		D608D29FF8453AE9A6D3C789 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ( );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		6EC679F7A022D7E7BFA209B5 /* Root */ = {
+			isa = PBXGroup;
+			children = ( 494EE2C9653D6D11986BA0F3 /* Core */, FBEDFC737161EEB618BB9444 /* Cojam files */, 0F68038A9E22219574F063B8 /* Products */, );
+			sourceTree = "<group>";
+		};
+		FBEDFC737161EEB618BB9444 /* Cojam files */ = {
+			isa = PBXGroup;
+			children = ( 1D75C574D486469E9A10F544 /* Browser.swift */, A43FCB76830C122C43AB433A /* CojamApp.swift */, 47C1590F9B9F6FA837C19BE8 /* DailyReader.swift */, D4D29BA9F3DDA301F5168181 /* ReaderStore.swift */, 5600091E76D0DFD5974C2BE5 /* Assets.xcassets */, EEE4853D693E5A2BAB74E745 /* Localizable.strings */, FD303EEBAD6353E42980EDB9 /* InfoPlist.strings */, E449653AEB58EBB1A04ADD13 /* Info.plist */, C224AD96FDFD1DD4A2DE58CF /* Cojam.entitlements */, C8337FC703CF92938AAD6071 /* Build.xcconfig */, );
+			path = Cojam;
+			sourceTree = "<group>";
+		};
+		494EE2C9653D6D11986BA0F3 /* Core */ = {
+			isa = PBXGroup;
+			children = ( E43135514979F23AC1D9B5A6 /* Daily.swift */, A6E33030E4FAA9A7166A5C4D /* Deployment.swift */, );
+			path = Core;
+			sourceTree = "<group>";
+		};
+		0F68038A9E22219574F063B8 /* Products */ = {
+			isa = PBXGroup;
+			children = ( AAD7FFBE8EA864D653B7E3FE /* Cojam.app */, );
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		36B610AEB5948625B9838317 /* Cojam */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F0E27F307008D4C9679FD65B /* target settings */;
+			buildPhases = ( 29A558A946417500C167C9C2 /* Sources */, D608D29FF8453AE9A6D3C789 /* Frameworks */, DC786E0D5461DD8441B1CA68 /* Resources */, );
+			buildRules = ();
+			dependencies = ();
+			name = Cojam;
+			productName = Cojam;
+			productReference = AAD7FFBE8EA864D653B7E3FE /* Cojam.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		3B747A792369FE4B67018617 /* Project object */ = {
+			isa = PBXProject;
+			attributes = { BuildIndependentTargetsInParallel = YES; LastSwiftUpdateCheck = 1600; LastUpgradeCheck = 1600; };
+			buildConfigurationList = CFC1246BA7CC473976B2EEB1 /* project settings */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, ko, ja, vi, Base,);
+			mainGroup = 6EC679F7A022D7E7BFA209B5 /* Root */;
+			productRefGroup = 0F68038A9E22219574F063B8 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = ( 36B610AEB5948625B9838317 /* Cojam */, );
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		DC786E0D5461DD8441B1CA68 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ( 6DA1DA42B789AB282292C46C /* Assets.xcassets in Resources */, 69A190A84D11D05E8188CB3D /* InfoPlist.strings in Resources */, 07E5B7C2E812535002E72226 /* Localizable.strings in Resources */, );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		29A558A946417500C167C9C2 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ( 004901C75A169EA7356EBBF4 /* Daily.swift in Sources */, ACFB7FF14321E0D8BC7AEAD7 /* Deployment.swift in Sources */, 65A96169084FB96D6CBC424C /* Browser.swift in Sources */, 5566A979F96E85BB95FEB5FA /* CojamApp.swift in Sources */, 76B5EC0FDB3E23A325DF1A7D /* DailyReader.swift in Sources */, 67DE6A7FC00F6575CF2A3A68 /* ReaderStore.swift in Sources */, );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXVariantGroup section */
+		FD303EEBAD6353E42980EDB9 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = ( CACB7699053DFC2F99E77687 /* en InfoPlist.strings */, 11B22E16DF00225EB122D294 /* ko InfoPlist.strings */, B854440A65AA4E52F10E6F1B /* ja InfoPlist.strings */, 069D74FD7E36F9BF32E6D926 /* vi InfoPlist.strings */, );
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+		EEE4853D693E5A2BAB74E745 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = ( 3345F5C2AC03A59CAD004C7F /* en Localizable.strings */, 6CFF7104B709C2DB8F33C447 /* ko Localizable.strings */, 8CD3CE30BC73BA93AEE623C4 /* ja Localizable.strings */, 60B2C490C596D2DF0A4BF2A3 /* vi Localizable.strings */, );
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		A61009E21B8769335EE0988A /* Debug project */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				SDKROOT = iphoneos;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_COMPILATION_MODE = singlefile;
+				ONLY_ACTIVE_ARCH = YES;
+			};
+			name = Debug;
+		};
+		E418C28DC57C29D5D937BEFD /* Release project */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				SDKROOT = iphoneos;
+				ENABLE_TESTABILITY = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				ONLY_ACTIVE_ARCH = NO;
+			};
+			name = Release;
+		};
+		284AC4B383ECF29E31EC8682 /* Debug target */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = C8337FC703CF92938AAD6071 /* Build.xcconfig */;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		3718F84B05FC5344597E7E53 /* Release target */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = C8337FC703CF92938AAD6071 /* Build.xcconfig */;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		CFC1246BA7CC473976B2EEB1 /* project settings */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = ( A61009E21B8769335EE0988A /* Debug project */, E418C28DC57C29D5D937BEFD /* Release project */, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F0E27F307008D4C9679FD65B /* target settings */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = ( 284AC4B383ECF29E31EC8682 /* Debug target */, 3718F84B05FC5344597E7E53 /* Release target */, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 3B747A792369FE4B67018617 /* Project object */;
+}

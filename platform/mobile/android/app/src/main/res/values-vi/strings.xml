@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="daily">Câu hỏi hôm nay</string>
+  <string name="saved">Đã lưu</string>
+  <string name="today">Hôm nay</string>
+  <string name="share">Chia sẻ</string>
+  <string name="save">Lưu</string>
+  <string name="unsave">Bỏ lưu</string>
+  <string name="refresh">Làm mới</string>
+  <string name="browser">Mở trong trình duyệt</string>
+  <string name="passkey">Dùng khoá truy cập trong trình duyệt</string>
+  <string name="no_browser">Không có trình duyệt khả dụng.</string>
+  <string name="external">Mở trang này trong trình duyệt?</string>
+  <string name="close">Đóng</string>
+  <string name="try_again">Thử lại</string>
+  <string name="back_to_app">Về COJAM</string>
+  <string name="unavailable">Không thể tải COJAM. Bạn vẫn có thể xem các câu hỏi đã lưu.</string>
+  <string name="loading">Đang tải câu hỏi…</string>
+  <string name="offline">Đây là những câu hỏi được lưu gần nhất trên thiết bị này.</string>
+  <string name="empty_daily">Chưa tải được câu hỏi. Vui lòng thử lại sau.</string>
+  <string name="empty_saved">Lưu câu hỏi để đọc ngoại tuyến trên thiết bị này.</string>
+  <string name="source">Tiêu chí xác định kết quả</string>
+  <string name="settle">Thời gian dự kiến có kết quả</string>
+  <string name="next">Câu tiếp theo</string>
+  <string name="previous">Câu trước</string>
+  <string name="briefing">Tóm tắt của AI</string>
+  <string name="page">Câu %1$d trên %2$d</string>
+    <string name="yes">Kết quả · Có</string>
+    <string name="no">Kết quả · Không</string>
+    <string name="separate_session">Bạn cần đăng nhập riêng trong trình duyệt.</string>
+    <string name="saved_limit">Bạn đã lưu 100 câu hỏi. Hãy bỏ đánh dấu một câu để lưu câu mới.</string>
+    <string name="saved_unreadable">Không thể tải một số câu hỏi đã lưu. Bạn tạm thời không thể chỉnh sửa để tránh mất dữ liệu.</string>
+</resources>

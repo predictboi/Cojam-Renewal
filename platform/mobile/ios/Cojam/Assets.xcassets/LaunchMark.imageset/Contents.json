@@ -1,0 +1,8 @@
+{
+  "images": [
+    { "filename": "mark32.png", "idiom": "universal", "scale": "1x" },
+    { "filename": "mark64.png", "idiom": "universal", "scale": "2x" },
+    { "filename": "mark96.png", "idiom": "universal", "scale": "3x" }
+  ],
+  "info": { "author": "xcode", "version": 1 }
+}

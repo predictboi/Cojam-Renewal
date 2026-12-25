@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="daily">今日の問題</string>
+  <string name="saved">保存済み</string>
+  <string name="today">今日</string>
+  <string name="share">共有</string>
+  <string name="save">保存</string>
+  <string name="unsave">保存を解除</string>
+  <string name="refresh">更新</string>
+  <string name="browser">ブラウザで開く</string>
+  <string name="passkey">ブラウザでパスキーを使う</string>
+  <string name="no_browser">ブラウザを開けません。</string>
+  <string name="external">このサイトをブラウザで開きますか？</string>
+  <string name="close">閉じる</string>
+  <string name="try_again">再試行</string>
+  <string name="back_to_app">COJAMに戻る</string>
+  <string name="unavailable">COJAMを開けません。保存済みの問題は引き続き読めます。</string>
+  <string name="loading">問題を読み込んでいます。</string>
+  <string name="offline">この端末に前回保存した問題を表示しています。</string>
+  <string name="empty_daily">問題を読み込めません。しばらくしてから更新してください。</string>
+  <string name="empty_saved">保存した問題はこの端末でオフラインでも読めます。</string>
+  <string name="source">判定基準</string>
+  <string name="settle">判定予定</string>
+  <string name="next">次の問題</string>
+  <string name="previous">前の問題</string>
+  <string name="briefing">AI解説</string>
+  <string name="page">%2$d問中%1$d問目</string>
+    <string name="yes">結果 · はい</string>
+    <string name="no">結果 · いいえ</string>
+    <string name="separate_session">ブラウザで改めてログインしてください。</string>
+    <string name="saved_limit">保存できる問題は100件までです。別の問題を保存するには、ブックマークを1件解除してください。</string>
+    <string name="saved_unreadable">一部の問題を読み込めませんでした。保存内容を保護するため、変更を一時停止しています。</string>
+</resources>

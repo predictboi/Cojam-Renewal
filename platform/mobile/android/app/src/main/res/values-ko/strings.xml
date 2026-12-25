@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="daily">오늘의 문제</string>
+  <string name="saved">저장함</string>
+  <string name="today">오늘</string>
+  <string name="share">공유</string>
+  <string name="save">저장</string>
+  <string name="unsave">저장 취소</string>
+  <string name="refresh">새로고침</string>
+  <string name="browser">브라우저에서 열기</string>
+  <string name="passkey">브라우저에서 패스키로 로그인</string>
+  <string name="no_browser">사용할 수 있는 브라우저가 없어요.</string>
+  <string name="external">브라우저에서 이 사이트를 열까요?</string>
+  <string name="close">닫기</string>
+  <string name="try_again">다시 시도</string>
+  <string name="back_to_app">코잼으로 돌아가기</string>
+  <string name="unavailable">코잼을 불러오지 못했어요. 저장한 문제는 볼 수 있어요.</string>
+  <string name="loading">문제를 불러오는 중이에요.</string>
+  <string name="offline">최근 이 기기에 저장된 문제예요.</string>
+  <string name="empty_daily">문제를 불러오지 못했어요. 잠시 후 새로고침해 주세요.</string>
+  <string name="empty_saved">문제를 저장하면 오프라인에서도 이 기기로 읽을 수 있어요.</string>
+  <string name="source">판정 기준</string>
+  <string name="settle">판정 예정</string>
+  <string name="next">다음 문제</string>
+  <string name="previous">이전 문제</string>
+  <string name="briefing">AI 브리핑</string>
+  <string name="page">%2$d개 중 %1$d번째</string>
+    <string name="yes">결과 · 예</string>
+    <string name="no">결과 · 아니요</string>
+    <string name="separate_session">브라우저에서 따로 로그인해야 해요.</string>
+    <string name="saved_limit">문제는 100개까지 저장할 수 있어요. 다른 문제를 저장하려면 북마크를 하나 해제해 주세요.</string>
+    <string name="saved_unreadable">저장한 문제를 일부 불러오지 못했어요. 저장함을 보호하기 위해 변경을 잠시 중단했어요.</string>
+</resources>

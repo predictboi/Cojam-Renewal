@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="daily">Daily questions</string>
+  <string name="saved">Saved</string>
+  <string name="today">Today</string>
+  <string name="share">Share</string>
+  <string name="save">Save</string>
+  <string name="unsave">Remove</string>
+  <string name="refresh">Refresh</string>
+  <string name="browser">Open in browser</string>
+  <string name="passkey">Use a passkey in your browser</string>
+  <string name="no_browser">No browser available</string>
+  <string name="external">Open this site in your browser?</string>
+  <string name="close">Close</string>
+  <string name="try_again">Try again</string>
+  <string name="back_to_app">Back to COJAM</string>
+  <string name="unavailable">Couldn’t load COJAM. You can still read saved questions.</string>
+  <string name="loading">Loading questions…</string>
+  <string name="offline">Showing the last questions saved on this device.</string>
+  <string name="empty_daily">No questions available. Try refreshing in a moment.</string>
+  <string name="empty_saved">Save a question to read it offline on this device.</string>
+  <string name="source">How it’s decided</string>
+  <string name="settle">Expected result</string>
+  <string name="next">Next question</string>
+  <string name="previous">Previous question</string>
+  <string name="briefing">AI briefing</string>
+  <string name="page">%1$d of %2$d</string>
+    <string name="yes">Result · Yes</string>
+    <string name="no">Result · No</string>
+    <string name="separate_session">This opens a separate browser session.</string>
+    <string name="saved_limit">You’ve saved 100 questions. Remove a bookmark to save another.</string>
+    <string name="saved_unreadable">Some saved questions couldn’t be loaded. Changes are paused to keep your bookmarks safe.</string>
+</resources>

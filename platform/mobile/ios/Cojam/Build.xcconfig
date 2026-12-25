@@ -1,0 +1,19 @@
+// QA uses a separate bundle ID, entitlement and origin. Never select production by build mode.
+PRODUCT_BUNDLE_IDENTIFIER = app.cojam.daily.qa
+MARKETING_VERSION = 1.6.0
+CURRENT_PROJECT_VERSION = 1
+INFOPLIST_FILE = Cojam/Info.plist
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
+CODE_SIGN_STYLE = Automatic
+TARGETED_DEVICE_FAMILY = 1,2
+SUPPORTED_PLATFORMS = iphoneos iphonesimulator
+SUPPORTS_MACCATALYST = NO
+SWIFT_VERSION = 5.0
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks
+
+// Opt in only after provisioning the App ID and validating webcredentials on the QA host.
+COJAM_WEB_CREDENTIALS = NO
+ENTITLEMENTS_YES = Cojam/Cojam.entitlements
+CONDITIONS_YES = COJAM_WEB_CREDENTIALS
+CODE_SIGN_ENTITLEMENTS = $(ENTITLEMENTS_$(COJAM_WEB_CREDENTIALS))
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) $(CONDITIONS_$(COJAM_WEB_CREDENTIALS))
