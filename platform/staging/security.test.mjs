@@ -5,6 +5,15 @@ import {ServerResponse} from 'node:http';
 import {protect, walletPolicy} from './security.mjs';
 import {landing} from './landing.mjs';
 
+test('only the app origin can prompt for passkey enrollment and sign-in',()=>{
+  const res=new ServerResponse({method:'GET'});
+  protect(res);
+  assert.deepEqual(res.getHeader('Permissions-Policy').split(', '),[
+    'camera=(self)','microphone=()','geolocation=()','display-capture=()','usb=()',
+    'publickey-credentials-create=(self)','publickey-credentials-get=(self)',
+  ]);
+});
+
 test('both landing and app forbid embedding, scripts require a trusted source',()=>{
   for(const path of ['/login','/launch/']){
     const res=new ServerResponse({method:'GET'});

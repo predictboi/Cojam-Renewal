@@ -51,3 +51,10 @@
 .login-main .to-landing{text-decoration:none;display:inline-flex;align-items:center;min-height:48px}
 .login-main .login-check{display:flex;align-items:center;justify-content:center;color:var(--ink-2);font-size:15px;gap:8px;min-height:112px}
 .login-options .wallet-stage{font-size:14px;background:var(--accent-tint);padding:8px 16px;border-radius:16px;text-align:center;color:var(--accent)}
+
+.passkeys{display:grid;gap:10px;padding:16px;border-radius:18px;background:var(--accent-tint);overflow-wrap:anywhere}
+.passkeys h3,.passkey-item{display:flex;align-items:center;gap:8px;font-size:16px}
+.passkeys p,.passkey-item small{display:block;color:var(--ink-2);font-size:14px;line-height:1.5}
+.passkey-item{justify-content:space-between;min-height:48px;line-height:1.45;border-top:1px solid var(--line);padding-top:6px}
+.passkey-item button{font-size:14px;min-height:44px;max-width:48%;flex-shrink:0}
+.passkeys .btn{min-height:48px;background:var(--paper);white-space:normal}

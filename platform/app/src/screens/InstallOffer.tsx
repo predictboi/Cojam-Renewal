@@ -2,6 +2,7 @@ import { inlineText } from '../i18n/inline';
 import {useEffect,useState} from 'react';
 import {useLang} from '../i18n';
 import {Icon} from '../ui/kit';
+import {inNativeApp} from '../lib/native';
 
 type InstallEvent=Event & {prompt():Promise<void>;userChoice:Promise<{outcome:'accepted'|'dismissed'}>};
 let pending:InstallEvent|null=null;
@@ -50,7 +51,7 @@ export default function InstallOffer(){
     standalone.addEventListener?.('change',changed);
     return ()=>{changes.removeEventListener('change',changed);standalone.removeEventListener?.('change',changed)};
   },[]);
-  if(closed||installed||standalone.matches||(navigator as Navigator & {standalone?:boolean}).standalone||
+  if(inNativeApp()||closed||installed||standalone.matches||(navigator as Navigator & {standalone?:boolean}).standalone||
     new URLSearchParams(location.search).get('source')==='pwa')return null;
   const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
   function dismiss(){

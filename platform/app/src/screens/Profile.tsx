@@ -18,6 +18,8 @@ import { loadPlayKey } from '../chain/playKey';
 import { revokePlayKey } from '../chain/chain';
 import { outbox, hasOutbox } from '../chain/outbox/runner';
 import { ExportWallet } from '../wallet/ExportWallet';
+import { PasskeySettings } from '../wallet/PasskeySettings';
+import { inNativeApp } from '../lib/native';
 import { WinSettings } from '../flash/WinSettings';
 import { FLASH_ENABLED, QA_ROUND } from '../api/mock/qaRound';
 import { useWalletStore, walletApi } from '../wallet/wallet';
@@ -207,10 +209,11 @@ export default function Profile() {
           <div className="stack-8"><p className="small">{t('p.view')}</p>
             <Seg<'card' | 'term'> label={t('p.view')} value={view} onChange={(v) => { setView(v); try { localStorage.setItem('cjp.view', v); } catch { /* */ } }} items={[{ label: t('h.view.card'), value: 'card' }, { label: t('h.view.term'), value: 'term' }]} /></div>
         </section>
-        {FLASH_ENABLED && <PushSettings />}
+        {FLASH_ENABLED && !inNativeApp() && <PushSettings />}
         {FLASH_ENABLED && <div className="sec"><WinSettings /></div>}
         <section className="sec">
           <Html as="div" style={{display:'contents'}} html={account} />
+          <PasskeySettings/>
           <ExportWallet/>
           {QA_ROUND && CONFIG.mockWallet && <a className="btn btn-block" href="/login?topics=1" data-rr="">{inlineText(lang)('로그인','Sign in','ログイン','Đăng nhập')}</a>}
         </section>

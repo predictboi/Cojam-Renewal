@@ -10,6 +10,7 @@ import {checkKeys} from './privy.mjs';
 import {extraRequest} from './extra-api.mjs';
 import {createFlash} from './flash.mjs';
 import {protect} from './security.mjs';
+import {mobileAssociations} from './mobile-associations.mjs';
 import {landing} from './landing.mjs';
 import {createServer} from 'node:http';
 import {readFileSync,createReadStream,statSync,realpathSync} from 'node:fs';
@@ -21,6 +22,7 @@ import {run,view} from './automation.mjs';
 import {reason} from './quotes.mjs';
 const pub=realpathSync(process.argv[2]||'dist');
 const daily=process.env.QA_SCHEDULE==='daily-v1';
+const associations=mobileAssociations(process.env);
 import {checkLeagues} from './topics.mjs';
 let store,visible,world,sportsQA,reviewQA;
 const relay=!daily&&process.env.QA_RELAY_PUBLIC_KEY?bridge(process.env.QA_RELAY_PUBLIC_KEY,process.env.QA_RUN_ID):null;
@@ -56,6 +58,7 @@ createServer({headersTimeout:15000,requestTimeout:30000,connectionsCheckingInter
   if(liveCheck&&req.method==='GET'&&req.url==='/qa/extra/verification')return reply(200,JSON.stringify(liveCheck()),'application/json');
   if(req.url==='/qa/extra'||req.url==='/qa/extra/status')return extraRequest(extra,activeRounds,req,reply,flash,push);
   if(!['GET','HEAD'].includes(req.method))return reply(405);
+  if(req.url.startsWith('/.well-known/'))return associations.serve(req,reply);
   try{
     const path=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
     if(path==='/healthz')return reply(daily&&(!store||!world)?503:200,'COJAM daily staging');
@@ -91,7 +94,7 @@ createServer({headersTimeout:15000,requestTimeout:30000,connectionsCheckingInter
       const audit=store.audit();
       return reply(audit?200:202,JSON.stringify(audit??{status:state.status}),mime['.json']);
     }
-    if(path==='/robots.txt')return reply(200,'User-agent: *\nDisallow: /\n');
+    if(path==='/robots.txt')return reply(200,associations.robots(req));
     if(path==='/status.json')return reply(200,JSON.stringify({id:state.id,status:state.status,events:state.events,
       ...(daily?{mode:'daily-v1',zone:'Asia/Seoul',cutoff:'23:59',delivery:'direct',calls:state.calls,visibleId:visible?.id}:{} )}),mime['.json']);
     if(path==='/audit.json'&&state.status==='settled')return reply(200,JSON.stringify(state),mime['.json']);

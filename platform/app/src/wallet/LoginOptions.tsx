@@ -1,7 +1,8 @@
 import { inlineText } from '../i18n/inline';
 import {useEffect,useRef,useState} from 'react';
 import {useLang} from '../i18n';
-import {CONFIG} from '../config';
+import {KeyRound} from 'lucide-react';
+import {passkeyError} from './passkeys';
 import {Icon} from '../ui/kit';
 import {savedInvite} from '../screens/Gate';
 import {appIcon,appIds,apps,discover,returnPage,handoff,handoffWallet,failureReason,type LoginPhase,type LoginFailure,type Option} from './external';
@@ -19,30 +20,19 @@ export function LoginOptions({disabled,onBusy,onSuccess}:{disabled:boolean;onBus
   const [expanded,expand]=useState(params.has('wallet'));
   const [providers,setProviders]=useState<Option[]>([]);
   const [pending,wait]=useState('');
-  const [error,show]=useState<LoginFailure|'tg'|'missing'|''>('');
+  const [error,show]=useState<LoginFailure|'tg'|'missing'|'passkey'|'interrupted'|''>('');
   const [phase,setPhase]=useState<LoginPhase>('account');
   const busy=useRef(false);
   const [intent,setIntent]=useState(()=>handoffWallet(params));
   const consumed=useRef(false);
   const mobile=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches);
-  const {ready,loginTelegram,loginExternal,authenticated}=useWalletStore();
+  const {ready,loginTelegram,loginExternal,loginPasskey,telegramOff,authenticated}=useWalletStore();
   useEffect(()=>discover(setProviders),[]);
-  const [telegramOff,setTelegramOff]=useState(false);
   useEffect(()=>{
     if(expanded)document.getElementById('wallet-login')?.scrollIntoView({
       block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'
     });
   },[expanded]);
-  // Display availability only. Authentication and authorisation always stay with Privy.
-  useEffect(()=>{
-    const controller=new AbortController();
-    fetch('https://auth.privy.io/api/v1/apps/'+encodeURIComponent(CONFIG.privyAppId),{
-      signal:controller.signal,credentials:'omit',headers:{'privy-app-id':CONFIG.privyAppId}
-    }).then(r=>r.ok?r.json():null).then(cfg=>{
-      if(!controller.signal.aborted)setTelegramOff(cfg?.telegram_auth===false);
-    }).catch(()=>{ /* The SDK can still attempt sign-in. */ });
-    return ()=>controller.abort();
-  },[]);
   const blocked=disabled||!!pending||!ready||authenticated;
   const messages={
     account:tr('지갑에서 연결 요청을 확인해 주세요.','Confirm the connection in your wallet.','ウォレットで接続を確認してください。','Xác nhận kết nối trong ví.'),
@@ -51,6 +41,8 @@ export function LoginOptions({disabled,onBusy,onSuccess}:{disabled:boolean;onBus
     verify:tr('서명을 확인하고 있어요.','Verifying your signature…','署名を確認中です。','Đang xác minh chữ ký…'),
   };
   const errors={
+    passkey:tr('패스키로 로그인하지 못했어요. 기존 방법으로 로그인한 뒤 설정에서 패스키를 확인해 주세요.','Couldn’t sign in with a passkey. Sign in another way and check your passkeys in Settings.','パスキーでログインできませんでした。別の方法でログインし、設定でパスキーをご確認ください。','Không thể đăng nhập bằng khóa truy cập. Hãy đăng nhập bằng cách khác rồi kiểm tra khóa truy cập trong phần Cài đặt.'),
+    interrupted:tr('패스키 인증을 마치지 못했어요. 다시 시도하거나 다른 방법으로 로그인해 주세요.','Passkey sign-in didn’t finish. Try again or use another method.','パスキーでの認証が完了しませんでした。もう一度試すか、別の方法でログインしてください。','Bạn chưa xác thực xong. Hãy thử lại hoặc đăng nhập bằng cách khác.'),
     network:tr('지갑에서 Kaia 메인넷으로 전환한 뒤 다시 시도해 주세요.','Switch to Kaia Mainnet in your wallet and try again.','ウォレットでKaiaメインネットに切り替えてから、もう一度お試しください。','Hãy chuyển ví sang mạng chính Kaia rồi thử lại.'),
     account:tr('지갑을 연결하지 못했어요. 잠금을 해제한 뒤 지갑을 다시 눌러 주세요.','Unlock your wallet and tap it again to connect.','ロックを解除し、ウォレットをもう一度選んでください。','Không thể kết nối ví. Hãy mở khóa ví rồi chọn lại.'),
     message:tr('로그인 메시지를 받지 못했어요. 잠시 후 다시 시도해 주세요.','Could not get a sign-in message. Please try again.','ログインメッセージを取得できませんでした。もう一度お試しください。','Không thể lấy thông điệp đăng nhập. Vui lòng thử lại sau.'),
@@ -67,20 +59,22 @@ export function LoginOptions({disabled,onBusy,onSuccess}:{disabled:boolean;onBus
     consumed.current=true;
     setIntent(null);
   }
-  async function login(wallet?:Option){
+  async function login(method:Option|'passkey'|'tg'){
     if(blocked||busy.current)return;
     busy.current=true;
     cancelHandoff();
-    show('');wait(wallet?.id??'tg');onBusy(true);
+    show('');wait(typeof method==='string'?method:method.id);onBusy(true);
     let step:LoginPhase='account';
     setPhase(step);
     try{
-      if(wallet && loginExternal)await loginExternal(wallet.provider,next=>{step=next;setPhase(next)});
-      else if(!wallet && loginTelegram)await loginTelegram();
+      if(method==='passkey' && loginPasskey)await loginPasskey();
+      else if(method==='tg' && loginTelegram)await loginTelegram();
+      else if(typeof method!=='string' && loginExternal)await loginExternal(method.provider,next=>{step=next;setPhase(next)});
       else throw Error('Unavailable');
       onSuccess();
     } catch(e) {
-      show(wallet?failureReason(e,step):'tg');
+      if(method==='passkey')show(passkeyError(e)==='interrupted'?'interrupted':'passkey');
+      else show(method==='tg'?'tg':failureReason(e,step));
     } finally{busy.current=false;wait('');onBusy(false)}
   }
   const selected=providers.find(p=>p.brand===intent);
@@ -119,7 +113,13 @@ export function LoginOptions({disabled,onBusy,onSuccess}:{disabled:boolean;onBus
   const links=appIds.filter(id=>!providers.some(p=>p.brand===id));
   return <div className="login-options">
     <div className="login-or">{tr('또는','or','または','hoặc')}</div>
-    <button className="btn login-alt" id="telegram" disabled={blocked||telegramOff} onClick={()=>void login()}>
+    {loginPasskey&&<button type="button" className="btn login-alt" id="passkey-login" disabled={blocked}
+      aria-busy={pending==='passkey'} onClick={()=>void login('passkey')}>
+      {pending==='passkey'?<span className="spin"/>:<KeyRound size={21} aria-hidden="true"/>}
+      {tr('패스키로 로그인','Sign in with a passkey','パスキーでログイン','Đăng nhập bằng khóa truy cập')}
+    </button>}
+    {(error==='passkey'||error==='interrupted')&&<p role="alert">{errors[error]}</p>}
+    <button className="btn login-alt" id="telegram" disabled={blocked||telegramOff} onClick={()=>void login('tg')}>
       {pending==='tg'?<span className="spin"/>:<svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="12" fill="#168ACD"/><path fill="white" d="M5 11.6 18.2 6c.7-.3 1 .1.9.8l-2.2 10.8c-.1.8-.6.9-1.2.5l-3.6-2.6-1.8 1.7c-.2.2-.3.3-.6.3l.3-3.9 6.9-6c.3-.3-.1-.4-.4-.2l-8.4 5.3-3.6-1.1Z"/></svg>}
       {tr('텔레그램으로 로그인','Continue with Telegram','Telegramでログイン','Đăng nhập bằng Telegram')}
     </button>
@@ -127,8 +127,8 @@ export function LoginOptions({disabled,onBusy,onSuccess}:{disabled:boolean;onBus
     <button className="btn login-alt" id="wallet-login" disabled={disabled||!!pending} aria-expanded={expanded} aria-controls="wallets" onClick={()=>{expand(!expanded);show('')}}>
       <Icon name="wallet" size={24}/>{tr('지갑으로 로그인','Sign in with a wallet','ウォレットでログイン','Đăng nhập bằng ví')}<Icon name="down" size={16}/>
     </button>
-    {error&&<p role="alert">{errors[error]}</p>}
-    {pending&&pending!=='tg'&&<p role="status" className="wallet-stage">{messages[phase]}</p>}
+    {error&&error!=='passkey'&&error!=='interrupted'&&<p role="alert">{errors[error]}</p>}
+    {pending&&pending!=='tg'&&pending!=='passkey'&&<p role="status" className="wallet-stage">{messages[phase]}</p>}
     {intent&&mobile&&!pending&&!selected&&<p role="status">{apps[intent].name} · {tr('연결 준비 중','Connecting…','接続中','Đang kết nối…')}</p>}
     <div id="wallets" hidden={!expanded}>
       {!!providers.length && <><h2>{tr('감지된 지갑','Detected wallets','検出されたウォレット','Ví được phát hiện')}</h2>

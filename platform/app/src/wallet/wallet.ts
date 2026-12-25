@@ -3,6 +3,7 @@
 // mock (mockWallet.ts) publish into this store; nothing else in the app imports Privy.
 import { create } from 'zustand';
 import type { Address, Hex } from 'viem';
+import type { PasskeyManager } from './passkeys';
 
 export interface UserTx { to: Address; data?: Hex; value?: bigint; chainId: number }
 export interface WalletApi {
@@ -19,6 +20,9 @@ export interface WalletApi {
   warmUp(): Promise<void>;
 }
 export interface WalletState extends Partial<WalletApi> {
+  loginPasskey?: () => Promise<void>;
+  passkeys?: PasskeyManager;
+  telegramOff?: boolean;
   loginTelegram?: () => Promise<void>;
   loginExternal?: (provider:import('./external').Injected,progress?:(step:import('./external').LoginPhase)=>void) => Promise<void>;
   exportEmbedded?: () => Promise<void>;
