@@ -1,3 +1,4 @@
+import {getHomeView, saveHomeView} from '../state/homeView';
 import {PushSettings} from '../push/PushSettings';
 import {UsersRound, SlidersHorizontal} from 'lucide-react';
 import {confirmLogout} from '../wallet/Logout';
@@ -104,7 +105,7 @@ export default function Profile() {
   const [name, setName] = useState(st === 'nameerror' ? 'cojam_admin' : st === 'nameword' ? 'f**k' : '');
   const [savedName, setSavedName] = useState<string | null>(null);
   const [linked, setLinked] = useState<string | null>(null);
-  const [view, setView] = useState<'card' | 'term'>(() => { try { return (localStorage.getItem('cjp.view') as 'term') || 'card'; } catch { return 'card'; } });
+  const [view, setView] = useState(getHomeView);
   const [device, setDevice] = useState<{ until?: number; state: 'ready' | 'notset' | 'other' } | null>(null);
   const init = useRef(false);
   useEffect(() => { if (d && !init.current) { init.current = true; if (!name) setName(d.name || ''); } }, [d]);
@@ -206,7 +207,7 @@ export default function Profile() {
           <div className="stack-8"><p className="small" id="l-lang">{t('lang.label')}</p>
             <Seg<Lang> label={t('lang.label')} value={lang} onChange={changeLang} items={LANGS.map((l) => ({ label: LANG_NAMES[l], value: l }))} lang /></div>
           <div className="stack-8"><p className="small">{t('p.view')}</p>
-            <Seg<'card' | 'term'> label={t('p.view')} value={view} onChange={(v) => { setView(v); try { localStorage.setItem('cjp.view', v); } catch { /* */ } }} items={[{ label: t('h.view.card'), value: 'card' }, { label: t('h.view.term'), value: 'term' }]} /></div>
+            <Seg<'card' | 'term'> label={t('p.view')} value={view} onChange={(v) => { saveHomeView(v); setView(v); }} items={[{ label: t('h.view.card'), value: 'card' }, { label: t('h.view.term'), value: 'term' }]} /></div>
         </section>
         {QA_ROUND && info?.operator && <button className="btn btn-block" onClick={()=>nav('/operations')}>운영자 대시보드</button>}
         {FLASH_ENABLED && !inNativeApp() && <PushSettings />}

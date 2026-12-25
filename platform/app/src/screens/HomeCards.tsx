@@ -4,13 +4,14 @@ import { useOnLeave } from '../lib/useOnLeave';
 // the pick bar pinned above the tab bar, then signed by the play key and sent in the background (the outbox). The next card
 // shows at once. The fifth pick opens day done at once; the Undo of that pick lives there for what is left of its window.
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import {saveHomeView} from '../state/homeView';
 import { useToday, useConfig } from '../api';
 import { t, useLang } from '../i18n';
 import { esc, reduceMotion } from '../lib/fmt';
 import { btn, closes, count as countCell, empty, errorNote, icon, pick, skel, banner } from '../ui/h';
 import { DaySteps, LastChoice, Html, Shell, Icon } from '../ui/kit';
-import { qcard, qOf, viewSwitch, type Q } from '../ui/qcard';
+import { qcard, qOf, type Q } from '../ui/qcard';
 import { createDeck, type DeckApi, type Dir } from '../deck/engine';
 import { useHold, useOffline, usePreset } from '../state/app';
 import { live, toast } from '../state/ui';
@@ -76,7 +77,17 @@ export function HomeHead({ view, count, segs, loading, live }: { live: string; v
   return (
     <>
       <Html className="ph-top" html={'<h1>' + t('h.title') + '</h1><div class="home-clock">' + live + '</div>'} />
-      <Html className="daily-switch" html={viewSwitch(view)} />
+      <div className="daily-switch">
+        <nav className="mtabs mtabs--view" aria-label={t('h.view.label')}>
+          {(['card', 'term'] as const).map(mode => (
+            <Link key={mode} to={mode === 'term' ? '/list' : '/'} data-rr=""
+              aria-current={mode === view ? 'page' : undefined}
+              onClick={e => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) saveHomeView(mode); }}>
+              {t('h.view.' + mode)}
+            </Link>
+          ))}
+        </nav>
+      </div>
       <div className="ph-line">
         <Html as="strong" html={progress} />
         <span className="daily-count"><span id="cnt">{loading ? 0 : count}</span>/5</span>

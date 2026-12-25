@@ -1,0 +1,111 @@
+// After building with VITE_QA_ROUND=1 VITE_API_MOCK=1 VITE_WALLET_MOCK=1,
+// run node e2e/home-view.cjs. Serve the compiled app and all test responses in memory.
+const {chromium} = require('playwright');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const fs = require('node:fs');
+
+const dist = path.resolve(__dirname, '../dist');
+const origin = 'https://cojam.test';
+const now = Date.now(), close = Math.floor(now / 60000) * 60000 + 3600000;
+const iso = n => new Date(n).toISOString();
+const symbols = ['BTC','ETH','SOL','XRP','DOGE'];
+function question(symbol, i) {
+  const level = (100+i*5).toFixed(2);
+  const text = {
+    ko:{title:symbol+' 종가가 '+level+' USDT를 넘을까요?',rule:'1분봉 종가 기준 · 같으면 아니요',left:'아니요',right:'예'},
+    en:{title:'Will '+symbol+' close above '+level+' USDT?',rule:'A tie counts as No.',left:'No',right:'Yes'},
+    ja:{title:symbol+'の終値は'+level+' USDTを上回る？',rule:'同値なら「いいえ」',left:'いいえ',right:'はい'},
+    vi:{title:'Giá đóng cửa của '+symbol+' có vượt '+level+' USDT không?',rule:'Nếu bằng mức này, đáp án là Không.',left:'Không',right:'Có'},
+  };
+  return {symbol,threshold:Number(level),votes:[15,15],text};
+}
+const round = {id:'test-round',source:'OKX',quote:'USDT',stagingOnly:true,stage:'voted',
+  openedAt:iso(close-7200000),closesAt:iso(close),resolvesAt:iso(close+60000),markets:symbols.map(question)};
+
+async function exercise(browser, lang, width) {
+  const page=await browser.newPage({viewport:{width,height:840},serviceWorkers:'block'});
+  const errors=[], picks=[];
+  let completed=false;
+  page.setDefaultTimeout(8500);
+  page.on('pageerror',e=>errors.push(e.message));
+  const items=round.markets.slice(0,3).map((q,i)=>({...q,id:'extra-'+i,category:'crypto',closes:close,due:close+60000,
+    choice:null,answer:null,picked:0,series:[],count:0,yes:0,opinion:null,reward:15}));
+  await page.route('**/*', async route=>{
+    const req=route.request(), url=new URL(req.url());
+    if(url.origin!==origin)return route.abort();
+    if(['/topics/round.json','/round.json'].includes(url.pathname))return route.fulfill({json:round});
+    if(url.pathname==='/qa/extra'){
+      const {action,id,side,expectedReward}=req.postDataJSON();
+      if(action==='pick'){
+        picks.push({id,side,expectedReward});
+        const q=items.find(m=>m.id===id);
+        q.choice=side;q.picked=Date.now();
+      }
+      return route.fulfill({json:{id:'test',code:'test',revision:completed?2:1,verified:false,points:completed?75:0,
+        answers:completed?[1,2,1,2,1]:[],entries:[],enabled:true,next:close,now:Date.now(),items,daily:[],
+        stats:{joined:0,today:picks.length,earned:0,decided:0,nextReward:15}}});
+    }
+    if(url.pathname.startsWith('/qa/')||url.pathname.startsWith('/topics/'))return route.fulfill({json:[]});
+    const file=path.resolve(dist,'.'+url.pathname);
+    if(file.startsWith(dist+path.sep)&&fs.statSync(file,{throwIfNoEntry:false})?.isFile())return route.fulfill({path:file});
+    return req.isNavigationRequest()?route.fulfill({path:path.join(dist,'index.html')}):route.abort();
+  });
+  const click = sel=>page.locator(sel).click();
+  const visible = sel=>page.locator(sel).first().waitFor();
+  const settings = async () => {
+    await click('.menu-toggle');
+    await visible('.quick-menu');
+    assert.equal(await page.locator('#sheet .lang-options').count(),0);
+    await click('.quick-menu a[href="/profile"]');
+    await visible('.profile-prefs');
+    assert.equal(await page.locator('.profile-prefs .lang-options button').count(),4);
+  };
+  const home = () => click('[data-tab="home"]');
+  const fits = async () => assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('main,.pg,.term,.ex-list,.ex-question,.profile-prefs')].filter(el=>el.scrollWidth>el.clientWidth+2).map(el=>el.className)),[]);
+  try {
+    await page.goto(origin+'/?demo=1&topics=1&lang='+lang);
+    await visible('.is-home .deck');
+    await settings();
+    await click('.profile-prefs [data-value=term]');
+    await home();
+    await visible('#term .trow');
+    assert.equal(await page.locator('#term .trow').count(),5);
+    await fits();
+    await page.reload();
+    await visible('#term .trow');
+    await click('.daily-switch a[href="/"]');
+    await visible('.is-home .deck');
+    await page.reload();
+    await visible('.is-home .deck');
+    await click('.daily-switch a[href="/list"]');
+    await visible('#term');
+    await settings();
+    await visible('.profile-prefs [data-value=term][aria-pressed=true]');
+    completed=true;
+    await page.goto(origin+'/?topics=1&mission=extra#test');
+    await visible('.ex-list');
+    assert.equal(new URL(page.url()).search,'?topics=1&mission=extra');
+    assert.equal(new URL(page.url()).hash,'#test');
+    await fits();
+    assert.equal(await page.locator('.ex-question').count(),3);
+    await page.locator('.ex-question').nth(1).click();
+    await click('.ex-list .ex-choices button:last-child');
+    await visible('.ex-list:has(> li:nth-child(2):last-child)');
+    assert.deepEqual(picks,[{id:'extra-1',side:2,expectedReward:15}]);
+    await settings();
+    await click('.profile-prefs [data-value=card]');
+    await home();
+    await visible('.ex-swipe .ex-card');
+    await page.reload();
+    await visible('.ex-swipe .ex-card');
+    assert.deepEqual(errors,[]);
+    console.log(lang,width,'menu, profile, daily switch, refresh, mission link and extra picks OK');
+  }catch(e){console.error(lang,errors,page.url());throw e}
+  finally{await page.close()}
+}
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined});
+  try{for(const [lang,width] of [['ko',390],['en',320],['ja',360],['vi',768]])await exercise(browser,lang,width)}
+  finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

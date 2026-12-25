@@ -36,9 +36,3 @@ export function qcard(q: Q, o: { disabled?: boolean; static?: boolean; failed?: 
     (o.final ? '<p class="qcard-final">' + t('h.final') + '</p>' : '') +
     '</div></article>';
 }
-
-/** the view switch on the home head: two words, the current one bold on an ink bar (the page tabs of Staking, without their rule) */
-export function viewSwitch(cur: 'card' | 'term'): string {
-  const a = (id: 'card' | 'term', href: string) => { const on = id === cur; return '<a href="' + href + '"' + (on ? ' aria-current="page"' : '') + '>' + t('h.view.' + id) + '</a>'; };
-  return '<nav class="mtabs mtabs--view" aria-label="' + esc(t('h.view.label')) + '">' + a('card', '/') + a('term', '/list') + '</nav>';
-}

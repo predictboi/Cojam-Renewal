@@ -54,7 +54,6 @@ export default function HomeList() {
   const bannerState = st === 'reconnect' || st === 'reconnectfail' ? st : play === 'reconnect' || play === 'reconnectfail' ? play : '';
   const loading = st === 'loading' || today.isPending;
   const endsAt = today.data?.nextOpenAt;
-  useEffect(() => { try { localStorage.setItem('cjp.view', 'term'); } catch { /* */ } }, []);
   useEffect(() => {
     const n = takeLeft(); if (n) toast(n > 1 ? t('h.left.savedn', { n }) : t('h.left.saved'));
   }, []);

@@ -1,5 +1,6 @@
 import {useEffect,useState,useRef,useLayoutEffect} from 'react';
 import {useQuery} from '@tanstack/react-query';
+import {useLocation} from 'react-router-dom';
 import {F} from '../lib/fmt';
 import {useLang} from '../i18n';
 import {inlineText} from '../i18n/inline';
@@ -14,9 +15,9 @@ import {Discussion} from './Discussion';
 import './extra.css';
 
 // WebKit can wrap a decimal after the separator, especially next to Japanese text.
-function QuestionTitle({title}:{title:string}){
+function QuestionTitle({title,as:Tag='h3'}:{title:string;as?:'h3'|'span'}){
   const parts=title.split(/(\d+(?:[.,:/]\d+)+(?:\s(?:USDT|KST))?)/g);
-  return <h3>{parts.map((part,i)=>i%2?<span className="ex-number" key={i}>{part}</span>:part)}</h3>;
+  return <Tag>{parts.map((part,i)=>i%2?<span className="ex-number" key={i}>{part}</span>:part)}</Tag>;
 }
 
 function RecordRow({item:q,interactive=false}:{item:Item;interactive?:boolean}){
@@ -42,6 +43,7 @@ export function ExtraArchive(){
     {q.data.map(item=><RecordRow key={item.id} item={item}/>)}</details>;
 }
 export function Extra(){
+  const list=useLocation().pathname==='/list';
   const {lang,t}=useLang(),tr=inlineText(lang);
   const {feed,failed,retry,send,busy,open}=useExtra();
   const [page,setPage]=useState<'open'|'mine'>('open');
@@ -84,6 +86,43 @@ export function Extra(){
   const title=tr('추가 예측','Extra predictions','追加予想','Dự đoán thêm');
   const statsLabel=tr('최근 7일 적중률','7-day accuracy','7日間の的中率','Tỷ lệ đoán đúng trong 7 ngày qua');
   const alertLabel=tr('앱 내 새 문제 알림','In-app alerts','アプリ内通知','Báo trong ứng dụng');
+  const meta=(item:Item)=><span className="ex-line">
+    <b>{t('cat.'+item.category)}</b>
+    <span>{tr('마감까지','Closes in','締切まで','Còn')} <strong>{remaining(item.closes)}</strong></span>
+  </span>;
+  const actions=q&&text&&<>
+      <div className="ex-rule">{text.rule}<small>{tr('결과 확인 예정','Result expected','判定予定','Dự kiến')} · {F.date(q.due,true)}</small></div>
+      <div className="ex-choices">
+        <button disabled={busy} onClick={()=>void pick(1)}>{!list&&<Icon name="left" size={18}/>}{text.left}</button>
+        <button disabled={busy} onClick={()=>void pick(2)}>{text.right}{!list&&<Icon name="right" size={18}/>}</button>
+      </div>
+      <small>{list
+        ?tr('누르면 바로 확정 · 적중 시','Tap to confirm · Correct pick','タップで確定・的中で','Chạm để chọn · Đoán đúng')
+        :tr('밀거나 누르면 바로 확정 · 적중 시','Swipe or tap to confirm now · Correct pick','スワイプかタップで確定・的中で','Vuốt hoặc chạm để chọn · Đoán đúng')} +{stats.nextReward}P</small>
+  </>;
+  const questions=q&&text&&(list
+    ? <ol className="ex-list">
+        {available.map((item,index)=>{
+          const active=item.id===q.id;
+          return <li key={item.id} className={active?'is-open':''}>
+            <button type="button" className="ex-question" aria-expanded={active}
+              disabled={busy} onClick={()=>select(item.id)}>
+              <span className="ex-index" aria-hidden="true">{index+1}</span>
+              <span>{meta(item)}<QuestionTitle as="span" title={item.text[lang].title}/></span>
+            </button>
+            {active&&actions}
+          </li>;
+        })}
+      </ol>
+    : <SwipeCard key={q.id} busy={busy} left={text.left} right={text.right} pick={pick}>
+      {meta(q)}
+      <QuestionTitle title={text.title}/>
+      <div dangerouslySetInnerHTML={{__html:scene(q.category,artwork(q.category,q),q.symbol+' '+text.title)}}/>
+      {actions}
+      {available.length>1&&<button className="ex-expand" disabled={busy} onClick={()=>select(available[(available.indexOf(q)+1)%available.length].id)}>
+        {tr('다른 문제 보기','See another question','別の問題を見る','Xem câu khác')} {available.indexOf(q)+1}/{available.length}
+      </button>}
+    </SwipeCard>);
   return <section className="ex" ref={root} aria-label={title}>
     <div className="ex-line ex-title"><h2>{title}</h2>
       <button className="ex-alert" role="switch" aria-checked={feed.enabled} disabled={busy} onClick={()=>void send('notice',{enabled:!feed.enabled})}>
@@ -103,22 +142,7 @@ export function Extra(){
         <strong>{stats.decided?Math.round(stats.hits/stats.decided*100)+'% · '+stats.hits+'/'+stats.decided:'—'}</strong></div>
       {!history.length&&<p className="ex-empty">{tr('아직 추가 예측에 참여하지 않았어요.','No extra picks yet.','まだ追加予想がありません。','Bạn chưa dự đoán thêm.')}</p>}
       {history.map(m=><RecordRow item={m} key={m.id} interactive/>)}
-    </>:q&&text?<SwipeCard key={q.id} busy={busy} left={text.left} right={text.right} pick={pick}>
-      <div className="ex-line"><b>{t('cat.'+q.category)}</b>
-        <span>{tr('마감까지','Closes in','締切まで','Còn')} <strong>{remaining(q.closes)}</strong></span>
-      </div>
-      <QuestionTitle title={text.title}/>
-      <div dangerouslySetInnerHTML={{__html:scene(q.category,artwork(q.category,q),q.symbol+' '+text.title)}}/>
-      <div className="ex-rule">{text.rule}<small>{tr('결과 확인 예정','Result expected','判定予定','Dự kiến')} · {F.date(q.due,true)}</small></div>
-      <div className="ex-choices">
-        <button disabled={busy} onClick={()=>void pick(1)}><Icon name="left" size={18}/>{text.left}</button>
-        <button disabled={busy} onClick={()=>void pick(2)}>{text.right}<Icon name="right" size={18}/></button>
-      </div>
-      <small>{tr('밀거나 누르면 바로 확정 · 적중 시','Swipe or tap to confirm now · Correct pick','スワイプかタップで確定・的中で','Vuốt hoặc chạm để chọn · Đoán đúng')} +{stats.nextReward}P</small>
-      {available.length>1&&<button className="ex-expand" disabled={busy} onClick={()=>select(available[(available.indexOf(q)+1)%available.length].id)}>
-        {tr('다른 문제 보기','See another question','別の問題を見る','Xem câu khác')} {available.indexOf(q)+1}/{available.length}
-      </button>}
-    </SwipeCard>:<p className="ex-empty">{!enabled?tr('지금은 새 예측을 받지 않아요.','New picks are paused.','新規の受付を停止中です。','Tạm dừng nhận dự đoán mới.'):stats.today>=limit?tr('오늘 참여할 수 있는 문제를 모두 풀었어요.','You’ve reached today’s limit.','本日の参加上限に達しました。','Bạn đã đạt giới hạn hôm nay.'):
+    </>:questions||<p className="ex-empty">{!enabled?tr('지금은 새 예측을 받지 않아요.','New picks are paused.','新規の受付を停止中です。','Tạm dừng nhận dự đoán mới.'):stats.today>=limit?tr('오늘 참여할 수 있는 문제를 모두 풀었어요.','You’ve reached today’s limit.','本日の参加上限に達しました。','Bạn đã đạt giới hạn hôm nay.'):
       tr('지금은 풀 수 있는 문제가 없어요. 매시 정각에 새로 낼 문제가 있는지 확인해요.','No questions are open right now. We check for new ones every hour.','現在受付中の問題はありません。毎時、出典を確認して追加します。','Chưa có câu hỏi mở. Mỗi giờ chúng tôi kiểm tra và thêm sự kiện đã xác minh.')}</p>}
     <details><summary>{tr('참여와 보상 안내','How rewards work','参加と報酬','Quy tắc nhận điểm')}</summary>
       <p>{tr('오늘 참여한 순서에 따른 문제당 적중 보상','Reward per correct pick in the order played today','本日の参加順に応じた1問あたりの的中ポイント','Điểm cho mỗi câu đúng theo thứ tự tham gia hôm nay')}</p>

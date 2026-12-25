@@ -26,8 +26,6 @@
 }
 @media(max-height:735px){
  #sheet:has(.quick-menu){gap:8px;max-height:96dvh}
- #sheet .menu-languages .seg-btn{min-height:44px}
- .menu-languages>span{display:none}
 }
 @media(max-height:650px){
  .quick-menu{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -256,8 +254,6 @@
 }
 
 /* All four full language names fit even on narrow cover displays. */
-.menu-languages{margin-block:0 4px}
-.menu-languages>span{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin-bottom:8px;color:var(--ink-2)}
 .seg.lang-options{display:grid;grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0;border:0;border-radius:0;background:none;overflow:visible}
 .seg.lang-options .seg-btn{min-height:48px;border:1px solid var(--line);border-radius:999px;padding:0 8px;background:white;color:var(--ink);font-size:15px;white-space:nowrap}
 .seg.lang-options .seg-btn[aria-pressed=true]{box-shadow:none;border:2px solid var(--ink);background:var(--lime);color:var(--ink)}

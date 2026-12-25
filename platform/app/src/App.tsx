@@ -38,6 +38,7 @@ import Gate, { InviteRedirect } from './screens/Gate';
 import Login from './screens/Login';
 import FirstRun from './screens/FirstRun';
 import HomeCards from './screens/HomeCards';
+import {homePath} from './state/homeView';
 import HomeList from './screens/HomeList';
 import Done from './screens/Done';
 import Results from './screens/Results';
@@ -96,6 +97,13 @@ function Wiring() {
   const { needRefresh: [need], updateServiceWorker } = useRegisterSW({ immediate: true });
   useEffect(() => { if (need) toast(t('toast.update'), { btn: t('toast.reload'), fn: () => void updateServiceWorker(true), key: 'update', ms: 60_000 }); }, [need]);
   return null;
+}
+
+// Login, the PWA start URL and links from missions all enter through the root.
+function HomeEntry() {
+  const {search, hash, state} = useLocation();
+  if (homePath() === '/list') return <Navigate replace to={{pathname:'/list', search, hash}} state={state}/>;
+  return QA_ROUND ? <QaPlay><HomeCards /></QaPlay> : <HomeCards />;
 }
 
 /** signed in, set up on this device, and the outbox running */
@@ -168,7 +176,7 @@ export function App() {
       <Route path="/privacy" element={<Legal kind="privacy" />} />
       <Route path="/data" element={<DataRoom inApp />} />
       <Route path="/system/:kind" element={<System />} />
-      <Route path="/" element={<Guard>{QA_ROUND ? <QaPlay><HomeCards /></QaPlay> : <HomeCards />}</Guard>} />
+      <Route path="/" element={<Guard><HomeEntry /></Guard>} />
       <Route path="/list" element={<Guard>{QA_ROUND ? <QaPlay><HomeList /></QaPlay> : <HomeList />}</Guard>} />
       <Route path="/done" element={<Guard>{QA_ROUND ? <QaPlay><Done /></QaPlay> : <Done />}</Guard>} />
       <Route path="/results" element={<Guard><Results /></Guard>} />

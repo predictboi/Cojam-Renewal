@@ -7,14 +7,16 @@ import { inlineText } from '../i18n/inline';
 // Markup and class names match the prototype, so tokens.css and components.css style them unchanged.
 import { createElement, forwardRef, isValidElement, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { currentLang, t, LANGS, LANG_NAMES, setLang, useLang } from '../i18n';
+import { currentLang, t } from '../i18n';
+import {homePath} from '../state/homeView';
+export {homePath} from '../state/homeView';
 import { CONFIG } from '../config';
 import { QA_ROUND, FLASH_ENABLED } from '../api/mock/qaRound';
 import { F, reduceMotion } from '../lib/fmt';
 import { datelineInner, icon, skel } from './h';
 import { useSheetGrip } from './useSheetGrip';
 import { dropToast, sheet, useUi } from '../state/ui';
-import { api, queryClient, useMe, usePositions, useToday, useWallet } from '../api';
+import { queryClient, useMe, usePositions, useToday, useWallet } from '../api';
 import { useOffline } from '../state/app';
 import { useOutbox } from '../chain/outbox/runner';
 import { useScrollHeader } from './useScrollHeader';
@@ -138,7 +140,6 @@ export function latest<T>(name: string): T | undefined {
 export type PtsState = '' | 'loading' | 'pending' | 'hits' | 'stale';
 function AppMenu() {
   const signedIn = useWalletStore(s=>s.authenticated) && !(QA_ROUND && CONFIG.mockWallet);
-  const { lang } = useLang();
   const stake = useStakeTab();
   const links = [
     ['/profile','user','hd.profile'],['/results','list','daily.history'],
@@ -148,11 +149,6 @@ function AppMenu() {
   return <>
     <div className="menu-title"><h2>{t('hd.menu')}</h2>
       <button type="button" aria-label={t('common.close')} onClick={()=>sheet.close()}><Icon name="x" size={22}/></button>
-    </div>
-    <div className="menu-languages">
-      <span><Icon name="globe" size={18}/>{t('lang.label')}</span>
-      <Seg lang label={t('lang.label')} value={lang} items={LANGS.map(value => ({value, label:LANG_NAMES[value]}))}
-        onChange={value => { setLang(value); void api.patchMe({ language:value }).catch(() => {}); }}/>
     </div>
     <nav className="quick-menu" aria-label={t('hd.menu')}>
       {QA_ROUND && CONFIG.mockWallet && <a href="/login?topics=1" data-rr="" onClick={requestPasskey}><Icon name="lock" size={22}/>{inlineText(currentLang())('로그인','Sign in','ログイン','Đăng nhập')}</a>}
@@ -239,8 +235,6 @@ export function usePlateFit(ref: React.RefObject<HTMLElement | null>, watch?: st
     return () => { ro?.disconnect(); window.removeEventListener('resize', fit); document.fonts?.removeEventListener?.('loadingdone', fit); };
   }, deps); // eslint-disable-line
 }
-export function homePath() { let v = 'card'; try { v = localStorage.getItem('cjp.view') || 'card'; } catch { /* */ } return v === 'term' ? '/list' : '/'; }
-
 /* ---------- tab bar: the section index ---------- */
 const TABS = [
   { id: 'home', icon: 'cards', href: homePath },
