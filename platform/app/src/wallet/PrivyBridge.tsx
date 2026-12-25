@@ -1,3 +1,4 @@
+import {rememberPasskey} from './returnLogin';
 // Privy, as proven by the spike (platform/spike/web): email login with our own form (useLoginWithEmail),
 // createWallet() after login (the headless flow does not create one), raw hash signing through the embedded
 // provider's `secp256k1_sign` (no confirmation UI path), user paid transfers through sendTransaction with
@@ -48,6 +49,12 @@ function Bridge() {
   const active=useRef<string|null>(null);
   active.current=authenticated && user && embedded ? user.id+':'+embedded.address : null;
   const warmed = useRef<string | null>(null);
+  const hasPasskey = user?.linkedAccounts.some(a => a.type === 'passkey');
+  useEffect(() => {
+    if (ready && authenticated && hasPasskey !== undefined && settings.passkey_auth === true && supportsPasskeys()) {
+      rememberPasskey(hasPasskey);
+    }
+  }, [ready, authenticated, hasPasskey, settings.passkey_auth]);
 
   useEffect(() => {
     const session=active.current;

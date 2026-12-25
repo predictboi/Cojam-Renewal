@@ -35,6 +35,10 @@
     update();
   });
   new MutationObserver(update).observe(document.querySelector('#cj-menu'),{childList:true});
+  signin.addEventListener('click',event=>{
+    if(event.button||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey)return;
+    try{sessionStorage.setItem('cjp.passkey.requested',String(Date.now()))}catch{}
+  });
   launch.addEventListener('click',event=>{
     if(event.button||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey||
        !matchMedia('(min-width: 660px) and (pointer: fine) and (hover: hover)').matches)return;

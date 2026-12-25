@@ -1,6 +1,7 @@
 import {afterEach,expect,it,vi} from 'vitest';
 import type {User} from '@privy-io/react-auth';
 import {hasFallback,passkeyError,passkeyManager} from '../src/wallet/passkeys';
+import {rememberPasskey,requestPasskey,takePasskeyRequest} from '../src/wallet/returnLogin';
 import {inNativeApp,supportsPasskeys} from '../src/lib/native';
 import {readAppSettings} from '../src/wallet/consentPolicy';
 
@@ -90,4 +91,40 @@ it('never shows the provider message, differentiates cancellations and duplicate
   expect(passkeyError(new DOMException('','InvalidStateError'))).toBe('duplicate');
   expect(passkeyError(new Error('internal detail'))).toBe('failed');
   expect(passkeyError(null)).toBe('failed');
+});
+
+const tap={button:0,ctrlKey:false,shiftKey:false,altKey:false,metaKey:false};
+function storage(){
+  const values=new Map<string,string>();
+  return {getItem:(k:string)=>values.get(k)??null,setItem:(k:string,v:string)=>values.set(k,v),removeItem:(k:string)=>values.delete(k)};
+}
+
+it('consumes one explicit login tap in this tab only, without automatically retrying',()=>{
+  vi.stubGlobal('localStorage',storage());
+  vi.stubGlobal('sessionStorage',storage());
+  requestPasskey(tap);
+  expect(takePasskeyRequest()).toBe(0);
+  rememberPasskey(true);
+  expect(takePasskeyRequest()).toBe(0);
+  requestPasskey({...tap,ctrlKey:true});
+  expect(takePasskeyRequest()).toBe(0);
+  requestPasskey(tap);
+  expect(takePasskeyRequest()).toBeGreaterThan(Date.now());
+  expect(takePasskeyRequest()).toBe(0);
+  requestPasskey(tap);
+  rememberPasskey(false);
+  expect(takePasskeyRequest()).toBe(0);
+});
+
+it('ignores stale taps and falls back to manual login if browser storage is unavailable',()=>{
+  vi.stubGlobal('localStorage',storage());
+  vi.stubGlobal('sessionStorage',storage());
+  rememberPasskey(true);
+  sessionStorage.setItem('cjp.passkey.requested',String(Date.now()-60000));
+  expect(takePasskeyRequest()).toBeLessThanOrEqual(Date.now());
+  vi.stubGlobal('localStorage',undefined);
+  vi.stubGlobal('sessionStorage',undefined);
+  rememberPasskey(true);
+  requestPasskey(tap);
+  expect(takePasskeyRequest()).toBe(0);
 });

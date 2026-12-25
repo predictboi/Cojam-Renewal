@@ -1,0 +1,105 @@
+/* The profile has a single summary and soft groups, independent of the ledger styles. */
+.is-profile .pg {
+  gap: 14px;
+  --profile-pad: clamp(14px, 4vw, 20px);
+  --profile-surface: #eff3fb;
+}
+.is-profile .pid {
+  display: grid;
+  gap: 16px;
+  padding: var(--profile-pad);
+  border-radius: 24px;
+  color: white;
+  background: radial-gradient(ellipse at 98% 0%, #3267ed, transparent 65%), linear-gradient(112deg,#102461,#113ca7);
+}
+.pid-head {display:flex; align-items:center; gap:12px; justify-content:space-between}
+.is-profile .pid-name {font-size:clamp(21px,6.3vw,28px); line-height:1.2; min-width:0}
+.pid-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  position: relative;
+  width: 54px;
+  height: 54px;
+  transform: rotate(12deg);
+}
+.pid-badge::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--lime);
+  clip-path: polygon(50% 0,60% 11%,75% 6%,79% 21%,94% 25%,89% 40%,100% 50%,89% 60%,94% 75%,79% 79%,75% 94%,60% 89%,50% 100%,40% 89%,25% 94%,21% 79%,6% 75%,11% 60%,0 50%,11% 40%,6% 25%,21% 21%,25% 6%,40% 11%);
+}
+.pid-badge img {position:relative}
+.pid-summary {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;
+  margin:0;
+  font-variant-numeric:tabular-nums;
+}
+.pid-summary > div {display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+.pid-summary dt {flex:1;color:#d5e3ff;font-size:13px;line-height:1.3;font-weight:600}
+.pid-summary dd {margin:0;font-size:clamp(18px,5.5vw,24px);font-weight:850;line-height:1.15;letter-spacing:-.03em}
+.pid-summary > div:last-child dd {color:var(--lime)}
+.is-profile #to-invite {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:4px 8px;
+  padding:10px 13px;
+  min-height:46px;
+  border-radius:14px;
+  background:#ffffff;
+  text-decoration:none;
+  color:var(--ink);
+  font-size:15px;
+}
+.is-profile #to-invite svg {color:var(--accent)}
+.is-profile #to-invite span {margin-inline-start:auto;font-size:13px;font-weight:650;color:var(--accent)}
+.is-profile #to-invite:active {background:#e5efff}
+.is-profile .pg .sec {
+  background:var(--profile-surface);
+  border:0;
+  border-radius:22px;
+  padding:var(--profile-pad);
+  gap:12px;
+}
+.is-profile .sec h2 {font-size:18px;letter-spacing:-.025em}
+.is-profile .profile-prefs h2 {display:flex;align-items:center;gap:8px}
+.profile-prefs h2 svg {color:var(--accent)}
+.profile-prefs p.small {font-size:14px;font-weight:650;color:var(--ink-2)}
+.is-profile .profile-prefs .seg.lang-options button.seg-btn {
+  min-height:44px;
+  border:0;
+  border-radius:14px;
+}
+.is-profile .profile-prefs .seg.lang-options button[aria-pressed=true] {
+  background:var(--accent);
+  color:white;
+}
+.is-profile .profile-prefs .seg:not(.lang-options) {border:none;background:white;padding:4px}
+.is-profile .profile-prefs .seg:not(.lang-options)::before,
+.is-profile .profile-prefs .seg:not(.lang-options) .seg-btn {box-shadow:none;border:0}
+.is-profile .pg :is(.list,.prow,.prow-addr,.prow-dev,.rowlink,.passkey-item,.fm-effect,.push-hours) {border:0}
+.is-profile .pg .fm-settings {display:grid;gap:8px}
+.is-profile .pg .fm-settings-title {margin-bottom:4px}
+.is-profile .fm-settings .fm-effect {border-radius:14px;padding:12px;background:white}
+.is-profile .pg .list {display:grid;gap:6px}
+.is-profile .pg .list :is(.rowlink,.prow,.prow-addr,.prow-dev) {
+  background:white;
+  border-radius:14px;
+  padding:12px;
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.is-profile #to-data {font-weight:700}
+.is-profile #code-slot:empty {display:none}
+.is-profile .pg .prow-addr {flex-wrap:wrap}
+.is-profile .passkeys {background:#e1e9ff}
+.is-profile .pfoot {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;margin:0}
+@media(max-width:359px) {
+  .is-profile .pg {--profile-pad:12px}
+  .pid-summary dt {font-size:12px}
+  .pid-summary dd {font-size:17px}
+}

@@ -1,3 +1,4 @@
+import {rememberPasskey} from './returnLogin';
 import {useRef, useState, useEffect} from 'react';
 import {KeyRound} from 'lucide-react';
 import {useLang} from '../i18n';
@@ -26,10 +27,14 @@ export function PasskeySettings({onAdded}:{onAdded?:()=>void}={}) {
     lock.current = true;
     setBusy(true);
     try {
-      if (id) await active.passkeys.unlink!(id);
-      else {
+      if (id) {
+        await active.passkeys.unlink!(id);
+        if (useWalletStore.getState().address !== address) return;
+        rememberPasskey(active.passkeys.items.length > 1);
+      } else {
         await active.passkeys.link();
         if (useWalletStore.getState().address !== address) return;
+        rememberPasskey(true);
         onAdded?.();
       }
       toast(id ? tr('패스키 연결을 해제했어요.','Passkey removed.','パスキーの連携を解除しました。','Đã hủy liên kết khóa truy cập.')

@@ -1,3 +1,7 @@
+import {LogOut} from 'lucide-react';
+import {confirmLogout} from '../wallet/Logout';
+import {useWalletStore} from '../wallet/wallet';
+import {requestPasskey} from '../wallet/returnLogin';
 import { inlineText } from '../i18n/inline';
 // React parts of the shell (port of App.mount, C.header, C.tabbar, toasts, sheet and live region in components.js).
 // Markup and class names match the prototype, so tokens.css and components.css style them unchanged.
@@ -133,6 +137,7 @@ export function latest<T>(name: string): T | undefined {
 /* ---------- masthead ---------- */
 export type PtsState = '' | 'loading' | 'pending' | 'hits' | 'stale';
 function AppMenu() {
+  const signedIn = useWalletStore(s=>s.authenticated) && !(QA_ROUND && CONFIG.mockWallet);
   const { lang } = useLang();
   const stake = useStakeTab();
   const links = [
@@ -150,9 +155,12 @@ function AppMenu() {
         onChange={value => { setLang(value); void api.patchMe({ language:value }).catch(() => {}); }}/>
     </div>
     <nav className="quick-menu" aria-label={t('hd.menu')}>
-      {QA_ROUND && CONFIG.mockWallet && <a href="/login?topics=1" data-rr=""><Icon name="lock" size={22}/>{inlineText(currentLang())('로그인','Sign in','ログイン','Đăng nhập')}</a>}
+      {QA_ROUND && CONFIG.mockWallet && <a href="/login?topics=1" data-rr="" onClick={requestPasskey}><Icon name="lock" size={22}/>{inlineText(currentLang())('로그인','Sign in','ログイン','Đăng nhập')}</a>}
       {FLASH_ENABLED&&<Link to="/live" onClick={()=>sheet.close()}><Icon name="bolt" size={22}/>{t('flash.title')}</Link>}
       {links.map(([href,icon,key])=><Link key={href} to={href} onClick={()=>sheet.close()}><Icon name={icon} size={22}/>{t(key)}</Link>)}
+      {signedIn && <button type="button" className="menu-logout" onClick={confirmLogout}>
+        <LogOut size={20} aria-hidden="true"/>{t('p.logout')}
+      </button>}
     </nav>
   </>;
 }

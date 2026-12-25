@@ -1,6 +1,6 @@
 // Run from platform/app with Playwright + Chromium installed. The app components use
 // real Chromium WebAuthn, with an in-memory test account in place of the Privy service.
-// No network, client secrets, generated credentials or session storage are required.
+// The login tap uses tab storage. No network or provider credentials are required.
 const {chromium} = require('playwright');
 const {build} = require('esbuild');
 const assert = require('node:assert/strict');
@@ -39,21 +39,34 @@ async function run() {
       await page.waitForSelector('.passkey-item');
       await fits();
       await press('#signout');
-      await press('#passkey-login');
+      assert.deepEqual(await page.evaluate(()=>window.operations),['link']);
+      await press('#start');
+      await page.waitForFunction(()=>window.operations.includes('cancel'));
       await page.waitForSelector('#passkey-login:enabled');
-      await page.waitForSelector('[role=alert]');
+      assert.equal(await page.locator('[role=alert]').count(),0);
+      assert.deepEqual(await page.evaluate(()=>window.operations),['link','cancel']);
       assert.equal(await page.locator('#wallet-login').isEnabled(),true);
       await fits();
-      await press('#passkey-login');
+      if(lang==='ko'){
+        await press('#passkey-login');
+      }else{
+        // A second explicit login on a returning device needs no extra passkey tap.
+        await press('#back');
+        await press('#start');
+      }
       await page.waitForSelector('.passkey-item');
       await press('.passkey-item button');
       await fits();
       await press('#sheet .btn-danger');
       await page.waitForSelector('.passkey-item',{state:'detached'});
+      await press('#signout');
+      await press('#start');
+      await page.waitForSelector('#passkey-login:enabled');
+      assert.equal(await page.evaluate(()=>localStorage.getItem('cjp.passkey.ready')),null);
       assert.deepEqual(errors,[]);
       assert.deepEqual(await page.evaluate(()=>window.operations),['link','cancel','login','unlink']);
       await page.close();
-      console.log(lang,width,'registration, cancellation, sign-in, removal and fit OK');
+      console.log(lang,width,'returning login, cancellation, retry, removal, first visit and fit OK');
     }
   } finally { await browser.close() }
 }

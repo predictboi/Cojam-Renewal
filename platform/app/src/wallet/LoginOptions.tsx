@@ -1,3 +1,4 @@
+import {takePasskeyRequest, rememberPasskey} from './returnLogin';
 import { inlineText } from '../i18n/inline';
 import {useEffect,useRef,useState} from 'react';
 import {useLang} from '../i18n';
@@ -25,6 +26,7 @@ export function LoginOptions({disabled,onBusy,onSuccess}:{disabled:boolean;onBus
   const busy=useRef(false);
   const [intent,setIntent]=useState(()=>handoffWallet(params));
   const consumed=useRef(false);
+  const autoUntil=useRef<number | null>(null);
   const mobile=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches);
   const {ready,loginTelegram,loginExternal,loginPasskey,telegramOff,authenticated}=useWalletStore();
   useEffect(()=>discover(setProviders),[]);
@@ -59,24 +61,36 @@ export function LoginOptions({disabled,onBusy,onSuccess}:{disabled:boolean;onBus
     consumed.current=true;
     setIntent(null);
   }
-  async function login(method:Option|'passkey'|'tg'){
+  async function login(method:Option|'passkey'|'tg',automatic=false){
     if(blocked||busy.current)return;
+    autoUntil.current=0;
     busy.current=true;
     cancelHandoff();
     show('');wait(typeof method==='string'?method:method.id);onBusy(true);
     let step:LoginPhase='account';
     setPhase(step);
     try{
-      if(method==='passkey' && loginPasskey)await loginPasskey();
+      if(method==='passkey' && loginPasskey){await loginPasskey();rememberPasskey(true)}
       else if(method==='tg' && loginTelegram)await loginTelegram();
       else if(typeof method!=='string' && loginExternal)await loginExternal(method.provider,next=>{step=next;setPhase(next)});
       else throw Error('Unavailable');
       onSuccess();
     } catch(e) {
-      if(method==='passkey')show(passkeyError(e)==='interrupted'?'interrupted':'passkey');
+      if(method==='passkey')show(automatic?'':passkeyError(e)==='interrupted'?'interrupted':'passkey');
       else show(method==='tg'?'tg':failureReason(e,step));
     } finally{busy.current=false;wait('');onBusy(false)}
   }
+  useEffect(()=>{
+    autoUntil.current ??= takePasskeyRequest();
+    if(!autoUntil.current)return;
+    if(disabled || authenticated || expanded || intent || params.has('connect') || params.has('setup') ||
+       document.visibilityState!=='visible' || document.querySelector('#email:focus') ||
+       (document.querySelector<HTMLInputElement>('#email')?.value ?? '')){
+      autoUntil.current=0;
+      return;
+    }
+    if(loginPasskey && !blocked && Date.now()<autoUntil.current)void login('passkey',true);
+  },[loginPasskey,blocked,authenticated,disabled,expanded,intent,params]);
   const selected=providers.find(p=>p.brand===intent);
   useEffect(()=>{
     // Consume the URL marker before any wallet prompt, including refresh and history navigation.

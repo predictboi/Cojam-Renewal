@@ -1,3 +1,4 @@
+import {requestPasskey} from '../wallet/returnLogin';
 import { inlineText } from '../i18n/inline';
 // G1 Gate (platform/design-variants/paper/gate.html, DEV-PLAN 9.4): the newsstand copy. In a browser tab the platform shows
 // the nameplate, a headline, how to get the paper on this device, today's lead story as an example and the link to the swap;
@@ -114,6 +115,7 @@ export default function Gate() {
   // the nameplate on the cover keeps its words; the masthead plate gives way only in the app
   const onClick = async (e: React.MouseEvent) => {
     const el = e.target as Element;
+    if (el.closest('a[href="/login"]')) requestPasskey(e);
     if (el.closest('#install')) {
       const result=await promptInstall();
       setV(result==='accepted'?'accepted':result==='dismissed'?'dismissed':'android-manual');

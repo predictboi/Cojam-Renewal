@@ -1,4 +1,6 @@
 // Browser-only test host, outside all build entry points. Use only loopback.
+import {useState} from 'react';
+import {requestPasskey} from '../src/wallet/returnLogin';
 import {createRoot} from 'react-dom/client';
 import {BrowserRouter} from 'react-router-dom';
 import {LoginOptions} from '../src/wallet/LoginOptions';
@@ -49,11 +51,13 @@ useWalletStore.setState({
   }
 });
 function Example() {
+  const [open,setOpen]=useState(false);
   const authed=useWalletStore(s=>s.authenticated);
   return <>
     <main className="app" style={{padding:16}}>
       {authed?<section className="sec"><PasskeySettings/><button id="signout" onClick={()=>useWalletStore.setState({authenticated:false})}>Test sign out</button></section>
-        :<LoginOptions disabled={false} onBusy={()=>{}} onSuccess={()=>useWalletStore.setState({authenticated:true})}/>}
+        :!open?<button id="start" onClick={event=>{requestPasskey(event);setOpen(true)}}>Sign in</button>
+        :<><button id="back" onClick={()=>setOpen(false)}>Back</button><LoginOptions disabled={false} onBusy={()=>{}} onSuccess={()=>{setOpen(false);useWalletStore.setState({authenticated:true})}}/></>}
     </main>
     <SheetRoot/><Toasts/>
   </>;

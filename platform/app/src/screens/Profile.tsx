@@ -1,10 +1,11 @@
 import {PushSettings} from '../push/PushSettings';
-import {logoutPush} from '../push/client';
+import {UsersRound, SlidersHorizontal} from 'lucide-react';
+import {confirmLogout} from '../wallet/Logout';
+import {requestPasskey} from '../wallet/returnLogin';
+import './profile.css';
 import { inlineText } from '../i18n/inline';
-// P1 Profile (platform/design-variants/paper/profile.html): a sub page. The name is the headline, then rank, this week and
-// points as three figures, then sections between rules: account, display name, language and view, one Help row, log out. The invite code can be added once, within 24 hours of sign up (DECISIONS "Invite code entry").
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {useQAInfo} from '../extra/useExtra';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, useConfig, useInvite, useMe, useWallet } from '../api';
@@ -16,14 +17,12 @@ import { Html, Icon, Seg, Shell } from '../ui/kit';
 import { useHold, useOffline, usePreset } from '../state/app';
 import { live, sheet, toast } from '../state/ui';
 import { loadPlayKey } from '../chain/playKey';
-import { revokePlayKey } from '../chain/chain';
-import { outbox, hasOutbox } from '../chain/outbox/runner';
 import { ExportWallet } from '../wallet/ExportWallet';
 import { PasskeySettings } from '../wallet/PasskeySettings';
 import { inNativeApp } from '../lib/native';
 import { WinSettings } from '../flash/WinSettings';
 import { FLASH_ENABLED, QA_ROUND } from '../api/mock/qaRound';
-import { useWalletStore, walletApi } from '../wallet/wallet';
+import { useWalletStore } from '../wallet/wallet';
 import { CONFIG } from '../config';
 import { DESIGN } from '../api/mock';
 
@@ -141,36 +140,22 @@ export default function Profile() {
       else if(!inviter)toast(inlineText(lang)('가입 후 24시간이 지나 코드를 등록할 수 없어요.','The 24-hour invitation window has closed.','登録から24時間が経過しました。','Đã quá 24 giờ kể từ khi đăng ký.'));
     }
     if (codeState === 'open' && /^code-/.test(st) && st !== 'code-open') openCode(codePreset[st]);
-    if (st === 'logout') logout();
+    if (st === 'logout') confirmLogout();
     if (st === 'saved') toast(t('p.name.saved'));
     if (st === 'update') toast(t('toast.update'), { btn: t('toast.reload'), fn: () => location.reload(), key: 'update', ms: 60_000 });
     if (st === 'session') sheet.open('<div class="sheet-state"><div class="sheet-ic">' + icon('lock', 28) + '</div><h2>' + t('p.session.h') + '</h2><p class="sheet-lead">' + t('p.session.b') + '</p></div><div class="sheet-acts">' + btn(t('p.session.btn'), { kind: 'primary', block: true, href: '/login' }) + '</div>', { closable: false });
   }, [!!d, st]);
-
-  async function doLogout() {
-    sheet.close(true);
-    // held picks are sent before the key is revoked (4.3.1), then the key revokes itself (4.2)
-    try { if (hasOutbox()) await outbox().flush(); await revokePlayKey(); } catch { /* */ }
-    try { if(QA_ROUND)await logoutPush(); await walletApi().logout(); if(QA_ROUND)localStorage.removeItem('cjp.qa.signed-in'); } catch { /* */ }
-    qc.clear();
-    if (QA_ROUND && CONFIG.mockWallet) location.assign('/login?topics=1');
-    else nav('/login');
-  }
-  function logout() {
-    sheet.open(<><h2>{t('p.logout.h')}</h2><p className="sheet-lead">{t('p.logout.b')}</p><div className="sheet-acts"><button type="button" className="btn btn-block" onClick={doLogout}><span>{t('p.logout')}</span></button><button type="button" className="btn btn-ghost btn-block" data-sheet-close=""><span>{t('common.cancel')}</span></button></div></>);
-  }
 
   const login=useWalletStore(state=>state.loginKind);
   const label=login==='telegram'?'Telegram':login==='wallet'?inlineText(lang)('외부 지갑','External wallet','外部ウォレット','Ví ngoài'):d?.email;
   const a = d?.wallet || w.data?.address || '';
   const nm = current || (a ? F.short(a) : '');
   const rank = d?.stats.weekRank ?? null;
-  // the name is the headline, then rank, this week and points as three figures divided by column rules
-  const ident = '<p class="pid-name" id="pid-name" translate="no">' + esc(nm) + '</p><div class="stats stats--3">' +
-    '<div class="stat"><b>' + (rank && !held ? rank : '&ndash;') + '</b><span>' + (rank ? t('p.rank') : t('p.norank')) + '</span></div>' +
-    '<div class="stat"><b>' + F.pts(d?.stats.weekPoints || 0) + '</b><span>' + t('r.week') + '</span></div>' +
-    '<div class="stat"><b>' + F.pts(w.data?.points ?? d?.stats.points ?? 0) + '</b><span>' + t('p.pts') + '</span></div></div>' +
-    '<a class="inv-row" id="to-invite" href="/invite"><span class="inv-row-t"><b>' + t('inv.entry') + '</b></span><span class="inv-row-go inv-row-go--text">' + t('inv.entry.n', { n: inv.data?.stats.joined ?? 0 }) + icon('chev', 16) + '</span></a>';
+  const summary = [
+    [rank ? t('p.rank') : t('p.norank'), rank && !held ? F.int(rank) : '–'],
+    [t('r.week'), F.pts(d?.stats.weekPoints || 0)],
+    [t('p.pts'), F.pts(w.data?.points ?? d?.stats.points ?? 0)],
+  ];
   const hLeft = Math.max(1, Math.ceil(24 - (Date.now() - signedUp) / 3600000));
   const codeRow = codeState === 'linked'
     ? '<div class="prow" id="code-row">' + icon('check', 18) + '<p class="grow"><b>' + t('p.code.by', { name: '<span translate="no">' + esc(inviter || '') + '</span>' }) + '</b></p></div>'
@@ -182,7 +167,7 @@ export default function Profile() {
   const explorer = cfg.data?.explorer || CONFIG.chain.explorer;
   const account = '<h2>' + t('p.account') + '</h2><div class="list">' +
     (held ? '<a class="rowlink" id="hold-row" href="/system/blocked"><span><b>' + t('hold.t') + '</b></span>' + tag(t('hold.tag'), '', 'pause') + icon('chev', 18) + '</a>' : '') +
-    '<div class="prow">' + icon(login==='wallet'?'wallet':login==='telegram'?'user':'mail', 18) + '<p class="grow"><b translate="no">' + esc(label || '') + '</b></p></div>' +
+    (label ? '<div class="prow">' + icon(login==='wallet'?'wallet':login==='telegram'?'user':'mail', 18) + '<p class="grow"><b translate="no">' + esc(label) + '</b></p></div>' : '') +
     '<div id="code-slot">' + codeRow + '</div>' +
     '<div class="prow-addr"><p class="lbl">' + t('pp.addr') + '</p>' + (a ? addr(a) : '') + '</div>' +
     linkRow('Kaiascan', explorer + '/address/' + a, true) +
@@ -202,10 +187,22 @@ export default function Profile() {
   return (
     <Shell cls="is-profile" me back="/wallet" title={t('p.title')}>
       <div style={{ display: 'contents' }} onClick={onClick}>
-        <Html as="section" className="sec pid" aria-label={t('p.title')} html={ident} />
+        <section className="pid" aria-label={t('p.title')}>
+          <div className="pid-head">
+            <p className="pid-name" id="pid-name" translate="no">{nm}</p>
+            <span className="pid-badge" aria-hidden="true"><img src="/assets/cojam-mark.svg" width="36" height="36" alt=""/></span>
+          </div>
+          <dl className="pid-summary">
+            {summary.map(([label, value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+          </dl>
+          <Link id="to-invite" to="/invite" data-rr="">
+            <UsersRound size={19} aria-hidden="true"/><strong>{t('inv.entry')}</strong>
+            <span>{t('inv.entry.n', { n: inv.data?.stats?.joined ?? 0 })}</span>
+          </Link>
+        </section>
         {/* the language and the home view come before the account: the one place to change the language after log in */}
-        <section className="sec">
-          <h2>{t('p.prefs')}</h2>
+        <section className="sec profile-prefs">
+          <h2><SlidersHorizontal size={19} aria-hidden="true"/>{t('p.prefs')}</h2>
           <div className="stack-8"><p className="small" id="l-lang">{t('lang.label')}</p>
             <Seg<Lang> label={t('lang.label')} value={lang} onChange={changeLang} items={LANGS.map((l) => ({ label: LANG_NAMES[l], value: l }))} lang /></div>
           <div className="stack-8"><p className="small">{t('p.view')}</p>
@@ -218,7 +215,7 @@ export default function Profile() {
           <Html as="div" style={{display:'contents'}} html={account} />
           <PasskeySettings/>
           <ExportWallet/>
-          {QA_ROUND && CONFIG.mockWallet && <a className="btn btn-block" href="/login?topics=1" data-rr="">{inlineText(lang)('로그인','Sign in','ログイン','Đăng nhập')}</a>}
+          {QA_ROUND && CONFIG.mockWallet && <a className="btn btn-block" href="/login?topics=1" data-rr="" onClick={requestPasskey}>{inlineText(lang)('로그인','Sign in','ログイン','Đăng nhập')}</a>}
         </section>
         <section className="sec">
           <div className="field">
@@ -235,7 +232,7 @@ export default function Profile() {
         <section className="sec">
           <div className="list"><Html as="div" style={{ display: 'contents' }} html={linkRow(t('dr.link'), '/data').replace('<a ', '<a id="to-data" ')} /><button type="button" className="rowlink" id="help-row" onClick={helpSheet}><span><b>{t('pp.help')}</b></span><Icon name="chev" size={18} /></button></div>
           <div className="pfoot">
-            <button type="button" className="btn btn-danger" id="logout" onClick={logout}><span>{t('p.logout')}</span></button>
+            <button type="button" className="btn btn-danger" id="logout" onClick={confirmLogout}><span>{t('p.logout')}</span></button>
             <button type="button" className="linkish muted-link" id="upd" aria-label={t('p.update')} onClick={checkUpdate}>{upToDate ? t('p.uptodate.short') : t('p.version', { v: CONFIG.appVersion })}</button>
           </div>
         </section>
