@@ -19,7 +19,7 @@ jobs:
       run:
         working-directory: platform/mobile/ios
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - run: swift test
@@ -31,7 +31,7 @@ jobs:
           app=DerivedData/Build/Products/Debug-iphonesimulator/Cojam.app
           test -x "$app/Cojam"
           ditto -c -k --keepParent "$app" Cojam-Simulator.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Cojam-iOS-Simulator
           path: platform/mobile/ios/Cojam-Simulator.zip
@@ -44,16 +44,16 @@ jobs:
       run:
         working-directory: platform/mobile/android
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
-      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - run: "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;35.0.0'
       - run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:bundleRelease
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Cojam-Android-QA
           path: |
