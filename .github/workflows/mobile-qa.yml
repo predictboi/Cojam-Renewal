@@ -1,0 +1,63 @@
+name: COJAM mobile QA
+on:
+  push:
+    branches: [staging]
+    paths:
+      - 'platform/mobile/android/**'
+      - 'platform/mobile/ios/**'
+      - '.github/workflows/mobile-qa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  iphone:
+    runs-on: macos-15
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: platform/mobile/ios
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: swift test
+      - name: Build for iPhone and iPad simulators
+        run: |
+          xcodebuild -project Cojam.xcodeproj -scheme Cojam -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO build
+          app=DerivedData/Build/Products/Debug-iphonesimulator/Cojam.app
+          test -x "$app/Cojam"
+          ditto -c -k --keepParent "$app" Cojam-Simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cojam-iOS-Simulator
+          path: platform/mobile/ios/Cojam-Simulator.zip
+          if-no-files-found: error
+          retention-days: 7
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: platform/mobile/android
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cojam-Android-QA
+          path: |
+            platform/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+            platform/mobile/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 7
