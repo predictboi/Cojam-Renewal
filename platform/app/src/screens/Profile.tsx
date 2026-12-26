@@ -1,6 +1,6 @@
 import {getHomeView, saveHomeView} from '../state/homeView';
 import {PushSettings} from '../push/PushSettings';
-import {UsersRound, SlidersHorizontal} from 'lucide-react';
+import {ChevronDown, UsersRound, SlidersHorizontal} from 'lucide-react';
 import {confirmLogout} from '../wallet/Logout';
 import {requestPasskey} from '../wallet/returnLogin';
 import './profile.css';
@@ -185,7 +185,18 @@ export default function Profile() {
   // "Check for update": the answer replaces the label for 2 s (as a copy control does), so no toast covers the control
   const [upToDate, setUpToDate] = useState(false);
   const checkUpdate = () => { if (upToDate) return; setUpToDate(true); live(t('p.uptodate')); setTimeout(() => setUpToDate(false), 2000); };
-  const changeLang = (l: Lang) => { setLang(l); void api.patchMe({ language: l }).catch(() => {}); };
+  const languages = useRef<HTMLDetailsElement>(null);
+  const closeLanguages = () => {
+    if (!languages.current?.open) return;
+    languages.current.open = false;
+    languages.current.querySelector('summary')?.focus({preventScroll:true});
+  };
+  const changeLang = (l: Lang) => {
+    closeLanguages();
+    if (l === lang) return;
+    setLang(l);
+    void api.patchMe({ language: l }).catch(() => {});
+  };
   return (
     <Shell cls="is-profile" me back="/wallet" title={t('p.title')}>
       <div style={{ display: 'contents' }} onClick={onClick}>
@@ -205,8 +216,14 @@ export default function Profile() {
         {/* the language and the home view come before the account: the one place to change the language after log in */}
         <section className="sec profile-prefs">
           <h2><SlidersHorizontal size={19} aria-hidden="true"/>{t('p.prefs')}</h2>
-          <div className="stack-8"><p className="small" id="l-lang">{t('lang.label')}</p>
-            <Seg<Lang> label={t('lang.label')} value={lang} onChange={changeLang} items={LANGS.map((l) => ({ label: LANG_NAMES[l], value: l }))} lang /></div>
+          <details className="profile-language" ref={languages} onKeyDown={e => { if (e.key === 'Escape') closeLanguages(); }}>
+            <summary>
+              <Icon name="globe" size={19}/>{t('lang.label')}
+              <strong lang={lang}>{LANG_NAMES[lang]}</strong>
+              <ChevronDown size={18} aria-hidden="true"/>
+            </summary>
+            <Seg<Lang> label={t('lang.label')} value={lang} onChange={changeLang} items={LANGS.map(l => ({ label: LANG_NAMES[l], value: l }))} lang />
+          </details>
           <div className="stack-8"><p className="small">{t('p.view')}</p>
             <Seg<'card' | 'term'> label={t('p.view')} value={view} onChange={(v) => { saveHomeView(v); setView(v); }} items={[{ label: t('h.view.card'), value: 'card' }, { label: t('h.view.term'), value: 'term' }]} /></div>
         </section>

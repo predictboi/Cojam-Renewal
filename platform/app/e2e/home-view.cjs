@@ -23,10 +23,14 @@ function question(symbol, i) {
 const round = {id:'test-round',source:'OKX',quote:'USDT',stagingOnly:true,stage:'voted',
   openedAt:iso(close-7200000),closesAt:iso(close),resolvesAt:iso(close+60000),markets:symbols.map(question)};
 
-async function exercise(browser, lang, width) {
+async function exercise(browser, lang, width, delayed=null) {
   const page=await browser.newPage({viewport:{width,height:840},serviceWorkers:'block'});
   const errors=[], picks=[];
   let completed=false;
+  let release;
+  const receipt=new Promise(resolve=>{release=resolve});
+  const visits=[];
+  page.on('framenavigated',f=>{if(f===page.mainFrame())visits.push(new URL(f.url()).pathname)});
   page.setDefaultTimeout(8500);
   page.on('pageerror',e=>errors.push(e.message));
   const items=round.markets.slice(0,3).map((q,i)=>({...q,id:'extra-'+i,category:'crypto',closes:close,due:close+60000,
@@ -37,13 +41,18 @@ async function exercise(browser, lang, width) {
     if(['/topics/round.json','/round.json'].includes(url.pathname))return route.fulfill({json:round});
     if(url.pathname==='/qa/extra'){
       const {action,id,side,expectedReward}=req.postDataJSON();
+      if(action==='daily'){
+        await receipt;
+        if(page.isClosed())return;
+        completed=true;
+      }
       if(action==='pick'){
         picks.push({id,side,expectedReward});
         const q=items.find(m=>m.id===id);
         q.choice=side;q.picked=Date.now();
       }
       return route.fulfill({json:{id:'test',code:'test',revision:completed?2:1,verified:false,points:completed?75:0,
-        answers:completed?[1,2,1,2,1]:[],entries:[],enabled:true,next:close,now:Date.now(),items,daily:[],
+        answers:completed?[1,2,1,2,1]:delayed?[1,2,1,2]:[],entries:[],enabled:true,next:close,now:Date.now(),items,daily:[],
         stats:{joined:0,today:picks.length,earned:0,decided:0,nextReward:15}}});
     }
     if(url.pathname.startsWith('/qa/')||url.pathname.startsWith('/topics/'))return route.fulfill({json:[]});
@@ -59,7 +68,8 @@ async function exercise(browser, lang, width) {
     assert.equal(await page.locator('#sheet .lang-options').count(),0);
     await click('.quick-menu a[href="/profile"]');
     await visible('.profile-prefs');
-    assert.equal(await page.locator('.profile-prefs .lang-options button').count(),4);
+    await visible('.profile-language:not([open]) summary');
+    assert.equal(await page.locator('.lang-options button:visible').count(),0);
   };
   const home = () => click('[data-tab="home"]');
   const fits = async () => assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('main,.pg,.term,.ex-list,.ex-question,.profile-prefs')].filter(el=>el.scrollWidth>el.clientWidth+2).map(el=>el.className)),[]);
@@ -67,11 +77,59 @@ async function exercise(browser, lang, width) {
     await page.goto(origin+'/?demo=1&topics=1&lang='+lang);
     await visible('.is-home .deck');
     await settings();
+    if(!delayed){
+      const summary=page.locator('.profile-language summary');
+      for(const to of [lang,lang==='en'?'ja':'en',lang]){
+        await summary.click();
+        await visible('.profile-language[open] .lang-options button');
+        assert.equal(await page.locator('.lang-options button:visible').count(),4);
+        await fits();
+        await click('.lang-options [data-value='+to+']');
+        await visible('html[lang='+to+'] .profile-language:not([open]) strong[lang='+to+']');
+        assert.equal(await page.locator('.lang-options button:visible').count(),0);
+        assert.ok(await summary.evaluate(el=>document.activeElement===el));
+        await fits();
+      }
+      await summary.press('Enter');
+      await visible('.profile-language[open]');
+      await page.keyboard.press('Escape');
+      await visible('.profile-language:not([open])');
+    }
     await click('.profile-prefs [data-value=term]');
     await home();
     await visible('#term .trow');
     assert.equal(await page.locator('#term .trow').count(),5);
     await fits();
+    if(delayed){
+      // Hold the fifth receipt across a Home tap and a reload. A rehydrated
+      // outbox must never replay the completion transition on its own.
+      const fifth='#term [data-pick="5"][data-dir="l"]';
+      await click(fifth);
+      await click('#term [data-undo="5"]');
+      await visible(fifth);
+      await page.waitForTimeout(450);
+      await click(fifth);
+      if(delayed==='manual')await click('#finish');
+      else await visible('#finish');
+      await page.waitForURL('**/done?moment=1');
+      await home();
+      await visible('#term .trow:nth-child(5).is-done');
+      await page.reload();
+      await visible('#term .trow:nth-child(5).is-done');
+      await page.waitForTimeout(950);
+      assert.equal(new URL(page.url()).pathname,'/list');
+      assert.equal(await page.locator('#term .is-done').count(),5);
+      assert.equal(await page.locator('#term-end a[href*="moment"]').count(),0);
+      assert.equal(visits.filter(path=>path==='/done').length,1);
+      release();
+      await visible('.ex-list');
+      await home();
+      await visible('.ex-list');
+      assert.equal(new URL(page.url()).pathname,'/list');
+      assert.deepEqual(errors,[]);
+      console.log(lang,width,delayed,'undo, fifth pick, pending receipt, returning Home and reload OK');
+      return;
+    }
     await page.reload();
     await visible('#term .trow');
     await click('.daily-switch a[href="/"]');
@@ -102,10 +160,13 @@ async function exercise(browser, lang, width) {
     assert.deepEqual(errors,[]);
     console.log(lang,width,'menu, profile, daily switch, refresh, mission link and extra picks OK');
   }catch(e){console.error(lang,errors,page.url());throw e}
-  finally{await page.close()}
+  finally{release();await page.close()}
 }
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined});
-  try{for(const [lang,width] of [['ko',390],['en',320],['ja',360],['vi',768]])await exercise(browser,lang,width)}
+  try{
+    for(const method of ['manual','auto'])await exercise(browser,'ko',390,method);
+    for(const [lang,width] of [['ko',390],['en',320],['ja',360],['vi',768]])await exercise(browser,lang,width);
+  }
   finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

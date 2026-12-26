@@ -13,11 +13,12 @@ import { Html, Shell } from '../ui/kit';
 import { useHold, useOffline, usePreset } from '../state/app';
 import { live, toast } from '../state/ui';
 import { outbox, hasOutbox, kick, slowCount, useOutbox, viewOf } from '../chain/outbox/runner';
-import { UNDO_MS } from '../chain/outbox/policy';
 import { usePlay, playHere, retryReconnect } from '../state/play';
 import { useWalletStore } from '../wallet/wallet';
 import { HomeHead, homeLive, useSlots, usePresetConfirm, useFreshReset, playBannerHtml, holdPanel, otherDevicePanel, emptySet, closedSet, takeLeft, noteLeft, type Slot } from './HomeCards';
 import { errorNote } from '../ui/h';
+
+const secondsLeft = (until: number) => String(Math.max(1, Math.ceil((until - Date.now()) / 1000)));
 
 export default function HomeList() {
   const st = usePreset();
@@ -46,8 +47,13 @@ export default function HomeList() {
   const cur = current && rows.find((r) => r.m.n === current && !r.answered) ? current : firstOpen();
   const dayItems = items.filter((i) => today.data && i.dayId === today.data.dayId);
   const held = dayItems.filter((i) => i.state === 'held').sort((a, b) => a.createdAt - b.createdAt);
-  const [fin] = useState(() => !st && count === 5 && !held.length);
+  const [finalPick, setFinalPick] = useState<Slot['item']>();
   const [leaving, setLeaving] = useState(false);
+  // Restoring saved picks on Home can also change the count from 0 to 5.
+  // Only the last answer submitted from this list should open the reward screen.
+  const justFinished = !st && count === 5 && !held.length && !leaving && !!finalPick &&
+    dayItems.some(i => i.id === finalPick.id && i.createdAt === finalPick.createdAt && i.state !== 'failed');
+  const fin = count === 5 && !held.length && !leaving && !justFinished && !rows.some(r => r.seg === 'pend');
   const lastPick = useRef(0);
   const finishing = useRef(false);
   const slow = st === 'slow' ? 1 : slowCount(dayItems);
@@ -66,16 +72,11 @@ export default function HomeList() {
     window.addEventListener('pagehide', flush); document.addEventListener('visibilitychange', vis);
     return () => { window.removeEventListener('pagehide', flush); document.removeEventListener('visibilitychange', vis); };
   }, []);
-  // the hold window ticks the "Finishing in 3" line
-  const [, tick] = useState(0);
-  useEffect(() => { if (!held.length) return; const i = setInterval(() => tick((x) => x + 1), 100); return () => clearInterval(i); }, [held.length]);
-  // all five picked and nothing left to undo: day done opens
   useEffect(() => {
-    if (fin || st || count < 5 || held.length || leaving || !today.data) return;
-    finishing.current = true; setLeaving(true);
+    if (!justFinished) return;
     const tm = setTimeout(() => nav('/done?moment=1'), reduceMotion() ? 0 : 500);
     return () => clearTimeout(tm);
-  }, [count, held.length]);
+  }, [justFinished, nav]);
   // focus the opened question
   const focusNext = useRef(false);
   const focusUndoN = useRef(0);
@@ -110,11 +111,21 @@ export default function HomeList() {
   }
 
   // under the list once all five are picked: "Finishing in 3" with "Finish now", then "Saving", on a finished day the link
-  const p = held[held.length - 1];
-  const mode = count < 5 ? '' : held.length ? 'wait' : fin && !leaving ? 'fin' : 'saving';
-  const endHtml = !mode ? '' : '<div class="stack-8"><h2>' + t('h.end.h') + '</h2><p id="term-end-p">' + (mode === 'fin' ? t('h.fin.b') : mode === 'saving' ? '<span class="spin"></span>' + t('h.end.b') : '<span>' + t('h.end.in', { n: '<b>' + Math.max(1, Math.ceil((UNDO_MS - (Date.now() - p!.createdAt)) / 1000)) + '</b>' }) + '</span>') + '</p></div>' +
-    (mode === 'wait' ? btn(t('h.end.now'), { kind: 'primary', block: true, id: 'finish' }) : mode === 'fin' ? btn(t('h.fin.btn'), { kind: 'primary', block: true, href: today.data?.completed ? '/done' : '/done?moment=1' }) : '');
+  const undoUntil = held[held.length - 1]?.sendAfter;
+  const mode = count < 5 ? '' : held.length ? 'wait' : fin ? 'fin' : 'saving';
+  const endHtml = !mode ? '' : '<div class="stack-8"><h2>' + t('h.end.h') + '</h2><p id="term-end-p">' + (mode === 'fin' ? t('h.fin.b') : mode === 'saving' ? '<span class="spin"></span>' + t('h.end.b') : '<span>' + t('h.end.in', { n: '<b>' + secondsLeft(undoUntil) + '</b>' }) + '</span>') + '</p></div>' +
+    (mode === 'wait' ? btn(t('h.end.now'), { kind: 'primary', block: true, id: 'finish' }) : mode === 'fin' ? btn(t('h.fin.btn'), { kind: 'primary', block: true, href: '/done' }) : '');
   const endRef = useRef<HTMLDivElement>(null);
+  // Update only the countdown. Rebuilding the list during a tap detaches the Undo button.
+  useEffect(() => {
+    if (mode !== 'wait') return;
+    const timer = setInterval(() => {
+      const label = endRef.current?.querySelector('#term-end-p b');
+      const next = secondsLeft(undoUntil);
+      if (label && label.textContent !== next) label.textContent = next;
+    }, 200);
+    return () => clearInterval(timer);
+  }, [mode, undoUntil]);
   useEffect(() => { if (mode === 'wait') endRef.current?.scrollIntoView({ block: 'nearest', behavior: reduceMotion() ? 'auto' : 'smooth' }); }, [mode]);
 
   const onClick = async (e: React.MouseEvent) => {
@@ -132,7 +143,9 @@ export default function HomeList() {
     lastPick.current = Date.now();
     const n = +b.getAttribute('data-pick')!, dir = b.getAttribute('data-dir') as 'l' | 'r';
     const s = rows.find((r) => r.m.n === n); if (!s || !today.data || !hasOutbox()) return;
-    await outbox().commit({ marketId: s.m.marketId, dayId: today.data.dayId, slot: s.m.slot, choice: dir === 'l' ? 1 : 2, closesAt: s.m.closesAt, player: player || '0x0' });
+    const item = await outbox().commit({ marketId: s.m.marketId, dayId: today.data.dayId, slot: s.m.slot, choice: dir === 'l' ? 1 : 2, closesAt: s.m.closesAt, player: player || '0x0' });
+    if (!item) return;
+    if (count === 4) setFinalPick(item);
     kick();
     try { (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive && navigator.vibrate?.(10); } catch { /* */ }
     live(t('pp.live.picked', { choice: s.q[dir] }));
@@ -160,7 +173,7 @@ export default function HomeList() {
   const showList = !loading && !today.isError && today.data?.state === 'open' && !hold && st !== 'otherdevice' && st !== 'error';
   return (
     <Shell tab="home" cls="is-list" docTitle={t('h.title')} badges={{ home: fin || hold ? 0 : 'dot' }}
-      head={<HomeHead live={homeLive({ loading, none, fin: fin && mode === 'fin', endsAt })} view="term" count={count} segs={rows.map((r) => r.seg)} loading={loading} />}>
+      head={<HomeHead live={homeLive({ loading, none, fin, endsAt })} view="term" count={count} segs={rows.map((r) => r.seg)} loading={loading} />}>
       <div style={{ display: 'contents' }} onClick={onClick}>
         {showList ? (
           <>

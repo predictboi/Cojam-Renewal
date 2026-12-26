@@ -69,6 +69,29 @@
 .is-profile .profile-prefs h2 {display:flex;align-items:center;gap:8px}
 .profile-prefs h2 svg {color:var(--accent)}
 .profile-prefs p.small {font-size:14px;font-weight:650;color:var(--ink-2)}
+.profile-language summary {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:10px 12px;
+  min-height:48px;
+  background:white;
+  border-radius:14px;
+  color:var(--ink);
+  font-size:15px;
+  font-weight:650;
+  cursor:pointer;
+  list-style:none;
+}
+.profile-language summary::-webkit-details-marker {display:none}
+.profile-language summary strong {margin-inline-start:auto;color:var(--accent)}
+.profile-language summary svg:first-child {color:var(--accent)}
+.profile-language summary svg:last-child {color:var(--ink-2)}
+.profile-language[open] summary svg:last-child {transform:rotate(180deg)}
+.profile-language .lang-options {margin-top:8px}
+@media (prefers-reduced-motion:no-preference) {
+  .profile-language summary svg:last-child {transition:transform var(--dur-fast) var(--ease)}
+}
 .is-profile .profile-prefs .seg.lang-options button.seg-btn {
   min-height:44px;
   border:0;
