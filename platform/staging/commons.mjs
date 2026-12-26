@@ -36,7 +36,7 @@ export async function divisions(t,read,urls,requireRecess){
       // then needs two explicit, independently dated records of non-sitting.
       const [record,diary]=await Promise.all([read.raw(hansard(t)),read.raw(calendar(t))]);
       assert(record.includes('The House did not sit on '+dayLabel(t)+' due to Recess - Commons.')&&
-        selected(diary,t)&&diary.includes('house-sitting-indicator-commons not-sitting"')&&
+        selected(diary,t)&&/house-sitting-indicator-commons not-sitting(?:"|\s)/.test(diary)&&
         diary.includes('The House of Commons is in recess.'),'unconfirmed_empty');
       detail.nonSittingDay=day(t);
       urls.push(hansard(t),calendar(t));

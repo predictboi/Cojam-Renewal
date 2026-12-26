@@ -83,7 +83,16 @@ export async function advance(record,{now=Date.now,pool=candidates,draft=draftTo
       const m=s.round.markets[2];
       let f;
       try{f=await read(m,now(),undefined,{requireRecess:true})}
-      catch{console.warn('COJAM_COMMONS awaiting evidence');return s}
+      catch(e){
+        const reason=err=>/^(http_\d{3}|[a-z_]{3,42})$/.test(err?.message)?err.message:'source_unavailable';
+        console.warn('COJAM_COMMONS lookup',reason(e));
+        if(read!==observe||['source_conflict','incomplete_divisions'].includes(e.message))return s;
+        try{
+          const {corroborateCommons}=await import('./commons-archive.mjs');
+          f=await corroborateCommons(m,now());
+          console.log('COJAM_COMMONS archived corroboration verified');
+        }catch(err){console.warn('COJAM_COMMONS evidence pending',reason(err));return s}
+      }
       if(!recessProof(m.t,f)||!(Date.parse(f.at)>=m.at&&Date.parse(f.at)<=now()))return s;
       Object.assign(recovery,{slot:2,previousError:s.marketChecks[2].error});
       s.final[2]=f;

@@ -1,0 +1,50 @@
+{
+  "capturedAt": "2026-12-26T17:57:37.357Z",
+  "sources": [
+    {
+      "url": "https://commonsvotes-api.parliament.uk/data/divisions.json/search?startDate=2026-12-23&endDate=2026-12-23&take=100",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "url": "https://commonsvotes-api.parliament.uk/data/divisions.json/search?take=5",
+      "sha256": "4fabc135c86351b5b0da99b98fb1e045c72ead2e1309faf753acf5f463584b6c"
+    },
+    {
+      "url": "https://hansard.parliament.uk/commons/2026-12-23",
+      "sha256": "84e8b4804368e46403c6482279e66791f22e42b0dc1424fce7c66d7a28e0e79a"
+    },
+    {
+      "url": "https://whatson.parliament.uk/commons/2026-12-23",
+      "sha256": "a1fd695b9a228ce24d6486247d963ca28a9cce8678ba36631c2642efa0fe0f88"
+    }
+  ],
+  "records": {
+    "divisions": [],
+    "recent": [
+      {
+        "Date": "2026-12-16T20:18:00",
+        "DivisionId": 2537
+      },
+      {
+        "Date": "2026-12-16T20:05:00",
+        "DivisionId": 2536
+      },
+      {
+        "Date": "2026-12-16T16:55:00",
+        "DivisionId": 2535
+      },
+      {
+        "Date": "2026-12-16T16:42:00",
+        "DivisionId": 2534
+      },
+      {
+        "Date": "2026-12-16T16:31:00",
+        "DivisionId": 2533
+      }
+    ],
+    "transcript": "The House did not sit on Wednesday 23 December 2026 due to Recess - Commons.",
+    "selected": "<a class=\"date-item visible selected sitting-none\" title=\"Wednesday 23 December 2026\" href=\"/commons/2026-12-23/\">",
+    "status": "house-sitting-indicator-commons not-sitting",
+    "calendar": "The House of Commons is in recess."
+  }
+}
