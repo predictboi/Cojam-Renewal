@@ -55,6 +55,7 @@ async function run(){
       await page.route('**/*',route=>{
         const req=route.request(),url=new URL(req.url());
         if(url.origin!==origin)return route.abort();
+        if(url.pathname==='/qa/release.json')return route.fulfill({json:{state:'ready',web:'ab12cd34',engine:'de56fa78'}});
         if(url.pathname==='/qa/extra'){
           try{return route.fulfill({json:atomic(db,()=>respond(req.postDataJSON()))})}
           catch(e){errors.push([req.postDataJSON().action,e.code]);return route.fulfill({status:400})}
@@ -64,7 +65,8 @@ async function run(){
         return route.fulfill({contentType:'text/html',body:'<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/operations.fixture.css"><div id="root"></div><script type="module" src="/operations.fixture.js"></script>'});
       });
       await page.goto(origin+'/?lang=ko');
-      await wait('최근 7일 순발행');await capture('overview');
+      await wait('최근 7일 순발행');await wait('ab12cd34');await capture('overview');
+      await page.locator('.ops-release').scrollIntoViewIfNeeded();await capture('release');
       await page.locator('.ops nav button').nth(1).click();
       await wait('진행 중인 알림');await capture('alerts');
       if(user===owner){await click('확인 표시');await wait('담당자')}

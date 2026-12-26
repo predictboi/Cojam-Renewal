@@ -58,3 +58,10 @@
 .ops-incident p{font-size:13px}
 .ops-incident button{color:#124bcf}
 @media(max-width:790px){.ops nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ops-release header,.ops-release h2{margin:0}
+.ops-release header span{font-size:13px;font-weight:800;color:#224b94;background:#eaf2ff;border-radius:24px;padding:6px 12px}
+.ops-release header [data-state=ready]{background:#dcf9eb;color:#066244}
+.ops-release header [data-state=retained]{background:#fff0c2;color:#754200}
+.ops-release>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.ops-release>div span{border-radius:12px;padding:12px;font-size:13px;color:#415072;background:#f2f5fc}
+.ops-release code{display:block;font-size:15px;letter-spacing:.02em;color:#0b1530;margin-top:5px;font-weight:750}

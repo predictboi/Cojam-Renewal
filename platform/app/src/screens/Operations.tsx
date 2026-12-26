@@ -87,7 +87,7 @@ export default function Operations(){
     const result=await q.refetch();
     if(result.isSuccess){
       setDirty(false);
-      for(const name of ['opsAlerts','opsAnalytics','opsAppeals'])void client.invalidateQueries({queryKey:[name,key]});
+      for(const name of ['opsAlerts','opsAnalytics','opsAppeals','opsRelease'])void client.invalidateQueries({queryKey:[name,key]});
     }
   }
   return <div className="ops"><main>
@@ -98,7 +98,7 @@ export default function Operations(){
       <p>{d.access==='owner'?'관리자':'조회 전용'} · 버전 {d.revision} · {stamp(d.now)} KST</p>
       <nav>{tabs.map(t=><button key={t} disabled={store.isPending} aria-pressed={tab===t} onClick={()=>{select(t);say('')}}>{t}{t==='알림센터'&&unread>0&&<span className="ops-count">{unread}</span>}</button>)}</nav>
       <div role="status">{notice}</div>
-      {tab===tabs[0]&&<Overview d={d}/>}
+      {tab===tabs[0]&&<Overview d={d} accountKey={key}/>}
       {alerts.isError&&<p role="alert">알림센터 연결이 끊겼어요. 30초마다 다시 연결합니다.</p>}
       {tab==='알림센터'&&(alerts.data?<OperationsAlerts key={key} accountKey={key} owner={d.access==='owner'} data={alerts.data}/>:!alerts.isError&&<p>알림을 불러오는 중…</p>)}
       {tab==='회원 관리'&&<OperationsMembers accountKey={key} access={d.access}/>}
@@ -114,7 +114,34 @@ export default function Operations(){
   </main></div>;
 }
 
-function Overview({d}:{d:Snapshot}){
+const releaseLabels={
+  ready:'정상',bundled:'기본 버전',starting:'연결 중',verifying:'새 버전 검사 중',retained:'기존 버전 유지',
+};
+type Release={web:string;engine:string;state:keyof typeof releaseLabels};
+function ReleaseStatus({accountKey}:{accountKey:string}){
+  const q=useQuery<Release>({queryKey:['opsRelease',accountKey],refetchInterval:30000,retry:false,gcTime:0,
+    queryFn:async({signal})=>{
+      const response=await fetch('/qa/release.json',{cache:'no-store',credentials:'omit',redirect:'error',
+        signal:AbortSignal.any([signal,AbortSignal.timeout(6000)])});
+      if(!response.ok)throw Error('release');
+      const info=await response.json() as Release;
+      if(!info.web||!info.engine||!Object.hasOwn(releaseLabels,info.state))throw Error('release');
+      return info;
+    }});
+  const release=q.data;
+  return <section className="ops-release">
+    <header><h2>배포 상태</h2>
+      {release&&!q.isError&&<span data-state={release.state}>{releaseLabels[release.state]}</span>}
+    </header>
+    {q.isError?<p role="alert">배포 상태를 확인할 수 없어요. 30초 뒤에 다시 확인해요.</p>:!release?<p>배포 상태 확인 중…</p>:<>
+      <div><span>웹 앱 <code>{release.web.slice(0,8)}</code></span><span>원장 서버 <code>{release.engine.slice(0,8)}</code></span></div>
+      {release.state==='retained'&&<p role="alert">새 버전을 확인하지 못해 기존 앱을 계속 제공하고 있어요. 배포 기록을 확인하세요.</p>}
+      {release.state==='verifying'&&<p>모든 파일을 검증한 뒤 새 버전으로 전환해요.</p>}
+    </>}
+  </section>;
+}
+
+function Overview({d,accountKey}:{d:Snapshot;accountKey:string}){
   const today=d.daily[0];
   const warnings=[...(d.ledgerIssues??[]),...d.blocked.map(r=>r+' 정산 보류'),...d.marketIssues.map(r=>r+' 지급 불일치'),
     ...d.daily.filter(r=>r.supply>=Number(d.values.warnPoints)).map(r=>r.date+' 순발행 기준 도달')];
@@ -130,6 +157,7 @@ function Overview({d}:{d:Snapshot}){
       {d.coachReady===false&&<p>AI 제공자 연결이 필요해요. 연결 전에는 집계 기반 리포트만 제공돼요.</p>}
       <p>오늘 AI 리포트 요청 {d.ai.used} / {d.values.aiDailyCap}건 · 생성 {d.ai.generated}건</p>
     </section>
+    <ReleaseStatus accountKey={accountKey}/>
     <section><h2>최근 7일 순발행</h2>
       <p>하루 주의 기준 {fmt(d.values.warnPoints)}P · 오늘은 현재 시각까지 집계합니다.</p>
       {today?<NetTrend rows={d.daily} limit={Number(d.values.warnPoints)}/>:<p>집계할 기록이 없어요.</p>}
