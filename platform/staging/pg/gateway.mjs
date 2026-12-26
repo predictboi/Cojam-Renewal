@@ -1,5 +1,5 @@
 import {createServer,request} from 'node:http';
-import {existsSync,statSync,writeFileSync,readFileSync} from 'node:fs';
+import {existsSync,writeFileSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {setTimeout as sleep} from 'node:timers/promises';
@@ -10,15 +10,6 @@ import {readDisk,restore} from './import.mjs';
 export function safeReason(e){
   const code=String(e?.code??e?.message??'');
   return /^[A-Z0-9_]{4,28}$|^[a-z]+(_[a-z]+){1,4}$/.test(code)?code:'unavailable';
-}
-
-// Only a *failed rehearsal* on an unactivated database may retain the original
-// writer. Never fall back after a marker was created or the database was activated.
-export async function retainSource(dir,url){
-  if(existsSync(join(dir,'pg-cutover-v1')))return false;
-  const db=await connect(url,'cojam-migration-guard');
-  try{return !await ready(db)&&!existsSync(join(dir,'pg-cutover-v1'))}
-  finally{await db.end()}
 }
 
 const allowed=['accept','accept-language','authorization','content-length','content-type','host','origin',
@@ -36,9 +27,13 @@ export function proxy(target,secret){
     }
     const headers={'x-cojam-gateway':secret};
     for(const key of allowed)if(req.headers[key]!==undefined)headers[key]=req.headers[key];
-    const fail=()=>{if(!res.headersSent)res.writeHead(503);res.end()};
+    const fail=()=>{
+      if(res.headersSent)return res.destroy();
+      res.writeHead(503,{'Cache-Control':'no-store','Retry-After':'3'});res.end();
+    };
     const upstream=request({hostname,port,method:req.method,path:req.url,headers,agent:false},response=>{
       for(const [key,value] of Object.entries(response.headers))if(!hop.has(key))res.setHeader(key,value);
+      res.setHeader('X-Cojam-Gateway-Build',(process.env.RENDER_GIT_COMMIT??'local').slice(0,12));
       res.writeHead(response.statusCode);
       response.on('error',()=>res.destroy()).pipe(res);
     });
@@ -56,9 +51,11 @@ async function waitFor(test){
   throw Error('readiness_timeout');
 }
 
-export async function cutover(dir,url,probe){
+// The existing deployment is permanently fenced. Only local migration drills
+// may import a fresh synthetic fixture.
+async function cutover(dir,url,probe){
+  if(!local)throw Error('import_disabled');
   const marker=join(dir,'pg-cutover-v1');
-  if(!local&&statSync(dir).dev===statSync('/var').dev)throw Error('missing_mount');
   const db=await connect(url,'cojam-cutover');
   try{
     if(!await ready(db)){
@@ -88,18 +85,16 @@ export async function gateway(){
   guard('gateway');
   const {QA_API_TARGET:target,QA_PROXY_KEY:secret,DATABASE_URL:url,QA_MIGRATE:mode,PORT}=process.env;
   const server=proxy(target,secret);
-  const dir=local?process.env.QA_LOCAL_DIR:'/var/data';
+  const importFixture=local&&mode==='once';
   const probe=async()=>{
     try{
-      const reply=await fetch('http://'+target+'/healthz',{redirect:'error',signal:AbortSignal.timeout(3000),headers:{'x-cojam-gateway':secret}});
-      return reply.ok&&await reply.text()==='COJAM daily staging';
+      const path=importFixture?'/healthz':'/_cojam/ready';
+      const reply=await fetch('http://'+target+path,{redirect:'error',signal:AbortSignal.timeout(3000),headers:{'x-cojam-gateway':secret}});
+      return reply.ok&&await reply.text()===(importFixture?'COJAM daily staging':'COJAM active v1');
     }catch{return false}
   };
-  if(mode==='once')await cutover(dir,url,probe);
-  else{
-    if(!existsSync(join(dir,'pg-cutover-v1')))throw Error('not_migrated');
-    await waitFor(probe);
-  }
+  if(importFixture)await cutover(process.env.QA_LOCAL_DIR,url,probe);
+  else await waitFor(probe);
   server.listen(Number(PORT||3000),local?'127.0.0.1':'0.0.0.0',()=>console.log('COJAM_GATEWAY ready'));
   drain(server,()=>process.exit(0));
 }

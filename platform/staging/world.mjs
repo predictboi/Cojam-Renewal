@@ -4,7 +4,8 @@ import {chooseArt} from './art-choice.mjs';
 import {childEnv} from './child-env.mjs';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {archivedId,fingerprint,mayResume} from './archived-round.mjs';
+import {recessProof} from './commons.mjs';
+import {archivedId,commonsId,fingerprint,mayResume} from './archived-round.mjs';
 import assert from 'node:assert/strict';
 import {journal} from './daily.mjs';
 import {model} from './claude.mjs';
@@ -75,7 +76,21 @@ export async function advance(record,{now=Date.now,pool=candidates,draft=draftTo
     console.log('COJAM_WORLD',s.id,JSON.stringify(entry));
   };
   if(recovering){
-    s.recovery={method:'archived-ballots',at:iso(now()),previousFailure:s.failure,attempts:s.attempts};
+    const recovery={method:'archived-ballots',at:iso(now()),previousFailure:s.failure,attempts:s.attempts};
+    if(s.id===commonsId){
+      // Leave the sealed row untouched until both official records confirm
+      // the empty vote feed. Persist the evidence before any oracle call.
+      const m=s.round.markets[2];
+      let f;
+      try{f=await read(m,now(),undefined,{requireRecess:true})}
+      catch{console.warn('COJAM_COMMONS awaiting evidence');return s}
+      if(!recessProof(m.t,f)||!(Date.parse(f.at)>=m.at&&Date.parse(f.at)<=now()))return s;
+      Object.assign(recovery,{slot:2,previousError:s.marketChecks[2].error});
+      s.final[2]=f;
+      s.marketChecks[2]={status:'pending',calls:0};
+      delete s.missing;
+    }
+    s.recovery=recovery;
     s.attempts=0;delete s.failure;
     s.status='closed';
     s.events.push({status:'sandbox_recovery',at:s.recovery.at,method:s.recovery.method});
@@ -163,6 +178,7 @@ export async function advance(record,{now=Date.now,pool=candidates,draft=draftTo
   return s;
 }
 export function launchWorld(onResolved,store=journal('/var/data/world-v1.sqlite'),jobs){
+  let nextCommonsCheck=0;
   const tick=async()=>{
     try{
       // Different games can finish days apart. A waiting event must not block today's publication.
@@ -171,7 +187,8 @@ export function launchWorld(onResolved,store=journal('/var/data/world-v1.sqlite'
       if(Date.now()<Date.UTC(2026,11,20))work.push(historical,
         {...historical,id:'replay-2026-12-15',target:historical.target-D,cutoff:historical.cutoff-D});
       for(const item of store.history()){
-        if((item.status==='held'&&item.id!==archivedId)||item.status==='settled'||work.some(w=>w.id===item.id))continue;
+        if(item.status==='held'&&item.id!==archivedId&&(item.id!==commonsId||Date.now()<nextCommonsCheck))continue;
+        if(item.status==='settled'||work.some(w=>w.id===item.id))continue;
         work.push({id:item.id});
       }
       for(const info of work){
@@ -180,6 +197,7 @@ export function launchWorld(onResolved,store=journal('/var/data/world-v1.sqlite'
         if(old&&!mayResume(old)&&(['held','settled'].includes(old.status)||(old.retryAt>Date.now()&&!needsCatchup(old))||old.status==='voted'&&old.cutoff>Date.now()))continue;
         const recent=old?.round||old?.plan?[]:store.history().filter(x=>x.id!==info.id&&x.id.startsWith('world-'))
           .slice(0,7).flatMap(x=>store.find(x.id)?.round?.markets??[]);
+        if(old?.status==='held'&&info.id===commonsId)nextCommonsCheck=Date.now()+300000;
         const pending=advance(store.claim(info),{recent,onResolved});
         await (jobs?jobs.track(pending):pending);
       }

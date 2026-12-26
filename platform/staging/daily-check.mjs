@@ -47,7 +47,7 @@ export function launchDailyCheck(store){
   const check=()=>{
     try{
       const rows=store.history().filter(r=>r.id.startsWith('world-')&&['closed','paying','settled','held'].includes(r.status))
-        .slice(0,3).map(r=>store.find(r.id)).filter(s=>s.kind==='daily'&&s.outcomes?.some(Boolean));
+        .slice(0,7).map(r=>store.find(r.id)).filter(s=>s.kind==='daily'&&s.outcomes?.some(Boolean));
       const version=JSON.stringify(rows.map(s=>[s.id,s.outcomes]));
       if(version===previous)return;
       report={isolated:true,simulatedVotes:true,checkedAt:Date.now(),rounds:rows.map(s=>verifyDaily(s))};

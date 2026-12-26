@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import publish from '../../contracts/scenarios/automated.cjs';
-import {archivedId,mayResume,fingerprint} from './archived-round.mjs';
+import {archivedId,commonsId,mayResume,fingerprint} from './archived-round.mjs';
 import {journal} from './daily.mjs';
 import {advance} from './world.mjs';
 
@@ -39,7 +39,7 @@ test('three-language publications retain their inputs and ballots when replayed 
 
 test('other held rounds and unverified archives stay sealed across restarts',async()=>{
   const db=journal(':memory:');
-  for(const id of [archivedId,'world-2026-12-24']){
+  for(const id of [archivedId,commonsId,'world-2026-12-24']){
     const info={id,kind:'daily'},r=db.claim(info);
     const ballots=Array.from({length:30},()=>({choices:[1,1,1,1,1]}));
     Object.assign(r.state,{status:'held',failure:'sandbox_failed',ballots,round:{id,stagingOnly:true,ballotHash:fingerprint(ballots)},
@@ -52,4 +52,25 @@ test('other held rounds and unverified archives stay sealed across restarts',asy
     assert.throws(()=>record.write(record.state),/stale_writer/);
   }
   db.close();
+});
+
+test('legacy archive replay appends only the missing receipt, retaining all four original transactions',async()=>{
+  const text={title:'Example',rule:'Rule',left:'No',right:'Yes'};
+  const round={id:commonsId,stagingOnly:true,markets:Array.from({length:5},(_,i)=>({
+    source:'Test',sourceUrl:'https://example.com/'+i,text:{ko:text,en:text,ja:text}
+  }))};
+  const original=await publish(round,randomBytes(32).toString('hex'));
+  const job=await original.play();
+  await job.close();
+  const prior=await job.pay([2,2,null,1,1],[0,4,3,1]);
+  const chain=await publish(round,null,{expected:original.publication,archivedBallots:job.ballots});
+  const replay=await chain.play();
+  await replay.close();
+  const final=await replay.pay([2,2,1,1,1],[0,4,3,1,2]);
+  assert.deepEqual(final.settlements.slice(0,4),prior.settlements);
+  assert.equal(final.settlements.length,5);
+  const hits=job.ballots.filter(b=>b.choices[2]===1).length;
+  assert.equal(final.hits-prior.hits,hits);
+  assert.equal(final.settlements[4].points,hits*50);
+  assert.equal(final.points-prior.points,50*hits+final.referral-prior.referral);
 });

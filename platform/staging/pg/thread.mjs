@@ -1,7 +1,14 @@
 import {workerData} from 'node:worker_threads';
-import {connect,schema,ready,leaderKey,writerKey} from './client.mjs';
+import {connect,schema,ready,leaderKey,writerKey,unavailableError} from './client.mjs';
+import {unavailable} from './supervise.mjs';
 
 const {port,signal,url,role}=workerData;
+// Wake a synchronous caller immediately even if the socket vanished mid-query.
+function lost(){
+  Atomics.store(signal,0,-1);
+  Atomics.notify(signal,0);
+  process.exit(unavailable);
+}
 let db,current,tx=false,savepoint=false;
 function send(message){
   port.postMessage(message);
@@ -12,8 +19,10 @@ async function run({key,query,op}){
   if(op==='close'){await db.end();return true}
   if(op==='init'){
     db=await connect(url,'cojam-'+role);
-    db.on('error',()=>process.exit(1));
-    db.on('end',()=>{if(!closing)process.exit(1)});
+    db.on('error',lost);
+    db.on('end',()=>{if(!closing)lost()});
+    // During failover a hostname can briefly route to a replica.
+    if((await db.query('SHOW transaction_read_only')).rows[0].transaction_read_only!=='off')lost();
     return true;
   }
   if(op==='ready')return ready(db);
@@ -49,6 +58,7 @@ port.on('message',async message=>{
     if(message.op==='close')closing=true;
     send({value:await run(message)});
   }catch(error){
+    if(unavailableError(error))lost();
     send({error:/^[A-Z0-9]{5}$/.test(error.code)?error.code:'failed',position:error.position});
   }
 });

@@ -25,21 +25,22 @@ import {run,view} from './automation.mjs';
 import {reason} from './quotes.mjs';
 import {existsSync} from 'node:fs';
 import {open,authorized,webMark,drain,local,workerHealth} from './pg/runtime.mjs';
-let role=process.env.COJAM_ROLE;
+import {supervise,markReady} from './pg/supervise.mjs';
+const role=process.env.COJAM_ROLE;
+if(process.env.RENDER_SERVICE_ID==='srv-dci586k0916s73ai7qjg'&&role!=='gateway')throw Error('gateway_required');
 if(role==='gateway'){
-  const {gateway,retainSource,safeReason}=await import('./pg/gateway.mjs');
+  const {gateway,safeReason}=await import('./pg/gateway.mjs');
   try{
     await gateway();
     await new Promise(()=>{});
   }catch(error){
     console.error('COJAM_GATEWAY startup failed',safeReason(error));
-    if(!error.rehearsalFailed||local||!await retainSource('/var/data',process.env.DATABASE_URL).catch(()=>false))process.exit(1);
-    console.error('COJAM_IMPORT rehearsal rolled back, retaining original SQLite writer');
-    role=undefined;
+    process.exit(1);
   }
 }
 if(role&&role!=='api')throw Error('invalid_server_role');
 if(!role&&process.env.RENDER&&existsSync('/var/data/pg-cutover-v1'))throw Error('sqlite_fenced');
+if(role==='api')await supervise(role);
 const api=role==='api'?await open(role):null;
 const pub=realpathSync(process.argv[2]||'dist');
 const daily=process.env.QA_SCHEDULE==='daily-v1';
@@ -91,8 +92,20 @@ const server=createServer({headersTimeout:15000,requestTimeout:30000,connections
   if(daily)res.once('finish',()=>{if(res.statusCode>=500)serverErrors++});
   const reply=(status,body='',type='text/plain')=>{res.writeHead(status,{'Content-Type':type});res.end(body);};
   if(api&&!authorized(req))return reply(403);
-  if(api&&req.url==='/healthz'){
-    try{return reply(api.pg.ready()?200:503,'COJAM daily staging')}catch{return reply(503)}
+  if(api&&['/healthz','/healthz/settlement','/_cojam/ready'].includes(req.url)){
+    res.setHeader('Cache-Control','no-store');
+    if(!['GET','HEAD'].includes(req.method))return reply(405);
+    try{
+      if(req.url==='/healthz/settlement'){
+        const ok=workerHealth(extra).healthy;
+        return reply(ok?200:503,ok?'ready':'unavailable');
+      }
+      if(req.url==='/_cojam/ready'){
+        const row=api.db.prepare('SELECT version,active FROM cojam_meta.cutover WHERE id=1').get();
+        return row?.version===1&&row.active?reply(200,'COJAM active v1'):reply(503);
+      }
+      return reply(api.pg.ready()?200:503,'COJAM daily staging');
+    }catch{return reply(503)}
   }
   if(relay && req.url==='/qa/model-result' && req.method==='POST'){
     if(!relay.job() || !req.headers['x-qa-signature'])return reply(403);
@@ -173,6 +186,7 @@ const server=createServer({headersTimeout:15000,requestTimeout:30000,connections
   }catch{return reply(404);}
 }).listen(Number(process.env.PORT||3000),local?'127.0.0.1':'0.0.0.0',()=>{
   console.log('COJAM QA ready');
+  if(api)markReady('api',api.db);
   if(fixture)extra=database(process.env.QA_EXTRA_LOCAL||':memory:');
   if(daily){
     web.start();
@@ -209,7 +223,13 @@ const server=createServer({headersTimeout:15000,requestTimeout:30000,connections
       const scan=async()=>{
         try{
           const probe=await smoke(server.address().port).catch(()=>false);
-          sample(extra,monitoredRounds(),Date.now(),{errors:serverErrors,probe,policy:policyCheck?.status!=='failed',worker:!api||workerHealth(extra).healthy});
+          const worker=!api||workerHealth(extra).healthy;
+          sample(extra,monitoredRounds(),Date.now(),{errors:serverErrors,probe,policy:policyCheck?.status!=='failed',worker});
+          if(worker!==workerWasHealthy){
+            if(worker)console.log('COJAM_WORKER recovered');
+            else console.error('COJAM_WORKER heartbeat missing');
+            workerWasHealthy=worker;
+          }
           serverErrors=0;
           if(!probe)console.error('COJAM_SMOKE unavailable');
           else if(first)console.log('COJAM_SMOKE verified');
@@ -217,7 +237,7 @@ const server=createServer({headersTimeout:15000,requestTimeout:30000,connections
         }catch{console.error('COJAM_MONITOR retry')}
         finally{setTimeout(scan,30000).unref()}
       };
-      let first=true;
+      let first=true,workerWasHealthy=true;
       void scan();
     }
     if(api)return;

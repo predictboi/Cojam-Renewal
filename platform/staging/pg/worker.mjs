@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {open,local} from './runtime.mjs';
+import {supervise,markReady} from './supervise.mjs';
 import {launchWorld,snapshot} from '../world.mjs';
 import {view} from '../automation.mjs';
 import {schedule} from '../extra-engine.mjs';
@@ -34,6 +35,7 @@ async function run(){
     void Promise.allSettled([...inflight]).then(end);
   });
   pulse();
+  markReady('settlement',db);
   setInterval(pulse,3000);
   console.log('COJAM_SETTLEMENT leader');
   if(local){
@@ -51,4 +53,5 @@ async function run(){
   schedule(db,active,lookup,jobs);
   launchCheck(pg.checks);
 }
+await supervise('settlement');
 run().catch(()=>{console.error('COJAM_SETTLEMENT startup failed');process.exit(1)});

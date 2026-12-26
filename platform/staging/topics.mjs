@@ -1,3 +1,4 @@
+import {commonsHosts,divisions,scheduledSitting,votes} from './commons.mjs';
 import {hockeyGoals} from './hockey-goals.mjs';
 import {scoreHosts,requestSpec} from './score-feeds.mjs';
 // Data-only adapters. Candidate IDs, dates, sides and sources are chosen here, never by remote text.
@@ -23,11 +24,10 @@ const fed='https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm';
 const usRate=d=>'https://www.federalreserve.gov/newsevents/pressreleases/monetary'+d+'a.htm';
 const hockey=t=>'https://api-web.nhle.com/v1/score/'+date(t);
 const espn=(league,t)=>'https://site.api.espn.com/apis/site/v2/sports/'+league+'/scoreboard?dates='+compact(t);
-const votes=t=>'https://commonsvotes-api.parliament.uk/data/divisions.json/search?startDate='+date(t)+'&endDate='+date(t)+'&take=100';
 const fx=(t,c)=>'https://api.frankfurter.dev/v2/rates?from='+date(t)+'&to='+date(t)+'&base=EUR&quotes='+c+'&providers=ECB';
 const mlb=t=>'https://statsapi.mlb.com/api/v1/schedule?sportId=1&date='+date(t);
 const box=id=>'https://api-web.nhle.com/v1/gamecenter/'+id+'/boxscore';
-const domains=new Set([...eventHosts,...metricHosts,...scoreHosts,'https://api-gw.sports.naver.com',fpl,mlb(0),forecast,ecb,white,fed,hockey(0),espn('soccer/eng.1',0),votes(0),'https://wikimedia.org',fx(0,'USD')].map(u=>new URL(u).hostname));
+const domains=new Set([...eventHosts,...metricHosts,...scoreHosts,'https://api-gw.sports.naver.com',fpl,mlb(0),forecast,ecb,white,fed,hockey(0),espn('soccer/eng.1',0),...commonsHosts,'https://wikimedia.org',fx(0,'USD')].map(u=>new URL(u).hostname));
 export async function fetchSource(url){
   const u=new URL(url);
   assert(u.protocol==='https:'&&domains.has(u.hostname)&&!u.port&&!u.username&&!u.password,'bad_origin');
@@ -267,7 +267,8 @@ export async function candidates(t,{replay=false,read=reader()}={}){
     optional('fx',()=>currency(t,n,read)),optional('fed',()=>fomc(t,read)),
     optional('aurora',()=>aurora(t,n,read,replay)),
     !weekend&&wd<=4&&optional('commons',async()=>{
-      const j=await read.json(votes(t-7*D));
+      const [j,sitting]=await Promise.all([read.json(votes(t-7*D)),scheduledSitting(t,read)]);
+      assert(sitting,'no_scheduled_sitting');
       assert(Array.isArray(j)&&j.length>0,'no_recent_sitting');
       return parliament(t,Math.min(4,Math.max(1,Math.round(j.length/2))));
     }),
@@ -336,7 +337,7 @@ function score(n){
   assert(/^\d+$/.test(String(n)),'missing_score');
   return Number(n);
 }
-export async function observe(m,now=Date.now(),read=reader()){
+export async function observe(m,now=Date.now(),read=reader(),{requireRecess=false}={}){
   assert(now>=m.at,'not_due');
   const {t,sourceUrl:url,symbol}=m;
   let value,detail;
@@ -359,13 +360,7 @@ export async function observe(m,now=Date.now(),read=reader()){
     assert((await read.raw(fed)).includes('/monetary'+compact(t)+'a.htm'),'missing_statement');
     value=fedDirection(await read.raw(url));detail={changed:Boolean(value)};
   }else if(symbol==='commons'){
-    const items=await read.json(url);
-    assert(Array.isArray(items)&&items.length<100&&items.every(x=>Number.isInteger(x.DivisionId)&&x.Date.startsWith(date(t)+'T')&&Number.isInteger(x.AyeCount)&&Number.isInteger(x.NoCount)),'incomplete_divisions');
-    if(!items.length){
-      const latest='https://commonsvotes-api.parliament.uk/data/divisions.json/search?take=5';
-      assert((await read.json(latest)).some(x=>x.Date.slice(0,10)>date(t)),'unconfirmed_empty');urls.push(latest);
-    }
-    detail={divisionIds:[...new Set(items.map(x=>x.DivisionId))]};value=detail.divisionIds.length;
+    ({value,detail}=await divisions(t,read,urls,requireRecess));
   }else if(symbol==='whitehouse'){
     const body=await read.raw(url);
     const rows=[...body.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(a=>({

@@ -17,6 +17,12 @@ const integer=x=>{
   if(!Number.isSafeInteger(n))throw Error('inexact_integer');
   return n;
 };
+const networkErrors=new Set(['EAI_AGAIN','ENOTFOUND','ENETDOWN','ENETUNREACH','EHOSTUNREACH',
+  'ETIMEDOUT','ECONNREFUSED','ECONNRESET','EPIPE','ENOENT']);
+export function unavailableError(error){
+  return networkErrors.has(error.code)||/^(08[A-Z0-9]{3}|57P0[1235]|53300)$/.test(error.code)||
+    ['timeout expired','Connection terminated','Connection terminated unexpectedly'].includes(error.message);
+}
 export async function connect(url,application_name){
   if(!url)throw Error('database_required');
   const client=new pg.Client({connectionString:url,application_name,connectionTimeoutMillis:5000,

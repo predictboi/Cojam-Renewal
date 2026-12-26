@@ -68,7 +68,7 @@ try{
   });
   router.listen(0,loop);await once(router,'listening');
   const a=start('api',api1,'api-a');
-  start('gateway',front,'gateway',{QA_MIGRATE:'once',QA_API_TARGET:loop+':'+router.address().port});
+  const bridge=start('gateway',front,'gateway',{QA_MIGRATE:'once',QA_API_TARGET:loop+':'+router.address().port});
   await up(api1);
   assert.equal(await scalar('SELECT count(*) FROM cojam_ledger.credits'),2);
   assert.equal(await scalar('SELECT count(*) FROM cojam_ledger.daily_market_settlement'),0);
@@ -86,12 +86,18 @@ try{
     assert.equal(standby.claim(),false);
     assert.throws(()=>standby.ledger.prepare('SELECT 1').get(),/standby/);
   }finally{standby.close()}
+  let edge=front;
+  const newer=await port();
+  const gateways=new Set();
+  assert.equal((await call(front,'/_cojam/ready')).status,404);
+  assert.equal((await call(front,'/healthz/settlement')).status,200);
   const paths=['/healthz','/qa/extra/status','/topics/history.json','/qa/release.json','/'];
   let hits=0,failed=0,done=false,seen=new Set();
   const continuous=(async()=>{
     do{
       try{
-        const path=paths[hits%paths.length],res=await call(front,path);
+        const path=paths[hits%paths.length],res=await call(edge,path);
+        gateways.add(res.headers.get('x-cojam-gateway-build'));
         assert.equal(res.status,200);
         const text=await res.text();
         if(path==='/qa/extra/status'){
@@ -109,6 +115,13 @@ try{
       hits++;await sleep(12);
     }while(!done&&hits<1500);
   })();
+  // Shift new connections after the replacement has passed its readiness check.
+  start('gateway',newer,'gateway-b',{QA_API_TARGET:loop+':'+router.address().port,QA_LOCAL_DIR:'',DATABASE_URL:''});
+  await up(newer);
+  await until(()=>hits>=20);
+  edge=newer;
+  await until(()=>gateways.has('gateway-b'));
+  await terminate(bridge);
   start('api',api2,'api-b');
   start('settlement',0,'worker-b');
   await up(api2);
@@ -125,10 +138,11 @@ try{
   await until(()=>hits>=flip+100);
   done=true;await continuous;
   assert.equal(failed,0);
+  assert.deepEqual([...gateways],['gateway','gateway-b']);
   assert.deepEqual([...seen],['api-a','api-b']);
   assert.deepEqual(await journal(),saved);
   assert.equal(await scalar('SELECT count(*) FROM cojam_ledger.daily_market_settlement'),5);
-  console.log(JSON.stringify({requests:hits,failed,engines:seen.size,handoffMs:handoff,
+  console.log(JSON.stringify({requests:hits,failed,gateways:gateways.size,engines:seen.size,handoffMs:handoff,
     submissions:10,completionPoints:150,rewardedHits:5,hitPoints:200,unchanged:true}));
 }finally{
   await Promise.all([...running].map(terminate));

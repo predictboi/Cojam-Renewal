@@ -1,6 +1,7 @@
 import {Worker,MessageChannel,receiveMessageOnPort} from 'node:worker_threads';
 import {compile} from './sql.mjs';
 import {schemas} from './client.mjs';
+import {unavailable} from './supervise.mjs';
 
 // One physical connection, including the leader lock, for the lifetime of the
 // process. Keep the existing synchronous, non-interleavable transaction boundary.
@@ -14,12 +15,12 @@ export function session(url,role){
   let closed=false,active=role==='api';
   function stop(){closed=true;port1.close();void thread.terminate()}
   thread.on('error',()=>{if(!closed)process.exit(1)});
-  thread.on('exit',()=>{if(!closed)process.exit(1)});
+  thread.on('exit',code=>{if(!closed)process.exit(code===unavailable?unavailable:1)});
   function call(message){
     if(closed)throw Error('closed');
-    Atomics.store(signal,0,0);
+    if(Atomics.exchange(signal,0,0)===-1)process.exit(unavailable);
     port1.postMessage(message);
-    if(Atomics.wait(signal,0,0,25000)==='timed-out')process.exit(1);
+    if(Atomics.wait(signal,0,0,25000)==='timed-out'||Atomics.load(signal,0)===-1)process.exit(unavailable);
     const {value,error,position}=receiveMessageOnPort(port1).message;
     if(error){
       const failure=Error('postgres_'+error);
