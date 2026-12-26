@@ -66,6 +66,7 @@ async function run(){
       });
       await page.goto(origin+'/?lang=ko');
       await wait('최근 7일 순발행');await wait('ab12cd34');await capture('overview');
+      await page.locator('.ops-release').getByText(/30초마다 확인/).waitFor();
       await page.locator('.ops-release').scrollIntoViewIfNeeded();await capture('release');
       await page.locator('.ops nav button').nth(1).click();
       await wait('진행 중인 알림');await capture('alerts');

@@ -15,7 +15,7 @@ async function read(path){
   try{
     const response=await fetch(target+path,{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)});
     const body=await response.text();
-    return {status:response.status,version:response.headers.get('x-cojam-web'),ms:Date.now()-t,body};
+    return {status:response.status,type:response.headers.get('content-type')??'',version:response.headers.get('x-cojam-web'),ms:Date.now()-t,body};
   }catch{return {status:0,ms:Date.now()-t,body:''}}
 }
 const routes=['/healthz','/','/operations?topics=1&lang=ko','/topics/round.json','/qa/release.json'];
@@ -37,11 +37,17 @@ for(let i=0;i<270;i++){
     assert.equal(JSON.parse(day.body).markets.length,5);
     assert.ok(['ready','verifying'].includes(info.state));
     for(const page of [home,ops]){
+      assert.match(page.type,/^text\/html\b/);
       assert.ok([goal,start.web].includes(page.version));
       const js=page.body.match(/src="(\/assets\/[\w.-]+\.js)"/)?.[1];
       assert.ok(js&&page.body.includes('id="root"'));
       if(!checked.has(page.version)){
-        const code=await read(js);
+        const css=page.body.match(/href="(\/assets\/[\w.-]+\.css)"/)?.[1];
+        assert.ok(css);
+        const [code,style]=await Promise.all([read(js),read(css)]);
+        assert.match(code.type,/javascript/);
+        assert.ok(style.status===200&&style.body.length>0);
+        assert.match(style.type,/^text\/css\b/);
         assert.ok(code.status===200&&code.body.length>100000&&code.body.includes('opsAnalytics'));
         checked.set(page.version,{js,hash:digest(code.body)});
       }
@@ -54,6 +60,8 @@ for(let i=0;i<270;i++){
       assert.ok(prev&&current&&prev.js!==current.js);
       const old=await read(prev.js),sw=await read('/sw.js');
       assert.ok(old.status===200&&digest(old.body)===prev.hash);
+      assert.match(old.type,/javascript/);
+      assert.match(sw.type,/javascript/);
       assert.ok(sw.status===200&&sw.body.includes(current.js.slice(1)));
       sample.previousReadable=true;
       sample.workerMatches=true;

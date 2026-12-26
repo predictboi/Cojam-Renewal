@@ -135,6 +135,7 @@ function ReleaseStatus({accountKey}:{accountKey:string}){
     </header>
     {q.isError?<p role="alert">배포 상태를 확인할 수 없어요. 30초 뒤에 다시 확인해요.</p>:!release?<p>배포 상태 확인 중…</p>:<>
       <div><span>웹 앱 <code>{release.web.slice(0,8)}</code></span><span>원장 서버 <code>{release.engine.slice(0,8)}</code></span></div>
+      {release.state==='ready'&&<p>확인 시각 {new Date(q.dataUpdatedAt).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour12:false})} KST · 30초마다 확인</p>}
       {release.state==='retained'&&<p role="alert">새 버전을 확인하지 못해 기존 앱을 계속 제공하고 있어요. 배포 기록을 확인하세요.</p>}
       {release.state==='verifying'&&<p>모든 파일을 검증한 뒤 새 버전으로 전환해요.</p>}
     </>}
