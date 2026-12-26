@@ -1,3 +1,4 @@
+import {webChannel} from './web-channel.mjs';
 import {sample,smoke} from './ops-alerts.mjs';
 import {current} from './controls.mjs';
 import {createPush} from './push.mjs';
@@ -25,6 +26,12 @@ import {reason} from './quotes.mjs';
 const pub=realpathSync(process.argv[2]||'dist');
 const daily=process.env.QA_SCHEDULE==='daily-v1';
 const associations=mobileAssociations(process.env);
+const web=webChannel({
+  root:pub,version:process.env.RENDER_GIT_COMMIT??'local',
+  origin:daily?process.env.QA_WEB_ORIGIN:undefined,key:process.env.QA_WEB_VERIFY,
+  floor:daily&&process.env.QA_WEB_ORIGIN?Number(readFileSync(new URL('./.engine-build',import.meta.url),'utf8')):0,
+  watermark:'/var/data/web-release-v1.json'
+});
 import {checkLeagues} from './topics.mjs';
 let store,visible,world,sportsQA,reviewQA;
 const relay=!daily&&process.env.QA_RELAY_PUBLIC_KEY?bridge(process.env.QA_RELAY_PUBLIC_KEY,process.env.QA_RUN_ID):null;
@@ -75,6 +82,7 @@ const server=createServer({headersTimeout:15000,requestTimeout:30000,connections
   if(req.url.startsWith('/.well-known/'))return associations.serve(req,reply);
   try{
     const path=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+    if(path==='/qa/release.json')return reply(200,JSON.stringify(web.info()),mime['.json']);
     if(path==='/healthz')return reply(daily&&(!store||!world)?503:200,'COJAM daily staging');
     if(fixture&&state.source==='MULTI'&&path.startsWith('/topics/round'))return reply(200,JSON.stringify(snapshot(state)),mime['.json']);
     if(world&&path.endsWith('.json')){
@@ -120,8 +128,10 @@ const server=createServer({headersTimeout:15000,requestTimeout:30000,connections
     if(path==='/launch'||path.startsWith('/launch/'))return landing(path,res,reply,mime);
     const staticPath=extname(path)?path:'/index.html';
     if(!mime[extname(staticPath)]||staticPath.startsWith('/.'))return reply(404);
-    const file=realpathSync(resolve(pub,'.'+staticPath));
-    if(!file.startsWith(pub+sep)||!statSync(file).isFile())return reply(404);
+    const released=web.file(staticPath.slice(1));
+    const file=released??realpathSync(resolve(pub,'.'+staticPath));
+    if((!released&&!file.startsWith(pub+sep))||!statSync(file).isFile())return reply(404);
+    res.setHeader('X-Cojam-Web',web.info().web);
     res.setHeader('Content-Type',mime[extname(file)]);
     if(staticPath.startsWith('/assets/')&&!staticPath.endsWith('.html'))res.setHeader('Cache-Control','public, max-age=86400');
     createReadStream(file).on('error',()=>res.destroy()).pipe(res);
@@ -130,6 +140,9 @@ const server=createServer({headersTimeout:15000,requestTimeout:30000,connections
   console.log('COJAM QA ready');
   if(fixture)extra=database(process.env.QA_EXTRA_LOCAL||':memory:');
   if(daily){
+    web.start();
+    if((process.env.QA_OPS_OWNER_IDS??'').split(',').some(code=>/^COJ-[A-F0-9]{24}$/.test(code.trim())))
+      console.log('COJAM_OPS owner configured');
     store=startDaily(s=>{state=s;if(s.round)visible=s});
     visible??=store.current();
     extra=database('/var/data/extra-v1.sqlite');

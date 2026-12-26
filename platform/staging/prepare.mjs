@@ -1,4 +1,4 @@
-import {readdirSync} from 'node:fs';
+import {writeFileSync,readdirSync} from 'node:fs';
 import {childEnv} from './child-env.mjs';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -13,5 +13,6 @@ if(process.env.VITE_QA_ROUND==='1' && process.env.RENDER==='true'){
   if(!tests.length)throw Error('Missing regression tests');
   execFileSync(process.execPath,['--test','--test-concurrency=2',...tests],{cwd:here,stdio:'inherit',env});
   execFileSync('npm',['test','--','--maxWorkers=2','--minWorkers=1'],{cwd:fileURLToPath(new URL('../app/',import.meta.url)),stdio:'inherit',env});
+  writeFileSync(new URL('./.engine-build',import.meta.url),String(Date.now()));
   console.log('COJAM_REGRESSION verified');
 }
