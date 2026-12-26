@@ -8,7 +8,7 @@ import {review} from './source-review.mjs';
 import {database,schedule} from './extra-engine.mjs';
 import {reconcile} from './ledger.mjs';
 import {launchDailyCheck} from './daily-check.mjs';
-import {launchCheck} from './live-check.mjs';
+import {launchCheck,checkReport} from './live-check.mjs';
 import {checkKeys} from './privy.mjs';
 import {extraRequest} from './extra-api.mjs';
 import {createFlash} from './flash.mjs';
@@ -23,6 +23,17 @@ import {startDaily} from './daily.mjs';
 import {bridge} from './relay.mjs';
 import {run,view} from './automation.mjs';
 import {reason} from './quotes.mjs';
+import {existsSync} from 'node:fs';
+import {open,authorized,webMark,drain,local,workerHealth} from './pg/runtime.mjs';
+const role=process.env.COJAM_ROLE;
+if(role==='gateway'){
+  const {gateway}=await import('./pg/gateway.mjs');
+  await gateway().catch(()=>{console.error('COJAM_GATEWAY startup failed');process.exit(1)});
+  await new Promise(()=>{});
+}
+if(role&&role!=='api')throw Error('invalid_server_role');
+if(!role&&process.env.RENDER&&existsSync('/var/data/pg-cutover-v1'))throw Error('sqlite_fenced');
+const api=role==='api'?await open(role):null;
 const pub=realpathSync(process.argv[2]||'dist');
 const daily=process.env.QA_SCHEDULE==='daily-v1';
 const associations=mobileAssociations(process.env);
@@ -30,7 +41,7 @@ const web=webChannel({
   root:pub,version:process.env.RENDER_GIT_COMMIT??'local',
   origin:daily?process.env.QA_WEB_ORIGIN:undefined,key:process.env.QA_WEB_VERIFY,
   floor:daily&&process.env.QA_WEB_ORIGIN?Number(readFileSync(new URL('./.engine-build',import.meta.url),'utf8')):0,
-  watermark:'/var/data/web-release-v1.json'
+  watermark:api?webMark(api.db):'/var/data/web-release-v1.json'
 });
 import {checkLeagues} from './topics.mjs';
 let store,visible,world,sportsQA,reviewQA;
@@ -50,18 +61,32 @@ function monitoredRounds(){
   });
 }
 function activeRounds(){
+  if(api)return api.active();
   if(fixture)return [snapshot(state)].filter(Boolean);
   const current=dayInfo(Date.now());
   const main=snapshot(world?.find(current.id));
   return [main,current.kind==='preview'?view(visible??state):null].filter(Boolean);
 }
 const mime={'.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.html':'text/html; charset=utf-8','.woff2':'font/woff2','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.json':'application/json','.ico':'image/x-icon','.webp':'image/webp'};
+if(api){
+  store=api.legacy;world=api.world;extra=api.db;visible=store.current();
+  state=store.last()??state;
+  flash=createFlash(extra);
+  push=createPush(extra,activeRounds);
+  liveCheck=()=>checkReport(api.pg.checks);
+  dailyCheck=launchDailyCheck(world);
+  if(!local&&!process.env.FLASH_HL_INFO_URL)flash.watchCharts();
+}
 let serverErrors=0;
 const server=createServer({headersTimeout:15000,requestTimeout:30000,connectionsCheckingInterval:5000},async(req,res)=>{
   res.setHeader('X-Robots-Tag','noindex, nofollow, noarchive');
   protect(res);
   if(daily)res.once('finish',()=>{if(res.statusCode>=500)serverErrors++});
   const reply=(status,body='',type='text/plain')=>{res.writeHead(status,{'Content-Type':type});res.end(body);};
+  if(api&&!authorized(req))return reply(403);
+  if(api&&req.url==='/healthz'){
+    try{return reply(api.pg.ready()?200:503,'COJAM daily staging')}catch{return reply(503)}
+  }
   if(relay && req.url==='/qa/model-result' && req.method==='POST'){
     if(!relay.job() || !req.headers['x-qa-signature'])return reply(403);
     const parts=[];let n=0;
@@ -77,12 +102,15 @@ const server=createServer({headersTimeout:15000,requestTimeout:30000,connections
   if(policyCheck&&req.method==='GET'&&req.url==='/qa/daily/policy')return reply(200,JSON.stringify(policyCheck),'application/json');
   if(dailyCheck&&req.method==='GET'&&req.url==='/qa/daily/verification')return reply(200,JSON.stringify(dailyCheck()),'application/json');
   if(liveCheck&&req.method==='GET'&&req.url==='/qa/extra/verification')return reply(200,JSON.stringify(liveCheck()),'application/json');
-  if(req.url==='/qa/extra'||req.url==='/qa/extra/status')return extraRequest(extra,activeRounds,req,reply,flash,push,monitoredRounds);
+  if(req.url==='/qa/extra'||req.url==='/qa/extra/status')return extraRequest(extra,activeRounds,req,reply,flash,push,monitoredRounds)
+    .catch(()=>res.headersSent?res.destroy():reply(503));
   if(!['GET','HEAD'].includes(req.method))return reply(405);
   if(req.url.startsWith('/.well-known/'))return associations.serve(req,reply);
   try{
     const path=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
-    if(path==='/qa/release.json')return reply(200,JSON.stringify(web.info()),mime['.json']);
+    if(path==='/qa/release.json')return reply(200,JSON.stringify(api
+      ?{...web.info(),storage:'postgresql',settlement:workerHealth(extra)}
+      :web.info()),mime['.json']);
     if(path==='/healthz')return reply(daily&&(!store||!world)?503:200,'COJAM daily staging');
     if(fixture&&state.source==='MULTI'&&path.startsWith('/topics/round'))return reply(200,JSON.stringify(snapshot(state)),mime['.json']);
     if(world&&path.endsWith('.json')){
@@ -136,28 +164,30 @@ const server=createServer({headersTimeout:15000,requestTimeout:30000,connections
     if(staticPath.startsWith('/assets/')&&!staticPath.endsWith('.html'))res.setHeader('Cache-Control','public, max-age=86400');
     createReadStream(file).on('error',()=>res.destroy()).pipe(res);
   }catch{return reply(404);}
-}).listen(Number(process.env.PORT||3000),'0.0.0.0',()=>{
+}).listen(Number(process.env.PORT||3000),local?'127.0.0.1':'0.0.0.0',()=>{
   console.log('COJAM QA ready');
   if(fixture)extra=database(process.env.QA_EXTRA_LOCAL||':memory:');
   if(daily){
     web.start();
     if((process.env.QA_OPS_OWNER_IDS??'').split(',').some(code=>/^COJ-[A-F0-9]{24}$/.test(code.trim())))
       console.log('COJAM_OPS owner configured');
-    store=startDaily(s=>{state=s;if(s.round)visible=s});
-    visible??=store.current();
-    extra=database('/var/data/extra-v1.sqlite');
-    world=launchWorld(s=>reconcile(extra,()=>snapshot(s),Date.now(),s.id));
-    const put=extra.prepare('INSERT OR IGNORE INTO pick_topics VALUES(?,?)');
-    for(const row of world.history().filter(x=>/^world-/.test(x.id)).slice(0,31)){
-      world.find(row.id)?.round?.markets?.forEach((m,i)=>put.run(row.id+'#'+i,m.category??'other'));
+    if(!api){
+      store=startDaily(s=>{state=s;if(s.round)visible=s});
+      visible??=store.current();
+      extra=database('/var/data/extra-v1.sqlite');
+      world=launchWorld(s=>reconcile(extra,()=>snapshot(s),Date.now(),s.id));
+      const put=extra.prepare('INSERT OR IGNORE INTO pick_topics VALUES(?,?)');
+      for(const row of world.history().filter(x=>/^world-/.test(x.id)).slice(0,31)){
+        world.find(row.id)?.round?.markets?.forEach((m,i)=>put.run(row.id+'#'+i,m.category??'other'));
+      }
+      dailyCheck=launchDailyCheck(world);
     }
-    dailyCheck=launchDailyCheck(world);
     policyCheck={status:'checking'};
     void checkPolicy().then(r=>{policyCheck=r}).catch(()=>{policyCheck={status:'failed'}});
-    schedule(extra,activeRounds,id=>id.startsWith('world-')?snapshot(world.find(id)):view(store.find(id)));
-    try{liveCheck=launchCheck('/var/data/qa-live-check-v1.sqlite')}catch{console.error('COJAM_LIVE_CHECK unavailable')}
-    void review().then(report=>{reviewQA=report}).catch(()=>{reviewQA={status:'unavailable'}});
-    void checkKeys().then(ok=>console.log('COJAM_PRIVY_KEYS',ok)).catch(()=>console.error('COJAM_PRIVY_KEYS unavailable'));
+    if(!api)schedule(extra,activeRounds,id=>id.startsWith('world-')?snapshot(world.find(id)):view(store.find(id)));
+    if(!api)try{liveCheck=launchCheck('/var/data/qa-live-check-v1.sqlite')}catch{console.error('COJAM_LIVE_CHECK unavailable')}
+    if(!local)void review().then(report=>{reviewQA=report}).catch(()=>{reviewQA={status:'unavailable'}});
+    if(!local)void checkKeys().then(ok=>console.log('COJAM_PRIVY_KEYS',ok)).catch(()=>console.error('COJAM_PRIVY_KEYS unavailable'));
     if(Date.now()<Date.UTC(2026,11,20))void checkLeagues().then(report=>{
       sportsQA=report;
       console.log('COJAM_LEAGUE_CHECK',report.matches.map(x=>x.league).join(','));
@@ -167,12 +197,12 @@ const server=createServer({headersTimeout:15000,requestTimeout:30000,connections
     state={...state,status:'held'};
   });
   if(extra){
-    flash=createFlash(extra);
-    if(daily&&!fixture){
+    flash??=createFlash(extra);
+    if(daily&&!fixture&&!local){
       const scan=async()=>{
         try{
           const probe=await smoke(server.address().port).catch(()=>false);
-          sample(extra,monitoredRounds(),Date.now(),{errors:serverErrors,probe,policy:policyCheck?.status!=='failed'});
+          sample(extra,monitoredRounds(),Date.now(),{errors:serverErrors,probe,policy:policyCheck?.status!=='failed',worker:!api||workerHealth(extra).healthy});
           serverErrors=0;
           if(!probe)console.error('COJAM_SMOKE unavailable');
           else if(first)console.log('COJAM_SMOKE verified');
@@ -183,6 +213,7 @@ const server=createServer({headersTimeout:15000,requestTimeout:30000,connections
       let first=true;
       void scan();
     }
+    if(api)return;
     try{
       push=createPush(extra,activeRounds);
       if(daily&&!fixture)setInterval(()=>current(extra).values.push&&push.tick().catch(()=>console.error('COJAM_PUSH retry')),20000).unref();
@@ -193,3 +224,4 @@ const server=createServer({headersTimeout:15000,requestTimeout:30000,connections
     setInterval(sweep,500).unref();
   }
 });
+if(api)drain(server,api.end);

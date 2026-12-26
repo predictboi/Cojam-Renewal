@@ -31,7 +31,7 @@ function outcome(r,sample){
   return {status:won?'WON':'LOST',payout:won?Math.floor(r.stake*r.payoutMultiplierBps/10000):0};
 }
 export function createFlash(db,feed=prices.feed,clock=Date.now){
-  db.exec(`
+  if(!db.postgres)db.exec(`
     CREATE TABLE IF NOT EXISTS flash_rounds(
       id TEXT PRIMARY KEY, player TEXT NOT NULL, asset TEXT NOT NULL, batch TEXT NOT NULL,
       ends INTEGER NOT NULL, settled INTEGER, net INTEGER, body TEXT NOT NULL,

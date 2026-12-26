@@ -45,6 +45,7 @@ export function prepareOptions(rows,now,blocked){
 }
 
 export function database(file){
+  if(file?.postgres){migrateControls(file);migrateMembers(file);return file}
   const db=privateStore(file);
   db.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
     CREATE TABLE IF NOT EXISTS batches(id INTEGER PRIMARY KEY, state TEXT, reserve TEXT, model TEXT);
@@ -206,20 +207,23 @@ export function status(db){
     return {...q,...paid.get(q.id),...picks.get(q.answer,q.published,q.closes,q.id),category,source,title:text.en.title,evidence:evidence?JSON.parse(evidence):undefined};
   })};
 }
-export function schedule(db,getRounds,lookup){
+export function schedule(db,getRounds,lookup,jobs){
   let nextAttempt=0;
   async function tick(){
     try{
+      if(jobs?.stopping)return;
       const now=Date.now(),rounds=getRounds();
       try{if(lookup)reconcile(db,lookup,now)}catch{console.error('COJAM_DAILY_LEDGER retry')}
       publish(db,rounds,now);
       if(now>=nextAttempt&&rounds.length){
         nextAttempt=now+300000;
-        void refill(db,rounds,now).then(()=>publish(db,getRounds(),Date.now())).catch(()=>console.error('COJAM_EXTRA_DRAFT_FAILED'));
+        const draft=refill(db,rounds,now).then(()=>publish(db,getRounds(),Date.now())).catch(()=>console.error('COJAM_EXTRA_DRAFT_FAILED'));
+        jobs?.track(draft);
       }
-      await settle(db,now);
+      const pending=settle(db,now);
+      await (jobs?jobs.track(pending):pending);
     }catch{console.error('COJAM_EXTRA_TICK_FAILED')}
-    finally{setTimeout(tick,15000)}
+    finally{if(!jobs?.stopping)setTimeout(tick,15000)}
   }
   void tick();
 }

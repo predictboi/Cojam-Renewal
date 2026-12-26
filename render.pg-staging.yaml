@@ -1,0 +1,92 @@
+# Phase 1 only. No changes to the existing site, disk or SQLite writer.
+projects:
+  - name: COJAM
+    environments:
+      - name: Staging
+        databases:
+          - name: cojam-ledger-staging
+            region: singapore
+            postgresMajorVersion: '17'
+            plan: 0.1c-256mb
+            diskSizeGB: 1
+            ipAllowList: []
+        services:
+          - type: pserv
+            name: cojam-api-staging
+            runtime: node
+            repo: https://github.com/predictboi/Cojam-Renewal
+            branch: staging
+            autoDeployTrigger: 'off'
+            region: singapore
+            plan: 0.5c-512mb
+            numInstances: 1
+            maxShutdownDelaySeconds: 45
+            buildCommand: >-
+              unset ANTHROPIC_API_KEY DATABASE_URL QA_PROXY_KEY &&
+              npm --prefix platform/app ci --ignore-scripts --no-audit --no-fund &&
+              VITE_QA_ROUND=1 VITE_API_MOCK=1 VITE_WALLET_MOCK=1 VITE_NETWORK=local NODE_OPTIONS=--max-old-space-size=4096 npm --prefix platform/app run build:mock
+            startCommand: node platform/staging/serve.mjs platform/app/dist
+            envVars:
+              - fromGroup: cojam-ai-staging
+              - key: NODE_VERSION
+                value: '24.22.3'
+              - key: PORT
+                value: '10000'
+              - key: AI_MODEL
+                value: claude-opus-5-6
+              - key: QA_SCHEDULE
+                value: daily-v1
+              - key: COJAM_ROLE
+                value: api
+              - key: QA_BOOTSTRAP
+                value: waiting
+              - key: DATABASE_URL
+                fromDatabase:
+                  name: cojam-ledger-staging
+                  property: connectionString
+              - key: QA_PROXY_KEY
+                generateValue: true
+              - key: QA_WEB_ORIGIN
+                fromService:
+                  type: web
+                  name: cojam-daily-qa-6h
+                  envVarKey: QA_WEB_ORIGIN
+              - key: QA_WEB_VERIFY
+                fromService:
+                  type: web
+                  name: cojam-daily-qa-6h
+                  envVarKey: QA_WEB_VERIFY
+              - key: QA_OPS_OWNER_IDS
+                fromService:
+                  type: web
+                  name: cojam-daily-qa-6h
+                  envVarKey: QA_OPS_OWNER_IDS
+          - type: worker
+            name: cojam-settlement-staging
+            runtime: node
+            repo: https://github.com/predictboi/Cojam-Renewal
+            branch: staging
+            autoDeployTrigger: 'off'
+            region: singapore
+            plan: 0.5c-512mb
+            numInstances: 1
+            maxShutdownDelaySeconds: 45
+            buildCommand: >-
+              unset ANTHROPIC_API_KEY DATABASE_URL &&
+              npm --prefix platform/app ci --ignore-scripts --no-audit --no-fund &&
+              VITE_QA_ROUND=1 node platform/staging/prepare.mjs
+            startCommand: node platform/staging/pg/worker.mjs
+            envVars:
+              - fromGroup: cojam-ai-staging
+              - key: NODE_VERSION
+                value: '24.22.3'
+              - key: AI_MODEL
+                value: claude-opus-5-6
+              - key: QA_SCHEDULE
+                value: daily-v1
+              - key: COJAM_ROLE
+                value: settlement
+              - key: DATABASE_URL
+                fromDatabase:
+                  name: cojam-ledger-staging
+                  property: connectionString

@@ -42,7 +42,7 @@ function register(db,round,user,pairs,now){
   });
 }
 function trend(db,id){
-  const series=db.prepare(`SELECT CAST(at/300000 AS INTEGER)*300000 AS at,count(*) AS n,sum(choice=2) AS yes
+  const series=db.prepare(`SELECT CAST(at/300000 AS BIGINT)*300000 AS at,count(*) AS n,sum(choice=2) AS yes
     FROM picks WHERE id=? GROUP BY 1 ORDER BY 1`).all(id);
   let count=0,yes=0;
   for(const r of series){count+=r.n;yes+=r.yes;r.share=Math.round(100*yes/count)}
@@ -158,7 +158,7 @@ export function interact(db,rounds,user,input,now=Date.now()){
     db.prepare('INSERT OR REPLACE INTO notices VALUES(?,?)').run(user,+input.enabled);
   }else if(!['join','feed'].includes(action)){
     requireThat(typeof id==='string'&&(daily.includes(id)||/^x\d+$/.test(id)));
-    discuss(db,user,id,input,now);
+    atomic(db,()=>discuss(db,user,id,input,now));
   }
   const rows=db.prepare(`SELECT q.*,p.choice,p.reward,p.day,p.at AS picked,c.amount FROM questions q
     LEFT JOIN picks p ON p.id=q.id AND p.player=? LEFT JOIN credits c ON c.id=q.id AND c.player=?
@@ -193,7 +193,7 @@ const limits=new Map();
 export async function extraRequest(db,rounds,req,reply,flash,push,archive=()=>[]){
   const json=(code,body)=>reply(code,JSON.stringify(body),'application/json');
   if(!db)return json(503,{error:'unavailable'});
-  if(req.url==='/qa/extra/status'&&req.method==='GET')return json(200,{...status(db),auth:authentication()});
+  if(req.url==='/qa/extra/status'&&req.method==='GET')return json(200,{...(db.postgres?db.snapshot(()=>status(db)):status(db)),auth:authentication()});
   try{
     requireThat(req.method==='POST',405);
     requireThat(req.url==='/qa/extra',405);
@@ -233,7 +233,7 @@ export async function extraRequest(db,rounds,req,reply,flash,push,archive=()=>[]
       requireThat(current(db).values.earn,403);
     }
     if(['pushState','pushSave','pushRemove','pushLocale'].includes(input.action))
-      return push?json(200,push.request(user,input)):json(503,{error:'unavailable'});
+      return push?json(200,atomic(db,()=>push.request(user,input))):json(503,{error:'unavailable'});
     if(input.action==='earnRate')return json(200,{quote:await earnQuote()});
     if(input.action==='earnMetrics')return json(200,await earnMetrics());
     if(['assets','earnDeposit','earnRedeem','earnClaim','assetSend'].includes(input.action)){

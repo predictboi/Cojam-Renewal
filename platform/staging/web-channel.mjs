@@ -21,7 +21,7 @@ export function publicAsset(path){
 // coordinated engine deployment. The app cannot silently require a new API.
 export function compatibility(){
   const hash=createHash('sha256');
-  for(const rel of ['./','../shared/src/']){
+  for(const rel of ['./','./pg/','../shared/src/']){
     const root=fileURLToPath(new URL(rel,import.meta.url));
     for(const file of readdirSync(root).sort()){
       if(!/\.(mjs|cjs|js|ts)$/.test(file)||file.includes('.test.'))continue;
@@ -94,7 +94,7 @@ export function webChannel({root,origin,key,version,watermark,floor=0,fetchBytes
       last=digest;state='ready';return false;
     }
     let saved;
-    try{saved=JSON.parse(await readFile(watermark,'utf8'))}catch(e){if(e.code!=='ENOENT')throw e}
+    try{saved=typeof watermark==='string'?JSON.parse(await readFile(watermark,'utf8')):watermark.read()}catch(e){if(e.code!=='ENOENT')throw e}
     ensure(next.built>active.built&&(!saved||next.built>saved.built||digest===saved.digest));
     state='verifying';
     cache??=await mkdtemp(join(tmpdir(),'cojam-web-'));
@@ -129,8 +129,10 @@ export function webChannel({root,origin,key,version,watermark,floor=0,fetchBytes
       // Don't race a newer build while downloading. A bad candidate never
       // changes the active pointer or clears a user's existing app.
       ensure((await fetchBytes(origin+'/channel.txt',128)).toString().trim()===digest);
-      await writeFile(watermark+'.tmp',JSON.stringify({built:next.built,digest}),{mode:0o600});
-      await rename(watermark+'.tmp',watermark);
+      if(typeof watermark==='string'){
+        await writeFile(watermark+'.tmp',JSON.stringify({built:next.built,digest}),{mode:0o600});
+        await rename(watermark+'.tmp',watermark);
+      }else ensure(watermark.update(next.built,digest));
       previous=active;
       active={version:next.version,files,built:next.built};
       state='ready';last=digest;

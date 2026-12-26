@@ -162,8 +162,7 @@ export async function advance(record,{now=Date.now,pool=candidates,draft=draftTo
   }
   return s;
 }
-export function launchWorld(onResolved){
-  const store=journal('/var/data/world-v1.sqlite');
+export function launchWorld(onResolved,store=journal('/var/data/world-v1.sqlite'),jobs){
   const tick=async()=>{
     try{
       // Different games can finish days apart. A waiting event must not block today's publication.
@@ -176,14 +175,16 @@ export function launchWorld(onResolved){
         work.push({id:item.id});
       }
       for(const info of work){
+        if(jobs?.stopping)return;
         const old=store.find(info.id);
         if(old&&!mayResume(old)&&(['held','settled'].includes(old.status)||(old.retryAt>Date.now()&&!needsCatchup(old))||old.status==='voted'&&old.cutoff>Date.now()))continue;
         const recent=old?.round||old?.plan?[]:store.history().filter(x=>x.id!==info.id&&x.id.startsWith('world-'))
           .slice(0,7).flatMap(x=>store.find(x.id)?.round?.markets??[]);
-        await advance(store.claim(info),{recent,onResolved});
+        const pending=advance(store.claim(info),{recent,onResolved});
+        await (jobs?jobs.track(pending):pending);
       }
     }catch(e){console.error('COJAM_WORLD_SCHEDULER',msg(e))}
-    finally{setTimeout(tick,10000)}
+    finally{if(!jobs?.stopping)setTimeout(tick,10000)}
   };
   void tick();
   return store;

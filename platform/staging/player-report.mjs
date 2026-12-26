@@ -52,7 +52,7 @@ export function performanceRows(db,user,now){
   const rows=db.prepare(`SELECT p.day,p.at,p.id,p.choice,
     CASE WHEN p.reward>0 THEN q.answer ELSE s.outcome END answer,
     coalesce(t.category,json_extract(q.market,'$.category'),'other') category
-    FROM picks p LEFT JOIN daily_market_settlement s ON s.round='world-'||p.day AND s.slot=cast(substr(p.id,-1) as integer)
+    FROM picks p LEFT JOIN daily_market_settlement s ON s.round='world-'||p.day AND p.id=s.round||'#'||s.slot
     LEFT JOIN pick_topics t ON t.id=p.id LEFT JOIN questions q ON q.id=p.id
     WHERE p.player=? AND p.day BETWEEN ? AND ? AND
       (p.id GLOB 'world-'||p.day||'#[0-4]' OR (p.reward>0 AND p.id GLOB 'x[0-9]*'))

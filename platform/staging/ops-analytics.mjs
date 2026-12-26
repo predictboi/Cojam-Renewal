@@ -33,7 +33,7 @@ export function recordActive(db,user,now=Date.now()){
 function engagement(db,today,now,filter){
   const active=db.prepare('SELECT count(*) n FROM ops_visits WHERE day=?'+filter);
   const first=db.prepare('SELECT count(*) n FROM ops_first WHERE day=?'+filter);
-  const started=db.prepare('SELECT min(day) day FROM ops_first').get().day;
+  const started=db.prepare('SELECT min(day) AS day FROM ops_first').get().day;
   // List view permits out-of-order answers. Measure depth by count; measure
   // question reach by slot, independently. Never mix Extra or replay answers.
   const progress=db.prepare(`WITH plays AS (

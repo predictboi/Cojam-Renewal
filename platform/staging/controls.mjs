@@ -40,7 +40,7 @@ export const settings={
 export const defaults=Object.fromEntries(Object.entries(settings).map(([k,s])=>[k,s.value]));
 const cache=new WeakMap();
 export function migrateControls(db){
-  db.exec(`CREATE TABLE IF NOT EXISTS ops_versions(
+  if(!db.postgres)db.exec(`CREATE TABLE IF NOT EXISTS ops_versions(
     rev INTEGER PRIMARY KEY, at INTEGER NOT NULL, actor TEXT NOT NULL, note TEXT NOT NULL, config TEXT NOT NULL);
     CREATE INDEX IF NOT EXISTS point_events ON credits(id,at);
     CREATE INDEX IF NOT EXISTS point_time ON credits(at);

@@ -9,7 +9,7 @@ const verified=user=>typeof user==='string'&&/^privy:[a-f0-9]{64}$/.test(user);
 const latest=db=>db.prepare('SELECT * FROM ops_member_events WHERE ref=? ORDER BY revision DESC LIMIT 1');
 const gates=new WeakMap();
 export function migrateMembers(db){
-  db.exec(`CREATE TABLE IF NOT EXISTS ops_member_events(
+  if(!db.postgres)db.exec(`CREATE TABLE IF NOT EXISTS ops_member_events(
     ref TEXT NOT NULL, revision INTEGER NOT NULL, at INTEGER NOT NULL, ends INTEGER NOT NULL,
     kind TEXT NOT NULL CHECK(kind IN ('restrict','lift','submit','accept','deny')),
     actor TEXT NOT NULL, note TEXT NOT NULL, PRIMARY KEY(ref,revision));

@@ -26,7 +26,7 @@ export function acknowledge(db,user,id,now=Date.now(),env=process.env){
   return readAlerts(db,user,now,env);
 }
 
-export function sample(db,rounds,now,{errors=0,probe=true,policy=true}={}){
+export function sample(db,rounds,now,{errors=0,probe=true,policy=true,worker=true}={}){
   const r=operationalReport(db,now,process.env,rounds);
   const items=new Map();
   const add=(key,title,level='critical')=>items.set(key,{title,level});
@@ -50,6 +50,7 @@ export function sample(db,rounds,now,{errors=0,probe=true,policy=true}={}){
   if(today.supply>=r.values.warnPoints)add('supply/'+today.date,'오늘 순발행 '+today.supply.toLocaleString('ko-KR')+'P · 주의 기준 도달','warning');
   if(r.ai.used>=r.values.aiDailyCap)add('budget/'+today.date,'AI 리포트 일일 요청 한도 도달','warning');
   if(errors)add('http','최근 점검 구간 서버 오류(5xx) '+errors+'건');
+  if(!worker)add('worker','정산 서버가 30초 이상 응답하지 않았어요');
   if(!probe)add('probe','내부 접속 점검 실패 · 서비스 상태와 앱 파일 확인 필요');
   if(!policy)add('policy','지급 정책 자동 검증 실패');
   const previous=db.prepare('SELECT at FROM ops_heartbeat WHERE id=1').get()?.at;

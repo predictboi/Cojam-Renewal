@@ -49,7 +49,7 @@ export function remaining(p,now){
 }
 
 export function createPush(db,rounds,{send=webpush.sendNotification.bind(webpush),now=Date.now}={}){
-  db.exec(`
+  if(!db.postgres)db.exec(`
     CREATE TABLE IF NOT EXISTS push_config(id INTEGER PRIMARY KEY, pair TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS push_devices(
       id TEXT PRIMARY KEY, player TEXT NOT NULL, subscription TEXT NOT NULL,

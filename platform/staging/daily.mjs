@@ -23,8 +23,8 @@ export function slot(now,previous){
   return {id,kind:'daily',cutoff};
 }
 export function journal(path){
-  const db=privateStore(path);
-  db.exec(`PRAGMA busy_timeout=4000; PRAGMA synchronous=FULL;
+  const db=path?.postgres?path:privateStore(path);
+  if(!db.postgres)db.exec(`PRAGMA busy_timeout=4000; PRAGMA synchronous=FULL;
     CREATE TABLE IF NOT EXISTS rounds(id TEXT PRIMARY KEY, seed TEXT, rev INTEGER NOT NULL, body TEXT NOT NULL);`);
   const decode=row=>row&&JSON.parse(row.body);
   const recent=(where='')=>decode(db.prepare('SELECT body FROM rounds '+where+' ORDER BY rowid DESC LIMIT 1').get());
