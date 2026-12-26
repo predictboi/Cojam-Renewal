@@ -132,7 +132,7 @@ const server=createServer({headersTimeout:15000,requestTimeout:30000,connections
     const file=released??realpathSync(resolve(pub,'.'+staticPath));
     if((!released&&!file.startsWith(pub+sep))||!statSync(file).isFile())return reply(404);
     res.setHeader('X-Cojam-Web',web.info().web);
-    res.setHeader('Content-Type',mime[extname(file)]);
+    res.setHeader('Content-Type',mime[extname(staticPath)]);
     if(staticPath.startsWith('/assets/')&&!staticPath.endsWith('.html'))res.setHeader('Cache-Control','public, max-age=86400');
     createReadStream(file).on('error',()=>res.destroy()).pipe(res);
   }catch{return reply(404);}
