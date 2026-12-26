@@ -89,11 +89,39 @@ export async function restore(client,image,{dryRun=false,id}={}){
           if(key==='checks'&&['flash_rounds','push_config','push_devices'].includes(table))continue;
           throw Error('missing_table');
         }
-        await restoreTable(client,table,src[table],fields.filter(f=>f.table_name===table));
+        try{
+          await restoreTable(client,table,src[table],fields.filter(f=>f.table_name===table));
+        }catch(error){
+          // Only the known schema/table name, never the SQL parameters or driver detail.
+          console.error('COJAM_IMPORT table check failed',key,table);
+          throw error;
+        }
         counts[key][table]=src[table].rows.length;
       }
       if(ledger)await client.query(sql('triggers'));
     }
+    const totals=(await client.query(`SELECT
+        (SELECT count(*) FROM cojam_ledger.picks) AS submissions,
+        (SELECT count(*) FROM cojam_ledger.daily_market_settlement) AS receipts,
+        count(*) AS credits,count(*)-count(DISTINCT (player,id)) AS duplicates,
+        coalesce(sum(amount),0) AS net,
+        count(*) FILTER(WHERE id LIKE 'hit/%') AS hits,
+        coalesce(sum(amount) FILTER(WHERE id LIKE 'hit/%'),0) AS hit_points,
+        count(*) FILTER(WHERE id LIKE 'complete/%') AS completions,
+        coalesce(sum(amount) FILTER(WHERE id LIKE 'complete/%'),0) AS completion_points
+        FROM cojam_ledger.credits`)).rows[0];
+    check(!totals.duplicates,'duplicate_credit');
+    const source=image.ledger.credits;
+    const idx=source.columns.indexOf('amount'),tag=source.columns.indexOf('id');
+    const sum=rows=>rows.reduce((n,r)=>n+r[idx],0);
+    check(totals.net===sum(source.rows)&&totals.submissions===image.ledger.picks.rows.length&&
+      totals.receipts===image.ledger.daily_market_settlement.rows.length,'ledger_mismatch');
+    for(const [prefix,count,amount] of [['hit/',totals.hits,totals.hit_points],['complete/',totals.completions,totals.completion_points]]){
+      const rows=source.rows.filter(r=>r[tag].startsWith(prefix));
+      check(count===rows.length&&amount===sum(rows),'payment_mismatch');
+    }
+    const tables=Object.values(counts).flatMap(Object.values);
+    console.log('COJAM_COPY',JSON.stringify({dryRun,tables:tables.length,rows:tables.reduce((a,b)=>a+b,0),...totals}));
     await client.query('INSERT INTO cojam_meta.cutover(id,version,counts,source) VALUES(1,1,$1,$2)',[counts,id]);
     await client.query(dryRun?'ROLLBACK':'COMMIT');
     return counts;

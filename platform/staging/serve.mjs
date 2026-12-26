@@ -25,11 +25,18 @@ import {run,view} from './automation.mjs';
 import {reason} from './quotes.mjs';
 import {existsSync} from 'node:fs';
 import {open,authorized,webMark,drain,local,workerHealth} from './pg/runtime.mjs';
-const role=process.env.COJAM_ROLE;
+let role=process.env.COJAM_ROLE;
 if(role==='gateway'){
-  const {gateway}=await import('./pg/gateway.mjs');
-  await gateway().catch(()=>{console.error('COJAM_GATEWAY startup failed');process.exit(1)});
-  await new Promise(()=>{});
+  const {gateway,retainSource,safeReason}=await import('./pg/gateway.mjs');
+  try{
+    await gateway();
+    await new Promise(()=>{});
+  }catch(error){
+    console.error('COJAM_GATEWAY startup failed',safeReason(error));
+    if(!error.rehearsalFailed||local||!await retainSource('/var/data',process.env.DATABASE_URL).catch(()=>false))process.exit(1);
+    console.error('COJAM_IMPORT rehearsal rolled back, retaining original SQLite writer');
+    role=undefined;
+  }
 }
 if(role&&role!=='api')throw Error('invalid_server_role');
 if(!role&&process.env.RENDER&&existsSync('/var/data/pg-cutover-v1'))throw Error('sqlite_fenced');
