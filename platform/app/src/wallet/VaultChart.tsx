@@ -21,7 +21,7 @@ export function VaultChart({owner,quote}:{owner:string;quote?:{at:number;rate:nu
   const gradient=useId();
   const {data,isPending,refetch}=useQuery({queryKey:['earnMetrics',owner],enabled:owner!=='pending',
     queryFn:({signal})=>post<Stats>(owner,{action:'earnMetrics'},signal),staleTime:240000,refetchInterval:300000,retry:1});
-  const tvl=data?.tvl.at(-1);
+  const tvl=data?.tvl?.at(-1);
   const caption=tr('볼트 규모','Vault size','総預入額','Tổng tiền gửi');
   const label=metric==='tvl'?caption:'APY';
   const format=metric==='tvl'?dollars:percent;

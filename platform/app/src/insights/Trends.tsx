@@ -35,9 +35,8 @@ export function Trends({day}:{day:Today}) {
     </div>
     {FLASH_ENABLED&&<Link className="fm-entry" to="/live">
       <span className="fm-bolt"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 1 3 14h8l-1 9 11-14h-8z"/></svg></span>
-      <span><b>{t('flash.title')}</b>
-        <small>{tr('포인트로 60초 뒤 가격 예측하기','Use points to predict the price 60 seconds from now','ポイントで60秒後の価格を予想','Dùng điểm dự đoán giá sau 60 giây')}</small></span>
-      <strong>UP / DOWN</strong>
+      <b>{t('flash.title')}</b>
+      <small>{tr('60초 뒤 가격 예측','Predict the price in 60s','60秒後の価格を予想','Dự đoán giá sau 60 giây')}</small>
     </Link>}
     <Extra/>
     <h2 className="ex-daily-title">{title}</h2>

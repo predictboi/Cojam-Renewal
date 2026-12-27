@@ -41,6 +41,16 @@ async function exercise(browser, lang, width, delayed=null) {
     if(['/topics/round.json','/round.json'].includes(url.pathname))return route.fulfill({json:round});
     if(url.pathname==='/qa/extra'){
       const {action,id,side,expectedReward}=req.postDataJSON();
+      if(action==='flash'){
+        const ids=['btc','eth','bnb','sol','nvda','skhynix','tsla','nasdaq100','gold','wti'];
+        const tickers=['BTC','ETH','BNB','SOL','xyz:NVDA','xyz:SKHX','xyz:TSLA','xyz:XYZ100','xyz:GOLD','xyz:CL'];
+        const time=Date.now();
+        const assets=ids.map((id,i)=>({id,symbol:tickers[i],name:id,open:true,price:125,priceAt:iso(time),
+          series:Array.from({length:61},(_,j)=>({t:time-60000+j*1000,p:119+j/10}))}));
+        const config={assets,enabled:true,minStake:10,maxStake:100,durationSec:60,lockBeforeEndSec:15,
+          changeFeeBps:1000,maxChanges:1,payoutMultiplierBps:20000,maxConcurrentPerUser:10,dailyStakeCapPerUser:0,serverNow:iso(time)};
+        return route.fulfill({json:{config,rounds:[],points:75,revision:2}});
+      }
       if(action==='daily'){
         await receipt;
         if(page.isClosed())return;
@@ -157,8 +167,26 @@ async function exercise(browser, lang, width, delayed=null) {
     await visible('.ex-swipe .ex-card');
     await page.reload();
     await visible('.ex-swipe .ex-card');
+    // Test with browser controls consuming part of the Android viewport.
+    await page.setViewportSize({width,height:540});
+    await click('.fm-entry');
+    await visible('.fm-dock .flash-go');
+    const controls=page.locator('.fm-assets button, .fm-dock .flash-go');
+    assert.equal(await controls.count(),12);
+    assert.ok(await controls.evaluateAll(nodes=>nodes.every(node=>{
+      const r=node.getBoundingClientRect();
+      return r.left>=0 && r.right<=innerWidth && r.bottom<=innerHeight &&
+        node.contains(document.elementFromPoint(r.left+r.width/2,r.bottom-5));
+    })), 'All markets and both direction controls must be reachable above navigation');
+    await click('.fm-assets button:last-child');
+    await click('.fm-selection');
+    assert.ok(await page.locator('.mx-field input').evaluate(node=>document.activeElement===node));
+    await click('.mx-presets button:nth-child(3)');
+    assert.equal(await page.locator('.fm-dock [data-dir=UP]').getAttribute('aria-label'),'wti UP 50P');
+    await click('.fm-tabs button:nth-child(2)');
+    assert.equal(await page.locator('.fm-dock').count(),0);
     assert.deepEqual(errors,[]);
-    console.log(lang,width,'menu, profile, daily switch, refresh, mission link and extra picks OK');
+    console.log(lang,width,'menu, profile, daily switch, refresh, mission link, extra picks and Flash controls OK');
   }catch(e){console.error(lang,errors,page.url());throw e}
   finally{release();await page.close()}
 }

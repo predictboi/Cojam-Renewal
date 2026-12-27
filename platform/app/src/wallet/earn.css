@@ -71,8 +71,7 @@
 .se-legend,.se-dates,.se-foot,.se-foot span{display:flex;justify-content:space-between;align-items:center;gap:5px}
 .se-legend>span{color:white;font-weight:750}
 .se-legend>div{display:flex;gap:2px;background:#09184088;padding:2px;border-radius:18px}
-.se-legend button{position:relative;font-size:12px;font-weight:800;min-width:40px;height:28px;border-radius:16px;color:#d7e5ff}
-.se-legend button::before{content:'';position:absolute;inset:-4px 0}
+.se-legend button{position:relative;font-size:12px;font-weight:800;min-width:40px;height:40px;border-radius:16px;color:#d7e5ff}
 .se-legend button[aria-pressed=true]{background:white;color:var(--ink)}
 .se-plot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px}
 .se-scale{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;padding:3px 0}
@@ -102,12 +101,13 @@
 .se-potential dd{color:#007354;align-self:flex-end}
 .app:is(:lang(ja),:lang(vi)) .se-balances-list .se-potential{margin-top:6px;line-height:1.55}
 .se-yield{display:grid;gap:12px;border-top:1px solid var(--line);padding-top:14px}
+.se-yield-head{flex-wrap:wrap}
 .se-yield-head h2{font-weight:850;font-size:18px}
 .se-yield-head>div{display:flex;gap:2px;border-radius:24px;padding:3px;background:#eaf0fc}
 .se-yield button{appearance:none;cursor:pointer;border:0;color:inherit;padding:0;background:none;font:inherit}
-.se-yield-head button{min-width:44px;padding:0 10px;min-height:32px;font-size:13px;font-weight:750;border-radius:18px}
+.se-yield-head button{min-width:44px;padding:0 10px;min-height:40px;font-size:13px;font-weight:750;border-radius:18px}
 .se-yield-head [aria-pressed=true]{color:white;background:var(--ink)}
-.se-columns{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));height:100px}
+.se-columns{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:100px}
 .se-columns button{position:relative;isolation:isolate;display:flex;align-items:flex-end;justify-content:center;padding-inline:2px;color:var(--ink-2)}
 .se-columns button::before,.se-columns i{border-radius:6px;position:absolute;inset:0 2px;background:#eaf0fc;z-index:-1}
 .se-columns i{inset:auto 2px 0;background:#96b6ff;z-index:0}

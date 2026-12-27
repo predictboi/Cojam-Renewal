@@ -82,9 +82,9 @@ export default function Missions() {
         {m.goal>1 && <small>{m.progress} / {m.goal}{m.kind==='ten'?tr('개',' picks','問',' câu'):tr('일',' days','日',' ngày')}</small>}
         {m.kind==='invite'&&<small>{tr('처음 한 번만','Once','初回のみ','Chỉ một lần')}</small>}</div>
       {m.claimed?<b className="ms-paid">{tr('받음','Claimed','獲得済み','Đã nhận')} ✓</b>:
-       ready?<button className="ms-action" aria-label={heading+' · '+tr('보너스 받기','Claim bonus','ボーナスを受け取る','Nhận điểm thưởng')} disabled={offline||held||claim.isPending}
+       ready?<button className="ms-action" aria-label={tr('받기','Claim','受け取る','Nhận')+' · '+heading+' +'+m.reward+'P'} disabled={offline||held||claim.isPending}
          onClick={()=>claim.mutate(m)}>{claim.isPending&&claim.variables?.key===m.key?'…':tr('받기','Claim','受け取る','Nhận')}</button>:
-       link?<a className="ms-action secondary" href={link} aria-label={heading}>{go}</a>:
+       link?<a className="ms-action secondary" href={link} aria-label={go+' · '+heading}>{go}</a>:
        <b className="ms-meter" aria-hidden="true"><i style={{transform:'scaleX('+m.progress/m.goal+')'}}/></b>}
     </div>;
   }
@@ -103,7 +103,7 @@ export default function Missions() {
           const current=state.day===i+state.monday;
           return <li key={i} aria-current={current?'date':undefined} className={done?'done':''}>
             <span>{current?tr('오늘','Today','今日','Hôm nay'):labels[i]}</span>
-            <b aria-label={done?tr('완료','Complete','完了','Hoàn thành'):tr('미완료','Incomplete','未完了','Chưa hoàn thành')}>{done?'✓':current?'•':''}</b></li>;
+            <b role="img" aria-label={done?tr('완료','Complete','完了','Hoàn thành'):tr('미완료','Incomplete','未完了','Chưa hoàn thành')}>{done?'✓':current?'•':''}</b></li>;
         })}</ol>
         {(!QA_ROUND||!state.week[state.day-state.monday])&&<p>{tr('오늘의 예측 5문제를 모두 풀면 연속 참여 기록이 이어져요.','Answer all 5 daily questions to keep your streak going.','毎日5問に答えると、連続参加日数が増えます。','Trả lời đủ 5 câu mỗi ngày để duy trì chuỗi dự đoán.')}</p>}
         {state.week[state.day-state.monday] ? <b className="ms-finished">{tr('오늘의 예측 완료','All 5 daily questions answered','今日の5問に回答済み','Đã hoàn thành 5 câu hôm nay')} ✓</b>:

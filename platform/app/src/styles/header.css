@@ -97,11 +97,11 @@
 .sc-results [data-out=wait] .rrow{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:16px 0}
 .sc-results [data-out=wait] .rs-main{gap:8px}
 .sc-results [data-out=wait] .rrow-q{font-size:16px;line-height:1.45;font-weight:750;word-break:keep-all;overflow-wrap:anywhere}
-.sc-results .result-time{display:flex;gap:8px;align-items:center;color:var(--accent);font-size:14px;line-height:1.4;font-weight:650;font-variant-numeric:tabular-nums}
+.sc-results .result-time{display:flex;align-items:center;gap:6px;color:var(--ink-2);font-size:13px;line-height:1.4;font-weight:650;font-variant-numeric:tabular-nums}
 .sc-results .result-time svg{flex:none}
 .sc-results [data-out=wait] .rrow-ch{align-self:start;margin-top:4px}
 .sc-results [data-out=wait] .rs-meta{gap:8px}
-.sc-results [data-out=wait] .rs-split{font-size:13px}
+.sc-results .rs-meta>.rs-split{font-size:13px;border:0;padding:0;margin-inline-start:auto}
 /* The action tray stays clear of the tab bar and the last row. */
 .app .pin.pickbar,.app .pin.pin--undo{padding:8px var(--gutter);gap:8px;background:var(--paper);min-height:72px}
 .app .pin.pin--undo{border-top:1px solid var(--line)}
@@ -134,7 +134,12 @@
 .app.is-home{overflow:clip}
 .app .invite-tray{display:flex;align-items:center;background:var(--paper);border-top:1px solid var(--line);padding:8px var(--gutter) 16px}
 .app .invite-tray .btn{margin:0;box-shadow:0 3px 0 var(--ink)}
-.app.is-invite .inv-acts{margin-top:0;gap:8px}
+.app.is-invite .inv-acts{margin-top:0;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.app.is-invite .inv-acts .btn{padding-inline:6px;white-space:normal;line-height:1.3}
+.app.is-invite #copylink,.app.is-invite .code-block{background:var(--paper-2);border:none;border-radius:14px}
+.app.is-invite #copylink{color:var(--accent)}
+.app.is-invite .inv-rules{gap:10px}
+.app.is-invite .inv-rules p{color:var(--ink-2);line-height:1.55;font-size:14px}
 .app.is-invite .inv-acts .btn{min-height:48px;padding-block:10px}
 .app.is-invite .invite-qr{margin-top:0}
 #sheet .quick-menu a{text-decoration:none}
@@ -206,11 +211,20 @@
 .sc-results .rs-dayh-t .rmarks{align-items:center}
 .sc-results .rs-count{grid-row:1}
 .sc-results .history-next .cd{align-items:center}
-.sc-rank .cols,.sc-rank #top10 .krow{grid-template-columns:34px minmax(0,1fr) 62px 86px;gap:8px;align-items:center;padding-inline:12px}
-.sc-rank #top10 .krow{padding:10px 11px;border-radius:14px;margin:4px 0;font-variant-numeric:tabular-nums}
+.sc-rank .cols,.sc-rank #top10 .krow{grid-template-columns:34px minmax(0,1fr) 62px 86px;gap:8px;align-items:center;padding-inline:6px}
+.sc-rank #top10 .krow{min-height:50px;padding-block:9px;border:0;border-radius:12px;margin:0;font-variant-numeric:tabular-nums}
+.sc-rank #top10 .krow--lead:not(.is-me){background:none}
+.sc-rank #top10 .krow-rank{font-size:16px;line-height:30px}
+.sc-rank #top10 .krow--lead .krow-rank{background:var(--accent-tint);color:var(--accent);border-radius:10px}
+.sc-rank #top10 .krow--first .krow-rank{background:var(--lime);color:var(--ink)}
+.sc-rank #top10 .krow-name{font-size:clamp(14px,4.1vw,16px)}
+.sc-rank .ktable .cols{border:none}
+.app.sc-rank .rank-actions{margin-top:0}
+.app.sc-rank .battle-link{background:none;padding:0;min-height:40px;border:none;color:var(--accent);font-size:14px}
+.app.sc-rank .pg-view>.sec-rule{border-top:0;padding-top:2px}
+.app.sc-rank .pg-view .pool .fig{font-size:clamp(30px,9vw,38px)}
 .sc-rank #top10 .krow:not(.krow--lead,.is-me){border-color:transparent;background:none}
 .sc-rank #top10 .krow-name>span:first-child{white-space:normal;overflow-wrap:anywhere;text-wrap:pretty}
-.sc-rank #top10 .krow--first{padding-inline:10px}
 .sc-rank .cols span:first-child,.sc-rank #top10 .krow-rank{text-align:center;white-space:nowrap}
 .sc-rank #top10 .skel{max-width:100%}
 @media(max-width:360px){
@@ -223,8 +237,6 @@
 }
 @media(max-width:340px){
  .sc-rank .cols span:nth-child(3),.sc-rank #top10 .krow-pts{display:block}
- .sc-rank #top10 .krow--first .krow-name{font-size:18px}
- .sc-rank #top10 .krow--lead:not(.krow--first) .krow-name{font-size:15px}
  .app:is(.is-home,.is-list) main>.ph>.ph-top h1{font-size:20px}
 }
 /* In list mode the number occupies its own narrow track. */

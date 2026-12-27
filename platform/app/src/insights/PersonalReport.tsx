@@ -9,25 +9,40 @@ import './performance.css';
 
 function Trend({points}:{points:ReturnType<typeof review>['trend']}){
   const tr=inlineText(useLang().lang);
-  const [cursor,select]=useState<number>();
+  const [selected,select]=useState<string>();
   const title=tr('날짜별 적중률','Daily accuracy','日別の的中率','Tỷ lệ đúng theo ngày');
-  const idx=cursor??Math.max(0,...points.map((p,i)=>p.count?i:0));
-  const point=points[idx];
-  const value=point.count?scoreText(point.hits,point.count):tr('확정 결과 없음','No results','確定結果なし','Chưa có kết quả');
+  const records=points.filter(p=>p.count>0);
+  if(!records.length)return null;
+  const idx=records.findIndex(p=>p.day===selected);
+  const cursor=idx<0?records.length-1:idx;
+  const point=records[cursor];
+  const value=scoreText(point.hits,point.count);
+  const day=(date:string)=>date.slice(5).replace('-','/');
   return <section className="in-list in-trend">
-    <h2>{title}</h2>
-    <div className="in-row"><time>{point.day} · KST</time><b>{value}</b></div>
-    <div className="in-bars">
-      {points.map((p,i)=><div key={p.day} aria-hidden="true" className={i===idx?'selected':''}>
-        {p.count>0&&<i style={{height:rate(p.hits,p.count)}}/>}
-      </div>)}
-      <input type="range" min={0} max={points.length-1} value={idx} aria-label={title}
-        aria-valuetext={point.day+' · '+value} onChange={e=>select(e.target.valueAsNumber)}/>
-    </div>
-    <div aria-hidden="true" className="in-row in-note">
-      {[0,Math.floor(points.length/2),points.length-1].map(i=><span key={i}>{points[i].day.slice(5).replace('-','/')}</span>)}
-    </div>
+    <div className="in-row"><h2>{title}</h2><span className="in-note">
+      {tr('결과가 있는 날','Days with results','結果が出た日','Ngày có kết quả')} · KST
+    </span></div>
+    {records.length<=4?records.map(p=><ScoreRow key={p.day} label={day(p.day)} hits={p.hits} count={p.count}/>):<>
+      <div className="in-row"><time>{point.day}</time><b>{value}</b></div>
+      <div className="in-bars">
+        {records.map((p,i)=><div key={p.day} aria-hidden="true" className={i===cursor?'selected':''}>
+          <i style={{height:rate(p.hits,p.count)}}/>
+        </div>)}
+        <input type="range" min={0} max={records.length-1} value={cursor} aria-label={title}
+          aria-valuetext={point.day+' · '+value} onChange={e=>select(records[e.target.valueAsNumber].day)}/>
+      </div>
+      <div aria-hidden="true" className="in-row in-note">
+        {[0,Math.floor(records.length/2),records.length-1].map(i=><span key={i}>{day(records[i].day)}</span>)}
+      </div>
+    </>}
   </section>;
+}
+
+function ScoreRow({label,hits,count}:{label:string;hits:number;count:number}){
+  return <div className="in-score-row">
+    <b>{label}</b><div className="in-track" aria-hidden><i style={{width:rate(hits,count)}}/></div>
+    <span>{hits}/{count}</span><strong>{rate(hits,count)}</strong>
+  </div>;
 }
 
 function Metric({label,data}:{label:string;data:{hits:number;picks:number}}){
@@ -55,28 +70,30 @@ export function PersonalReport(){
   const recentLabel=tr('최근 '+interval+'일','Last '+interval+' days','直近'+interval+'日間',interval+' ngày qua');
   const priorLabel=tr('직전 '+interval+'일','Previous '+interval+' days','その前の'+interval+'日間',interval+' ngày trước đó');
   return <>
-    <div className="in-nav">{([7,30] as const).map(n=><button key={n} className={'btn btn-block '+(days===n?'btn-primary':'')} aria-pressed={days===n} onClick={()=>setDays(n)}>
-      {tr('최근 '+n+'일','Last '+n+' days','直近'+n+'日間',n+' ngày qua')}</button>)}</div>
-    <section className="in-hero">
-      <div className="in-row"><b>{tr('데일리와 추가 예측','Daily and extra picks','デイリー・追加予想','Dự đoán hằng ngày và câu hỏi thêm')}</b><span>{hits} / {count}</span></div>
-      <h2>{tr('적중률','Accuracy','的中率','Tỷ lệ đúng')} {rate(hits,count)}</h2>
-      <div className="in-track" aria-hidden><i style={{width:count?rate(hits,count):0}}/></div>
+    <section className="in-hero in-accuracy">
+      <div className="in-row">
+        <h2>{tr('적중률','Accuracy','的中率','Tỷ lệ đúng')}</h2>
+        <div className="in-window" role="group" aria-label={tr('집계 기간','Time period','集計期間','Khoảng thời gian')}>{([7,30] as const).map(n=><button key={n} type="button"
+          aria-pressed={days===n} onClick={()=>setDays(n)}>
+          {tr(n+'일',n+' days',n+'日',n+' ngày')}</button>)}</div>
+      </div>
+      <div className="in-summary"><strong>{rate(hits,count)}</strong>
+        <div><b>{hits} / {count}</b><p>{tr('데일리와 추가 예측','Daily and extra picks','デイリー・追加予想','Dự đoán hằng ngày và câu hỏi thêm')}</p></div>
+      </div>
       {count?<p>{tr('현재 연속 적중','Current streak','現在の連続的中','Chuỗi đúng hiện tại')} {run} · {tr('최고 기록','Best','最長','Kỷ lục')} {best}</p>
         :<p>{tr('결과가 확정되면 여기에 표시돼요.','Your stats will appear after results are confirmed.','結果が確定すると表示されます。','Thống kê sẽ hiện khi có kết quả chính thức.')}</p>}
     </section>
     {count>0&&<>
       <Trend key={days+report.today} points={trend}/>
-      <div className="in-pair in-comparison">
+      {prior.count>0&&<div className="in-pair in-comparison">
         <div>{recentLabel}<strong>{scoreText(recent.hits,recent.count)}</strong></div>
         <div>{priorLabel}<strong>{scoreText(prior.hits,prior.count)}</strong></div>
-      </div>
+      </div>}
     </>}
     {count>0&&<section className="in-list">
       <h2>{tr('분야별 적중률','Accuracy by category','分野別の的中率','Tỷ lệ đúng theo chủ đề')}</h2>
       {strong&&<p>{tr('강점 분야','Top category','得意分野','Thế mạnh')} · <b>{category(strong.category)}</b> {tr('(3문제 이상)','(3+ picks)','（3問以上）','(từ 3 câu)')}</p>}
-      {groups.map(g=><div className="in-chart" key={g.category}>
-        <div className="in-row"><b>{category(g.category)}</b><span>{g.hits}/{g.count} · <b>{rate(g.hits,g.count)}</b></span></div>
-        <div className="in-track" aria-hidden><i style={{width:rate(g.hits,g.count)}}/></div></div>)}
+      {groups.map(g=><ScoreRow key={g.category} label={category(g.category)} hits={g.hits} count={g.count}/>)}
       <p className="in-note">{tr('확정된 예측만 참여 순서대로 집계해요.','Only confirmed picks count, in the order you made them.','確定した予想を参加順に集計します。','Chỉ tính câu đã có kết quả theo thứ tự bạn dự đoán.')}</p>
     </section>}
     <section className="in-list">

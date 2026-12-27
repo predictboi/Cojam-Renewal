@@ -1,9 +1,9 @@
-.trend-home .pg{display:grid;gap:16px;padding-block:16px 24px;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere}
+.trend-home .pg{display:grid;gap:12px;padding-block:14px 24px;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere}
 .trend-heading,.trend-heading span,.trend-summary div,.trend-tools,.trend-tools button,.trend-cap,.trend-labels,.trend-labels span,.trend-actions{display:flex;gap:8px;align-items:center}
 .trend-heading,.trend-tools,.trend-labels{justify-content:space-between}
-.trend-heading h1{font-size:clamp(20px,5.6vw,24px);font-weight:850;line-height:1.3;letter-spacing:-.04em}
+.trend-heading h1{font-size:clamp(17px,4.6vw,21px);font-weight:850;line-height:1.3;letter-spacing:-.04em}
 .trend-heading span,.trend-cap b,.trend-labels b{border-radius:32px;padding:4px 8px;font-size:12px;line-height:16px;font-weight:800;background:var(--lime);color:var(--ink);white-space:nowrap}
-.trend-heading span{gap:4px;padding:8px}
+.trend-heading span{gap:4px;padding:0;background:none;color:var(--accent);font-size:14px}
 .trend-summary{background:linear-gradient(#ffffff0b 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,#ffffff0b 1px,transparent 1px) 0 0/24px 24px,var(--ink);border-radius:16px;padding:16px;display:grid;gap:8px;color:white}
 .trend-summary div{font-weight:750;font-size:13px;color:var(--sky)}
 .trend-summary h2{font-size:20px;line-height:1.3;letter-spacing:-.03em;color:white;font-weight:800;display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}

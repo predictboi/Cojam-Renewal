@@ -35,11 +35,13 @@ export default function Invite() {
   const highlight=QA_ROUND?'1P':rate+'%';
   const offer=esc(t('inv.hero.line',{r:rate})).replace(highlight,'<strong>'+highlight+'</strong>');
   const summary=QA_ROUND
-    ? '<p class="fact">'+t('inv.how.3')+'</p><p class="fact">'+t('inv.hero.sub')+'</p>'+
-      '<div class="inv-progress"><b>'+t('inv.today')+'</b><strong>'+F.pts(V?.today?.points??0)+' / 10P</strong>'+
+    ? '<div class="inv-progress"><b>'+t('inv.today')+'</b><strong>'+F.pts(V?.today?.points??0)+' / 10P</strong>'+
       '<small>'+t(V?.today?.unlocked?'inv.ready':'inv.unlock')+'</small></div>'
     : '<p class="example-caption">'+t('earn.example')+'</p><div class="inv-ex" role="img" aria-label="' + esc(t('inv.ex.sr', { a: day, b: cut })) + '"><div><span>' + t('inv.ex.friend') + '</span><b>+' + F.pts(day) + '</b></div>' + icon('right', 18) + '<div><span>' + t('inv.ex.you') + '</span><b>+' + F.pts(cut) + '</b></div></div>';
-  const hero = '<section class="sec inv-hero"><div class="inv-offer"><p class="inv-line">'+offer+'</p>'+qbtn('invite',t('inv.title'))+'</div>'+summary+
+  const hero = '<section class="sec inv-hero"><div class="inv-offer"><p class="inv-line">'+offer+'</p>'+qbtn('invite',t('inv.title'))+'</div>'+summary+'</section>';
+  const rules = '<section class="sec inv-rules">'+(QA_ROUND?
+    '<h2>'+tr('보상 조건','Reward rules','特典の条件','Điều kiện nhận thưởng')+'</h2>'+
+    '<p class="fact">'+t('inv.how.3')+'</p><p class="fact">'+t('inv.hero.sub')+'</p>':'')+
     '<p class="fact" id="inv-gets"><span>' + t('inv.friend', { w: '<b>' + welcome + '</b>' }).replace(/\+<b>(\d+)<\/b>P/, '<b>+$1P</b>') + '</span></p></section>';
   const M = CONFIG.mockApi && !QA_ROUND; // the design's sample code shows only in mock mode while the read is loading
   const c = V?.code || (M ? DESIGN.invite.code : ''), link = V?.link || (M ? DESIGN.invite.link : '');
@@ -79,7 +81,7 @@ export default function Invite() {
   };
   return (
     <Shell cls="is-invite" back={back} title={t('inv.title')} pts={loading ? 'loading' : ''}>
-      <Html as="div" style={{ display: 'contents' }} html={(loading ? '<section class="sec earn-load" aria-busy="true">'+skel('60%','56px')+skel('100%','88px')+'</section>' : V ? hero : '') + codeSec + (loading || V ? results : '')} onClick={onClick} />
+      <Html as="div" style={{ display: 'contents' }} html={(loading ? '<section class="sec earn-load" aria-busy="true">'+skel('60%','56px')+skel('100%','88px')+'</section>' : V ? hero : '') + codeSec + (V && !loading ? rules : '') + (loading || V ? results : '')} onClick={onClick} />
       {!loading && V && !held && !q.isError && st !== 'error' && <aside className="fc-stack fc-mark fc-rule">
         <h2>{tr('첫날 예측을 마친 친구','Friends who completed day one','初日の予想を終えた友だち','Bạn bè đã hoàn thành ngày đầu')}</h2>
         <strong>{active + tr('명','','人','')}{active < target && ' / ' + target + tr('명','','人','')}</strong>

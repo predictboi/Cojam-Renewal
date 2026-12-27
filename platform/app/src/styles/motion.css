@@ -74,3 +74,21 @@
 @media(prefers-reduced-motion:reduce){
   #sheet-root #sheet,#toasts .toast,.app .ms-meter i,.app .qcard.is-back{animation:none;transition:none}
 }
+
+/* Section tabs share the same resting and selected states as Insights.
+   Keep the moving indicator aligned with each grid's existing gap. */
+.app :is(.sc-results .seg,.sc-rank .seg,.ex>.seg,.ms-tasks nav,.fm-tabs,.se-tabs,.wallet-tabs){
+  padding:4px;border:0;border-radius:16px;background:var(--paper-2);box-shadow:none
+}
+.app :is(.sc-results .seg,.sc-rank .seg,.ex>.seg,.ms-tasks nav,.fm-tabs,.se-tabs,.wallet-tabs)>:is(a,button){
+  min-height:42px;border:0;border-radius:12px;padding:5px 4px;font-size:14px;font-weight:750;color:var(--ink-2);box-shadow:none
+}
+.app :is(.sc-results .seg,.sc-rank .seg,.ex>.seg,.ms-tasks nav,.fm-tabs,.se-tabs,.wallet-tabs)>:is(a[aria-current],button[aria-pressed=true]){
+  background:var(--ink);color:white;border:none;box-shadow:none
+}
+@supports selector(:has(*)){
+  .app :is(.sc-results .seg,.sc-rank .seg,.ex>.seg,.ms-tasks nav,.fm-tabs,.se-tabs,.wallet-tabs)::before{
+    background:var(--ink);border-radius:12px;box-shadow:none
+  }
+  .app :is(.sc-results .seg,.sc-rank .seg,.ex>.seg,.ms-tasks nav,.fm-tabs,.se-tabs,.wallet-tabs)>:is(a[aria-current],button[aria-pressed=true]){background:transparent}
+}

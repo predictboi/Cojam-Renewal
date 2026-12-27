@@ -1,14 +1,30 @@
 .in-stat,.in-trend,.in-comparison{font-variant-numeric:tabular-nums}
-.in-stat{border-top:var(--rule);padding:8px 0}
+.in-stat{padding:5px 0}
 .in-stat .in-row+.in-row{margin-top:4px}
-.in-pair.in-comparison div{padding:12px}
+.in-pair.in-comparison{padding:12px 14px;background:var(--paper-2);border-radius:14px}
+.in-pair.in-comparison div{padding:0;background:none}
 .in-comparison strong{margin-top:4px;font-size:clamp(14px,4vw,16px)}
-.in-trend b{color:var(--accent)}
+.in-trend .in-row>b{color:var(--accent)}
+.in-hero.in-accuracy{padding:12px 16px 16px;border-radius:18px;gap:10px}
+.in-hero.in-accuracy h2{font-size:18px}
+.in-hero.in-accuracy p{font-size:13px}
+.in-window{display:flex;gap:4px}
+.is-insights .in-window button{min-height:40px;padding:0 10px;border:none;border-radius:10px;color:#d6dff5;background:none;font-size:14px}
+.is-insights .in-window [aria-pressed=true]{background:#2a3859;color:white}
+.in-summary{display:flex;align-items:center;gap:16px;line-height:1.4}
+.in-summary strong{font-size:clamp(38px,10vw,48px);line-height:1.15;color:var(--lime);letter-spacing:-.04em}
+.in-summary b{font-size:17px}
+.in-score-row{display:grid;grid-template-columns:minmax(0,29%) minmax(0,1fr) minmax(5ch,auto) 5ch;align-items:center;gap:8px;min-height:30px;font-size:14px;font-variant-numeric:tabular-nums}
+.in-score-row .in-track{height:6px}
+.in-score-row span,.in-score-row strong{text-align:end}
+.in-score-row span{color:var(--ink-2)}
+.in-score-row b{font-weight:700}
+.in-trend .in-score-row{grid-template-columns:6ch minmax(0,1fr) minmax(5ch,auto) 5ch}
 .in-bars{display:flex;position:relative;gap:3px;height:82px}
 .in-bars>div{display:flex;align-items:end;flex:1;background:var(--paper-2);border-radius:5px}
 .in-bars i{display:block;width:100%;min-height:3px;background:var(--accent);border-radius:inherit}
-.in-bars .selected{background:var(--accent-tint);box-shadow:inset 0 0 0 1px var(--ink)}
-.in-bars .selected i{background:var(--lime);box-shadow:inset 0 0 0 1px var(--ink)}
+.in-bars .selected{background:#d4e3ff}
+.in-bars .selected i{background:var(--ink)}
 .in-bars input[type=range]{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:ew-resize}
 .in-bars:focus-within{outline:2px solid var(--accent);outline-offset:3px}
 @media (forced-colors:active){.in-bars i{border:1px solid CanvasText}.in-bars .selected{outline:2px solid Highlight}}

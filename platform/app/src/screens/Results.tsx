@@ -106,7 +106,7 @@ export default function Results() {
     if (r.choice && gi < (q.data?.days.length ?? 0)) m += '<a class="verify15" href="/oracle?market=' + encodeURIComponent(r.marketId) + '&amp;day=' + (days[gi]?.dayId || 0) + '">' + t('daily.verify') + '</a>';
     const timing = r.outcome === 'wait' ? '<span class="result-time">' + icon('clock',16) +
       (r.expectedAt ? t('pp.answerat',{ time: esc(F.weekday(r.expectedAt)+' '+F.time(r.expectedAt)) }) : t('r.o.wait')) + '</span>' : '';
-    const inner = '<span class="rs-main"><span class="rrow-q">' + esc(tx.title) + '</span>' + timing + '<span class="rs-meta">' + (r.choice ? '<span>' + pick(r.choice, esc(r.choice === 'l' ? tx.left : tx.right)) + '</span>' : '<span>' + t('cat.' + r.category) + '</span>') + '</span>' + says + '</span>' + side(r);
+    const inner = '<span class="rs-main"><span class="rrow-q">' + esc(tx.title) + '</span>' + timing + '<span class="rs-meta">' + (r.choice ? '<span>' + pick(r.choice, esc(r.choice === 'l' ? tx.left : tx.right)) + '</span>' : '<span>' + t('cat.' + r.category) + '</span>') + says + '</span></span>' + side(r);
     const li = '<li data-out="' + (r.outcome === 'wait' ? 'wait' : 'set') + '">';
     if (!m) return li + '<div class="rrow">' + inner + '</div></li>';
     return li + '<button type="button" class="rrow" aria-expanded="false" aria-controls="' + id + '">' + inner + icon('down', 18, 'rrow-ch') + '</button>' +

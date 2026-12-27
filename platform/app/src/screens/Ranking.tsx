@@ -52,7 +52,7 @@ export default function Ranking() {
     return t('k.elig.play');
   };
 
-  /* one row pattern for the whole table: rank, player, points, prize. Ranks 1 to 3 take the larger setting. */
+  /* one row pattern for the whole table: rank, player, points, prize. Mark the first three ranks. */
   function row(r: RankRow & { gap?: number }) {
     const lead = r.prize !== undefined && r.rank <= 3;
     return '<li class="krow' + (lead ? ' krow--lead' : '') + (lead && r.rank === 1 ? ' krow--first' : '') + (r.me ? ' is-me' : '') + '" data-rank="' + r.rank + '"><span class="krow-rank">' + rankNo(r.rank) + '</span>' +
@@ -97,7 +97,8 @@ export default function Ranking() {
       '<div class="split">' + split + '</div><div class="sheet-acts">' + btn(t('common.close'), { block: true, attrs: 'data-sheet-close' }) + '</div>');
   }
   const toAround = () => {
-    const a = document.getElementById('around'); if (!a) return;
+    const a = document.getElementById('around') ?? viewRef.current?.querySelector<HTMLElement>('#top10 .is-me'); if (!a) return;
+    a.tabIndex = -1;
     a.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' }); a.focus({ preventScroll: true });
     a.classList.remove('is-flash'); void a.offsetWidth; a.classList.add('is-flash');
   };

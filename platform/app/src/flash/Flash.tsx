@@ -1,7 +1,7 @@
 import { WinSettingsButton } from './WinSettings';
 import { prepareWinSound } from './win-feedback';
 import { WinNotice } from './WinNotice';
-import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
 import {ChartCandlestick, Clock3, History, TrendingUp, Zap} from 'lucide-react';
@@ -17,7 +17,7 @@ import {fmtPrice,fmtSigned,fmtWhen} from './flash-format';
 import {roundProgress} from './flash-math';
 import {useClock} from './use-flash-motion';
 import {AssetLogo} from './AssetLogo';
-import type {FlashRound} from './flash-types';
+import type {FlashAsset,FlashRound} from './flash-types';
 import './board.css';
 import './live.css';
 
@@ -69,16 +69,27 @@ function RecordRow({r,summary=false}:{r:FlashRound;summary?:boolean}){
     {r.status==='REFUNDED'&&<small>{r.refundReason==='TIE'?tr('동일 가격','Tie','同値','Hòa'):t.priceStale} · {r.payout}P</small>}
   </div>;
 }
+function freshPrice(game:FlashGame,asset:FlashAsset,now:number){
+  return asset.open&&!!asset.priceAt&&now-Date.parse(asset.priceAt)<8000&&!game.configError;
+}
+
+function TradeDock({game,asset,value}:{game:FlashGame;asset:FlashAsset;value:number}){
+  const now=useClock(true)+game.offset.current;
+  const {t}=useCopy();
+  const edit=()=>document.querySelector<HTMLInputElement>('.fm-order .mx-field input')?.focus();
+  return <div role="region" className="pin flash-dialog fm-dock" aria-label={asset.name} onClickCapture={prepareWinSound}>
+    <button type="button" className="fm-selection" onClick={edit}>
+      <span>{asset.symbol.replace(/^xyz:/,'')}</span><span className="sr-only">{t.stake}</span><b>{value}P</b>
+    </button>
+    <DirectionButtons game={game} asset={asset} value={value} ready={freshPrice(game,asset,now)}/>
+  </div>;
+}
+
 function Single({game,selected,select,value,setValue}:StakeChoice & {game:FlashGame;selected:string;select:(asset:string)=>void}){
   const {lang,t,tr}=useCopy();
   const [candles,setCandles]=useState(false);
   const config=game.config!;
   const now=useClock(true)+game.offset.current;
-  const strip=useRef<HTMLDivElement>(null);
-  useLayoutEffect(()=>{
-    const node=strip.current, item=node?.querySelector<HTMLButtonElement>('[aria-pressed=true]');
-    if(node&&item)node.scrollLeft+=item.getBoundingClientRect().left-node.getBoundingClientRect().left+(item.offsetWidth-node.clientWidth)/2;
-  },[selected]);
   const asset=config.assets.find(a=>a.id===selected);
   // A suspended market can disappear between polls. Never redirect a stake.
   if(!asset)return <div className="fm-empty" role="status">
@@ -90,9 +101,9 @@ function Single({game,selected,select,value,setValue}:StakeChoice & {game:FlashG
   const active=view?.kind==='active';
   const remaining=active && r ? roundProgress(r,now,0) : null;
   const seconds=active && r ? Math.ceil(Math.max(0,Date.parse(r.endAt)-Math.max(now,Date.parse(r.startAt)))/1000) : config.durationSec;
-  const ready=asset.open&&!!asset.priceAt&&now-Date.parse(asset.priceAt)<8000&&!game.configError;
+  const ready=freshPrice(game,asset,now);
   return <>
-    <div ref={strip} className="fm-assets">{config.assets.map(a=><button key={a.id} aria-pressed={selected===a.id}
+    <div className="fm-assets">{config.assets.map(a=><button key={a.id} aria-pressed={selected===a.id}
       onClick={()=>select(a.id)}>
       <AssetLogo id={a.id} symbol={a.symbol} size={20}/>{a.symbol.replace(/^xyz:/,'')}
       {game.views[a.id]&&<i data-active={game.views[a.id].kind==='active'}/>}
@@ -126,7 +137,6 @@ function Single({game,selected,select,value,setValue}:StakeChoice & {game:FlashG
     </section>:!config.enabled?null:
     <section className="fm-ticket fm-order">
       <StakeField {...{game,t,lang,value,setValue}}/>
-      <DirectionButtons {...{game,value,asset,ready}}/>
     </section>}
   </>;
 }
@@ -144,12 +154,15 @@ export default function Flash(){
   const history=tr('최근 내역','Recent rounds','最近の履歴','Lịch sử gần đây');
   const error=game.configError?t.errUNAVAILABLE:game.failure==='422'?t.insufficient:game.failure==='503'?t.errPRICE_UNAVAILABLE:
     game.failure==='409'?tr('라운드가 바뀌었어요. 최근 내역을 확인해 주세요.','The round has changed. Check your recent rounds.','ラウンドが更新されました。履歴をご確認ください。','Vòng đã thay đổi. Hãy xem lịch sử.'):game.failure?t.errUNAVAILABLE:'';
-  return <Shell tab="flash" docTitle={translate('flash.title')}>
+  const orderAsset=tab===0 && game.config?.enabled && !game.views[selected]?.round
+    ?game.config.assets.find(a=>a.id===selected):undefined;
+  const dock=orderAsset && <TradeDock game={game} asset={orderAsset} value={value}/>;
+  return <Shell tab="flash" docTitle={translate('flash.title')} pin={dock}>
     <div className="flash-dialog flash-body" onClickCapture={prepareWinSound}>
       <div className="fm-line fm-info">
         <h1><Zap size={16}/>{translate('tab.flash')}{game.config && ' · '+game.config.durationSec+'s'}</h1>
         <div className="fm-balance">
-          <span>{tr('참여 가능','Available','利用可能','Khả dụng')} {game.balance??'—'}P</span>
+          <span><span className="fm-available">{tr('참여 가능','Available','利用可能','Khả dụng')} </span>{game.balance??'—'}P</span>
           <WinSettingsButton />
         </div>
       </div>
