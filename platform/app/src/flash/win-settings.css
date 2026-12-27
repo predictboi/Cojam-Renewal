@@ -1,5 +1,4 @@
-.fm-info .fm-balance { display:flex; align-items:center; gap:12px; margin-left:auto; }
-.fm-info .fm-settings-open { display:grid; place-items:center; min-width:40px; min-height:40px; margin:-9px -9px -9px -8px; color:var(--ink); }
+.fm-info .fm-settings-open { display:grid; place-items:center; min-width:44px; min-height:44px; margin:-8px 0 -8px auto; color:var(--ink); }
 .fm-settings-title,.fm-effect { display:flex; align-items:center; gap:10px; }
 .fm-settings-title { justify-content:space-between; margin-bottom:10px; }
 .fm-settings-title h2 { margin:0; }

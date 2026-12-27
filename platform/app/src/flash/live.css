@@ -15,9 +15,7 @@
 .flash-dialog button:active:not(:disabled){transform:translateY(1px)}
 .fm-line,.fm-info h1,.fm-source span,.fm-price,.fm-assets,.fm-assets button,.fm-unlock,.fm-period,.flash-dialog summary{display:flex;align-items:center;gap:6px}
 .fm-line{justify-content:space-between;flex-wrap:wrap}
-.fm-info{font-size:13px;color:var(--flash-muted)}
 .app .flash-body .fm-info h1{color:var(--flash-up);font-weight:850;font-size:16px}
-.fm-info span{font-weight:750}
 .fm-tabs,.fm-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .fm-tabs{border:1.5px solid var(--ink);border-radius:30px;padding:3px;background:white}
 .fm-tabs button,.fm-period button{border-radius:24px;min-height:40px;font-weight:750;color:var(--ink-2)}
@@ -82,9 +80,8 @@
   .flash-body:has(.fm-assets)>*{grid-column:1/-1}
   .app .flash-body:has(.fm-assets)>.fm-info{grid-area:1/2}
   .app .flash-body:has(.fm-assets)>.fm-tabs{grid-area:1/1}
-  .flash-body:has(.fm-assets) :is(.fm-info h1,.fm-available){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .flash-body:has(.fm-assets) .fm-info h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .app .flash-body:has(.fm-assets) .fm-tabs button{font-size:12px;padding-inline:1px}
-  .app .fm-info .fm-balance{gap:8px}
   .app .fm-quote .fm-price strong{font-size:clamp(19px,5.8vw,24px)}
   .app .fm-quote .mx-move{padding:2px 3px;font-size:11px}
   .fm-quote .fm-instrument{font-size:12px;gap:4px}

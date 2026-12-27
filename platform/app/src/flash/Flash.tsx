@@ -161,10 +161,7 @@ export default function Flash(){
     <div className="flash-dialog flash-body" onClickCapture={prepareWinSound}>
       <div className="fm-line fm-info">
         <h1><Zap size={16}/>{translate('tab.flash')}{game.config && ' · '+game.config.durationSec+'s'}</h1>
-        <div className="fm-balance">
-          <span><span className="fm-available">{tr('참여 가능','Available','利用可能','Khả dụng')} </span>{game.balance??'—'}P</span>
-          <WinSettingsButton />
-        </div>
+        <WinSettingsButton />
       </div>
       <div className="fm-tabs">{[t.tabPlay,t.multi,t.tabRanking].map((title,i)=>
         <button key={i} aria-pressed={tab===i} onClick={()=>{setTab(i);game.clearFailure()}}>{title}</button>)}</div>

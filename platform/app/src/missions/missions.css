@@ -15,17 +15,18 @@
 .is-missions .pg p{font-size:13px;color:var(--ink-2);line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
 .is-missions .ms-finished{text-align:center;padding:8px;color:var(--accent)}
 .is-missions .ms-tasks nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.is-missions .ms-tasks button,.is-missions .ms-action{min-height:48px;min-width:48px;padding:0 8px;border-radius:999px;font-size:14px;font-weight:750;line-height:1.2;border:1px solid var(--line);display:grid;place-items:center;text-decoration:none;color:var(--ink);transition:transform .18s,background-color .2s}
+.is-missions .ms-tasks button,.is-missions :is(.ms-action,.ms-paid){min-height:48px;min-width:48px;padding:0 8px;border-radius:999px;font-size:14px;font-weight:750;line-height:1.2;border:1px solid var(--line);display:grid;place-items:center;text-decoration:none;color:var(--ink);transition:transform .18s,background-color .2s}
 .is-missions .ms-tasks button[aria-pressed=true]{background:var(--lime);border:2px solid var(--ink)}
 .is-missions .ms-tasks button:active,.is-missions .ms-action:active{transform:scale(.96)}
 .is-missions .ms-row{min-height:72px;padding:12px 0}
 .is-missions .ms-row h3{font-size:16px;font-weight:750;letter-spacing:-.02em;line-height:1.35;word-break:keep-all}
 .is-missions .ms-row span{font-size:14px;font-weight:800;color:var(--accent)}
 .is-missions .ms-row small{margin-left:8px;font-size:13px;color:var(--ink-2)}
-.is-missions .ms-row .ms-action{background:var(--accent);color:white;min-width:80px;flex-shrink:0;border:none}
+.is-missions .ms-row :is(.ms-action,.ms-paid){min-width:80px;flex-shrink:0;border:none;text-align:center}
+.is-missions .ms-row .ms-action{background:var(--accent);color:white}
 .is-missions .ms-row .secondary{background:var(--paper-2);color:var(--accent)}
 .is-missions .ms-row .ms-action:disabled{opacity:.6}
-.is-missions .ms-paid{font-size:13px;color:var(--ink-2);flex-shrink:0}
+.is-missions .ms-row .ms-paid{background:var(--paper-2);color:var(--ink-2)}
 .is-missions .ms-meter{height:8px;width:72px;flex-shrink:0;overflow:hidden;background:var(--line);border-radius:8px}
 .is-missions .ms-meter i{display:block;height:100%;background:var(--accent);transform-origin:left;transition:transform .28s ease}
 .is-missions .ms-loading i{min-height:80px;border-radius:16px}
@@ -49,7 +50,8 @@
 .ms-live .ms-row{min-height:68px;padding:11px 0;gap:10px}
 .ms-live .ms-row>div{flex:1;min-width:0;overflow-wrap:anywhere}
 .ms-live .ms-row h3{font-size:15px}
-.ms-live .ms-row .ms-action{min-width:70px;min-height:44px}
+.ms-live .ms-row :is(.ms-action,.ms-paid){min-height:44px}
+.ms-live:lang(ko) .ms-row :is(.ms-action,.ms-paid){min-width:70px}
 .ms-live .ms-symbol{display:grid;place-items:center;width:36px;height:36px;flex-shrink:0;border-radius:50%;background:var(--paper-2);color:var(--accent)}
 .ms-live .ms-symbol[data-claimed=true]{background:var(--lime);color:var(--ink)}
 .ms-live .ms-list+.ms-ref{margin-top:6px}

@@ -81,7 +81,7 @@ export default function Missions() {
       <div><h3>{heading}</h3><span>+{m.reward}P</span>
         {m.goal>1 && <small>{m.progress} / {m.goal}{m.kind==='ten'?tr('개',' picks','問',' câu'):tr('일',' days','日',' ngày')}</small>}
         {m.kind==='invite'&&<small>{tr('처음 한 번만','Once','初回のみ','Chỉ một lần')}</small>}</div>
-      {m.claimed?<b className="ms-paid">{tr('받음','Claimed','獲得済み','Đã nhận')} ✓</b>:
+      {m.claimed?<b className="ms-paid">{tr('받음','Claimed','獲得済み','Đã nhận')}</b>:
        ready?<button className="ms-action" aria-label={tr('받기','Claim','受け取る','Nhận')+' · '+heading+' +'+m.reward+'P'} disabled={offline||held||claim.isPending}
          onClick={()=>claim.mutate(m)}>{claim.isPending&&claim.variables?.key===m.key?'…':tr('받기','Claim','受け取る','Nhận')}</button>:
        link?<a className="ms-action secondary" href={link} aria-label={go+' · '+heading}>{go}</a>:
