@@ -79,7 +79,7 @@ export const S = {
   'k.sent.lbl': ['Prizes sent', '상금 지급', null],
 
   /* ---------- results and the points balance (review-ux m18) ---------- */
-  'hd.points': ['Points balance {p}. Open wallet', '포인트 잔액 {p}. 지갑 열기', null],
+  'hd.points': ['Points balance {p}. Open wallet', '포인트 잔액 {p}. 지갑 열기', '残高 {p}。ウォレットを開く'],
   'r.bal.note': ['The figure at the top of every screen is your points balance: the points you can convert to CT.', '모든 화면 위쪽의 숫자는 지금 가진 포인트예요. 이 포인트를 CT로 전환할 수 있어요.', null],
 
   /* ---------- profile (review-ux m11, review-ui L17) ---------- */
