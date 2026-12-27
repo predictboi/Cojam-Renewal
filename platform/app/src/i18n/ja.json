@@ -12,7 +12,7 @@
  "hd.back": "戻る",
  "hd.home": "Cojamホーム",
  "hd.profile": "プロフィールと設定",
- "hd.points": "{p}ポイント。ウォレットを開く",
+ "hd.points": "残高 {p}。ウォレットを開く",
  "hd.points.pending": "予想を保存しています。",
  "hd.points.stale": "残高が最新でない可能性があります",
  "lang.label": "言語",

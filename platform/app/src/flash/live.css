@@ -29,6 +29,13 @@
 .fm-assets [aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
 .fm-assets i{width:8px;height:8px;border-radius:50%;background:#ffae18}
 .fm-assets [data-active=true]{background:#32d4ac}
+/* Fit the six current tickers without a partial last button on a phone.
+   Longer market lists keep the scrollable strip. */
+@media(max-width:570px){
+  .fm-assets:has(>button:nth-child(6):last-child){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+  .fm-assets:has(>button:nth-child(6):last-child) button{flex-direction:column;justify-content:center;padding:4px 0;gap:3px;font-size:clamp(11px,3.2vw,13px);min-height:48px}
+  .fm-assets:has(>button:nth-child(6):last-child) i{position:absolute;top:4px;right:3px}
+}
 .fm-quote{
   --flash-surface:#0c1531;--flash-ink:#f6f8ff;--flash-muted:#c1cfec;--flash-line:#354366;
   --flash-trace:var(--lime);--flash-up-fill:#52f4c4;--flash-down-fill:#ff819a;

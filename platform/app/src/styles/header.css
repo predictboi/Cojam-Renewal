@@ -211,13 +211,13 @@
 .sc-rank #top10 .krow:not(.krow--lead,.is-me){border-color:transparent;background:none}
 .sc-rank #top10 .krow-name>span:first-child{white-space:normal;overflow-wrap:anywhere;text-wrap:pretty}
 .sc-rank #top10 .krow--first{padding-inline:10px}
-.sc-rank .cols span:first-child,.sc-rank #top10 .krow-rank{text-align:center}
+.sc-rank .cols span:first-child,.sc-rank #top10 .krow-rank{text-align:center;white-space:nowrap}
 .sc-rank #top10 .skel{max-width:100%}
 @media(max-width:360px){
  .last-choice .choice-value{padding-inline:8px;font-size:17px}
  .home-clock .cd{font-size:12px}
  .home-clock b{font-size:14px}
- .sc-rank .cols,.sc-rank #top10 .krow{grid-template-columns:26px minmax(0,1fr) 50px 69px;gap:5px;padding-inline:6px}
+ .sc-rank .cols,.sc-rank #top10 .krow{grid-template-columns:34px minmax(0,1fr) 50px 70px;gap:4px;padding-inline:5px}
  .sc-results .rs-dayh h2{font-size:18px}
  .sc-results .rs-dayh h2 .rs-date{font-size:13px}
 }
