@@ -1,0 +1,33 @@
+projects:
+  - name: COJAM
+    environments:
+      - name: Staging
+        services:
+          - type: web
+            name: cojam-rollout-check
+            runtime: node
+            repo: https://github.com/predictboi/Cojam-Renewal
+            branch: staging
+            autoDeployTrigger: 'off'
+            region: singapore
+            plan: free
+            healthCheckPath: /healthz
+            buildCommand: unset QA_PROXY_KEY && npm --prefix platform/staging ci --ignore-scripts --no-audit --no-fund
+            startCommand: node platform/staging/maintenance/rollout-read.mjs
+            envVars:
+              - key: NODE_VERSION
+                value: '24.22.3'
+              - key: QA_CHECK_DIGEST
+                value: '37bad3d7a99f6ab4ca02e4179ea7881b048786b4f9857d51251bd199174aec9e'
+              - key: QA_CHECK_EXPIRES
+                value: '2026-12-27T04:02:04+00:00'
+              - key: QA_API_TARGET
+                fromService:
+                  type: pserv
+                  name: cojam-api-staging
+                  property: hostport
+              - key: QA_PROXY_KEY
+                fromService:
+                  type: pserv
+                  name: cojam-api-staging
+                  envVarKey: QA_PROXY_KEY
