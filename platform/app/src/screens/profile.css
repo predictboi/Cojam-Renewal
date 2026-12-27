@@ -10,7 +10,7 @@
   padding: var(--profile-pad);
   border-radius: 24px;
   color: white;
-  background: radial-gradient(ellipse at 98% 0%, #3267ed, transparent 65%), linear-gradient(112deg,#102461,#113ca7);
+  background:var(--accent);
 }
 .pid-head {display:flex; align-items:center; gap:12px; justify-content:space-between}
 .is-profile .pid-name {font-size:clamp(21px,6.3vw,28px); line-height:1.2; min-width:0}
@@ -59,10 +59,9 @@
 .is-profile #to-invite span {margin-inline-start:auto;font-size:13px;font-weight:650;color:var(--accent)}
 .is-profile #to-invite:active {background:#e5efff}
 .is-profile .pg .sec {
-  background:var(--profile-surface);
+  background:none;
   border:0;
-  border-radius:22px;
-  padding:var(--profile-pad);
+  padding:10px 0 0;
   gap:12px;
 }
 .is-profile .sec h2 {font-size:18px;letter-spacing:-.025em}
@@ -126,3 +125,9 @@
   .pid-summary dt {font-size:12px}
   .pid-summary dd {font-size:17px}
 }
+
+.is-profile .profile-language summary,.is-profile .profile-prefs .seg:not(.lang-options),
+.is-profile .fm-settings .fm-effect,.is-profile .pg .list :is(.rowlink,.prow,.prow-addr,.prow-dev){background:var(--profile-surface)}
+.is-profile .profile-prefs .seg:not(.lang-options) .seg-btn[aria-pressed=true]{color:var(--ink)}
+.is-profile .profile-prefs .seg:not(.lang-options)::before{background:white;box-shadow:0 1px 4px #0b153021}
+.is-profile .profile-prefs .seg.lang-options .seg-btn:not([aria-pressed=true]){background:var(--profile-surface)}

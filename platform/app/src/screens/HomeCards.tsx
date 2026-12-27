@@ -1,3 +1,4 @@
+import {Layers, List} from 'lucide-react';
 import { crowdLine, crowdDetails } from '../ui/crowd';
 import { useOnLeave } from '../lib/useOnLeave';
 // H1 Home, card view: the front page (platform/design-variants/paper/home.html). Each pick is held 3 seconds with Undo in
@@ -77,21 +78,24 @@ export function HomeHead({ view, count, segs, loading, live }: { live: string; v
   return (
     <>
       <Html className="ph-top" html={'<h1>' + t('h.title') + '</h1><div class="home-clock">' + live + '</div>'} />
-      <div className="daily-switch">
-        <nav className="mtabs mtabs--view" aria-label={t('h.view.label')}>
-          {(['card', 'term'] as const).map(mode => (
-            <Link key={mode} to={mode === 'term' ? '/list' : '/'} data-rr=""
-              aria-current={mode === view ? 'page' : undefined}
-              onClick={e => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) saveHomeView(mode); }}>
-              {t('h.view.' + mode)}
-            </Link>
-          ))}
-        </nav>
-      </div>
-      <div className="ph-line">
-        <Html as="strong" html={progress} />
-        <span className="daily-count"><span id="cnt">{loading ? 0 : count}</span>/5</span>
-        <DaySteps states={loading ? [] : segs} />
+      <div className="daily-tools">
+        <div className="ph-line">
+          <Html as="strong" html={progress} />
+          <span className="daily-count"><span id="cnt">{loading ? 0 : count}</span>/5</span>
+          <DaySteps states={loading ? [] : segs} />
+        </div>
+        <div className="daily-switch">
+          <nav className="mtabs mtabs--view" aria-label={t('h.view.label')}>
+            {(['card', 'term'] as const).map(mode => (
+              <Link key={mode} to={mode === 'term' ? '/list' : '/'} data-rr="" title={t('h.view.' + mode)}
+                aria-current={mode === view ? 'page' : undefined}
+                onClick={e => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) saveHomeView(mode); }}>
+                {mode === 'card' ? <Layers aria-hidden size={20}/> : <List aria-hidden size={21}/>}
+                <span className="sr-only">{t('h.view.' + mode)}</span>
+              </Link>
+            ))}
+          </nav>
+        </div>
       </div>
     </>
   );
@@ -383,5 +387,5 @@ function PickBar({ held, items, slots, count, offline, onUndo, focusUndo, sendin
     if (count === 0) content = <span className="pickbar-hint is-swipe"><span className="gesture-help">{t(canHover ? 'h.hint.keys' : 'h.hint.touch')}</span><span className="pick-help">{t('h.final')}</span></span>;
     else if (left) content = <span className="pickbar-hint"><span>{t('h.left', { n: left })}</span></span>;
   }
-  return <div className="pin pickbar" id="pickbar">{content}</div>;
+  return <div className="pin pickbar" id="pickbar" role="region" aria-label={t('h.title')}>{content}</div>;
 }

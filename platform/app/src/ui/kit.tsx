@@ -195,7 +195,7 @@ export function Header({ pts = '', points, heading, action }: { pts?: PtsState; 
   const value = points ?? wd?.points ?? 0;
   const [txt, pulse] = useCountUp(value);
   const hit = wd?.pendingHit;
-  const label = loading ? t('hd.points.loading') : t('hd.points', { p: F.int(value) }) + (pts === 'pending' ? ' ' + t('hd.points.pending') : pts === 'hits' && hit ? ' ' + t('hd.points.hits', { n: hit.points, time: F.time(hit.landsAt) }) : pts === 'stale' ? ' ' + t('hd.points.stale') : '');
+  const label = loading ? t('hd.points.loading') : t('hd.points', { p: F.pts(value) }) + (pts === 'pending' ? ' ' + t('hd.points.pending') : pts === 'hits' && hit ? ' ' + t('hd.points.hits', { n: hit.points, time: F.time(hit.landsAt) }) : pts === 'stale' ? ' ' + t('hd.points.stale') : '');
   const homeHref = homePath();
   const plateRef = useRef<HTMLSpanElement>(null);
   usePlateFit(plateRef, '.mast-end', []);

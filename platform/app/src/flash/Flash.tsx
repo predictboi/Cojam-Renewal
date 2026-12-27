@@ -79,7 +79,13 @@ function Single({game,selected,select,value,setValue}:StakeChoice & {game:FlashG
     const node=strip.current, item=node?.querySelector<HTMLButtonElement>('[aria-pressed=true]');
     if(node&&item)node.scrollLeft+=item.getBoundingClientRect().left-node.getBoundingClientRect().left+(item.offsetWidth-node.clientWidth)/2;
   },[selected]);
-  const asset=config.assets.find(a=>a.id===selected)!;
+  const asset=config.assets.find(a=>a.id===selected);
+  // A suspended market can disappear between polls. Never redirect a stake.
+  if(!asset)return <div className="fm-empty" role="status">
+    <p>{t.errUNAVAILABLE}</p>
+    <div className="fm-assets">{config.assets.map(a=><button key={a.id} onClick={()=>select(a.id)}>{a.symbol}</button>)}</div>
+    {!config.assets.length&&<button className="btn" onClick={()=>void game.retry()}>{t.retry}</button>}
+  </div>;
   const view=game.views[selected],r=view?.round;
   const active=view?.kind==='active';
   const remaining=active && r ? roundProgress(r,now,0) : null;

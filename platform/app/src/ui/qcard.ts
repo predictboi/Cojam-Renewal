@@ -26,7 +26,7 @@ export function qcard(q: Q, o: { disabled?: boolean; static?: boolean; failed?: 
     (o.final && d === 'l' ? icon('left',18) : '') + '<span>' + esc(q[d]) + '</span>' +
     (o.final && d === 'r' ? icon('right',18) : '') + '</button>';
   const meta = '<span class="qmeta-t"><span>' + t('h.answer', { rule: esc(q.rule) }) + '</span><span>' + t('h.ai', { time: esc(q.settle) }) + '</span></span>';
-  return '<article class="qcard" data-q="' + q.n + '" data-id="' + esc(q.id) + '" data-pos="' + (o.pos || 0) + '" role="group" aria-label="' + esc(t('h.qn.sr', { n: q.n }) + ': ' + q.title) + '">' +
+  return '<article class="qcard" data-q="' + q.n + '" data-id="' + esc(q.id) + '" data-pos="' + (o.pos || 0) + '" aria-label="' + esc(t('h.qn.sr', { n: q.n }) + ': ' + q.title) + '">' +
     '<div class="qcard-top"><span class="qkick">' + t('cat.' + q.cat) + '</span><span class="qno" aria-hidden="true">' + t('pp.no', { n: q.n }) + '</span></div>' +
     '<div class="qcard-body"><h2' + (xlong ? ' class="is-xlong"' : long ? ' class="is-long"' : '') + '>' + esc(q.title) + '</h2>' +
     (o.final ? scene(q.cat, img, q.title, stamp('l') + stamp('r')) : '') +

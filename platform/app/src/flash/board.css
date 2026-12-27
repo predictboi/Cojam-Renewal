@@ -1,6 +1,6 @@
 .mx-chart-mode { display:flex; flex:none; background:var(--flash-panel); border-radius:9px; padding:2px; }
-.mx-chart-mode button { position:relative; display:grid; place-items:center; width:32px; height:28px; border-radius:7px; color:var(--flash-muted); }
-.mx-chart-mode button::before { content:''; position:absolute; inset:-6px 0; }
+.mx-chart-mode button { position:relative; display:grid; place-items:center; width:40px; height:40px; border-radius:7px; color:var(--flash-muted); }
+
 .mx-chart-mode button[aria-pressed='true'] { background:var(--flash-surface); color:var(--flash-up); box-shadow:0 1px 4px #10103015; }
 .mx-stake { display:grid; gap:8px; }
 .mx-field, .mx-presets { display:flex; color:var(--flash-ink); }
@@ -89,7 +89,7 @@
 
 /* A native range keeps touch, assistive technology and keyboard increments in sync. */
 .flash-dialog .mx-range{
-  grid-column:1/-1;appearance:none;width:100%;height:32px;margin:-4px 0;padding:0;border:0;
+  grid-column:1/-1;appearance:none;width:100%;height:40px;margin:-4px 0;padding:0;border:0;
   background:linear-gradient(var(--ink),var(--ink)) left center no-repeat,linear-gradient(#d1ddf3,#d1ddf3) left center no-repeat;
   accent-color:var(--lime);cursor:pointer;touch-action:pan-y
 }

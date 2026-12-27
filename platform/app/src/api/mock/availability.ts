@@ -44,3 +44,22 @@ export async function requestWithRecovery(send:()=>Promise<Response>,signal:Abor
     await pause(600+Math.random()*500,signal);
   }
 }
+
+// Give a stalled public round GET one fresh connection attempt. Stop the
+// short timer as soon as headers arrive so it cannot abort a large JSON body.
+export function fetchRound(endpoint:string,signal:AbortSignal){
+  let first=true;
+  return requestWithRecovery(async()=>{
+    const options={cache:'no-store',credentials:'omit',redirect:'error',signal} as const;
+    if(!first||typeof AbortSignal.any!=='function')return fetch(endpoint,options);
+    first=false;
+    const deadline=new AbortController();
+    const timer=setTimeout(()=>deadline.abort(),2000);
+    try{
+      return await fetch(endpoint,{...options,signal:AbortSignal.any([signal,deadline.signal])});
+    }catch(error){
+      if(deadline.signal.aborted&&!signal.aborted)throw new TypeError('round header timeout');
+      throw error;
+    }finally{clearTimeout(timer)}
+  },signal,'round');
+}

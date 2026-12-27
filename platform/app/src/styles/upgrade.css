@@ -13,10 +13,19 @@
 .app .ph-top p{margin-top:8px;font-size:13px}
 .rewards-link{display:flex;align-items:center;justify-content:center;color:white;font-size:14px;border-radius:999px;min-height:48px;white-space:nowrap;text-decoration:none;gap:8px;font-weight:750}
 .rewards-link::before{content:'P';display:grid;place-items:center;background:var(--lime);color:var(--ink);width:24px;height:24px;border-radius:50%;font-weight:900;border:2px solid var(--ink);box-shadow:0 2px var(--ink)}
-.app .daily-switch{margin:16px var(--gutter) 0}
-.app .daily-switch .mtabs{gap:8px;border:none;background:none;padding:0}
-.app .daily-switch .mtabs a{min-height:48px;border:1px solid var(--line);margin:0;padding:0 8px;color:var(--ink-2);font-size:14px}
-.app .daily-switch .mtabs a[aria-current]{background:var(--lime);color:var(--ink);border:2px solid}
+/* View controls share the progress row, keeping the answers above the fold. */
+.app .daily-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;margin:12px var(--gutter) 0}
+.app .daily-tools .daily-switch{margin:0;width:94px}
+.app .daily-switch .mtabs{gap:4px;border:0;background:var(--paper-2);padding:3px;border-radius:16px}
+.app .daily-switch .mtabs a{min-height:42px;min-width:42px;border:0;margin:0;padding:0;color:var(--ink-2);border-radius:13px;display:grid;place-items:center}
+.app .daily-switch .mtabs a[aria-current]{background:var(--ink);color:white}
+.app .daily-tools .daily-count{font-size:15px;font-variant-numeric:tabular-nums}
+.app .daily-tools .day5 i{height:6px}
+@media(max-width:360px){
+ .app .daily-tools{gap:10px}
+ .app .daily-tools .ph-line{font-size:13px}
+}
+@media(max-height:720px){.app .daily-tools{margin-top:6px}}
 .app .ph .ph-line{margin:16px var(--gutter) 0;gap:8px;align-items:center}
 .app.is-list .ph-line{display:none}
 .ph-line .day5{gap:8px}

@@ -1,3 +1,4 @@
+import {inlineText} from '../i18n/inline';
 import {WalletAssets} from '../wallet/WalletAssets';
 import {useWalletStore} from '../wallet/wallet';
 import {account} from '../api/mock/extraClient';
@@ -51,7 +52,7 @@ export default function Wallet() {
       '<div class="wrow"><span class="wrow-l">KAIA' + qbtn('kaia', 'KAIA') + '</span><b>' + F.dec(d.kaia, 4) + ' <small>KAIA</small></b>' + (held ? '<small class="fact"><b>' + t('pp.youpay') + '</b></small>' : '') + '</div></div></section>' +
       '<section class="msec" aria-labelledby="pt-h"><div class="mhero point-balance"><h2 class="lbl lbl--q" id="pt-h">' + t('w.points') + qbtn('points', t('w.points')) + '</h2><p class="fig" id="pt-fig">' + (pts ? F.int(pts) + '<small>P</small>' : '<span class="is-zero">0P</span>') + '</p></div>' +
       (pointFacts ? '<p class="fact">' + pointFacts + '</p>' : '') +
-      (QA_ROUND ? '<button type="button" class="convert-soon" disabled><span>' + icon('lock',16) + t('w.convert') + '</span><b lang="en">Coming soon</b></button>' :
+      (QA_ROUND ? '<button type="button" class="convert-soon" disabled><span>' + icon('lock',16) + t('w.convert') + '</span><b>' + inlineText(currentLang())('준비 중','Coming soon','準備中','Sắp ra mắt') + '</b></button>' :
         '<div class="wconvert">' + btn(t('w.convert'), { kind: 'primary', block: true, href: '/convert', disabled: offline || held, id: 'convert' }) + '</div>') +
       '<a class="inv-row" id="to-invite" href="/invite?from=wallet"><span class="inv-row-t"><b>' + t('w.invite') + '</b></span><span class="inv-row-go">+' + F.pts(d.inviteWeek) + icon('chev', 16) + '</span></a></section>' +
       help(t('w.info'), '<p class="hold-why">' + icon('warn', 16) + '<span>' + t('w.token') + '</span></p><div class="mcontract"><p class="addr-v" translate="no">' + F.groups(token) + '</p>' +

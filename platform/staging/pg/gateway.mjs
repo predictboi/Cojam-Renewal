@@ -21,25 +21,55 @@ export function proxy(target,secret){
   if(!/^[a-z0-9-]+:\d{2,5}$/.test(target)&&!(local&&/^127\.0\.0\.1:\d+$/.test(target)))throw Error('invalid_target');
   const [hostname,port]=target.split(':');
   if(!secret||secret.length<32)throw Error('missing_gateway_key');
-  return createServer({headersTimeout:15000,requestTimeout:30000},(req,res)=>{
+  // Keep idle ingress sockets beyond Node's default five-second race with proxies.
+  // The deadline for an actual incomplete request remains short.
+  return createServer({keepAliveTimeout:120000,headersTimeout:15000,requestTimeout:30000},(req,res)=>{
     if(!req.url.startsWith('/')||req.url.startsWith('//')||req.url.startsWith('/_cojam/')){
       res.writeHead(404);return res.end();
     }
     const headers={'x-cojam-gateway':secret};
     for(const key of allowed)if(req.headers[key]!==undefined)headers[key]=req.headers[key];
-    const fail=()=>{
-      if(res.headersSent)return res.destroy();
-      res.writeHead(503,{'Cache-Control':'no-store','Retry-After':'3'});res.end();
-    };
-    const upstream=request({hostname,port,method:req.method,path:req.url,headers,agent:false},response=>{
-      for(const [key,value] of Object.entries(response.headers))if(!hop.has(key))res.setHeader(key,value);
-      res.setHeader('X-Cojam-Gateway-Build',(process.env.RENDER_GIT_COMMIT??'local').slice(0,12));
-      res.writeHead(response.statusCode);
-      response.on('error',()=>res.destroy()).pipe(res);
-    });
-    upstream.on('error',fail).setTimeout(28000,()=>upstream.destroy());
-    res.once('close',()=>{if(!res.writableFinished)upstream.destroy()});
-    req.once('error',()=>upstream.destroy()).pipe(upstream);
+    const probe=['GET','HEAD'].includes(req.method)&&['/healthz','/healthz/settlement','/qa/release.json'].includes(req.url)
+      &&!req.headers['transfer-encoding']&&!Number(req.headers['content-length']??0);
+    const start=performance.now();
+    const elapsed=()=>Math.round(performance.now()-start);
+    let active,attempt=0;
+    function forward(){
+      if(res.destroyed||req.aborted)return;
+      attempt++;
+      const upstream=request({hostname,port,method:req.method,path:req.url,headers,agent:false,
+        // Includes hostname lookup and connection. Two attempts fit Render's 5s budget.
+        signal:probe?AbortSignal.timeout(1600):undefined});
+      active=upstream;
+      upstream.once('response',response=>{
+        for(const [key,value] of Object.entries(response.headers))if(!hop.has(key))res.setHeader(key,value);
+        res.setHeader('X-Cojam-Gateway-Build',(process.env.RENDER_GIT_COMMIT??'local').slice(0,12));
+        if(probe){
+          res.setHeader('Server-Timing','upstream;dur='+elapsed());
+          res.setHeader('X-Cojam-Attempts',String(attempt));
+          res.setHeader('Cache-Control','no-store');
+        }
+        res.writeHead(response.statusCode);
+        response.on('error',()=>res.destroy()).pipe(res);
+      });
+      upstream.once('error',error=>{
+        if(res.destroyed||req.aborted||active!==upstream)return;
+        const retry=probe&&attempt===1&&!res.headersSent;
+        console.warn('COJAM_UPSTREAM',safeReason(error),'ms='+elapsed(),'retry='+retry);
+        if(retry)return forward();
+        if(res.headersSent)return res.destroy();
+        res.writeHead(503,{'Cache-Control':'no-store','Retry-After':'3'});res.end();
+      });
+      if(probe)upstream.end();
+      else{
+        upstream.setTimeout(28000,()=>upstream.destroy());
+        req.pipe(upstream);
+      }
+    }
+    res.once('close',()=>{if(!res.writableFinished)active?.destroy()});
+    req.once('error',()=>active?.destroy());
+    if(probe)req.resume();
+    forward();
   });
 }
 

@@ -25,7 +25,7 @@
 .fm-tabs button,.fm-period button{border-radius:24px;min-height:40px;font-weight:750;color:var(--ink-2)}
 .fm-tabs [aria-pressed=true],.fm-period [aria-pressed=true]{background:var(--lime);box-shadow:inset 0 0 0 1.5px var(--ink);color:var(--ink)}
 .fm-assets{overflow-x:auto;scrollbar-width:none;overscroll-behavior-inline:contain;padding:2px 0}
-.fm-assets button{position:relative;flex:none;font-weight:800;font-size:13px;min-height:42px;padding:0 12px;border:1px solid var(--flash-line);border-radius:14px;background:#fff}
+.fm-assets button{position:relative;flex:none;font-weight:750;font-size:13px;min-height:42px;padding:0 10px;border:0;border-radius:12px;background:none}
 .fm-assets [aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
 .fm-assets i{width:8px;height:8px;border-radius:50%;background:#ffae18}
 .fm-assets [data-active=true]{background:#32d4ac}
@@ -46,12 +46,12 @@
 .fm-quote [data-ready]{font-size:11px;font-weight:800;color:#ffcb70;line-height:1.4}
 .fm-quote [data-ready=true]{color:var(--lime)}
 .fm-quote .mx-chart-mode{background:#263555;padding:3px;border-radius:11px}
-.fm-quote .mx-chart-mode button{color:#cfdeff;width:33px;height:28px}
+.fm-quote .mx-chart-mode button{color:#cfdeff;width:40px;height:40px}
 .fm-quote .mx-chart-mode button[aria-pressed=true]{background:var(--lime);color:var(--ink)}
 .fm-price{margin:1px 0 0;gap:9px;flex-wrap:wrap}
 .fm-price strong{font-weight:875;font-size:clamp(26px,7.6vw,34px);letter-spacing:-.035em;line-height:1.15}
 .fm-quote .mx-move{--flash-live:#52f4c4;--flash-down:#ff819a;font-size:13px;font-weight:800;background:color-mix(in srgb,currentColor 12%,transparent);padding:3px 7px;border-radius:7px}
-.flash-chart{height:clamp(154px,24dvh,238px);position:relative;isolation:isolate}
+.flash-chart{height:clamp(154px,21dvh,238px);position:relative;isolation:isolate}
 .flash-chart canvas{display:block;width:100%;height:100%}
 .flash-chart-empty{position:absolute;inset:40% 0 auto;text-align:center;color:var(--flash-muted)}
 .fm-source,.fm-hint,.fm-record small,.flash-dialog details>p{color:var(--flash-muted);font-size:12px;line-height:1.55}
@@ -80,10 +80,15 @@
 .fm-order .mx-stake{display:contents}
 .fm-order .mx-field{border:1.5px solid var(--ink);background:white;border-radius:14px}
 .fm-order .mx-field:focus-within{outline:2px solid var(--flash-up);outline-offset:2px}
-.fm-order .mx-field label{height:42px;font-size:18px}
+.fm-order .mx-field label{height:42px;font-size:18px;min-width:58px}
+.flash-dialog .fm-order .mx-field input[type='text']{min-width:40px;text-align:end;font-variant-numeric:tabular-nums}
+.fm-order .mx-field label{padding-right:7px}
+.fm-order .fm-win{grid-template-columns:repeat(2,minmax(0,1fr));font-variant-numeric:tabular-nums}
+.fm-order .fm-win>div{overflow-wrap:anywhere}
+.fm-order .fm-win strong{white-space:nowrap}
 .fm-order .mx-field button{width:40px;color:var(--flash-up)}
 .fm-order .mx-presets,.fm-order [role=alert],.fm-actions{grid-column:1/-1}
-.fm-order .mx-presets button{background:#fff;border:1px solid #bdcbe9;border-radius:12px;min-height:38px;font-weight:800}
+.fm-order .mx-presets button{background:#fff;border:1px solid #bdcbe9;border-radius:12px;min-height:42px;font-weight:800}
 .fm-order .mx-presets button[aria-pressed=true]{background:var(--lime);border-color:var(--ink);box-shadow:0 2px var(--ink);color:var(--ink)}
 .fm-actions{grid-template-columns:1fr 1fr;gap:10px;margin:2px 0 3px}
 .fm-actions button,.fm-unlock{min-height:52px;padding:8px;border-radius:16px;font-size:16px;font-weight:850;border:1.5px solid var(--ink);box-shadow:0 3px var(--ink)}
@@ -119,7 +124,8 @@
   .fm-entry strong{display:none}
   .fm-actions button.flash-go{font-size:14px;padding:5px;gap:3px}
   .fm-actions button.flash-go svg{width:18px;height:18px}
-  .fm-order .mx-field button{width:34px}
+  .fm-order{column-gap:6px}
+  .fm-order .mx-field label{font-size:16px}
   .fm-quote{padding:10px}
   .fm-quote .mx-move{font-size:12px}
   .fm-instrument{font-size:13px}

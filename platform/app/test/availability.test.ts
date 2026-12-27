@@ -1,7 +1,7 @@
 import {afterEach,expect,it,vi} from 'vitest';
-import {isReconnecting,recovered,requestWithRecovery} from '../src/api/mock/availability';
+import {fetchRound,isReconnecting,recovered,requestWithRecovery} from '../src/api/mock/availability';
 
-afterEach(()=>{recovered();vi.useRealTimers()});
+afterEach(()=>{recovered();vi.useRealTimers();vi.unstubAllGlobals()});
 it('recovers a round read after a transient deployment error',async()=>{
   vi.useFakeTimers();
   const send=vi.fn().mockResolvedValueOnce(new Response('',{status:502})).mockResolvedValue(new Response('ok'));
@@ -30,5 +30,26 @@ it('cancels a pending retry on account change',async()=>{
   await Promise.resolve();
   controller.abort();
   await expect(result).rejects.toHaveProperty('name','AbortError');
+  expect(send).toHaveBeenCalledTimes(1);
+});
+it('recovers a stalled read once and leaves the second response body readable',async()=>{
+  vi.useFakeTimers();
+  const send=vi.fn().mockImplementationOnce((_url,{signal})=>new Promise((_,reject)=>{
+    signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
+  })).mockResolvedValue(new Response('fresh'));
+  vi.stubGlobal('fetch',send);
+  const read=fetchRound('/round.json',AbortSignal.timeout(10000));
+  await vi.advanceTimersByTimeAsync(3200);
+  expect(send).toHaveBeenCalledTimes(2);
+  expect(send.mock.calls[0][1].signal.aborted).toBe(true);
+  expect(await (await read).text()).toBe('fresh');
+});
+it('stops the first-byte clock once the headers are in',async()=>{
+  vi.useFakeTimers();
+  const send=vi.fn().mockResolvedValue(new Response('ok'));
+  vi.stubGlobal('fetch',send);
+  await fetchRound('/round.json',new AbortController().signal);
+  await vi.advanceTimersByTimeAsync(3100);
+  expect(send.mock.calls[0][1].signal.aborted).toBe(false);
   expect(send).toHaveBeenCalledTimes(1);
 });

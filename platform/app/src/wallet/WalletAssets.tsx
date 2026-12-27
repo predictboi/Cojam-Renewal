@@ -24,10 +24,11 @@ export function WalletAssets({ct,offline}:{ct:number;offline:boolean}){
     data?.earnings?.total?<>{tr('누적 수익','Earned','累計収益','Lãi tích lũy')} <span>+{qty(data.earnings.total)} USDT</span></>:
     data?.invested?qty(data.invested)+'\u00a0USDT':tr('USDT 예치','Deposit USDT','USDTを預ける','Gửi USDT');
   return <section className="msec se-wallet">
-    <button id="available" type="button" aria-label={t('w.avail')+' '+balance(asset)+' '+asset+' · '+tr('다음 자산','Next asset','次の資産','Tài sản tiếp theo')+' '+next} onClick={choose}>
+    <button id="available" type="button" onClick={choose}>
       <span>{t('w.avail')} <ArrowLeftRight size={16} strokeWidth={2.5}/></span>
       {asset==='CT'?(currentLang()==='ko'&&<small>{F.krw(ct)}</small>):<small>Kaia</small>}
       <strong key={asset} id={asset==='CT'?'ct-fig':'stable-fig'}>{balance(asset)} <small>{asset}</small></strong>
+      <span className="sr-only">{tr('다음 자산','Next asset','次の資産','Tài sản tiếp theo')} {next}</span>
     </button>
     {book.isError&&<button className="btn" onClick={retry}>{t('common.retry')}</button>}
     {offline||(!data&&asset!=='CT')?<button className="btn" disabled>{t('w.withdraw')}</button>:
