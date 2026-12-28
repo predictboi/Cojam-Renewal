@@ -5,20 +5,23 @@
 .ex-line>span{gap:4px}
 .ex-line strong,.ex-card .ex-line b,.ex-next b,.ex-rule b{color:var(--accent);font-weight:800}
 .ex-body{gap:16px}
-.ex-card{gap:14px;border-radius:20px;padding:16px;border:1px solid var(--line);box-shadow:0 3px 0 var(--paper-2);background:white;margin-block:4px 8px}
+.ex-card{gap:12px;background:var(--paper);margin-block:8px 0}
 .ex-card h3,.ex-title h2,.ex-daily-title{font-size:clamp(20px,5.5vw,24px);line-height:1.32;font-weight:850;letter-spacing:-.035em;text-wrap:pretty}
-.ex-card h3{margin-block:-8px 0}
+.ex-card h3{margin:0;font-size:clamp(22px,6.1vw,27px)}
+.ex-title h2{font-size:24px}
 .ex-number{display:inline-block;white-space:nowrap}
 .ex-card h3:lang(ja),.ex-record h3:lang(ja){word-break:normal;line-break:strict}
-.ex .daily-scene{height:clamp(96px,min(32vw,16dvh),144px);border-radius:12px}
+.ex .daily-scene{height:clamp(105px,min(52vw,24dvh),244px);border-radius:18px}
 .ex-rule,.ex-next,.ex-alert,.ex-card>.ex-line{font-size:13px;font-weight:600;color:var(--ink-2)}
-.ex-rule{display:grid;gap:4px;margin-top:-8px;color:var(--ink)}
+.ex-rule{display:grid;gap:4px;color:var(--ink-2)}
 .ex small,.ex-thread small,.ex-archive small{font-size:13px;line-height:1.45;font-weight:500;color:var(--ink-2)}
-.ex-card>small{text-align:center;margin-top:-8px}
+.ex-card>small{text-align:center;margin-top:-4px}
 .ex-card>.ex-line strong{font-size:15px}
-.ex-next{padding-bottom:4px}
-.ex .ex-alert{min-height:40px}
-.ex .ex-title+.ex-next{margin-top:-4px}
+.ex-more .ex-next{margin:0 0 14px}
+.ex-more .ex-alert{width:100%;justify-content:space-between;font-size:14px}
+.ex .ex-card .ex-choices button{min-height:54px;font-size:17px}
+.ex-more>summary{list-style:none}
+.ex-more>summary::-webkit-details-marker{display:none}
 .ex-title{gap:0 8px}
 .ex-alert,.ex-choices button,.ex-expand,.ex-post,.ex-comment button,.ex-retry,.ex summary,.ex-archive summary{min-height:48px;min-width:48px;cursor:pointer;font-weight:750}
 .ex-alert{background:none;border:none;padding:0;display:flex;align-items:center;justify-content:flex-end;gap:8px}
@@ -27,15 +30,16 @@
 .ex-alert[aria-checked=true] span{background:var(--lime)}
 .ex-alert[aria-checked=true] span::after{transform:translateX(16px)}
 .ex-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.ex-choices button,.ex-post,.ex-retry{border:2px solid var(--ink);border-radius:16px;color:var(--ink);background:var(--paper-2);padding:8px 16px;font-size:16px}
+.ex-choices button,.ex-post,.ex-retry{border:1px solid var(--line);border-radius:16px;color:var(--ink);background:var(--paper-2);padding:8px 16px;font-size:16px}
 .ex-post{background:var(--lime);font-size:14px;border-radius:32px;padding-inline:24px}
 .ex button:disabled,.ex-thread button:disabled{cursor:default;opacity:.55}
 .ex-expand,.ex-comment button{border:0;background:none;padding:0;font-size:14px;color:var(--accent)}
 .ex-expand{width:100%;justify-content:center}
 .ex-expand svg:last-child{transform:rotate(90deg)}
 .ex-expand[aria-expanded=true] svg:last-child{transform:rotate(-90deg)}
-.ex-card>.ex-expand{margin:-8px 0;border-top:1px solid var(--line)}
-.ex details,.ex-archive{border-block:1px solid var(--line)}
+.ex-card>.ex-expand{margin-top:-8px}
+.ex details{background:var(--paper-2);border-radius:14px;padding:0 14px}
+.ex-archive{border-block:1px solid var(--line)}
 .ex summary,.ex-archive summary{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--ink-2)}
 .ex summary::after{content:'+';font-size:20px}
 .ex details[open] summary::after{content:'−'}
@@ -97,7 +101,7 @@
 @keyframes thread-open{from{opacity:.4;transform:translateY(-6px)}}
 @keyframes like-rays{30%{opacity:1}to{transform:scale(1.7);opacity:0}}
 
-/* Confine the moving card to its lane without clipping the resting ink shadow. */
+/* Confine the moving card to its lane while leaving room for swipes. */
 .ex-swipe{container-type:inline-size;display:grid;min-width:0;overflow:clip;margin-inline:-12px;padding-inline:12px}
 .ex-card{position:relative;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;cursor:grab}
 .ex-card img{-webkit-user-drag:none}
@@ -105,11 +109,11 @@
 .ex-card[aria-busy=true]{cursor:wait}
 /* The stamp overlays the artwork on the same side as its button. */
 .ex-card .qstamp{
- grid-area:3/1/4/-1;top:calc(50% - 20px);max-width:40%;padding:7px 10px;
+ grid-area:1/1/2/-1;top:calc(50% - 20px);max-width:40%;padding:7px 10px;
  font-size:clamp(16px,5cqw,21px);opacity:1;color:var(--ink);border-radius:12px;background:var(--lime)
 }
 /* A side thumbnail only occupies the right column. Use the buttons alone there. */
-@media(max-height:520px){.ex-card .qstamp{display:none}}
+@media(max-height:650px){.ex-card .qstamp{display:none}}
 @container (min-width:560px){.ex-card .qstamp{display:none}}
 .ex-choices button{display:flex;align-items:center;justify-content:center;gap:6px}
 .ex-choices svg{flex:none}
@@ -122,12 +126,15 @@
 }
 
 /* Keep the question and both choices close together on covers and in landscape. */
-@media(max-height:520px){
- .ex-card{padding:10px 12px;gap:8px}
+@media(max-height:650px){
+ .ex-card{gap:8px;margin-top:2px}
+ .trend-home .pg{gap:6px;padding-top:8px}
+ .ex .ex-card .ex-choices button{min-height:46px}
+ .ex-title h2{font-size:20px}
  .ex-card h3{margin:0;font-size:18px;line-height:1.24}
  .ex-card>:is(.ex-rule,small,.ex-expand){margin-top:0}
  .ex-card .daily-scene{height:60px;border-radius:12px}
- @media(min-width:340px){
+ @media(min-width:300px){
   .ex-card:has(.daily-scene){grid-template-columns:minmax(0,1fr) clamp(60px,18vw,88px)}
   .ex-card>:is(.ex-line,.ex-rule,.ex-choices,small,.ex-expand){grid-column:1/-1}
   .ex-card h3{align-self:center;min-width:0}
@@ -136,7 +143,7 @@
  }
 }
 
-@media(min-height:521px){
+@media(min-height:651px){
 @container (min-width:560px){
  .ex-card:has(.daily-scene){grid-template-columns:minmax(0,1fr) 39%;column-gap:20px}
  .ex-card>:is(.ex-line,.ex-choices,small,.ex-expand){grid-column:1/-1}

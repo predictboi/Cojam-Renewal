@@ -28,3 +28,10 @@
 .in-bars input[type=range]{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:ew-resize}
 .in-bars:focus-within{outline:2px solid var(--accent);outline-offset:3px}
 @media (forced-colors:active){.in-bars i{border:1px solid CanvasText}.in-bars .selected{outline:2px solid Highlight}}
+
+.in-breakdown summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;font-size:17px}
+.in-breakdown summary::-webkit-details-marker{display:none}
+.in-breakdown summary::after{content:'+';color:var(--accent);font-size:20px}
+.in-breakdown[open] summary::after{content:'−'}
+.in-breakdown+.in-breakdown{margin-top:-8px}
+.in-breakdown .in-list{padding-top:8px}

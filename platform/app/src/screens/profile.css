@@ -68,7 +68,7 @@
 .is-profile .profile-prefs h2 {display:flex;align-items:center;gap:8px}
 .profile-prefs h2 svg {color:var(--accent)}
 .profile-prefs p.small {font-size:14px;font-weight:650;color:var(--ink-2)}
-.profile-language summary {
+:is(.profile-language,.profile-options) > summary {
   display:flex;
   align-items:center;
   gap:8px;
@@ -82,14 +82,14 @@
   cursor:pointer;
   list-style:none;
 }
-.profile-language summary::-webkit-details-marker {display:none}
-.profile-language summary strong {margin-inline-start:auto;color:var(--accent)}
-.profile-language summary svg:first-child {color:var(--accent)}
-.profile-language summary svg:last-child {color:var(--ink-2)}
-.profile-language[open] summary svg:last-child {transform:rotate(180deg)}
+:is(.profile-language,.profile-options) > summary::-webkit-details-marker {display:none}
+:is(.profile-language,.profile-options) > summary strong {margin-inline-start:auto;color:var(--accent)}
+:is(.profile-language,.profile-options) > summary svg:first-child {color:var(--accent)}
+:is(.profile-language,.profile-options) > summary svg:last-child {color:var(--ink-2)}
+:is(.profile-language,.profile-options)[open] summary svg:last-child {transform:rotate(180deg)}
 .profile-language .lang-options {margin-top:8px}
 @media (prefers-reduced-motion:no-preference) {
-  .profile-language summary svg:last-child {transition:transform var(--dur-fast) var(--ease)}
+  :is(.profile-language,.profile-options) > summary svg:last-child {transition:transform var(--dur-fast) var(--ease)}
 }
 .is-profile .profile-prefs .seg.lang-options button.seg-btn {
   min-height:44px;
@@ -126,8 +126,11 @@
   .pid-summary dd {font-size:17px}
 }
 
-.is-profile .profile-language summary,.is-profile .profile-prefs .seg:not(.lang-options),
+.is-profile :is(.profile-language,.profile-options) > summary,.is-profile .profile-prefs .seg:not(.lang-options),
 .is-profile .fm-settings .fm-effect,.is-profile .pg .list :is(.rowlink,.prow,.prow-addr,.prow-dev){background:var(--profile-surface)}
 .is-profile .profile-prefs .seg:not(.lang-options) .seg-btn[aria-pressed=true]{color:var(--ink)}
 .is-profile .profile-prefs .seg:not(.lang-options)::before{background:white;box-shadow:0 1px 4px #0b153021}
 .is-profile .profile-prefs .seg.lang-options .seg-btn:not([aria-pressed=true]){background:var(--profile-surface)}
+
+.profile-options>summary svg:last-child{margin-inline-start:auto}
+.is-profile .profile-options[open]>.sec{margin-top:16px}

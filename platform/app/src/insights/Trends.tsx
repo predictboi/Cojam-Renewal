@@ -33,12 +33,12 @@ export function Trends({day}:{day:Today}) {
       <h1>{tr('오늘의 예측 완료','Daily picks complete','今日の予想完了','Đã xong dự đoán hôm nay')}</h1>
       <span><Icon name="check" size={16}/>5/5{reward!=null && ' · +'+reward+'P'}</span>
     </div>
+    <Extra/>
     {FLASH_ENABLED&&<Link className="fm-entry" to="/live">
       <span className="fm-bolt"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 1 3 14h8l-1 9 11-14h-8z"/></svg></span>
       <b>{t('flash.title')}</b>
       <small>{tr('60초 뒤 가격 예측','Predict the price in 60s','60秒後の価格を予想','Dự đoán giá sau 60 giây')}</small>
     </Link>}
-    <Extra/>
     <h2 className="ex-daily-title">{title}</h2>
     <section className="trend-summary">
       <div><Icon name="chartRing" size={16}/>{tr('COJAM 예측 분석','COJAM trends','COJAMの予想分析','Xu hướng trên COJAM')}</div>

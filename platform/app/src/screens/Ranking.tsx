@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useConfig, useMe, useRanking, useResults } from '../api';
 import { t } from '../i18n';
 import { esc, F, reduceMotion } from '../lib/fmt';
-import { btn, errorNote, hold, issue, nameHtml, note, skel, stamp, tag } from '../ui/h';
+import { btn, errorNote, hold, nameHtml, note, skel, stamp, tag } from '../ui/h';
 import { Html, Shell, Seg } from '../ui/kit';
 import { usePreset, useHold } from '../state/app';
 import { sheet } from '../state/ui';
@@ -87,8 +87,8 @@ export default function Ranking() {
     let n = '';
     if (held) n = hold(t('hold.rank'));
     else if (w === 'this' && d?.lastWeek) n = note('ok', t('k.last', { rank: d.lastWeek.rank, amount: F.prize(d.lastWeek.amount) }));
-    return n + pool() + '<section class="sec sec-rule"><div class="sh"><h2>' + t('k.top') + '</h2>' + (loading || w === 'last' ? '' : stamp(12)) + '</div>' +
-      '<div class="ktable">' + list() + '</div></section>' + around();
+    return n + pool() + '<section class="sec sec-rule"><div class="sh"><h2>' + t('k.top') + '</h2><a class="battle-link" href="/friends">' + t('battle.title') + '</a></div>' +
+      '<div class="ktable">' + list() + '</div>' + (loading || w === 'last' ? '' : stamp(12)) + '</section>' + around();
   }
   function howSheet(r: R) {
     const ct = r.pool.ct;
@@ -153,10 +153,7 @@ export default function Ranking() {
           </span>
         )}
       </div>
-      <div className="rank-actions">
-        <span>{week === 'current' ? F.weekday(issue().date) : rangeId !== undefined ? F.rankingWeek(rangeId) : null}</span>
-        <a className="battle-link" href="/friends">{t('battle.title')}</a>
-      </div>
+      {week === 'last' && rangeId !== undefined && <div className="rank-actions">{F.rankingWeek(rangeId)}</div>}
     </>
   );
   return (

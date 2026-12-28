@@ -4,6 +4,16 @@
 .app.is-home>.mast{position:absolute;inset:0 0 auto}
 .app.is-home>main{padding-top:calc(var(--mast-h) + var(--safe-top));scroll-padding-top:var(--mast-h)}
 .app .mast-in{gap:8px}
+/* Let the question artwork carry the colour. Keep sign-in and onboarding headers intact. */
+.app:not(.app--bare)>.mast{background:white;color:var(--ink)}
+.app:not(.app--bare) .mast :is(.page-heading,.page-heading h1,.mast-title,.menu-toggle){color:var(--ink)}
+.app:not(.app--bare) .mast .plate{padding-left:0}
+.app:not(.app--bare) .mast .pts-in{background:#edf3ff;color:var(--accent);border:0;height:34px}
+.app:not(.app--bare) .mast :focus-visible{outline-color:var(--accent)}
+.app:not(.app--bare) .mast .menu-toggle{margin-right:-8px}
+.app:not(.app--bare) .mast .menu-toggle::before{border:0}
+.app:not(.app--bare) .mast :is(.menu-toggle,.mast-back):active{background:var(--paper-2)}
+.app:not(.app--bare) .mast .pts-in .pts-tag{color:inherit}
 .app .mast .plate{font-size:16px;font-weight:900;letter-spacing:-.025em;padding:4px 12px 4px 4px}
 .app .mast .mast-home{flex:initial}
 .app .mast-end .pts-tag{display:none}
@@ -144,6 +154,26 @@
 .app.is-invite .invite-qr{margin-top:0}
 #sheet .quick-menu a{text-decoration:none}
 .pickbar-hint .pick-help{display:none}
+/* Reserve the same space for the decision and undo states. */
+.app.is-home .deck .qcard{background:var(--paper);border:0;border-radius:0;box-shadow:none}
+.app.is-home .deck .qcard[data-pos="1"],.app.is-home .deck .qcard[data-pos="2"]{transform:none}
+.app.is-home .deck .qcard .qcard-top{margin:0 0 6px}
+.app.is-home .deck .qcard .qcard-body{padding:0 0 6px}
+.app.is-home .deck .qcard .daily-scene{order:-1;border-radius:18px}
+.app.is-home .deck .qcard .choices{gap:12px}
+.app.is-home .deck .qcard .choice,.app.is-list .term .trow .choice{border-width:1px;border-radius:16px}
+.app.is-list .term .trow.is-open{background:var(--paper-2);border:0}
+.app.is-list .term .trow.is-open .choice{background:white;border-color:transparent}
+.app.is-list .term .trow.is-open .choice:enabled:active{background:var(--lime)}
+.app.is-list .term .trow.is-open .trow-kick{padding:0;color:var(--accent);background:none}
+@media(min-height:681px){
+ .app.is-home .deck .qcard .qcard-body{gap:12px}
+ .app.is-home .deck .qcard .qcard-body h2{font-size:clamp(22px,6.1vw,27px);line-height:1.32;word-break:normal}
+ .app.is-home .deck .qcard .qcard-body h2:lang(ko){word-break:keep-all}
+}
+@media(max-height:680px){
+ .app.is-home .deck .qcard .qcard-top{margin-bottom:4px}
+}
 /* Use a side thumbnail when a full-width illustration would be a thin strip. */
 .app.is-home .qcard .daily-scene{min-height:56px}
 @media(max-height:640px),(max-width:380px) and (max-height:680px){
@@ -335,7 +365,9 @@
  }
  .app .ms-tasks nav::before{box-shadow:inset 0 0 0 2px var(--ink)}
  .app .daily-tools .mtabs{gap:4px;--step:calc(100% + 4px);grid-auto-columns:42px}
- .app .daily-tools .mtabs::before{background:var(--ink);border-radius:13px;box-shadow:none}
+ .app .daily-tools .mtabs::before{background:var(--paper-2);border-radius:12px;box-shadow:none}
+ .app .daily-tools .mtabs{background:none}
+ .app .daily-tools .mtabs a[aria-current]{color:var(--accent)}
  .app .daily-tools .mtabs a[aria-current]{background:transparent}
  .app .cs15-settings .seg::before{border-radius:12px}
  @media(prefers-reduced-motion:no-preference){
@@ -352,18 +384,17 @@
 .app .wallet-tabs{margin:4px var(--gutter) 0}
 .app .wallet-tabs a{min-height:40px}
 .app .pg>.ex-journal{margin-block:0;border-top:var(--hair)}
-.app .convert-soon{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;min-height:48px;padding:9px 14px;border:1px solid var(--line);border-radius:16px;background:var(--paper-2);color:var(--ink-2);font:inherit;font-size:14px;font-weight:750;opacity:1;cursor:default}
-.app .convert-soon span{display:inline-flex;align-items:center;gap:6px}
-.app .convert-soon b{padding:4px 9px;border-radius:20px;color:var(--accent);background:var(--accent-tint);font-size:12px;white-space:nowrap}
-
-/* The KAIA row owns its lower divider. Avoid stacking a grid gap on top. */
+.app .convert-soon{display:flex;align-items:center;gap:8px;background:none;padding:0;min-height:32px;border:0;color:var(--ink-2);font-size:13px;font-weight:600;opacity:1}
+.app .convert-soon span{display:inline-flex;align-items:center;gap:4px}
+.app .convert-soon b{font-size:12px;padding:3px 8px;background:var(--paper-2);border-radius:6px}
 .app.is-wallet .pg{row-gap:0}
-.app.is-wallet .wrow{padding-block:0}
+.app.is-wallet .wrow,.app.is-wallet .inv-row{padding-block:0;border:0}
 .app.is-wallet .msec+.msec{padding-top:10px}
-.app.is-wallet .point-balance{grid-template-columns:minmax(0,1fr) clamp(76px,25vw,104px);align-items:center}
-.point-balance::after{content:"";grid-column:2;grid-row:1/3;align-self:center;width:100%;aspect-ratio:114/80;background:url('/assets/point-coins.svg') center/contain no-repeat}
-.point-balance .fig{overflow-wrap:anywhere}
+.app.is-wallet .se-balances+.msec{gap:4px}
+.app.is-wallet .point-balance{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+.app.is-wallet .point-balance .fig{font-size:22px;overflow-wrap:anywhere}
 .app.is-wallet .pg>.ex-journal{margin-top:6px}
+
 .app .field-box--fig .field-max,.app.is-withdraw .field-max,.app.is-withdraw .scan-btn{
  display:inline-flex;justify-content:center;align-items:center;position:relative;align-self:center;min-width:48px;min-height:34px;
  border:0;border-radius:11px;padding:0 12px;background:var(--paper-2);color:var(--accent);font:inherit;font-size:14px;font-weight:800;text-decoration:none;white-space:nowrap;flex:none

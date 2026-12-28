@@ -59,7 +59,7 @@ export function stagingCopy() {
 
 export function QaStyles() {
   return <style>{`
-    .app>main::before{content:'TEST  ·  Demo balances only. Do not send funds.';display:block;flex:none;background:#d6ff3d;color:#0b1530;font-size:12px;line-height:16px;text-align:center;font-weight:750;padding:4px 8px}
+    .app>main::before{content:'TEST  ·  Demo balances only. Do not send funds.';display:block;flex:none;background:#f1ffbc;color:#293713;font-size:12px;line-height:16px;text-align:center;font-weight:650;padding:4px 8px}
     :lang(vi) .app>main::before{content:'Bản thử nghiệm · Không gửi tiền thật'}
     :lang(ko) .app>main::before{content:'테스트 전용 · 실제 자산을 보내지 마세요'}
     :lang(ja) .app>main::before{content:'テスト専用 · 実際の資産は送金しないでください'}

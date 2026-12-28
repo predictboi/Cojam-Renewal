@@ -15,7 +15,6 @@
 .flash-dialog button:active:not(:disabled){transform:translateY(1px)}
 .fm-line,.fm-info h1,.fm-source span,.fm-price,.fm-assets,.fm-assets button,.fm-unlock,.fm-period,.flash-dialog summary{display:flex;align-items:center;gap:6px}
 .fm-line{justify-content:space-between;flex-wrap:wrap}
-.app .flash-body .fm-info h1{color:var(--flash-up);font-weight:850;font-size:16px}
 .fm-tabs,.fm-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .fm-tabs{border:1.5px solid var(--ink);border-radius:30px;padding:3px;background:white}
 .fm-tabs button,.fm-period button{border-radius:24px;min-height:40px;font-weight:750;color:var(--ink-2)}
@@ -32,14 +31,14 @@
 }
 .fm-dock.pin{grid-template-columns:auto minmax(0,1fr);align-items:center;background:var(--paper);padding:6px var(--gutter) 8px;border-top:1px solid var(--line)}
 .fm-dock .fm-actions{grid-column:2}
-.fm-dock button.fm-selection{min-width:58px;max-width:26vw;min-height:48px;border-radius:12px;background:var(--paper-2);padding:4px 6px;line-height:1.2}
+.fm-dock button.fm-selection{min-width:64px;max-width:26vw;min-height:48px;border-radius:12px;background:var(--paper-2);padding:4px 6px;line-height:1.2}
 .fm-selection span{display:block;font-size:12px;font-weight:700;color:var(--ink-2)}
 .fm-selection b{font-size:18px;letter-spacing:-.02em}
 .fm-dock .fm-actions button{min-height:48px;border:none;box-shadow:none;border-radius:14px}
 @media(max-height:740px){
   .app .flash-body{gap:6px}
   .app .fm-quote{padding:9px 12px;border-radius:16px}
-  .fm-quote .flash-chart{height:clamp(98px,100dvh - 448px,136px)}
+  .fm-quote .flash-chart{height:clamp(98px,100dvh - 522px,136px)}
   .fm-quote .fm-price strong{font-size:25px}
   .fm-quote .fm-price{margin-top:-2px}
 }
@@ -72,16 +71,19 @@
 .fm-price{margin:1px 0 0;gap:6px;flex-wrap:wrap}
 .fm-price strong{font-weight:875;font-size:clamp(23px,6.6vw,34px);letter-spacing:-.035em;line-height:1.15}
 .fm-quote .mx-move{--flash-live:#52f4c4;--flash-down:#ff819a;font-size:12px;font-weight:800;background:color-mix(in srgb,currentColor 12%,transparent);padding:3px 5px;border-radius:7px}
-.flash-chart{height:clamp(132px,100dvh - 708px,220px);position:relative;isolation:isolate}
+.flash-chart{height:clamp(140px,100dvh - 598px,310px);position:relative;isolation:isolate}
 .flash-chart canvas{display:block;width:100%;height:100%}
 .flash-chart-empty{position:absolute;inset:40% 0 auto;text-align:center;color:var(--flash-muted)}
+/* The chart and multi view each show the round duration. Keep the settings beside the tabs. */
+.flash-body{grid-template-columns:minmax(0,1fr) auto}
+.flash-body>*{grid-column:1/-1}
+.flash-body>.fm-info{grid-area:1/2}
+.flash-body>.fm-tabs{grid-area:1/1}
+.flash-body .fm-info h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-height:660px), (max-width:355px){
+  .app .flash-body .fm-tabs button{font-size:12px;padding-inline:1px}
+}
 @media(max-height:660px){
-  .app .flash-body:has(.fm-assets){grid-template-columns:minmax(0,1fr) auto}
-  .flash-body:has(.fm-assets)>*{grid-column:1/-1}
-  .app .flash-body:has(.fm-assets)>.fm-info{grid-area:1/2}
-  .app .flash-body:has(.fm-assets)>.fm-tabs{grid-area:1/1}
-  .flash-body:has(.fm-assets) .fm-info h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .app .flash-body:has(.fm-assets) .fm-tabs button{font-size:12px;padding-inline:1px}
   .app .fm-quote .fm-price strong{font-size:clamp(19px,5.8vw,24px)}
   .app .fm-quote .mx-move{padding:2px 3px;font-size:11px}
   .fm-quote .fm-instrument{font-size:12px;gap:4px}
@@ -111,7 +113,14 @@
   .fm-order .fm-win strong{font-size:18px}
 }
 .fm-order .mx-stake{display:contents}
-.fm-order .mx-field{border:1.5px solid var(--ink);background:white;border-radius:14px}
+.fm-order .fm-adjust{border:0}
+.fm-order .fm-adjust summary{justify-content:center;gap:8px;border-radius:14px;padding:0 12px;background:var(--paper-2);color:var(--accent);font-size:14px}
+.fm-order .fm-adjust summary::after{margin:0}
+.fm-order .fm-adjust summary::-webkit-details-marker{display:none}
+.fm-order:has(.fm-adjust[open]){grid-template-columns:minmax(0,1fr)}
+.fm-order .fm-adjust[open] summary{justify-content:space-between}
+.fm-order .fm-editor{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding-top:10px}
+.fm-order .mx-field{border:1px solid var(--line);background:white;border-radius:14px}
 .fm-order .mx-field:focus-within{outline:2px solid var(--flash-up);outline-offset:2px}
 .fm-order .mx-field label{height:42px;font-size:18px;min-width:58px}
 .flash-dialog .fm-order .mx-field input[type='text']{min-width:40px;text-align:end;font-variant-numeric:tabular-nums}
@@ -119,7 +128,7 @@
 .fm-order .fm-win{grid-template-columns:repeat(2,minmax(0,1fr));font-variant-numeric:tabular-nums}
 .fm-order .fm-win>div{overflow-wrap:anywhere}
 .fm-order .fm-win strong{white-space:nowrap}
-.fm-order .mx-field button{width:40px;color:var(--flash-up)}
+.fm-order .mx-field button{width:48px;color:var(--flash-up)}
 .fm-order .mx-presets,.fm-order [role=alert],.fm-actions{grid-column:1/-1}
 .fm-order .mx-presets button{background:#fff;border:1px solid #bdcbe9;border-radius:12px;min-height:42px;font-weight:800}
 .fm-order .mx-presets button[aria-pressed=true]{background:var(--accent-tint);border-color:var(--accent);color:var(--accent)}
@@ -133,7 +142,7 @@
 .fm-unlock{text-wrap:balance;background:var(--lime);color:var(--ink);text-decoration:none;justify-content:center;text-align:center}
 .fm-record [data-result=WON]{color:var(--flash-live)}
 .fm-record [data-result=LOST]{color:var(--flash-down)}
-.fm-hint{padding-top:2px;text-align:center}
+
 .flash-dialog details{border-top:1px solid var(--flash-line)}
 .flash-dialog summary{font-weight:750;min-height:44px;cursor:pointer;list-style:none}
 .flash-dialog summary::after{content:'+';margin-left:auto}

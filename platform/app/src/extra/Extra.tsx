@@ -115,23 +115,19 @@ export function Extra(){
         })}
       </ol>
     : <SwipeCard key={q.id} busy={busy} left={text.left} right={text.right} pick={pick}>
+      <div dangerouslySetInnerHTML={{__html:scene(q.category,artwork(q.category,q),q.symbol+' '+text.title)}}/>
       {meta(q)}
       <QuestionTitle title={text.title}/>
-      <div dangerouslySetInnerHTML={{__html:scene(q.category,artwork(q.category,q),q.symbol+' '+text.title)}}/>
       {actions}
       {available.length>1&&<button className="ex-expand" disabled={busy} onClick={()=>select(available[(available.indexOf(q)+1)%available.length].id)}>
-        {tr('다른 문제 보기','See another question','別の問題を見る','Xem câu khác')} {available.indexOf(q)+1}/{available.length}
+        {tr('다른 문제','Next question','別の問題','Câu khác')} {available.indexOf(q)+1}/{available.length}
       </button>}
     </SwipeCard>);
   return <section className="ex" ref={root} aria-label={title}>
     <div className="ex-line ex-title"><h2>{title}</h2>
-      <button className="ex-alert" role="switch" aria-checked={feed.enabled} disabled={busy} onClick={()=>void send('notice',{enabled:!feed.enabled})}>
-        {alertLabel}<span/>
-      </button>
-    </div>
-    <div className="ex-line ex-next">
-      <span>{tr('오늘 참여','Today','今日の参加','Hôm nay')} <b>{stats.today}/{limit}</b>{stats.earned>0&&' · +'+stats.earned+'P'}</span>
-      <span><Icon name="clock" size={16}/>{tr('다음 확인','Next check','次の更新','Cập nhật sau')} <b>{remaining(feed.next)}</b></span>
+      <div className="ex-next">
+        <span>{tr('오늘 참여','Today','今日の参加','Hôm nay')} <b>{stats.today}/{limit}</b>{stats.earned>0&&' · +'+stats.earned+'P'}</span>
+      </div>
     </div>
     <Seg<'open'|'mine'> label={title} value={page} onChange={v=>{setPage(v);open('')}} items={[
       {value:'open',label:tr('참여 가능','Open','受付中','Đang mở')+' '+available.length},
@@ -144,7 +140,14 @@ export function Extra(){
       {history.map(m=><RecordRow item={m} key={m.id} interactive/>)}
     </>:questions||<p className="ex-empty">{!enabled?tr('지금은 새 예측을 받지 않아요.','New picks are paused.','新規の受付を停止中です。','Tạm dừng nhận dự đoán mới.'):stats.today>=limit?tr('오늘 참여할 수 있는 문제를 모두 풀었어요.','You’ve reached today’s limit.','本日の参加上限に達しました。','Bạn đã đạt giới hạn hôm nay.'):
       tr('지금은 풀 수 있는 문제가 없어요. 매시 정각에 새로 낼 문제가 있는지 확인해요.','No questions are open right now. We check for new ones every hour.','現在受付中の問題はありません。毎時、出典を確認して追加します。','Chưa có câu hỏi mở. Mỗi giờ chúng tôi kiểm tra và thêm sự kiện đã xác minh.')}</p>}
-    <details><summary>{tr('참여와 보상 안내','How rewards work','参加と報酬','Quy tắc nhận điểm')}</summary>
+    <details className="ex-more">
+      <summary>{tr('새 문제 알림과 보상','Alerts and rewards','新着通知と報酬','Thông báo và phần thưởng')}</summary>
+      <button className="ex-alert" role="switch" aria-checked={feed.enabled} disabled={busy} onClick={()=>void send('notice',{enabled:!feed.enabled})}>
+        {alertLabel}<span/>
+      </button>
+      <div className="ex-line ex-next">
+        <span><Icon name="clock" size={16}/>{tr('다음 확인','Next check','次の更新','Cập nhật sau')} <b>{remaining(feed.next)}</b></span>
+      </div>
       <p>{tr('오늘 참여한 순서에 따른 문제당 적중 보상','Reward per correct pick in the order played today','本日の参加順に応じた1問あたりの的中ポイント','Điểm cho mỗi câu đúng theo thứ tự tham gia hôm nay')}</p>
       {bands.map(b=><p key={b}>{b}</p>)}
       <p>{tr('한국 시간 자정에 다시 시작해요. 판정 예정 시각에서 24시간이 지나도 확인할 수 없으면 무효예요.',

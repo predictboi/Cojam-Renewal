@@ -95,41 +95,47 @@ export function StakeField({ game, t, lang, value, setValue, multi }: StakeProps
     : game.full ? fill(t.limit, { n: config.maxConcurrentPerUser }) : value > balance ? t.insufficient : '';
 
   const step = (by: number) => setValue(Math.max(min, Math.min(max, value + by)));
+  const controls = <>
+    <div className="mx-field">
+      <button type="button" aria-label={t.less} disabled={value <= min} onClick={() => step(-5)}><Minus size={16} /></button>
+      <label>
+        <input
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          aria-label={label}
+          aria-invalid={invalid}
+          value={value || ''}
+          placeholder={String(min)}
+          style={{ width: `${String(value || min).length}ch` }}
+          onFocus={e => e.target.select()}
+          onChange={(e) => {
+            if (/^\d{0,7}$/.test(e.target.value)) {
+              setValue(Number(e.target.value));
+            }
+          }}
+        />
+        P
+      </label>
+      <button type="button" aria-label={t.more} disabled={value >= max} onClick={() => step(5)}><Plus size={16} /></button>
+    </div>
+    <input className="mx-range" type="range" aria-label={label} aria-valuetext={slider + 'P'}
+      min={min} max={ceiling} step={1} value={slider} disabled={ceiling === min}
+      style={{ backgroundSize: ((slider - min) * 100 / Math.max(1, ceiling - min)) + '% 4px, 100% 4px' }}
+      onChange={e => setValue(e.currentTarget.valueAsNumber)} />
+    <div className="mx-presets">
+      {presets.map(n => <button key={n} type="button" disabled={n > balance} aria-pressed={value === n} onClick={() => setValue(n)}>{n}</button>)}
+    </div>
+  </>;
   return (
     <div className="mx-stake" role="group" aria-label={label}>
       {invalid || message
         ? <div className="fm-stake-label"><b>{label}</b><span role="alert">{invalid ? fill(t.stakeRange, { min, max }) : message}</span></div>
         : <WinPreview t={t} lang={lang} stake={value} multiplier={config.payoutMultiplierBps} />}
-      <div className="mx-field">
-        <button type="button" aria-label={t.less} disabled={value <= min} onClick={() => step(-5)}><Minus size={16} /></button>
-        <label>
-          <input
-            type="text"
-            inputMode="numeric"
-            autoComplete="off"
-            aria-label={label}
-            aria-invalid={invalid}
-            value={value || ''}
-            placeholder={String(min)}
-            style={{ width: `${String(value || min).length}ch` }}
-            onFocus={e => e.target.select()}
-            onChange={(e) => {
-              if (/^\d{0,7}$/.test(e.target.value)) {
-                setValue(Number(e.target.value));
-              }
-            }}
-          />
-          P
-        </label>
-        <button type="button" aria-label={t.more} disabled={value >= max} onClick={() => step(5)}><Plus size={16} /></button>
-      </div>
-      <input className="mx-range" type="range" aria-label={label} aria-valuetext={slider + 'P'}
-        min={min} max={ceiling} step={1} value={slider} disabled={ceiling === min}
-        style={{ backgroundSize: ((slider - min) * 100 / Math.max(1, ceiling - min)) + '% 4px, 100% 4px' }}
-        onChange={e => setValue(e.currentTarget.valueAsNumber)} />
-      <div className="mx-presets">
-        {presets.map(n => <button key={n} type="button" disabled={n > balance} aria-pressed={value === n} onClick={() => setValue(n)}>{n}</button>)}
-      </div>
+      {multi ? controls : <details className="fm-adjust">
+        <summary>{tr('금액 조절','Edit stake','ポイント変更','Chỉnh điểm')}</summary>
+        <div className="fm-editor">{controls}</div>
+      </details>}
       {multi && <small className="mx-hint">{t.multiHint} {t.noCash}</small>}
     </div>
   );

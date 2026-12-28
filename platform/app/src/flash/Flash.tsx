@@ -76,7 +76,13 @@ function freshPrice(game:FlashGame,asset:FlashAsset,now:number){
 function TradeDock({game,asset,value}:{game:FlashGame;asset:FlashAsset;value:number}){
   const now=useClock(true)+game.offset.current;
   const {t}=useCopy();
-  const edit=()=>document.querySelector<HTMLInputElement>('.fm-order .mx-field input')?.focus();
+  const edit=()=>{
+    const panel=document.querySelector<HTMLDetailsElement>('.fm-adjust');
+    if(!panel)return;
+    panel.open=true;
+    panel.querySelector('input')?.focus();
+    panel.scrollIntoView({block:'nearest'});
+  };
   return <div role="region" className="pin flash-dialog fm-dock" aria-label={asset.name} onClickCapture={prepareWinSound}>
     <button type="button" className="fm-selection" onClick={edit}>
       <span>{asset.symbol.replace(/^xyz:/,'')}</span><span className="sr-only">{t.stake}</span><b>{value}P</b>

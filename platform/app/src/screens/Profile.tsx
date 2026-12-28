@@ -1,6 +1,6 @@
 import {getHomeView, saveHomeView} from '../state/homeView';
 import {PushSettings} from '../push/PushSettings';
-import {ChevronDown, UsersRound, SlidersHorizontal} from 'lucide-react';
+import {Bell, ChevronDown, UsersRound, SlidersHorizontal} from 'lucide-react';
 import {confirmLogout} from '../wallet/Logout';
 import {requestPasskey} from '../wallet/returnLogin';
 import './profile.css';
@@ -229,8 +229,17 @@ export default function Profile() {
         </section>
         {QA_ROUND && info?.operator && <button className="btn btn-block" onClick={()=>nav('/operations')}>운영자 대시보드</button>}
         {QA_ROUND && <MemberSupport/>}
-        {FLASH_ENABLED && !inNativeApp() && <PushSettings />}
-        {FLASH_ENABLED && <div className="sec"><WinSettings /></div>}
+        {FLASH_ENABLED && <details className="profile-options">
+          <summary>
+            <Bell size={19} aria-hidden="true"/>
+            {inNativeApp()
+              ? inlineText(lang)('플래시 적중 효과','Flash win effects','フラッシュ的中時の演出','Hiệu ứng khi thắng Flash')
+              : inlineText(lang)('알림과 효과','Notifications and effects','通知と演出','Thông báo và hiệu ứng')}
+            <ChevronDown size={18} aria-hidden="true"/>
+          </summary>
+          {!inNativeApp() && <PushSettings />}
+          <div className="sec"><WinSettings /></div>
+        </details>}
         <section className="sec">
           <Html as="div" style={{display:'contents'}} html={account} />
           <PasskeySettings/>
