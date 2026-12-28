@@ -204,7 +204,17 @@ async function apiGet(p) { const r = await fetch(API + p, { headers: { 'x-dev-us
     /* ---------- staking: quote and stake; my stakes: withdraw the unlocked one ---------- */
     await step('staking', async () => {
       await pg.keyboard.press('Escape').catch(() => {});
-      await pg.goto(APP + '/staking'); await pg.locator('.plan-card[data-d="90"]').click(); await wait('#amt'); await sleep(1000);
+      await pg.goto(APP + '/staking');
+      const selectTerm = days => pg.locator('.plan-card[data-d="' + days + '"]').click();
+      await selectTerm(30);
+      ok(lang + ' staking: compare before applying', await pg.locator('.plan-hero h2').innerText().then(h => h.includes('30')) &&
+        await pg.locator('#amt').count() === 0);
+      await selectTerm(90);
+      await pg.locator('#plan-apply').click(); await wait('#sheet #amt'); await sleep(1000);
+      ok(lang + ' staking: opens a drawer without the keyboard',
+        await pg.locator('#sheet #amt').evaluate(el => document.activeElement !== el));
+      await pg.fill('#amt', '0');
+      ok(lang + ' staking: rejects zero', await pg.locator('#go').isDisabled());
       await pg.fill('#amt', '500'); await sleep(1200);
       ok(lang + ' staking: GET /v1/staking/quote answered', log.some((l) => l.startsWith('GET /v1/staking/quote 200')), log.filter((l) => /quote/.test(l)).join(', '));
       await shot('staking-quote');

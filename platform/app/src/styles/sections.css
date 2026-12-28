@@ -19,24 +19,6 @@
 .app:is(.plan-shop,.plan-holdings) #main{background:linear-gradient(var(--paper) 60px,#f4f6fa 60px)}
 .app:is(.plan-shop,.plan-holdings) .pg{gap:16px;padding-top:0}
 .app:is(.plan-shop,.plan-holdings) #sw{margin-inline:calc(-1 * var(--gutter));padding-inline:var(--gutter);background:var(--paper);box-shadow:none}
-.stake-plans{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
-.plan-balance,.plan-chosen,.plan-apr,.plan-name{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.plan-balance{font-size:14px;color:var(--ink-2);flex-wrap:wrap;padding:4px}
-.plan-balance strong{font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums}
-.plan-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;padding:18px;background:white;border-radius:20px;text-decoration:none;color:var(--ink);box-shadow:0 3px 8px #17284b05,0 1px 2px #17284b04}
-.plan-name{justify-content:flex-start;gap:10px;font-size:19px;letter-spacing:-.03em;line-height:1.2;flex-wrap:wrap}
-.plan-name img{flex:none}
-.plan-name b span{margin-left:3px}
-.plan-card small,.stake-plans p{color:var(--ink-2);font-size:13px;line-height:1.55}
-.plan-card>small{padding-inline-start:46px}
-.plan-rate{grid-column:2;grid-row:1/3;text-align:right}
-.plan-rate strong{display:block;color:var(--accent);font-size:clamp(20px,6.3vw,26px);letter-spacing:-.04em;line-height:1.25}
-.stake-plans p{padding:2px 5px;text-wrap:pretty}
-.plan-chosen{padding-block:6px}
-.plan-chosen button{border:0;border-radius:14px;background:var(--paper-2);padding:0 14px;min-height:44px;color:var(--accent);font-size:14px;font-weight:750}
-.app.plan-detail .plan-apr{font-size:14px;color:var(--ink-2)}
-.plan-apr b{color:var(--ink);font-size:17px}
-.app.plan-detail .stk-sum{background:#f2f6fd;padding:18px;border:0;gap:12px}
 .app #total .stats{gap:18px;padding-top:6px}
 .app #total .stat{padding:0;display:flex;flex-direction:column-reverse;gap:5px}
 .app #total .stat:last-child b{color:var(--accent)}
@@ -44,25 +26,6 @@
 .app.plan-holdings .mstake{background:white;border:0;padding:16px;gap:12px;box-shadow:0 2px 8px #17284b05}
 .app .mstake .mstake-acts .btn:not(.btn-primary){background:var(--paper-2)}
 .app .mstake .tags .tag{border:0;background:transparent;padding:0}
-@media(prefers-reduced-motion:no-preference){
-  .plan-card{transition:transform var(--ax-select,240ms ease-out),box-shadow .2s}
-  .plan-card:active{transform:scale(.98);box-shadow:0 0 0 1px var(--accent)}
-}
-@media(hover:hover){.plan-card:hover{box-shadow:0 0 0 1px #b2c9f7,0 5px 12px #17439e09}}
-@media(max-width:365px){
-  .plan-name{font-size:16px;gap:6px}
-  .plan-name img{width:30px;height:30px}
-  .plan-card{padding:14px 12px;gap:5px 6px}
-  .plan-card>small{padding-inline-start:36px}
-  .plan-card small{font-size:12px}
-}
-@media(max-height:645px){
-  .plan-card{padding-block:11px}
-  .stake-plans{gap:8px}
-  .app.plan-detail .pg{gap:12px}
-  .app.plan-detail .stk-sum{padding:12px}
-}
-
 .app .fact-sep{height:3px;width:3px;border-radius:50%;background:#90a0bc}
 .app .mstake .mbar{height:4px;border-radius:4px;background:var(--paper-2);overflow:hidden}
 .app .mstake .mbar i{border-radius:inherit;background:var(--accent)}

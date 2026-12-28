@@ -1,0 +1,107 @@
+/* The hero and the four terms always describe the same product. */
+.app.plan-shop #main{flex:1;display:flex;flex-direction:column}
+.app.plan-shop #main>.pg{display:flex;flex:1;flex-direction:column;padding-bottom:14px}
+.stake-plans{container-type:inline-size;display:flex;flex-direction:column;flex:1}
+.plan-balance,.plan-estimate,.plan-chosen,.plan-apr,.plan-yield{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.plan-balance{font-size:14px;color:var(--ink-2);padding:0 4px 15px}
+.plan-balance strong{font-size:17px;color:var(--ink);overflow-wrap:anywhere}
+.plan-hero{
+  isolation:isolate;position:relative;overflow:hidden;color:white;
+  background:radial-gradient(ellipse 70% 105% at 93% 3%,#5d9dff,transparent 87%),linear-gradient(125deg,#0a3396,#1457d9 54%,#1668f9);
+  padding:22px;border-radius:23px;box-shadow:0 6px 14px #224ca61a
+}
+.plan-name{display:flex;align-items:center;gap:9px;font-size:21px;letter-spacing:-.032em;font-weight:760;line-height:1.3}
+.plan-hero .plan-name img{background:white;border-radius:50%;padding:3px}
+.plan-hero>p{color:#eef5ff;margin-top:24px;font-size:14px;font-weight:560}
+.plan-hero>strong{display:block;font-size:clamp(33px,12.6cqw,49px);letter-spacing:-.06em;font-weight:810;line-height:1.06;margin:1px 0 18px}
+.plan-hero>strong small{font-size:.69em;margin-left:2px}
+.plan-risk{display:flex;gap:6px;align-items:center;color:white;font-size:13px;font-weight:550;line-height:1.38;max-width:69%}
+.plan-risk svg,.plan-summary svg{flex:none}
+.plan-coins{position:absolute;right:-2%;width:48%;max-width:215px;height:auto;top:0;bottom:0;margin:auto;z-index:-1;transform:translateY(-5px);pointer-events:none}
+.plan-terms h3{font-size:16px;font-weight:750;margin-bottom:10px}
+.plan-terms{padding-top:22px}
+.plan-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(22%,85px),1fr));gap:7px}
+.plan-options button{
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  font-size:16px;font-weight:750;gap:4px;min-width:0;padding:10px 2px;min-height:72px;
+  border-radius:16px;border:0;color:var(--ink);box-shadow:0 1px 3px #25457408;background:white;cursor:pointer
+}
+.plan-options button small{font-size:13px;font-weight:570;color:var(--ink-2)}
+.plan-options button[aria-pressed=true]{background:#e6efff;box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}
+.plan-options button[aria-pressed=true] small{color:var(--accent);font-weight:710}
+.plan-estimate{margin:16px 2px 0;min-height:62px;column-gap:7px}
+.plan-estimate b{font-size:15px;font-weight:660;display:block}
+.plan-estimate small{display:block;color:var(--ink-2);margin-top:4px;font-size:13px}
+.plan-estimate strong,.plan-yield strong{font-weight:800;font-size:clamp(19px,5.7cqw,23px);letter-spacing:-.035em;color:var(--accent);overflow-wrap:anywhere}
+.plan-end{margin-top:auto;padding-top:18px}
+.plan-end button,.stake-action button{background:var(--ink);color:white;display:block;width:100%;min-height:54px;border:0;border-radius:17px;font-weight:740;font-size:17px;cursor:pointer;padding:9px}
+.plan-end button:disabled,.stake-action button:disabled{background:var(--paper-2);color:var(--ink-2);cursor:default}
+.plan-end p,.stake-action p{text-align:center;font-size:13px;color:var(--ink-2);padding:10px 2px 0;line-height:1.48}
+
+/* The existing sheet grip, focus trap, keyboard handling and transaction review remain shared. */
+.sheet-root .sheet:has(>.stake-application){gap:5px;border-top:0}
+.stake-draft{display:grid;grid-template-columns:minmax(0,1fr);gap:15px}
+.plan-chosen button{display:grid;place-items:center;border:0;background:none;cursor:pointer;width:44px;height:44px;margin-right:-8px}
+.stake-draft .field-label{flex-wrap:wrap;gap:3px 10px}
+.stake-draft .field-box{border:1px solid transparent;border-radius:16px;background:#f2f6fd}
+.stake-draft .field-box.is-error{border-color:var(--down)}
+.stake-draft .field-max{background:white;align-self:center;border:0;border-radius:11px;text-decoration:none;min-width:46px;min-height:42px;margin-right:6px}
+.stake-draft .field-msg{font-size:13px;line-height:1.45}
+.stake-draft .field-msg .tier-cue{flex:1 1 170px}
+.plan-slider{width:100%;height:44px;margin:3px 0 -9px;touch-action:pan-y;accent-color:var(--accent);cursor:pointer}
+.plan-summary{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;background:#f2f6fd;border-radius:18px;padding:16px;font-size:14px;color:var(--ink-2)}
+.plan-apr b{font-size:17px;color:var(--ink)}
+.plan-summary p{display:flex;align-items:baseline;gap:6px;color:var(--ink);font-size:13px;line-height:1.5;margin:2px 0 0}
+.plan-summary p svg{align-self:flex-start;margin-top:2px}
+.stake-action{padding-top:2px}
+@media(prefers-reduced-motion:no-preference){
+  .plan-options button{transition:background .16s,color .16s,transform .2s}
+  .plan-options button:active,.plan-end button:active{transform:scale(.97)}
+  .plan-hero>strong,.plan-estimate strong{animation:stake-change .26s ease-out}
+  .plan-coins{animation:stake-coin .42s ease-out}
+  @keyframes stake-change{from{opacity:.2;transform:translateY(5px)}}
+  @keyframes stake-coin{from{transform:translateY(6px) rotate(6deg)}}
+}
+@container(max-width:339px){
+  .plan-hero{padding:16px}.plan-hero>strong{margin-bottom:15px}.plan-name{font-size:19px}
+  .plan-options{gap:5px}.plan-options button{font-size:14px;min-height:66px;border-radius:13px}
+  .plan-estimate b{font-size:14px}.plan-estimate strong{font-size:18px}
+  .plan-options button small,.plan-estimate small,.plan-risk{font-size:12px}
+  .plan-coins{width:46%}.plan-end button{font-size:16px}.plan-end p{font-size:12px}
+}
+@media(max-height:779px){
+  .plan-hero{padding-block:17px}.plan-hero>p{margin-top:13px}.plan-terms{padding-top:17px}
+  .plan-estimate{margin-top:9px}.plan-end{padding-top:12px}.plan-balance{padding-bottom:10px}
+  .plan-end p{padding-top:8px}.plan-options button{min-height:64px}
+}
+@media(max-height:670px){
+  .app.plan-shop #main>.pg{gap:9px;padding-bottom:8px}
+  .plan-hero{padding-block:12px}.plan-hero>p{margin-top:8px}
+  .plan-hero>strong{font-size:34px;margin-bottom:9px}.plan-coins{max-width:149px}
+  .plan-terms{padding-top:12px}.plan-terms h3{margin-bottom:6px;font-size:15px}
+  .plan-estimate{margin-top:8px;min-height:50px}.plan-options button{min-height:56px;padding-block:6px}
+  .plan-end{padding-top:8px}.plan-end button,.stake-action button{min-height:48px}
+  .plan-end p,.stake-action p{padding-top:6px;font-size:12px}
+  .stake-draft{gap:8px}.plan-summary{padding:12px;gap:5px}
+}
+.plan-slider{
+  appearance:none;background:linear-gradient(var(--accent),var(--accent)) left center no-repeat,linear-gradient(#dce4f1,#dce4f1) left center no-repeat
+}
+.plan-slider::-webkit-slider-thumb{appearance:none;background:white;border:5px solid var(--accent);width:23px;height:23px;border-radius:50%;box-shadow:0 2px 6px #0b254726}
+.plan-slider::-moz-range-thumb{background:white;border:5px solid var(--accent);width:13px;height:13px;border-radius:50%;box-shadow:0 2px 6px #0b254726}
+.plan-slider:disabled{opacity:.55}
+@media(forced-colors:active){.plan-slider{appearance:auto}}
+@media(max-height:610px){
+  .app.plan-shop #main>.pg{gap:6px}
+  .plan-terms h3{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .plan-terms{padding-top:9px}
+  .plan-hero{padding-block:9px}
+  .plan-hero>p,.plan-hero>strong{display:inline-block;vertical-align:baseline}
+  .plan-hero>p{margin:0 6px 0 0;font-size:13px}
+  .plan-hero>strong{font-size:29px;margin-block:4px}
+  .plan-coins{max-width:109px}
+  .plan-risk{max-width:74%;font-size:12px}
+  .plan-balance{padding-bottom:6px}
+  .plan-estimate{margin-top:6px;min-height:44px}
+  .plan-end button{min-height:46px}
+}
