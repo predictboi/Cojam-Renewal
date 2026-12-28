@@ -13,6 +13,7 @@ import './styles/upgrade.css';
 import './styles/v15.css';
 import './styles/header.css';
 import './styles/motion.css';
+import './styles/sections.css';
 import { CONFIG } from './config';
 import { queryClient } from './api';
 import { App, isStandalone } from './App';

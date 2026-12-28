@@ -140,7 +140,7 @@ export function Extra(){
       {!history.length&&<p className="ex-empty">{tr('아직 추가 예측에 참여하지 않았어요.','No extra picks yet.','まだ追加予想がありません。','Bạn chưa dự đoán thêm.')}</p>}
       <RecentRows items={history}>{m=><RecordRow item={m} key={m.id} interactive/>}</RecentRows>
     </>:questions||<p className="ex-empty">{!enabled?tr('지금은 새 예측을 받지 않아요.','New picks are paused.','新規の受付を停止中です。','Tạm dừng nhận dự đoán mới.'):stats.today>=limit?tr('오늘 참여할 수 있는 문제를 모두 풀었어요.','You’ve reached today’s limit.','本日の参加上限に達しました。','Bạn đã đạt giới hạn hôm nay.'):
-      tr('지금은 풀 수 있는 문제가 없어요. 매시 정각에 새로 낼 문제가 있는지 확인해요.','No questions are open right now. We check for new ones every hour.','現在受付中の問題はありません。毎時、出典を確認して追加します。','Chưa có câu hỏi mở. Mỗi giờ chúng tôi kiểm tra và thêm sự kiện đã xác minh.')}</p>}
+      tr('지금은 풀 수 있는 문제가 없어요. 매시 정각에 새 문제가 있는지 확인해요.','No questions are open right now. We check for new ones every hour.','現在受付中の問題はありません。毎時、出典を確認して追加します。','Chưa có câu hỏi mở. Mỗi giờ chúng tôi kiểm tra và thêm sự kiện đã xác minh.')}</p>}
     <details className="ex-more">
       <summary>{tr('새 문제 알림과 보상','Alerts and rewards','新着通知と報酬','Thông báo và phần thưởng')}</summary>
       <button className="ex-alert" role="switch" aria-checked={feed.enabled} disabled={busy} onClick={()=>void send('notice',{enabled:!feed.enabled})}>
@@ -149,9 +149,9 @@ export function Extra(){
       <div className="ex-line ex-next">
         <span><Icon name="clock" size={16}/>{tr('다음 확인','Next check','次の更新','Cập nhật sau')} <b>{remaining(feed.next)}</b></span>
       </div>
-      <p>{tr('오늘 참여한 순서에 따른 문제당 적중 보상','Reward per correct pick in the order played today','本日の参加順に応じた1問あたりの的中ポイント','Điểm cho mỗi câu đúng theo thứ tự tham gia hôm nay')}</p>
+      <p>{tr('오늘 참여 순서별 적중 보상','Reward per correct pick in the order played today','本日の参加順に応じた1問あたりの的中ポイント','Điểm cho mỗi câu đúng theo thứ tự tham gia hôm nay')}</p>
       {bands.map(b=><p key={b}>{b}</p>)}
-      <p>{tr('한국 시간 자정에 다시 시작해요. 판정 예정 시각에서 24시간이 지나도 확인할 수 없으면 무효예요.',
+      <p>{tr('한국 시간으로 매일 자정에 다시 시작해요. 판정 예정 시각이 24시간 지나도 결과를 확인할 수 없으면 해당 문제는 무효가 돼요.',
         'Resets at midnight KST. A question is void if still unverified 24 hours after its expected result.',
         '毎日0時にリセットされます。判定予定から24時間以内に確認できなければ無効です。',
         'Đặt lại lúc 0 giờ Hàn Quốc. Câu hỏi bị hủy nếu quá 24 giờ kể từ giờ dự kiến mà vẫn chưa xác minh được kết quả.')}</p>

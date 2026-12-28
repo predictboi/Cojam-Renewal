@@ -56,7 +56,7 @@ export default function Stakes() {
     else if (c.interest >= minClaim) acts = '<div class="mstake-acts" data-actions>' + btn(t('m.claim', { i: F.ctAmount(c.interest) }), { block: true, attrs: 'data-claim="' + s.id + '"', disabled: offline || noKaia }) + feeTag + '</div>';
     // under the minimum there is nothing to press: one short line says from when
     else acts = '<p class="fact" data-actions>' + t('pp.minclaim', { n: minClaim }) + '</p>';
-    return '<article class="msec mstake" data-stake="' + s.id + '"><div class="mstake-top"><div class="mhero"><p class="fig">' + F.ctAmount(s.amount) + '<small>CT</small></p><p class="fact">' + t('pp.lock') + ' <b>' + t('s.days', { d: s.lockDays }) + '</b><span class="fact-sep" aria-hidden="true"></span><b>' + t('pp.ayear', { r: s.aprPct }) + '</b></p></div>' +
+    return '<article class="msec mstake" data-stake="' + s.id + '"><div class="mstake-top"><div class="mhero"><p class="fig">' + F.ctAmount(s.amount) + '<small>CT</small></p><p class="fact"><b>' + t('s.days', { d: s.lockDays }) + '</b><span class="fact-sep" aria-hidden="true"></span><b>' + t('pp.ayear', { r: s.aprPct }) + '</b></p></div>' +
       '<span data-status>' + (c.unlocked ? tag(t('m.unlocked'), '', 'check') : tag(t('m.locked'), '', 'lock')) + '</span></div>' +
       // the bar stands between its two dates, with the day count in the middle
       '<div class="stack-8"><div class="mbar' + (c.unlocked ? ' is-full' : '') + '" role="img" aria-label="' + esc(t('m.day', { x: c.day, d: s.lockDays }) + '. ' + t('m.started', { date: F.date(s.start) }) + '. ' + t('m.unlocks', { date: F.date(c.unlock) })) + '"><i style="width:' + c.pct.toFixed(1) + '%"></i></div>' +
@@ -87,12 +87,12 @@ export default function Stakes() {
   else if (!stakes.length) body = empty({ icon: 'lock', title: t('m.empty.h'), action: btn(t('m.empty.btn'), { kind: 'primary', href: '/staking' }) });
   else body = (offline ? note('warn', t('s.offline')) : '') + (held ? hold(t('hold.stakes')) + (noKaia ? note('warn', t('hold.nokaia', { f: F.dec(fee, 8), k: F.dec(kaia, 4) }), btn(t('x.fix.kaia'), { sm: true, href: '/deposit', id: 'get-kaia' })) : '') : '') +
     '<section class="msec" id="total"><div class="mhero"><h2 class="lbl">' + t('m.staked') + '</h2><p class="fig fig--xl">' + (total ? F.ctAmount(total) + '<small>CT</small>' : '<span class="is-zero">' + F.ct(0) + '</span>') + '</p></div>' +
-    '<div class="stats"><div class="stat"><b><span data-tick="' + sofar + '|' + perAll + '">' + dg(F.ctAmount(sofar)) + '</span></b><span>' + t('pp.earned') + '</span></div><div class="stat"><b>' + F.ctAmount(claimable) + '</b><span>' + t('pp.claimable') + '</span></div></div>' +
+    '<div class="stats"><div class="stat"><b><span data-tick="' + sofar + '|' + perAll + '">' + dg(F.ctAmount(sofar)) + '</span><small> CT</small></b><span>' + t('pp.earned') + '</span></div><div class="stat"><b>' + F.ctAmount(claimable) + '<small> CT</small></b><span>' + t('pp.claimable') + '</span></div></div>' +
     (held ? rows([[t('x.kaia'), F.kaia(kaia)]]) : '') + '</section>' +
     stakes.map(card).join('') +
     help(t('m.closed.q', { n: (q.data?.closed || []).length }), (q.data?.closed || []).map((s) => '<div class="mclosed"><div class="row-between"><span>' + F.ct(s.amount) + ', ' + t('m.card.period', { d: s.lockDays, r: s.aprPct }) + '</span>' + tag(t('m.closed'), 'line') + '</div><p class="tiny muted">' + t('m.paidout', { a: F.ctAmount(s.paid || 0) }) + '</p></div>').join(''));
   return (
-    <Shell tab="stake" back="/wallet" title={t('s.title')} headerAction={<Html as="span" className="mast-help" html={qbtn('staking', t('s.title'))} />}>
+    <Shell tab="stake" back="/wallet" cls="plan-holdings" title={t('s.title')} headerAction={<Html as="span" className="mast-help" html={qbtn('staking', t('s.title'))} />}>
       {tabs}
       <Html as="div" style={{ display: 'contents' }} html={body} onClick={onClick} />
     </Shell>

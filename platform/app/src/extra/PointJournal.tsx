@@ -1,3 +1,5 @@
+import {ChevronLeft, ChevronRight} from 'lucide-react';
+import {generatePageRange} from '../ui/astryx/pageRange';
 import {useState} from 'react';
 import {keepPreviousData,useQuery} from '@tanstack/react-query';
 import {account,post,type Journal} from '../api/mock/extraClient';
@@ -7,20 +9,19 @@ import {useLang} from '../i18n';
 import {F} from '../lib/fmt';
 import {creditLabel} from './creditLabel';
 
-type Page={entries:Journal['entries'];next:string|null};
+type Page={entries:Journal['entries'];start:string|null;pages:number};
 
 function JournalPage({owner}:{owner:string}){
   const {lang}=useLang(),tr=inlineText(lang);
-  const [anchors,setAnchors]=useState<string[]>([]);
-  const before=anchors.at(-1);
+  const [{page,start},setCursor]=useState<{page:number;start?:string}>({page:1});
   const {data,isError,isPlaceholderData,refetch}=useQuery({
-    queryKey:['pointHistory',owner,before],
-    queryFn:({signal})=>post<Page>(owner,{action:'pointHistory',before},signal),
+    queryKey:['pointHistory',owner,start,page],
+    queryFn:({signal})=>post<Page>(owner,{action:'pointHistory',page,start},signal),
     enabled:owner!=='pending',refetchOnWindowFocus:false,retry:1,placeholderData:keepPreviousData,
   });
-  const next=data?.next;
-  const change=(trail:string[])=>{
-    setAnchors(trail);
+  const change=(to:number)=>{
+    if(!data?.start||isPlaceholderData||to===page)return;
+    setCursor({page:to,start:data.start});
     const heading=document.querySelector<HTMLElement>('.ex-journal summary');
     heading?.focus({preventScroll:true});
     heading?.scrollIntoView({block:'start'});
@@ -30,19 +31,21 @@ function JournalPage({owner}:{owner:string}){
       {isError?<button className="ex-retry" onClick={()=>void refetch()}>{tr('다시 시도','Try again','再試行','Thử lại')}</button>
         :!data?<p>{tr('불러오는 중…','Loading…','読み込み中…','Đang tải…')}</p>
         :data.entries.length?<ul>{data.entries.map(e=><li key={e.id}>
-          <div className="ex-line"><b>{creditLabel(e.id,lang)}</b><strong>{e.amount>0?'+':''}{F.int(e.amount)}P</strong></div>
+          <div className="ex-line"><b>{creditLabel(e.id,lang)}</b><strong data-debit={e.amount<0||undefined}>{e.amount>0?'+':''}{F.int(e.amount)}P</strong></div>
           <time dateTime={new Date(e.at).toISOString()}>{F.date(e.at,true)}</time>
         </li>)}</ul>:<p>{tr('아직 내역이 없어요.','No entries yet.','まだ履歴はありません。','Chưa có giao dịch.')}</p>}
     </div>
-    {(anchors.length>0||next)&&<div className="ex-pages">
-      <button type="button" disabled={!anchors.length||isPlaceholderData} onClick={()=>change(anchors.slice(0,-1))}>
-        {tr('이전','Previous','前へ','Trước')}
-      </button>
-      <span aria-current="page">{anchors.length+1}</span>
-      <button type="button" disabled={!next||isPlaceholderData} onClick={()=>next&&change([...anchors,next])}>
-        {tr('다음','Next','次へ','Tiếp')}
-      </button>
-    </div>}
+    {data&&data.pages>1&&<nav className="ex-pages" aria-label={tr('포인트 내역 페이지','Point history pages','ポイント履歴のページ','Trang lịch sử điểm')}>
+      <button type="button" disabled={page===1||isPlaceholderData} onClick={()=>change(page-1)}
+        aria-label={tr('이전 페이지','Previous page','前のページ','Trang trước')}><ChevronLeft size={19}/></button>
+      {generatePageRange(page,data.pages,0).map((n,i)=>n==='...'
+        ? <span key={'gap'+i} aria-hidden="true">…</span>
+        : <button key={n} type="button" aria-current={page===n?'page':undefined}
+            aria-label={tr(n+' 페이지','Page '+n,n+' ページ','Trang '+n)}
+            disabled={isPlaceholderData} onClick={()=>change(n)}>{n}</button>)}
+      <button type="button" disabled={page===data.pages||isPlaceholderData} onClick={()=>change(page+1)}
+        aria-label={tr('다음 페이지','Next page','次のページ','Trang sau')}><ChevronRight size={19}/></button>
+    </nav>}
   </>;
 }
 

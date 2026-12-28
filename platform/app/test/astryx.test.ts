@@ -26,3 +26,11 @@ describe('Astryx motion', () => {
     expect(shouldDismiss(60, 400, 1008)).toBe(true);
   });
 });
+
+import {generatePageRange} from '../src/ui/astryx/pageRange';
+it('uses five page slots for one-handed navigation, with reachable first and last pages',()=>{
+  expect(generatePageRange(1,10,0)).toEqual([1,2,3,'...',10]);
+  expect(generatePageRange(50,100,0)).toEqual([1,'...',50,'...',100]);
+  expect(generatePageRange(100,100,0)).toEqual([1,'...',98,99,100]);
+  expect(generatePageRange(3,3,0)).toEqual([1,2,3]);
+});

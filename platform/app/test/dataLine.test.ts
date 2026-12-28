@@ -18,7 +18,7 @@ describe('the split line', () => {
     expect(v).toEqual({ kind: 'side', side: 'r', share: 62 });
     expect(saysText(v, yesNo, EN)).toBe('62% chose Yes');
     expect(shareText(v, yesNo, EN)).toBe('62% Yes');
-    expect(saysText(v, yeAni, KO)).toBe('참여자의 62%가 예 선택');
+    expect(saysText(v, yeAni, KO)).toBe('참여자의 62%가 ‘예’ 선택');
     const l = splitView({ players: 900, rightShare: 42, topRightShare: null });
     expect(saysText(l, yesNo, EN)).toBe('58% chose No');
     expect(shareText(l, { l: '2 goals or fewer', r: '3 or more' }, EN)).toBe('58% 2 goals or fewer');

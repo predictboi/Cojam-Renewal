@@ -128,8 +128,33 @@ export function totals(db,user){
 }
 // Page by the last visible credit, including ties when a batch settles together.
 // Both the anchor and the following rows are scoped to the authenticated player.
-export function pointHistory(db,user,before){
+export function pointHistory(db,user,before,page,start){
   const size=10;
+  const invalid=()=>{throw Object.assign(Error('invalid_cursor'),{code:400})};
+  // Numbered pages keep the first credit as an inclusive boundary. A new
+  // award at the head won't shift older rows while jumping between pages.
+  if(page!==undefined){
+    if(before!==undefined||!Number.isSafeInteger(page)||page<1||!Number.isSafeInteger(page*size))invalid();
+    if(start===undefined&&page!==1)invalid();
+    if(start!==undefined&&(typeof start!=='string'||!start||start.length>512))invalid();
+    const top=start===undefined
+      ?db.prepare('SELECT id,at FROM credits WHERE player=? ORDER BY at DESC,id LIMIT 1').get(user)
+      :db.prepare('SELECT id,at FROM credits WHERE player=? AND id=?').get(user,start);
+    if(!top){
+      if(start!==undefined)invalid();
+      return {entries:[],start:null,pages:0};
+    }
+    const from='FROM credits WHERE player=? AND at<=? AND (at<? OR id>=?)';
+    const args=[user,top.at,top.at,top.id];
+    const count=db.prepare('SELECT count(*) n '+from).get(...args).n;
+    const pages=Math.ceil(count/size);
+    if(page>pages)invalid();
+    const entries=db.prepare('SELECT id,at,amount '+from+' ORDER BY at DESC,id LIMIT ? OFFSET ?')
+      .all(...args,size,(page-1)*size);
+    return {entries,start:top.id,pages};
+  }
+  if(start!==undefined)invalid();
+  // Older installed clients still use the exclusive "before" cursor.
   let rows;
   if(before===undefined){
     rows=db.prepare('SELECT id,at,amount FROM credits WHERE player=? ORDER BY at DESC,id LIMIT ?').all(user,size+1);

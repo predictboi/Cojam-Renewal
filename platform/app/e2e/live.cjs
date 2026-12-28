@@ -204,7 +204,7 @@ async function apiGet(p) { const r = await fetch(API + p, { headers: { 'x-dev-us
     /* ---------- staking: quote and stake; my stakes: withdraw the unlocked one ---------- */
     await step('staking', async () => {
       await pg.keyboard.press('Escape').catch(() => {});
-      await pg.goto(APP + '/staking'); await wait('#amt'); await sleep(1000);
+      await pg.goto(APP + '/staking'); await pg.locator('.plan-card[data-d="90"]').click(); await wait('#amt'); await sleep(1000);
       await pg.fill('#amt', '500'); await sleep(1200);
       ok(lang + ' staking: GET /v1/staking/quote answered', log.some((l) => l.startsWith('GET /v1/staking/quote 200')), log.filter((l) => /quote/.test(l)).join(', '));
       await shot('staking-quote');

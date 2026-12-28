@@ -53,10 +53,10 @@ export default function Missions() {
           heading: tr('플래시 한 번 참여하기','Play Flash once','フラッシュに1回参加する','Chơi Flash 1 lần') };
       case 'insight':
         return { Badge: MessageSquareText, link: '/?mission=insight', go: tr('쓰기','Write','投稿','Viết'),
-          heading: tr('토론에 내 예측 이유 쓰기','Share your reasoning in a discussion','予想の理由を投稿する','Chia sẻ lý do bạn chọn đáp án') };
+          heading: tr('토론에 예측한 이유 쓰기','Share your reasoning in a discussion','予想の理由を投稿する','Chia sẻ lý do bạn chọn đáp án') };
       case 'invite':
         return { Badge: UserPlus, link: '/invite?from=missions', go: tr('초대','Invite','招待','Mời'),
-          heading: tr('친구가 내 코드로 가입하면 완료','Get a friend to join with your code','友だちが招待コードで登録する','Bạn bè đăng ký bằng mã mời') };
+          heading: tr('친구가 내 초대 코드로 가입하기','Get a friend to join with your code','友だちが招待コードで登録する','Bạn bè đăng ký bằng mã mời') };
       case 'briefing':
         return { Badge: Sparkles, link: '/insights', go: view,
           heading: tr('AI 브리핑 읽기','Read the AI briefing','AIの分析を読む','Đọc bản tin AI') };
@@ -116,15 +116,15 @@ export default function Missions() {
         {QA_ROUND && !held && period==='day'&&<a className="ms-ref" href="/invite?from=missions">
           <span>{tr('친구가 5문제를 풀 때마다','For every 5 picks a friend makes','友だちが5問答えるごとに','Mỗi khi một người bạn trả lời đủ 5 câu')}</span>
           <b>+1P</b>
-          <small>{tr('나도 오늘의 예측 5문제를 모두 풀면 30일간 하루 최대 10P','Finish all 5 daily questions to earn up to 10P a day for 30 days.','自分も5問に答えた日が対象。30日間、1日最大10P','Bạn cũng cần trả lời đủ 5 câu hôm nay. Tối đa 10P/ngày trong 30 ngày.')}</small>
+          <small>{tr('나도 5문제를 모두 푼 날에만 받아요. 30일간 하루 최대 10P','Finish all 5 daily questions to earn up to 10P a day for 30 days.','自分も5問に答えた日が対象。30日間、1日最大10P','Bạn cũng cần trả lời đủ 5 câu hôm nay. Tối đa 10P/ngày trong 30 ngày.')}</small>
         </a>}
-        <p>{QA_ROUND&&period==='day'?tr('매일 자정에 미션이 바뀌어요. 오늘의 예측 5문제를 모두 맞히면 +100P를 받아요.','Missions reset at midnight KST. Get all 5 daily picks right for an extra 100P.','毎日0時更新 · デイリー全5問的中で+100P','Đoán đúng cả 5 câu hôm nay được thêm 100P. Nhiệm vụ mới bắt đầu lúc 0 giờ (giờ Hàn Quốc).'):
-          QA_ROUND&&period==='week'?tr('이번 주 보너스는 일요일이 끝나기 전에 받아 주세요.','Claim your weekly bonus before 00:00 KST on Monday.','月曜0時までにお受け取りください。','Nhận thưởng trước 0 giờ thứ Hai theo giờ Hàn Quốc.'):
+        <p>{QA_ROUND&&period==='day'?tr('미션은 매일 자정에 바뀌어요. 오늘의 예측 5문제를 모두 맞히면 100P를 받아요.','Missions reset at midnight KST. Get all 5 daily picks right for an extra 100P.','毎日0時更新 · デイリー全5問的中で+100P','Đoán đúng cả 5 câu hôm nay được thêm 100P. Nhiệm vụ mới bắt đầu lúc 0 giờ (giờ Hàn Quốc).'):
+          QA_ROUND&&period==='week'?tr('이번 주 보너스는 일요일까지 받아 주세요.','Claim your weekly bonus before 00:00 KST on Monday.','月曜0時までにお受け取りください。','Nhận thưởng trước 0 giờ thứ Hai theo giờ Hàn Quốc.'):
           period==='day'?tr('매일 오전 9시 갱신 · 5문제 모두 적중 시 +100P','Resets at 09:00 KST · Get all five right for +100P.','毎朝9時に更新 · 全5問的中で+100P','Đặt lại lúc 9 giờ KST mỗi ngày · Đúng cả 5 câu được +100P'):
           period==='week'?tr('매주 월요일 오전 9시까지 보너스를 받아 주세요.','Claim weekly bonuses before Monday at 09:00 KST.','週間ボーナスは月曜の午前9時までにお受け取りください。','Nhận thưởng tuần trước 9 giờ KST thứ Hai.'):
           tr('연속 참여 기록이 끊기기 전에 보너스를 받아 주세요.','Claim your bonuses before your streak ends.','連続記録が途切れる前に、達成したボーナスをお受け取りください。','Nhận thưởng cho các mốc đã đạt trước khi chuỗi ngày bị gián đoạn.')}</p>
         <p>{tr('미션 보너스는 별도 적립되며 CT로 바꿀 수 없어요.','Mission bonuses are tracked separately and can’t be converted to CT.','ミッションボーナスは別に貯まり、CTには交換できません。','Điểm thưởng nhiệm vụ được tính riêng và không thể đổi sang CT.')}</p>
-        {held && <p role="status">{tr('계정이 보류되어 보너스를 받을 수 없어요.','Claims are unavailable while your account is on hold.','アカウントが保留中のため、ボーナスを受け取れません。','Bạn không thể nhận thưởng khi tài khoản đang bị tạm giữ.')}</p>}
+        {held && <p role="status">{tr('계정 이용이 제한돼 있어 보너스를 받을 수 없어요.','Claims are unavailable while your account is on hold.','アカウントが保留中のため、ボーナスを受け取れません。','Bạn không thể nhận thưởng khi tài khoản đang bị tạm giữ.')}</p>}
       </section>
     </>}
   </Shell>;

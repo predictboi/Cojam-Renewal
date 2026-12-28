@@ -1,0 +1,91 @@
+/* Whitespace within a group, a single inset separator between groups. */
+.app,.sheet{--inset-line:linear-gradient(#edf1f7,#edf1f7)}
+.app :is(.sec+.sec,.sec-rule,.msec+.msec,.in-list details,.in-chart,.ex-thread,.ex-comment,.cs15-caption,.se-yield,.or-verdict dl,.earn section,.mx-board .mx-ticket,.flash-dialog details,.passkey-item),
+.app .pg>.ex-journal,.sheet .rows>div+div{
+  border-top:0;background-image:var(--inset-line);background-position:50% 0;background-size:calc(100% - 32px) 1px;background-repeat:no-repeat
+}
+.app :is(.rrow,.fm-record,.se-history>div,.ops tr:not(:last-child) td){
+  border-bottom:0;background-image:var(--inset-line);background-position:50% 100%;background-size:calc(100% - 32px) 1px;background-repeat:no-repeat
+}
+.app :is(.stat,.tri>div,.facts3>div,.fm-win>div+div,.se-comparison>div+div){border-inline-start:0}
+.app :is(.rows>div,.wrow,.help,.se-balances,.list,.mclosed,.stats--3 .stat),.sheet .rows>div{border-block:0}
+.app .help{padding-inline:12px;background:#f3f6fb;border-radius:14px}
+.app .se-balances+.msec,.app .msec+.msec:has(>.rows:first-child),.app .mstake,.app .stk-sum,.app .fm-order .fm-adjust{background-image:none}
+.app .pg>.ex-journal{margin-top:8px;padding-top:4px}
+.app :is(.fm-dock.pin,.pin--act,.invite-tray){border-top-color:transparent;box-shadow:0 -5px 18px #17284b08}
+.app .pin.pin--undo{border-top-color:transparent}
+
+/* Term catalogue and the subsequent application share the same plan label. */
+.app:is(.plan-shop,.plan-holdings) #main{background:linear-gradient(var(--paper) 60px,#f4f6fa 60px)}
+.app:is(.plan-shop,.plan-holdings) .pg{gap:16px;padding-top:0}
+.app:is(.plan-shop,.plan-holdings) #sw{margin-inline:calc(-1 * var(--gutter));padding-inline:var(--gutter);background:var(--paper);box-shadow:none}
+.stake-plans{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.plan-balance,.plan-chosen,.plan-apr,.plan-name{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.plan-balance{font-size:14px;color:var(--ink-2);flex-wrap:wrap;padding:4px}
+.plan-balance strong{font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums}
+.plan-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;padding:18px;background:white;border-radius:20px;text-decoration:none;color:var(--ink);box-shadow:0 3px 8px #17284b05,0 1px 2px #17284b04}
+.plan-name{justify-content:flex-start;gap:10px;font-size:19px;letter-spacing:-.03em;line-height:1.2;flex-wrap:wrap}
+.plan-name img{flex:none}
+.plan-name b span{margin-left:3px}
+.plan-card small,.stake-plans p{color:var(--ink-2);font-size:13px;line-height:1.55}
+.plan-card>small{padding-inline-start:46px}
+.plan-rate{grid-column:2;grid-row:1/3;text-align:right}
+.plan-rate strong{display:block;color:var(--accent);font-size:clamp(20px,6.3vw,26px);letter-spacing:-.04em;line-height:1.25}
+.stake-plans p{padding:2px 5px;text-wrap:pretty}
+.plan-chosen{padding-block:6px}
+.plan-chosen button{border:0;border-radius:14px;background:var(--paper-2);padding:0 14px;min-height:44px;color:var(--accent);font-size:14px;font-weight:750}
+.app.plan-detail .plan-apr{font-size:14px;color:var(--ink-2)}
+.plan-apr b{color:var(--ink);font-size:17px}
+.app.plan-detail .stk-sum{background:#f2f6fd;padding:18px;border:0;gap:12px}
+.app #total .stats{gap:18px;padding-top:6px}
+.app #total .stat{padding:0;display:flex;flex-direction:column-reverse;gap:5px}
+.app #total .stat:last-child b{color:var(--accent)}
+.app #total .stat b{white-space:normal;overflow-wrap:anywhere}
+.app.plan-holdings .mstake{background:white;border:0;padding:16px;gap:12px;box-shadow:0 2px 8px #17284b05}
+.app .mstake .mstake-acts .btn:not(.btn-primary){background:var(--paper-2)}
+.app .mstake .tags .tag{border:0;background:transparent;padding:0}
+@media(prefers-reduced-motion:no-preference){
+  .plan-card{transition:transform var(--ax-select,240ms ease-out),box-shadow .2s}
+  .plan-card:active{transform:scale(.98);box-shadow:0 0 0 1px var(--accent)}
+}
+@media(hover:hover){.plan-card:hover{box-shadow:0 0 0 1px #b2c9f7,0 5px 12px #17439e09}}
+@media(max-width:365px){
+  .plan-name{font-size:16px;gap:6px}
+  .plan-name img{width:30px;height:30px}
+  .plan-card{padding:14px 12px;gap:5px 6px}
+  .plan-card>small{padding-inline-start:36px}
+  .plan-card small{font-size:12px}
+}
+@media(max-height:645px){
+  .plan-card{padding-block:11px}
+  .stake-plans{gap:8px}
+  .app.plan-detail .pg{gap:12px}
+  .app.plan-detail .stk-sum{padding:12px}
+}
+
+.app .fact-sep{height:3px;width:3px;border-radius:50%;background:#90a0bc}
+.app .mstake .mbar{height:4px;border-radius:4px;background:var(--paper-2);overflow:hidden}
+.app .mstake .mbar i{border-radius:inherit;background:var(--accent)}
+.app .mstake .fact{row-gap:3px}
+.app .tb{border-top:0;box-shadow:0 -4px 18px #1e38610a}
+.sheet .sheet-acts button[data-tx=confirm]{border:0;box-shadow:none;background:var(--ink);color:white;border-radius:15px}
+.sheet .sheet-acts button[data-tx=cancel]{text-decoration:none;color:var(--ink-2)}
+@media(max-height:680px){
+  .app.plan-holdings .pg{gap:10px}
+  .app.plan-holdings .mstake{gap:8px;padding:12px}
+}
+
+.app #total .stat small{font-size:.62em;font-weight:650;white-space:nowrap}
+
+/* Preserve the native picker. Only the visible indicator is drawn here. */
+:is(.app.oracle15 .or-field,.cs15-day,.in-hero,.ops-analytics .analytics-tools,.ops-members,.consent) select{
+  -webkit-appearance:none;appearance:none;
+  padding-inline:14px 44px;min-width:0;max-width:100%;text-overflow:ellipsis;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23465975' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position:right 14px center;background-repeat:no-repeat;background-size:18px
+}
+@media(forced-colors:active){
+  :is(.app.oracle15 .or-field,.cs15-day,.in-hero,.ops-analytics .analytics-tools,.ops-members,.consent) select{
+    appearance:auto;background-image:none;padding-inline-end:14px
+  }
+}

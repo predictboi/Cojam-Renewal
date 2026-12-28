@@ -88,8 +88,8 @@ function Review({id, storage, row}:{id:string; storage:string; row?:Parameters<t
   const evidence = r.evidence.map(safeLink).filter(x => x !== null);
   const sources = r.sources.map(safeLink).filter(x => x !== null).filter(x => !evidence.some(e => e.url === x.url));
   const ticket = r.appeal;
-  const reasons = {source:t('출처·데이터 오류','Source or data error','出典・データの誤り','Lỗi nguồn hoặc dữ liệu'),
-    rule:t('판정 기준 적용 오류','Rule applied incorrectly','判定基準の適用ミス','Áp dụng sai quy tắc'),other:t('기타','Other','その他','Khác')};
+  const reasons = {source:t('출처나 데이터가 잘못됐어요','Source or data error','出典・データの誤り','Lỗi nguồn hoặc dữ liệu'),
+    rule:t('판정 기준을 잘못 적용했어요','Rule applied incorrectly','判定基準の適用ミス','Áp dụng sai quy tắc'),other:t('기타','Other','その他','Khác')};
   const stages = [
     [t('예측 제출','Prediction submitted','予想を送信','Đã gửi dự đoán'),r.predictedAt],
     [t('참여 마감','Entries close','受付終了','Đóng dự đoán'),r.closesAt],
@@ -126,7 +126,7 @@ function Review({id, storage, row}:{id:string; storage:string; row?:Parameters<t
     {r.outcome !== null && <section className="or-block">
       {ticket ? <div className="or-ticket" role="status">
         <h2>{ticket.status === 'closed' ? t('검토 완료','Review complete','審査完了','Đã xem xét') : ticket.status === 'reviewing' ? t('검토 중','Under review','審査中','Đang xem xét') :
-          CONFIG.mockApi ? t('기기에 저장했어요','Saved on this device','端末に保存しました','Đã lưu trên thiết bị này') : t('이의 신청 접수 완료','Appeal received','異議申立てを受け付けました','Đã nhận khiếu nại')}</h2>
+          CONFIG.mockApi ? t('이 기기에 저장했어요','Saved on this device','端末に保存しました','Đã lưu trên thiết bị này') : t('이의 신청 접수 완료','Appeal received','異議申立てを受け付けました','Đã nhận khiếu nại')}</h2>
         <small>{reasons[ticket.reason]} · {time(ticket.createdAt)} KST</small>
         <p>{ticket.detail}</p>{ticket.reply && <><strong>{t('운영자 답변','Reviewer reply','運営からの回答','Phản hồi của người xét duyệt')}</strong><p>{ticket.reply}</p></>}
       </div> : !open ? <button className="or-action" onClick={()=>setOpen(true)}>{t('판정에 이의 신청하기','Appeal this decision','判定に異議を申し立てる','Khiếu nại kết quả')}</button>
@@ -138,14 +138,14 @@ function Review({id, storage, row}:{id:string; storage:string; row?:Parameters<t
         </label>
         <label className="or-field">{t('검토할 내용','Details','内容','Chi tiết')} · {t('10~500자','10–500 characters','10～500文字','10–500 ký tự')}
           <textarea required rows={4} value={detail} maxLength={500} onChange={e=>setDetail(e.target.value)}
-            placeholder={t('개인정보를 제외하고 근거와 출처를 적어 주세요.','Include your evidence and source. Leave out personal information.','個人情報を含めずに根拠と出典をご記入ください。','Nêu bằng chứng và nguồn tham khảo. Không ghi thông tin cá nhân.')}/>
+            placeholder={t('근거와 출처를 적어 주세요. 개인정보는 빼 주세요.','Include your evidence and source. Leave out personal information.','個人情報を含めずに根拠と出典をご記入ください。','Nêu bằng chứng và nguồn tham khảo. Không ghi thông tin cá nhân.')}/>
         </label>
         {send.isError && <p role="alert">{t('저장하지 못했어요. 다시 시도해 주세요.','Couldn’t save. Try again.','保存できませんでした。もう一度お試しください。','Không thể lưu. Vui lòng thử lại.')}</p>}
         <button className="or-action primary" disabled={send.isPending || Array.from(detail.trim()).length < 10}>{send.isPending ? t('저장 중…','Saving…','保存中…','Đang lưu…') :
           CONFIG.mockApi ? t('이 기기에 저장','Save on device','端末に保存','Lưu trên thiết bị') : t('이의 신청 제출','Submit appeal','送信する','Gửi khiếu nại')}</button>
         <button className="or-action" type="button" disabled={send.isPending} onClick={()=>setOpen(false)}>{t('취소','Cancel','キャンセル','Hủy')}</button>
       </form>}
-      {CONFIG.mockApi && <small>{t('체험용 기록은 이 기기에만 저장되며 운영자에게 전송되지 않아요.','Demo appeals stay on this device. They are not sent for review.','体験版の申立てはこの端末にのみ保存され、運営には送信されません。','Khiếu nại trong bản dùng thử chỉ được lưu trên thiết bị này và không được gửi đi xét duyệt.')}</small>}
+      {CONFIG.mockApi && <small>{t('체험 모드에서는 이의 신청 내용이 이 기기에만 저장돼요. 운영자에게는 전달되지 않아요.','Demo appeals stay on this device. They are not sent for review.','体験版の申立てはこの端末にのみ保存され、運営には送信されません。','Khiếu nại trong bản dùng thử chỉ được lưu trên thiết bị này và không được gửi đi xét duyệt.')}</small>}
     </section>}
   </div>;
 }

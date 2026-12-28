@@ -135,7 +135,7 @@ export function interact(db,rounds,user,input,now=Date.now()){
   if(action==='balance')return {...statement(db,user,round,now),operator:!!role(user),dailyOpen:v.play&&v.daily&&participationAllowed(db,user,now),referral:referralSummary(db,user,now),
     enabled:!!db.prepare('SELECT enabled FROM notices WHERE player=?').get(user)?.enabled,
     newest:db.prepare('SELECT max(published) AS at FROM questions WHERE closes>?').get(now).at};
-  if(action==='pointHistory')return pointHistory(db,user,input.before);
+  if(action==='pointHistory')return pointHistory(db,user,input.before,input.page,input.start);
   if(action==='history'){
     return db.prepare(`SELECT q.id,q.market,q.answer,q.due,q.evidence,p.choice,p.reward,c.amount
       FROM picks p JOIN questions q ON q.id=p.id LEFT JOIN credits c ON c.id=p.id AND c.player=p.player
