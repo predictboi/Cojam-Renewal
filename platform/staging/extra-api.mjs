@@ -12,7 +12,7 @@ import {earn,earnQuote} from './earn.mjs';
 import {invitation,missions,referralSummary,recordParticipation} from './activity.mjs';
 // A guest can never access a Privy ledger, even if a request supplies an address.
 import {identify,authentication} from './privy.mjs';
-import {statement,recordDaily,convert,totals} from './ledger.mjs';
+import {statement,pointHistory,recordDaily,convert,totals} from './ledger.mjs';
 import {createHash} from 'node:crypto';
 import {atomic,dayKey,dailyKey,status} from './extra-engine.mjs';
 import {D,H} from './topics.mjs';
@@ -135,6 +135,7 @@ export function interact(db,rounds,user,input,now=Date.now()){
   if(action==='balance')return {...statement(db,user,round,now),operator:!!role(user),dailyOpen:v.play&&v.daily&&participationAllowed(db,user,now),referral:referralSummary(db,user,now),
     enabled:!!db.prepare('SELECT enabled FROM notices WHERE player=?').get(user)?.enabled,
     newest:db.prepare('SELECT max(published) AS at FROM questions WHERE closes>?').get(now).at};
+  if(action==='pointHistory')return pointHistory(db,user,input.before);
   if(action==='history'){
     return db.prepare(`SELECT q.id,q.market,q.answer,q.due,q.evidence,p.choice,p.reward,c.amount
       FROM picks p JOIN questions q ON q.id=p.id LEFT JOIN credits c ON c.id=p.id AND c.player=p.player

@@ -126,6 +126,24 @@ export function totals(db,user){
     coalesce(sum(CASE WHEN amount<0 AND id LIKE 'convert/%' THEN -amount ELSE 0 END),0) converted,
     count(*) revision FROM credits WHERE player=?`).get(user);
 }
+// Page by the last visible credit, including ties when a batch settles together.
+// Both the anchor and the following rows are scoped to the authenticated player.
+export function pointHistory(db,user,before){
+  const size=10;
+  let rows;
+  if(before===undefined){
+    rows=db.prepare('SELECT id,at,amount FROM credits WHERE player=? ORDER BY at DESC,id LIMIT ?').all(user,size+1);
+  }else{
+    if(typeof before!=='string'||!before||before.length>512)throw Object.assign(Error('invalid_cursor'),{code:400});
+    const anchor=db.prepare('SELECT at FROM credits WHERE player=? AND id=?').get(user,before);
+    if(!anchor)throw Object.assign(Error('unknown_cursor'),{code:400});
+    rows=db.prepare(`SELECT id,at,amount FROM credits
+      WHERE player=? AND at<=? AND (at<? OR id>?)
+      ORDER BY at DESC,id LIMIT ?`).all(user,anchor.at,anchor.at,before,size+1);
+  }
+  return {entries:rows.slice(0,size),next:rows.length>size?rows[size-1].id:null};
+}
+
 export function statement(db,user,round,now){
   const entries=db.prepare('SELECT id,at,amount FROM credits WHERE player=? ORDER BY at DESC,id LIMIT 50').all(user);
   const start=Math.floor((now+32400000)/86400000)*86400000-32400000;
