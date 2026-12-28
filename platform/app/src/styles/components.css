@@ -698,9 +698,12 @@ button.pin:focus-visible { outline-color: var(--on-ink); outline-offset: -4px; }
 .sheet-state { display: grid; justify-items: center; gap: var(--s-8); padding-top: var(--s-8); text-align: center; }
 .sheet-ic { display: grid; place-items: center; width: 56px; height: 56px; border: var(--edge); }
 .sheet-ic.is-bad { border-color: var(--down); color: var(--down); }
-.sheet-done { display: flex; align-items: center; justify-content: center; gap: var(--s-12); }
+/* fitAmounts reads the intrinsic size immediately, even with reduced motion. */
+.sheet-done-fig, .se-wallet #available strong, #total .fig, .mstake-top .fig { transition-property: none; }
+.sheet-state--ok { grid-template-columns: minmax(0, 1fr); }
+.sheet-done { width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s-12); }
 .sheet-done-ck { display: grid; place-items: center; width: 44px; height: 44px; background: var(--ink); color: var(--on-ink); }
-.sheet-done-fig { color: var(--accent); font-family: var(--font-display); font-weight: var(--fw-fig); font-size: var(--fs-44); line-height: 1; letter-spacing: var(--track-fig); }
+.sheet-done-fig { flex: none; color: var(--accent); font-family: var(--font-display); font-weight: var(--fw-fig); font-size: var(--fs-44); line-height: 1; letter-spacing: var(--track-fig); }
 .sheet-done-fig small { margin-left: 0.2em; font-family: var(--font-text); font-size: 0.4em; font-weight: var(--fw-bold); letter-spacing: 0; }
 .txsteps { display: grid; border-top: var(--hair); }
 .txsteps li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: var(--s-10); padding: var(--s-10) 0; border-bottom: var(--hair); font-size: var(--fs-14); }

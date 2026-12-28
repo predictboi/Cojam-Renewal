@@ -10,14 +10,18 @@ const TZ = 'Asia/Seoul';
 export function setKrwPerCt(v: number) { if (v > 0) krwPerCt = v; }
 
 const numberLocale = () => currentLang() === 'vi' ? 'vi-VN' : 'en-US';
+// Round CT for display only. Editable fields and transaction payloads keep their precision.
+const ctAmount = (n: number) => Number(n).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const F = {
   int: (n: number) => Math.round(n).toLocaleString(numberLocale()),
   pts: (n: number) => F.int(n) + 'P',
   dec: (n: number, d?: number) => Number(n).toLocaleString(numberLocale(), { maximumFractionDigits: d === undefined ? 4 : d }),
-  ct: (n: number, d?: number) => F.dec(n, d) + ' CT',
+  ctAmount,
+  ct: (n: number) => ctAmount(n) + ' CT',
+  // A manually entered transfer must still disclose all digits before signing.
+  ctReview: (n: number) => Number(n).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 }),
   kaia: (n: number) => F.dec(n, 4) + ' KAIA',
-  fix4: (n: number) => Number(n).toLocaleString(numberLocale(), { minimumFractionDigits: 4, maximumFractionDigits: 4 }),
-  prize: (n: number) => Number(n).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  prize: ctAmount,
   krw: (ct: number) => t('common.krw', { krw: F.int(ct * krwPerCt) }),
   /* Every date and clock time is Korean time (the daily set runs 09:00 to 09:00 KST), one rule on every screen: English
      writes the clock as 21:40 with "KST" after it, Korean writes 오후 9시 40분 (Korean time is the reader's own). */
@@ -25,10 +29,6 @@ export const F = {
     const day = new Intl.DateTimeFormat(currentLang(), { month: 'short', day: 'numeric', timeZone: TZ }).format(d);
     return withTime ? day + (currentLang() === 'ko' ? ' ' : ', ') + F.time(d) : day;
   },
-  // Label the seven prediction days, ending with Sunday's opening date (not Monday's cutoff).
-  rankingWeek: (weekId: number): string =>
-    F.date(weekStart(weekId) * 1000) + ' – ' + F.date((weekEnd(weekId) - 86400) * 1000),
-  dateLong: (d: Date | number) => new Intl.DateTimeFormat(currentLang(), { year: 'numeric', month: 'short', day: 'numeric', timeZone: TZ }).format(d),
   // Vault snapshots are grouped by UTC day, personal earnings by Korean day.
   chartDate: (at: number, zone: 'UTC' | 'KST', monthly = false) => {
     const iso = new Date(at + (zone === 'KST' ? 9 * 3600000 : 0)).toISOString();
@@ -36,6 +36,10 @@ export const F = {
     if (currentLang() === 'vi') return monthly ? month+'/'+year : day+'/'+month;
     return monthly ? year+'/'+month : month+'/'+day;
   },
+  // Label the seven prediction days, ending with Sunday's opening date (not Monday's cutoff).
+  rankingWeek: (weekId: number): string =>
+    F.date(weekStart(weekId) * 1000) + ' – ' + F.date((weekEnd(weekId) - 86400) * 1000),
+  dateLong: (d: Date | number) => new Intl.DateTimeFormat(currentLang(), { year: 'numeric', month: 'short', day: 'numeric', timeZone: TZ }).format(d),
   weekday: (d: Date | number) => new Intl.DateTimeFormat(currentLang(), { weekday: 'short', month: 'short', day: 'numeric', timeZone: TZ }).format(d),
   /** the day of the week and the clock: "Sat 07:00 KST", "토 오전 7시" */
   dayTime: (d: Date | number) => new Intl.DateTimeFormat(currentLang(), { weekday: 'short', timeZone: TZ }).format(d) + ' ' + F.time(d),

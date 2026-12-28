@@ -13,7 +13,7 @@ export function WalletAssets({ct,offline}:{ct:number;offline:boolean}){
     const saved=localStorage.getItem(storage);
     return saved==='USDT'||saved==='JPYC'?saved:'CT';
   });
-  const balance=(a:Asset)=>a==='CT'?F.dec(ct):!data?'—':qty(a==='USDT'?data.usdt:data.jpyc,a);
+  const balance=(a:Asset)=>a==='CT'?F.ctAmount(ct):!data?'—':qty(a==='USDT'?data.usdt:data.jpyc,a);
   const next=asset==='CT'?'USDT':asset==='USDT'?'JPYC':'CT';
   const choose=()=>{
     select(next);

@@ -81,7 +81,7 @@ function enhance(root: ParentNode) {
     const x = el as HTMLElement & { _tk?: number };
     if (x._tk || hooks.offline()) return;
     const p = el.getAttribute('data-tick')!.split('|'), v = +p[0], rate = +p[1], t0 = Date.now(), cap = p[2] ? +p[2] : Infinity;
-    const put = () => { el.innerHTML = Number(Math.min(cap, v + (rate * (Date.now() - t0)) / 1000)).toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 }).replace(/\d/g, '<i class="dg">$&</i>'); };
+    const put = () => { el.innerHTML = F.ctAmount(Math.min(cap, v + (rate * (Date.now() - t0)) / 1000)).replace(/\d/g, '<i class="dg">$&</i>'); };
     put();
     x._tk = window.setInterval(() => { if (!el.isConnected) { clearInterval(x._tk); return; } put(); }, reduceMotion() ? 10000 : 1000);
   });
@@ -106,8 +106,22 @@ export function fitChoices(root: ParentNode = document) {
     while (over() && size > 12) { size -= 1; bs.forEach((b) => { b.style.fontSize = size + 'px'; }); }
   });
 }
+// Let the stamp wrap first. Keep every digit and shrink only a figure that
+// still exceeds the entire row, accounting for the fixed-size wallet unit.
+const amountSelector = '.sheet-done-fig, .se-wallet #available strong, #total .fig, .mstake-top .fig';
+function fitAmounts() {
+  $$<HTMLElement>(amountSelector).forEach((figure) => {
+    figure.style.fontSize = '';
+    const width = figure.parentElement?.clientWidth;
+    const natural = figure.scrollWidth;
+    if (!width || natural <= width) return;
+    const size = parseFloat(getComputedStyle(figure).fontSize);
+    const unit = figure.querySelector('small')?.offsetWidth ?? 0;
+    figure.style.fontSize = Math.max(12, Math.floor(size * (width - unit - 2) / (natural - unit))) + 'px';
+  });
+}
 let fitRaf = 0;
-const runFit = () => { if (fitRaf) return; fitRaf = requestAnimationFrame(() => { fitRaf = 0; fitChoices(); }); };
+const runFit = () => { if (fitRaf) return; fitRaf = requestAnimationFrame(() => { fitRaf = 0; fitChoices(); fitAmounts(); }); };
 
 /* A figure never parts from its unit, in any language: the space between a number and a unit ("12,000 CT", "24 hours",
    "21:40 KST") and between 오전 or 오후 and the hour becomes a no break space. Korean and Japanese also keep a figure with
@@ -150,7 +164,11 @@ export function installBehaviours() {
   runFit(); window.addEventListener('resize', runFit); void document.fonts?.ready.then(runFit); document.fonts?.addEventListener?.('loadingdone', runFit);
   new MutationObserver((list) => {
     for (const m of list) {
-      if (m.type === 'characterData') { glue(m.target); continue; }
+      if (m.type === 'characterData') {
+        glue(m.target);
+        if (m.target.parentElement?.matches(amountSelector)) runFit();
+        continue;
+      }
       m.addedNodes.forEach((n) => { if (n.nodeType === 1) enhance(n as Element); glue(n); });
       if (m.addedNodes.length) runFit();
     }

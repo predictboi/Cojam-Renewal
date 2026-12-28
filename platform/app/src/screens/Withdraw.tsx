@@ -61,12 +61,12 @@ export default function Withdraw() {
   const valid = !!v && !e1 && !e2 && !p.empty && !noKaia && !blocked;
 
   const txCfg = (dest: string, n: number): TxCfg => {
-    const A = F.dec(n);
+    const A = F.ctReview(n);
     return {
       key: 'withdraw', label: t('x.chip', { a: A }),
-      review: { title: t('x.rv.h', { a: A }), rows: [[t('x.rv.to'), '<span class="addr-v" translate="no">' + F.groups(dest) + '</span>'], [t('x.amount'), F.ct(n), true], [t('x.fee'), t('x.fee.v', { f: fee })]], check: t('x.rv.check'), confirm: t('x.rv.h', { a: A }) },
+      review: { title: t('x.rv.h', { a: A }), rows: [[t('x.rv.to'), '<span class="addr-v" translate="no">' + F.groups(dest) + '</span>'], [t('x.amount'), A + ' CT', true], [t('x.fee'), t('x.fee.v', { f: F.dec(fee, 8) })]], check: t('x.rv.check'), confirm: t('x.rv.h', { a: A }) },
       // a finished withdrawal shows where it went and what is left
-      success: { stamp: 'pp.st.sent', title: t('x.ok', { a: A }), rows: [[t('x.rv.to'), '<span class="addr-v" translate="no">' + F.groups(dest) + '</span>'], [t('pp.balance'), F.ct(Math.round((bal - n) * 1e4) / 1e4)]] },
+      success: { stamp: 'pp.st.sent', fig: F.ct(n), title: t('x.ok', { a: F.ctAmount(n) }), rows: [[t('x.rv.to'), '<span class="addr-v" translate="no">' + F.groups(dest) + '</span>'], [t('pp.balance'), F.ct(Math.round((bal - n) * 1e4) / 1e4)]] },
       // Send the same validated quantity shown in review, including full-width input.
       exec: (pr) => actions.transferCt(getAddress(dest) as Address, String(n), pr),
       onSuccess: () => { setAmt(''); setTo(''); setTouched(false); },
@@ -95,14 +95,14 @@ export default function Withdraw() {
   const toDeposit = noKaia && !valid && !blocked;
   // the action mirrors what is wrong: the address, the KAIA for the fee, then the amount (as Staking does)
   const amtWhy = p.bad || (!p.empty && a <= 0) ? t('s.btn.nan') : (p.decimals || 0) > 4 ? t('s.btn.dec') : a > bal ? t('s.btn.bal') : t('s.btn.nan');
-  const label = e1 ? t('pp.x.fix') : noKaia ? t('x.fix.kaia') : e2 ? amtWhy : !p.empty && a ? (v ? t('x.btn', { a: F.dec(a) }) : t('x.e.empty').replace(/\.$/, '')) : t('x.btn.empty');
+  const label = e1 ? t('pp.x.fix') : noKaia ? t('x.fix.kaia') : e2 ? amtWhy : !p.empty && a ? (v ? t('x.btn', { a: F.ctReview(a) }) : t('x.e.empty').replace(/\.$/, '')) : t('x.btn.empty');
   const pin = (
     <div className="pin pin--act">
       <button type="button" className={'btn btn-primary btn-block' + (busy ? ' is-busy' : '')} id="go" disabled={(!valid && !toDeposit) || !!busy} onClick={() => { if (toDeposit) { nav('/deposit'); return; } if (valid) void runTx(txCfg(v, a)); }}>
         {busy ? <><span className="spin" /><span>{busy}</span></> : <span>{label}</span>}
       </button>
       {/* too little KAIA: the reason sits with the one way out, in view at every height */}
-      {noKaia && <p className="pin-note is-bad" id="kaia-why" role="alert">{t('x.e.kaia', { f: fee, k: F.dec(kaia) })}</p>}
+      {noKaia && <p className="pin-note is-bad" id="kaia-why" role="alert">{t('x.e.kaia', { f: F.dec(fee, 8), k: F.dec(kaia) })}</p>}
     </div>
   );
   return (
@@ -123,9 +123,9 @@ export default function Withdraw() {
             <div className={'field-msg field-msg--stack' + (e1 ? ' is-error' : '')} id="to-msg" aria-live="polite" dangerouslySetInnerHTML={{ __html: toMsg }} />
           </div>
           <AmountField id="amt" label={t('x.amount')} unit="CT" value={amt} onChange={setAmt} disabled={blocked} error={!!e2}
-            side={loading ? skel('110px', '12px') : t('x.avail', { c: '<b>' + F.dec(bal) + '</b>' })} msgHtml={e2 ? '<span>' + e2 + '</span>' + fix : ''} onMax={() => setAmt(F.dec(bal))} />
+            side={loading ? skel('110px', '12px') : t('x.avail', { c: '<b>' + F.ctAmount(bal) + '</b>' })} msgHtml={e2 ? '<span>' + e2 + '</span>' + fix : ''} onMax={() => setAmt(F.dec(bal))} />
         </section>
-        <Html as="section" className="msec" html={rows([[t('x.kaia') + qbtn('withdraw', t('x.fee')), noKaia ? '<span class="is-bad">' + F.kaia(kaia) + '</span>' : F.kaia(kaia)], [t('x.fee'), t('x.fee.v', { f: fee }) + '<small><b>' + t('pp.youpay') + '</b></small>'], [t('dp.net'), t('dp.net.v')]])} />
+        <Html as="section" className="msec" html={rows([[t('x.kaia') + qbtn('withdraw', t('x.fee')), noKaia ? '<span class="is-bad">' + F.kaia(kaia) + '</span>' : F.kaia(kaia)], [t('x.fee'), t('x.fee.v', { f: F.dec(fee, 8) }) + '<small><b>' + t('pp.youpay') + '</b></small>'], [t('dp.net'), t('dp.net.v')]])} />
 
       </>
     </Shell>

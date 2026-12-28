@@ -49,12 +49,12 @@ export default function Convert() {
   const valid = !err && !p.empty && !blocked;
   const n = valid ? v / rate : 0;
   // the result rolls to its new value and retargets while typing; a zero drops to plain grey text
-  const getHtml = useRoll(n, (x) => (Math.round(x) ? F.dec(Math.round(x)) + '<small>CT</small>' : '<span class="is-zero">0 CT</span>'));
+  const getHtml = useRoll(n, (x) => (Math.round(x) ? F.ctAmount(Math.round(x)) + '<small>CT</small>' : '<span class="is-zero">' + F.ct(0) + '</span>'));
 
   const txCfg = (pts: number): TxCfg => ({
     key: 'convert', label: t('c.chip', { p: F.int(pts) }),
-    review: { title: t('c.btn', { p: F.int(pts), n: pts / rate }), rows: [[t('pp.points'), F.pts(pts)], [t('c.get'), F.ct(pts / rate), true], [t('c.ok.left'), F.pts(bal - pts)]], note: t('pp.c.final'), confirm: t('c.btn', { p: F.int(pts), n: pts / rate }) },
-    success: { stamp: 'pp.st.conv', title: t('c.ok.h', { p: F.int(pts), n: pts / rate }), rows: [[t('c.ok.left'), F.pts(bal - pts)], [t('c.ok.ct'), F.ct((d?.ct || 0) + pts / rate)]] },
+    review: { title: t('c.btn', { p: F.int(pts), n: F.ctAmount(pts / rate) }), rows: [[t('pp.points'), F.pts(pts)], [t('c.get'), F.ct(pts / rate), true], [t('c.ok.left'), F.pts(bal - pts)]], note: t('pp.c.final'), confirm: t('c.btn', { p: F.int(pts), n: F.ctAmount(pts / rate) }) },
+    success: { stamp: 'pp.st.conv', fig: F.ct(pts / rate), title: t('c.ok.h', { p: F.int(pts), n: F.ctAmount(pts / rate) }), rows: [[t('c.ok.left'), F.pts(bal - pts)], [t('c.ok.ct'), F.ct((d?.ct || 0) + pts / rate)]] },
     exec: (pr) => actions.convert(pts, pr),
     onSuccess: () => setVal(''),
     // after a conversion the form is cleared and the wallet opens
@@ -96,7 +96,7 @@ export default function Convert() {
             <div><dt>{t('c.rate')}</dt><dd>{F.int(rate)}P = 1 CT</dd></div>
             {/* on hold converting is off, so there is no fee to state */}
             {!held && <div><dt>{t('c.fee')}</dt><dd>{t('pp.none')}</dd></div>}
-            <div><dt>{t('pp.lefttoday')}</dt><dd>{F.dec(capLeft)} CT</dd></div>
+            <div><dt>{t('pp.lefttoday')}</dt><dd>{F.ctAmount(capLeft)} CT</dd></div>
           </dl>
         </section>
       </>

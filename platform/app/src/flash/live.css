@@ -95,6 +95,13 @@
   .fm-quote .fm-instrument{font-size:12px;gap:4px}
   .fm-quote .fm-price{gap:4px}
 }
+@media(max-height:590px){
+  .app .flash-body{row-gap:4px}
+  .app .fm-quote{padding-block:6px}
+  .fm-quote .flash-chart{height:clamp(78px,100dvh - 462px,98px)}
+  .flash-body>.fm-order{margin-top:0;padding-top:0}
+  .flash-body>.fm-order .fm-win strong{font-size:18px}
+}
 .fm-source,.fm-hint,.fm-record small,.flash-dialog details>p{color:var(--flash-muted);font-size:12px;line-height:1.55}
 .fm-source{gap:10px;margin-top:3px}
 .fm-source span:last-child{color:var(--lime);font-weight:800}

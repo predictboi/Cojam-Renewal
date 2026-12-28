@@ -5,11 +5,11 @@
 .app.is-wallet .se-wallet{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;justify-items:stretch}
 .app.is-wallet .se-wallet>.btn{width:100%;min-height:48px;border:0;border-radius:15px;background:var(--ink);color:white;box-shadow:none}
 .app.is-wallet .se-wallet>.btn:disabled{opacity:.6}
-.se-wallet #available{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:5px;text-align:center;min-width:0;padding:6px 0 0}
+.se-wallet #available{--balance-size:clamp(32px,10.5vw,44px);display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:5px;text-align:center;min-width:0;padding:6px 0 0}
 .se-wallet #available span{display:inline-flex;gap:6px;align-items:center;color:var(--ink-2);font-weight:700;font-size:14px}
 .se-wallet #available svg{color:var(--accent)}
 .se-wallet #available>small{grid-row:3;font-size:14px;color:var(--ink-2)}
-.se-wallet #available strong{max-width:100%;grid-row:2;font:900 clamp(32px,10vw,42px)/1.12 var(--font-display);letter-spacing:-.045em;overflow-wrap:anywhere}
+.se-wallet #available strong{grid-row:2;width:max-content;min-height:calc(var(--balance-size)*1.12);align-content:center;font:900 var(--balance-size)/1.12 var(--font-display);letter-spacing:-.05em;white-space:nowrap}
 .se-wallet #available strong small{font-size:17px;letter-spacing:-.02em}
 .app.is-wallet .se-balances.msec{border:0;padding-top:8px}
 .se-balances>.list{border-top:none}
@@ -29,8 +29,8 @@
 .se-banner{width:100%;background:#eaf1ff;color:var(--ink);grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;text-decoration:none;padding:14px 16px}
 .se-banner span{display:grid;gap:3px;min-width:0}
 .se-banner b{font-weight:850;font-size:17px;letter-spacing:-.03em}
-.se-banner small>span{display:inline-block;max-width:100%;vertical-align:top}
 .se-banner small{font-size:13px;color:var(--ink-2);overflow-wrap:anywhere;font-weight:650}
+.se-banner small>span{display:inline-block;max-width:100%;vertical-align:top}
 .se-banner .se-apr{text-align:right;gap:0}
 .se-banner strong{font-size:clamp(21px,6vw,26px);letter-spacing:-.04em;font-weight:850;line-height:1.1;color:var(--accent)}
 .se-banner:active{transform:translateY(2px);box-shadow:none}

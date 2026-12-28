@@ -27,10 +27,10 @@ export default function Deposit() {
   useEffect(() => {
     // a deposit arrived: the waiting line becomes a stamp that lands, and a slip says how much
     const land = (n: string) => { const w = document.getElementById('watch'); if (w) { w.innerHTML = rstamp('hit', t('dp.arrived', { a: n })); const s = w.querySelector('.rstamp') as HTMLElement | null; if (s && !reduceMotion()) { s.style.setProperty('--d', '0ms'); s.classList.add('is-land'); } } toast(t('dp.toast', { a: n })); };
-    if (st === 'arrived') { const tm = setTimeout(() => { arrived.current = 250; land('250'); }, 1400); return () => clearTimeout(tm); }
+    if (st === 'arrived') { const tm = setTimeout(() => { arrived.current = 250; land(F.ctAmount(250)); }, 1400); return () => clearTimeout(tm); }
     const ct = q.data?.ct;
     if (ct === undefined) return;
-    if (prevCt.current !== null && ct > prevCt.current) land(F.dec(ct - prevCt.current));
+    if (prevCt.current !== null && ct > prevCt.current) land(F.ctAmount(ct - prevCt.current));
     prevCt.current = ct;
   }, [q.data?.ct, st]);
   let body: string;

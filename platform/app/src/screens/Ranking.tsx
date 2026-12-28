@@ -66,7 +66,7 @@ export default function Ranking() {
     const when = d.state === 'sent'
       ? t('k.sent') + (d.airdropTx ? ' <a href="' + (cfgQ.data?.explorer || CONFIG.chain.explorer) + '/tx/' + d.airdropTx + '" target="_blank" rel="noopener">' + t('w.scan') + '</a>' : '')
       : t('k.closed', { time: t('k.final.time') });
-    return '<section class="sec pool"><div class="pool-top"><div class="mhero"><p class="lbl">' + t('k.pool') + '</p><p class="fig fig--xl">' + F.int(d.pool.ct) + '<small>CT</small></p></div>' + right + '</div>' + '<p class="pool-when">' + when + '</p></section>';
+    return '<section class="sec pool"><div class="pool-top"><div class="mhero"><p class="lbl">' + t('k.pool') + '</p><p class="fig fig--xl">' + F.ctAmount(d.pool.ct) + '<small>CT</small></p></div>' + right + '</div>' + '<p class="pool-when">' + when + '</p></section>';
   }
   function list(): string {
     const colsHead = '<p class="cols" aria-hidden="true"><span>' + t('pp.rank.col') + '</span><span>' + t('pp.player.col') + '</span><span>' + t('pp.pts.col') + '</span><span>' + t('k.col.prize') + '</span></p>';
@@ -93,7 +93,7 @@ export default function Ranking() {
   function howSheet(r: R) {
     const ct = r.pool.ct;
     const split = r.pool.splitPct.map((p, i) => '<div><span>' + t('k.rankth', { n: i + 1 }) + '</span><span>' + p + '%</span><b>' + F.prize((ct * p) / 100) + ' CT</b></div>').join('');
-    sheet.open('<h2>' + t('k.split.q') + '</h2><div class="stack-8"><p class="sheet-lead">' + t('k.pool.line', { n: F.int(ct) }) + '</p><p class="sheet-lead">' + t('k.tie') + ' ' + t('k.tie.note') + '</p><p class="sheet-lead">' + t('k.split.note') + '</p></div>' +
+    sheet.open('<h2>' + t('k.split.q') + '</h2><div class="stack-8"><p class="sheet-lead">' + t('k.pool.line', { n: F.ctAmount(ct) }) + '</p><p class="sheet-lead">' + t('k.tie') + ' ' + t('k.tie.note') + '</p><p class="sheet-lead">' + t('k.split.note') + '</p></div>' +
       '<div class="split">' + split + '</div><div class="sheet-acts">' + btn(t('common.close'), { block: true, attrs: 'data-sheet-close' }) + '</div>');
   }
   const toAround = () => {

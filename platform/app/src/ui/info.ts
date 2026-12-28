@@ -14,7 +14,7 @@ function cached<T>(name: string): T | undefined {
 }
 const lines = (keys: string[], vars?: Record<string, string | number>) =>
   '<div class="stack-8">' + keys.map((k) => '<p class="sheet-lead">' + (k.charAt(0) === '<' ? k : t(k, vars)) + '</p>').join('') + '</div>';
-const capLeft = (p?: AppConfig['params']) => F.dec(cached<WalletInfo>('wallet')?.convert.capLeftCt ?? p?.maxConvertCtPerUserPerDay ?? 50);
+const capLeft = (p?: AppConfig['params']) => F.ctAmount(cached<WalletInfo>('wallet')?.convert.capLeftCt ?? p?.maxConvertCtPerUserPerDay ?? 50);
 const closeBtn = () => '<div class="sheet-acts">' + btn(t('common.close'), { block: true, attrs: 'data-sheet-close' }) + '</div>';
 const plainSteps = (items: string[]) => '<ol class="txsteps txsteps--plain">' + items.map((x, i) => '<li><span class="n">' + (i + 1) + '</span><span>' + x + '</span></li>').join('') + '</ol>';
 
@@ -69,7 +69,7 @@ export const INFO: Record<string, () => string> = {
   },
   prizes: () => {
     const r = cached<Ranking>('ranking'); const ct = r?.pool.ct ?? 0; const split = r?.pool.splitPct ?? [];
-    return '<h2>' + t('k.split.q') + '</h2>' + lines(['k.pool.line', '<span>' + t('k.tie') + ' ' + t('k.tie.note') + '</span>', 'k.split.note'], { n: F.int(ct) }) +
+    return '<h2>' + t('k.split.q') + '</h2>' + lines(['k.pool.line', '<span>' + t('k.tie') + ' ' + t('k.tie.note') + '</span>', 'k.split.note'], { n: F.ctAmount(ct) }) +
       '<div class="split">' + split.map((p, i) => '<div><span>' + t('k.rankth', { n: i + 1 }) + '</span><span>' + p + '%</span><b>' + F.prize((ct * p) / 100) + ' CT</b></div>').join('') + '</div>' + closeBtn();
   },
 };

@@ -77,14 +77,14 @@ export default function Staking() {
   const r = apr[ti], interest = ((a * r) / 100) * period / 365;
   const shown = !err && !p.empty;
   const unlock = F.dateLong(Date.now() + period * 86400000);
-  const sumHtml = useRoll(shown ? interest : 0, (x) => (shown ? F.dec(x) + '<small>CT</small>' : '<span class="is-zero">0 CT</span>'));
+  const sumHtml = useRoll(shown ? interest : 0, (x) => (shown ? F.ctAmount(x) + '<small>CT</small>' : '<span class="is-zero">' + F.ct(0) + '</span>'));
 
   const txCfg = (amt: number): TxCfg => {
-    const rr = apr[tierOf(amt, th)], A = F.dec(amt);
+    const rr = apr[tierOf(amt, th)], A = F.ctReview(amt);
     return {
       key: 'stake', label: t('s.chip', { a: A }), stepsTitle: t('tx.stake.h', { a: A }), steps: [t('tx.step1', { a: A }), t('tx.step2', { a: A })], cancelMsg: t('s.cancelled'),
-      review: { title: t('s.rv.h', { a: A, d: period }), rows: [[t('s.amount'), F.ct(amt)], [t('s.period'), t('s.days', { d: period })], [t('s.apr'), rr + '%'], [t('s.interest', { d: period }), F.ct(((amt * rr) / 100) * period / 365), true]], warn: t('s.noexit', { date: unlock }), confirm: t('s.btn', { a: A }) },
-      success: { stamp: 'pp.st.staked', title: t('s.ok.h', { a: A }), rows: [[t('s.unlock'), unlock], [t('s.apr'), rr + '%']], btn: { label: t('s.ok.btn'), href: '/stakes' } },
+      review: { title: t('s.rv.h', { a: A, d: period }), rows: [[t('s.amount'), A + ' CT'], [t('s.period'), t('s.days', { d: period })], [t('s.apr'), rr + '%'], [t('s.interest', { d: period }), F.ct(((amt * rr) / 100) * period / 365), true]], warn: t('s.noexit', { date: unlock }), confirm: t('s.btn', { a: A }) },
+      success: { stamp: 'pp.st.staked', fig: F.ct(amt), title: t('s.ok.h', { a: F.ctAmount(amt) }), rows: [[t('s.unlock'), unlock], [t('s.apr'), rr + '%']], btn: { label: t('s.ok.btn'), href: '/stakes' } },
       exec: (pr) => actions.stake(String(amt), period, pr),
       onSuccess: () => setVal(''),
       onDone: () => { if (!st) void w.refetch(); },
@@ -107,11 +107,11 @@ export default function Staking() {
   // a switched off action says why, like Convert and Withdraw: the state of staking first, then what is wrong with the amount
   const why = held || paused ? t('hold.stake.btn') : full ? t('s.btn.full') : max20 ? t('s.btn.max') : offline ? t('off.bar').split('.')[0]
     : !loading && bal === 0 ? t('s.btn.nobal') : p.bad ? t('s.btn.nan') : (p.decimals || 0) > 4 ? t('s.btn.dec') : p.empty ? t('s.btn.empty')
-      : a < minStake ? t('s.btn.min', { n: F.int(minStake) }) : a > bal ? t('s.btn.bal') : over ? t('s.btn.room', { x: F.dec(room) }) : t('s.btn.idle');
-  const goLabel = busy ? null : valid ? t('s.btn', { a: F.dec(a) }) : why;
+      : a < minStake ? t('s.btn.min', { n: F.int(minStake) }) : a > bal ? t('s.btn.bal') : over ? t('s.btn.room', { x: F.ctAmount(room) }) : t('s.btn.idle');
+  const goLabel = busy ? null : valid ? t('s.btn', { a: F.ctReview(a) }) : why;
   const pin = st === 'error' || w.isError ? null : (
     <div role="region" aria-label={t('s.title')} className="pin pin--act">
-      <p className="pin-fig" id="pin-fig" aria-hidden="true"><span>{t('s.interest', { d: period })}</span><b className="nw">{shown ? F.dec(interest) : '0'} CT</b></p>
+      <p className="pin-fig" id="pin-fig" aria-hidden="true"><span>{t('s.interest', { d: period })}</span><b className="nw">{F.ctAmount(shown ? interest : 0)} CT</b></p>
       {/* short phones: the lock line (no early exit) rides in the pinned bar above the action, so it is never under the bar */}
       <p className="pin-lock" id="pin-lock" dangerouslySetInnerHTML={{ __html: icon('lock', 16) + '<span>' + t('s.rules', { date: unlock }) + '</span>' }} />
       <button type="button" className={'btn btn-primary btn-block' + (busy ? ' is-busy' : '')} id="go" disabled={!valid || !!busy} onClick={() => { if (valid) void runTx(txCfg(a)); }}>
@@ -131,7 +131,7 @@ export default function Staking() {
       <div style={{ display: 'contents' }} onClick={onClick}>
         <StakeTabs cur="new" n={openN} hq={hq} />
         {notes && <Html as="div" style={{ display: 'contents' }} html={notes} />}
-        <div id="full-note" hidden={!over} dangerouslySetInnerHTML={{ __html: over ? note('warn', t('s.full') + ' ' + t('s.full.room', { x: F.dec(room), d: period }), btn(t('s.fix.stake', { x: F.dec(room) }), { sm: true, attrs: 'data-fix="' + room + '"' })) : '' }} />
+        <div id="full-note" hidden={!over} dangerouslySetInnerHTML={{ __html: over ? note('warn', t('s.full') + ' ' + t('s.full.room', { x: F.ctAmount(room), d: period }), btn(t('s.fix.stake', { x: F.ctAmount(room) }), { sm: true, attrs: 'data-fix="' + room + '"' })) : '' }} />
         {after && <Html as="div" style={{ display: 'contents' }} html={after} />}
         <section className="msec" id="form">
           <AmountField id="amt" label={t('s.amount')} unit="CT" value={val} onChange={setVal} disabled={blocked}
