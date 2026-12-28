@@ -1,19 +1,24 @@
 import { Settings, Vibrate, Volume2, X } from 'lucide-react';
+import type { Lang } from '../i18n/langs';
 import { useLang, t } from '../i18n';
 import { inlineText } from '../i18n/inline';
 import { sheet } from '../state/ui';
 import { setWinEffect, useWinFeedback } from './win-feedback';
+import { AssetOrderSettings } from './AssetOrderSettings';
+import type { FlashAsset } from './flash-types';
 import './win-settings.css';
 
-export function WinSettings({ dialog = false }: { dialog?: boolean }) {
+const settingsTitle=(lang:Lang)=>inlineText(lang)('플래시 설정', 'Flash settings', 'フラッシュ設定', 'Cài đặt Flash');
+
+export function WinSettings({ assets }: { assets?: FlashAsset[] }) {
   const { lang } = useLang();
   const tr = inlineText(lang);
   const effects = useWinFeedback();
-  const heading = tr('플래시 적중 효과', 'Flash win effects', 'フラッシュ的中時の演出', 'Hiệu ứng khi thắng Flash');
+  const heading = assets ? settingsTitle(lang) : tr('플래시 적중 효과', 'Flash win effects', 'フラッシュ的中時の演出', 'Hiệu ứng khi thắng Flash');
   return <section className="fm-settings">
     <div className="fm-settings-title">
       <h2>{heading}</h2>
-      {dialog && <button type="button" aria-label={t('common.close')} onClick={() => sheet.close()}><X size={21}/></button>}
+      {assets && <button type="button" aria-label={t('common.close')} onClick={() => sheet.close()}><X size={21}/></button>}
     </div>
     {(['sound', 'vibration'] as const).map(effect => {
       const sound = effect === 'sound';
@@ -28,12 +33,13 @@ export function WinSettings({ dialog = false }: { dialog?: boolean }) {
         <i aria-hidden="true"/>
       </button>;
     })}
+    {assets && assets.length > 1 && <AssetOrderSettings assets={assets}/>}
   </section>;
 }
 
-export function WinSettingsButton() {
+export function WinSettingsButton({ assets }: { assets: FlashAsset[] }) {
   const { lang } = useLang();
   return <button type="button" className="fm-settings-open" aria-haspopup="dialog"
-    aria-label={inlineText(lang)('적중 효과 설정', 'Win effect settings', '的中時の演出設定', 'Cài đặt hiệu ứng khi thắng')}
-    onClick={() => sheet.open(<WinSettings dialog />)}><Settings size={19}/></button>;
+    aria-label={settingsTitle(lang)}
+    onClick={() => sheet.open(<WinSettings assets={assets} />)}><Settings size={19}/></button>;
 }

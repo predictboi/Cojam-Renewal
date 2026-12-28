@@ -76,18 +76,18 @@
 }
 
 /* Page tabs share the existing moving indicator, with a line under the current view. */
-.app :is(.sc-results .seg,.sc-rank .seg,.ex>.seg,.ms-tasks nav,.fm-tabs,.se-tabs,.wallet-tabs,.is-insights .in-nav){
+.app :is(.mtabs#sw,.sc-results .seg,.sc-rank .seg,.ex>.seg,.ms-tasks nav,.fm-tabs,.se-tabs,.wallet-tabs,.is-insights .in-nav){
   padding:0;border:0;border-radius:0;background:none;box-shadow:inset 0 -1px var(--paper-2)
 }
-.app :is(.sc-results .seg,.sc-rank .seg,.ex>.seg,.ms-tasks nav,.fm-tabs,.se-tabs,.wallet-tabs,.is-insights .in-nav)>:is(a,button){
+.app :is(.mtabs#sw,.sc-results .seg,.sc-rank .seg,.ex>.seg,.ms-tasks nav,.fm-tabs,.se-tabs,.wallet-tabs,.is-insights .in-nav)>:is(a,button){
   min-height:44px;border:0;border-radius:0;padding:5px 4px;font-size:15px;font-weight:650;color:var(--ink-2);background:none;box-shadow:none
 }
-.app :is(.sc-results .seg,.sc-rank .seg,.ex>.seg,.ms-tasks nav,.fm-tabs,.se-tabs,.wallet-tabs,.is-insights .in-nav)>:is(a[aria-current],button[aria-pressed=true]){
+.app :is(.mtabs#sw,.sc-results .seg,.sc-rank .seg,.ex>.seg,.ms-tasks nav,.fm-tabs,.se-tabs,.wallet-tabs,.is-insights .in-nav)>:is(a[aria-current],button[aria-pressed=true]){
   color:var(--accent);background:none;border:0;font-weight:800;box-shadow:inset 0 -3px currentColor
 }
 @supports selector(:has(*)){
-  .app :is(.sc-results .seg,.sc-rank .seg,.ex>.seg,.ms-tasks nav,.fm-tabs,.se-tabs,.wallet-tabs)::before{
+  .app :is(.mtabs#sw,.sc-results .seg,.sc-rank .seg,.ex>.seg,.ms-tasks nav,.fm-tabs,.se-tabs,.wallet-tabs)::before{
     inset:auto 0 0;height:3px;background:var(--accent);border-radius:3px;box-shadow:none
   }
-  .app :is(.sc-results .seg,.sc-rank .seg,.ex>.seg,.ms-tasks nav,.fm-tabs,.se-tabs,.wallet-tabs)>:is(a[aria-current],button[aria-pressed=true]){box-shadow:none}
+  .app :is(.mtabs#sw,.sc-results .seg,.sc-rank .seg,.ex>.seg,.ms-tasks nav,.fm-tabs,.se-tabs,.wallet-tabs)>:is(a[aria-current],button[aria-pressed=true]){box-shadow:none}
 }

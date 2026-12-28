@@ -96,6 +96,10 @@ export function StakeField({ game, t, lang, value, setValue, multi }: StakeProps
 
   const step = (by: number) => setValue(Math.max(min, Math.min(max, value + by)));
   const controls = <>
+    <input className="mx-range" type="range" aria-label={label} aria-valuetext={slider + 'P'}
+      min={min} max={ceiling} step={1} value={slider} disabled={ceiling === min}
+      style={{ backgroundSize: ((slider - min) * 100 / Math.max(1, ceiling - min)) + '% 4px, 100% 4px' }}
+      onChange={e => setValue(e.currentTarget.valueAsNumber)} />
     <div className="mx-field">
       <button type="button" aria-label={t.less} disabled={value <= min} onClick={() => step(-5)}><Minus size={16} /></button>
       <label>
@@ -119,10 +123,6 @@ export function StakeField({ game, t, lang, value, setValue, multi }: StakeProps
       </label>
       <button type="button" aria-label={t.more} disabled={value >= max} onClick={() => step(5)}><Plus size={16} /></button>
     </div>
-    <input className="mx-range" type="range" aria-label={label} aria-valuetext={slider + 'P'}
-      min={min} max={ceiling} step={1} value={slider} disabled={ceiling === min}
-      style={{ backgroundSize: ((slider - min) * 100 / Math.max(1, ceiling - min)) + '% 4px, 100% 4px' }}
-      onChange={e => setValue(e.currentTarget.valueAsNumber)} />
     <div className="mx-presets">
       {presets.map(n => <button key={n} type="button" disabled={n > balance} aria-pressed={value === n} onClick={() => setValue(n)}>{n}</button>)}
     </div>
@@ -132,7 +132,9 @@ export function StakeField({ game, t, lang, value, setValue, multi }: StakeProps
       {invalid || message
         ? <div className="fm-stake-label"><b>{label}</b><span role="alert">{invalid ? fill(t.stakeRange, { min, max }) : message}</span></div>
         : <WinPreview t={t} lang={lang} stake={value} multiplier={config.payoutMultiplierBps} />}
-      {multi ? controls : <details className="fm-adjust">
+      {multi ? controls : <details className="fm-adjust" onToggle={e=>{
+        if(e.currentTarget.open) e.currentTarget.scrollIntoView({block:'nearest'});
+      }}>
         <summary>{tr('금액 조절','Edit stake','ポイント変更','Chỉnh điểm')}</summary>
         <div className="fm-editor">{controls}</div>
       </details>}

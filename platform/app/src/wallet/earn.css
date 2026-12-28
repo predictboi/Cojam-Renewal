@@ -2,16 +2,14 @@
 .se-wallet #available,.se-tabs button,.se-input button{
   appearance:none;cursor:pointer;background:none;border:0;padding:0;color:var(--ink);font:inherit
 }
-.app.is-wallet .se-wallet{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
-.app.is-wallet .se-wallet #available{flex:1 0 auto;max-width:100%;column-gap:10px}
-.app.is-wallet .se-wallet>.btn{min-width:98px;min-height:46px;padding-inline:20px;border:0;background:var(--ink);color:white;box-shadow:none}
+.app.is-wallet .se-wallet{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;justify-items:stretch}
+.app.is-wallet .se-wallet>.btn{width:100%;min-height:48px;border:0;border-radius:15px;background:var(--ink);color:white;box-shadow:none}
 .app.is-wallet .se-wallet>.btn:disabled{opacity:.6}
-.se-wallet #available{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;text-align:left}
-.se-wallet #available span{display:inline-flex;gap:5px;align-items:center;width:fit-content;color:var(--ink-2);font-weight:750;font-size:14px}
+.se-wallet #available{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:5px;text-align:center;min-width:0;padding:6px 0 0}
+.se-wallet #available span{display:inline-flex;gap:6px;align-items:center;color:var(--ink-2);font-weight:700;font-size:14px}
 .se-wallet #available svg{color:var(--accent)}
-.se-wallet #available>small{color:var(--ink-2);font-size:13px}
-.se-wallet #available strong{grid-column:1/-1;font:900 clamp(32px,10.5vw,44px)/1.12 var(--font-display);letter-spacing:-.05em;overflow-wrap:anywhere}
-
+.se-wallet #available>small{grid-row:3;font-size:14px;color:var(--ink-2)}
+.se-wallet #available strong{max-width:100%;grid-row:2;font:900 clamp(32px,10vw,42px)/1.12 var(--font-display);letter-spacing:-.045em;overflow-wrap:anywhere}
 .se-wallet #available strong small{font-size:17px;letter-spacing:-.02em}
 .app.is-wallet .se-balances.msec{border:0;padding-top:8px}
 .se-balances>.list{border-top:none}
@@ -50,10 +48,10 @@
 .se-tabs button{min-height:39px;font-weight:800;font-size:14px;border-radius:30px;border:1.5px solid transparent}
 .se-tabs button[aria-pressed=true]{background:var(--lime);border-color:var(--ink)}
 .se-amount,.se-preview,.se-queue{display:grid;gap:9px;min-width:0}
-.se-input{display:flex;align-items:center;min-width:0;border:2px solid var(--ink);border-radius:16px;gap:8px;padding:4px 6px 4px 12px}
+.se-input{display:flex;align-items:center;min-width:0;background:var(--paper-2);border:1px solid transparent;border-radius:15px;gap:8px;padding:4px 6px 4px 12px}
 .se-input:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 .se-input input{min-width:0;flex:1;height:46px;background:none;color:var(--ink);border:0;font:850 24px var(--font-display);outline:none;padding:0}
-.se-input button{display:grid;place-items:center;min-height:40px;padding:0 10px;border-radius:11px;font-size:14px;font-weight:800;color:var(--accent);background:var(--accent-tint,#e2ebff)}
+.se-input button{display:grid;place-items:center;min-height:40px;padding:0 10px;border-radius:11px;font-size:14px;font-weight:800;color:var(--accent);background:white}
 .se-input button:disabled{opacity:.5}
 .se-to input{font-size:16px;font-weight:650}
 .se-address{overflow-wrap:anywhere;font-size:14px}

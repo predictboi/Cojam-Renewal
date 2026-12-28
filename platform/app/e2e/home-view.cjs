@@ -171,20 +171,43 @@ async function exercise(browser, lang, width, delayed=null) {
     await page.setViewportSize({width,height:540});
     await click('.fm-entry');
     await visible('.fm-dock .flash-go');
-    const controls=page.locator('.fm-assets button, .fm-dock .flash-go');
-    assert.equal(await controls.count(),12);
-    assert.ok(await controls.evaluateAll(nodes=>nodes.every(node=>{
+    const markets=page.locator('.fm-assets button');
+    assert.equal(await markets.count(),10);
+    assert.ok(await markets.evaluateAll(nodes=>new Set(nodes.map(n=>n.offsetTop)).size===1));
+    const directions=page.locator('.fm-dock .flash-go');
+    assert.equal(await directions.count(),2);
+    assert.ok(await directions.evaluateAll(nodes=>nodes.every(node=>{
       const r=node.getBoundingClientRect();
       return r.left>=0 && r.right<=innerWidth && r.bottom<=innerHeight &&
         node.contains(document.elementFromPoint(r.left+r.width/2,r.bottom-5));
-    })), 'All markets and both direction controls must be reachable above navigation');
-    await click('.fm-assets button:last-child');
+    })), 'Both direction controls must be reachable above navigation');
+    await markets.last().click();
     await click('.fm-selection');
-    assert.ok(await page.locator('.mx-field input').evaluate(node=>document.activeElement===node));
+    const field=page.locator('.mx-field input');
+    assert.ok(await field.evaluate(node=>document.activeElement!==node));
+    await page.locator('.fm-adjust input[type=range]').press('ArrowLeft');
+    assert.equal(await field.inputValue(),'24');
+    await field.click();
+    assert.ok(await field.evaluate(node=>document.activeElement===node));
+    await field.fill('23');
+    assert.equal(await page.locator('.fm-selection b').innerText(),'23P');
     await click('.mx-presets button:nth-child(3)');
     assert.equal(await page.locator('.fm-dock [data-dir=UP]').getAttribute('aria-label'),'wti UP 50P');
     await click('.fm-tabs button:nth-child(2)');
     assert.equal(await page.locator('.fm-dock').count(),0);
+    await click('.fm-settings-open');
+    await click('button[aria-controls="fm-order-list"]');
+    await click('#fm-order-list li:nth-child(2) button:first-of-type');
+    assert.equal(await page.locator('#fm-order-list li:first-child b').innerText(),'ETH');
+    await click('.fm-settings-title button');
+    assert.equal(await page.locator('.mx-row:first-child .mx-asset strong').innerText(),'ETH');
+    await page.reload();
+    await visible('.fm-assets button');
+    assert.equal(await markets.first().innerText(),'ETH');
+    await click('.fm-settings-open');
+    await click('button[aria-controls="fm-order-list"]');
+    await click('.fm-settings-title button');
+    assert.equal(await markets.first().innerText(),'BTC');
     assert.deepEqual(errors,[]);
     console.log(lang,width,'menu, profile, daily switch, refresh, mission link, extra picks and Flash controls OK');
   }catch(e){console.error(lang,errors,page.url());throw e}

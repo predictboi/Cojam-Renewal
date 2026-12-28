@@ -1,4 +1,4 @@
-import {Layers, List} from 'lucide-react';
+import {Layers, List, MoveHorizontal} from 'lucide-react';
 import { crowdLine, crowdDetails } from '../ui/crowd';
 import { useOnLeave } from '../lib/useOnLeave';
 // H1 Home, card view: the front page (platform/design-variants/paper/home.html). Each pick is held 3 seconds with Undo in
@@ -384,7 +384,7 @@ function PickBar({ held, items, slots, count, offline, onUndo, focusUndo, sendin
     content = <span className={'pickbar-msg is-quiet' + (out ? ' is-out' : '')} role="status"><Icon name="check" size={16} /><span dangerouslySetInnerHTML={{ __html: t('h.saved') + ' ' + label(recent) }} /></span>;
   } else if (!offline) {
     const left = 5 - count;
-    if (count === 0) content = <span className="pickbar-hint is-swipe"><span className="gesture-help">{t(canHover ? 'h.hint.keys' : 'h.hint.touch')}</span><span className="pick-help">{t('h.final')}</span></span>;
+    if (count === 0) content = <span className="pickbar-hint is-swipe"><MoveHorizontal size={20} aria-hidden="true"/><span className="gesture-help">{t(canHover ? 'h.hint.keys' : 'h.hint.touch')}</span><span className="pick-help">{t('h.final')}</span></span>;
     else if (left) content = <span className="pickbar-hint"><span>{t('h.left', { n: left })}</span></span>;
   }
   return <div className="pin pickbar" id="pickbar" role="region" aria-label={t('h.title')}>{content}</div>;

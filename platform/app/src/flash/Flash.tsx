@@ -1,7 +1,9 @@
+import {RecentRows} from '../ui/RecentRows';
 import { WinSettingsButton } from './WinSettings';
 import { prepareWinSound } from './win-feedback';
 import { WinNotice } from './WinNotice';
-import {useEffect,useState} from 'react';
+import {orderedAssets,useAssetOrder} from './asset-order';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
 import {ChartCandlestick, Clock3, History, TrendingUp, Zap} from 'lucide-react';
@@ -80,7 +82,7 @@ function TradeDock({game,asset,value}:{game:FlashGame;asset:FlashAsset;value:num
     const panel=document.querySelector<HTMLDetailsElement>('.fm-adjust');
     if(!panel)return;
     panel.open=true;
-    panel.querySelector('input')?.focus();
+    panel.querySelector('summary')?.focus({preventScroll:true});
     panel.scrollIntoView({block:'nearest'});
   };
   return <div role="region" className="pin flash-dialog fm-dock" aria-label={asset.name} onClickCapture={prepareWinSound}>
@@ -88,6 +90,30 @@ function TradeDock({game,asset,value}:{game:FlashGame;asset:FlashAsset;value:num
       <span>{asset.symbol.replace(/^xyz:/,'')}</span><span className="sr-only">{t.stake}</span><b>{value}P</b>
     </button>
     <DirectionButtons game={game} asset={asset} value={value} ready={freshPrice(game,asset,now)}/>
+  </div>;
+}
+
+function AssetStrip({game, selected, select}: {game:FlashGame;selected:string;select:(id:string)=>void}) {
+  const bar = useRef<HTMLDivElement>(null);
+  const {tr} = useCopy();
+  const assets = game.config!.assets;
+  // Leave the strip where the user scrolled it when quotes refresh.
+  const sequence = assets.map(a => a.id).join(',');
+  useLayoutEffect(() => {
+    const row = bar.current!;
+    const current = row.querySelector<HTMLElement>('[aria-pressed=true]');
+    if (!current) return;
+    const left = current.offsetLeft;
+    const right = left + current.offsetWidth;
+    if (left < row.scrollLeft || right > row.scrollLeft + row.clientWidth)
+      row.scrollLeft = left - (row.clientWidth - current.offsetWidth) / 2;
+  }, [selected, sequence]);
+
+  return <div ref={bar} className="fm-assets" role="group" aria-label={tr('종목 선택','Select asset','銘柄を選択','Chọn tài sản')}>
+    {assets.map(a => <button type="button" key={a.id} aria-pressed={selected===a.id} onClick={()=>select(a.id)}>
+      <AssetLogo id={a.id} symbol={a.symbol} size={20}/>{a.symbol.replace(/^xyz:/,'')}
+      {game.views[a.id]&&<i data-active={game.views[a.id].kind==='active'}/>}
+    </button>)}
   </div>;
 }
 
@@ -100,7 +126,7 @@ function Single({game,selected,select,value,setValue}:StakeChoice & {game:FlashG
   // A suspended market can disappear between polls. Never redirect a stake.
   if(!asset)return <div className="fm-empty" role="status">
     <p>{t.errUNAVAILABLE}</p>
-    <div className="fm-assets">{config.assets.map(a=><button key={a.id} onClick={()=>select(a.id)}>{a.symbol}</button>)}</div>
+    <AssetStrip game={game} selected={selected} select={select}/>
     {!config.assets.length&&<button className="btn" onClick={()=>void game.retry()}>{t.retry}</button>}
   </div>;
   const view=game.views[selected],r=view?.round;
@@ -109,11 +135,7 @@ function Single({game,selected,select,value,setValue}:StakeChoice & {game:FlashG
   const seconds=active && r ? Math.ceil(Math.max(0,Date.parse(r.endAt)-Math.max(now,Date.parse(r.startAt)))/1000) : config.durationSec;
   const ready=freshPrice(game,asset,now);
   return <>
-    <div className="fm-assets">{config.assets.map(a=><button key={a.id} aria-pressed={selected===a.id}
-      onClick={()=>select(a.id)}>
-      <AssetLogo id={a.id} symbol={a.symbol} size={20}/>{a.symbol.replace(/^xyz:/,'')}
-      {game.views[a.id]&&<i data-active={game.views[a.id].kind==='active'}/>}
-    </button>)}</div>
+    <AssetStrip game={game} selected={selected} select={select}/>
     <div className="fm-quote">
       <WinNotice key={game.key+selected} game={game} asset={selected}/>
       <div className="fm-quote-head">
@@ -148,8 +170,15 @@ function Single({game,selected,select,value,setValue}:StakeChoice & {game:FlashG
 }
 export default function Flash(){
   const {lang,t,tr}=useCopy();
-  const [tab,setTab]=useState(0),[selected,select]=useState('btc');
-  const game=useFlash(selected,tab!==2,tab===1);
+  const [tab,setTab]=useState(0),[choice,select]=useState<string>();
+  const order=useAssetOrder();
+  const feed=useFlash(choice ?? 'btc',tab!==2,tab===1);
+  const config=feed.config;
+  const game=config ? {...feed,config:{...config,assets:orderedAssets(config.assets,order)}} : feed;
+  // Choose from server-listed assets once. Reordering must never change the trade target.
+  const first=game.config?.assets[0]?.id;
+  const selected=choice ?? first ?? 'btc';
+  useEffect(()=>{if(!choice && first) select(first)},[choice,first]);
   // Returning to a running pick from another page may require no further taps.
   useEffect(()=>{
     if(game.activeCount && navigator.userActivation?.hasBeenActive) prepareWinSound();
@@ -167,7 +196,7 @@ export default function Flash(){
     <div className="flash-dialog flash-body" onClickCapture={prepareWinSound}>
       <div className="fm-line fm-info">
         <h1><Zap size={16}/>{translate('tab.flash')}{game.config && ' · '+game.config.durationSec+'s'}</h1>
-        <WinSettingsButton />
+        <WinSettingsButton assets={config?.assets ?? []}/>
       </div>
       <div className="fm-tabs">{[t.tabPlay,t.multi,t.tabRanking].map((title,i)=>
         <button key={i} aria-pressed={tab===i} onClick={()=>{setTab(i);game.clearFailure()}}>{title}</button>)}</div>
@@ -186,7 +215,7 @@ export default function Flash(){
           'Phí được làm tròn xuống, tối thiểu 1P. Giá chốt là mức giá đầu tiên ghi nhận trong 60 giây sau khi hết giờ. Nếu hòa hoặc không có giá chốt, bạn được hoàn lại số điểm còn lại.')} {t.noCash}</p>
         </details>
       </>}
-      {!!game.rounds.length&&<details><summary><History size={17}/>{history} · {game.rounds.length}</summary>{game.rounds.map(r=><RecordRow key={r.id} r={r}/>)}</details>}
+      {!!game.rounds.length&&<details><summary><History size={17}/>{history} · {game.rounds.length}</summary><RecentRows items={game.rounds}>{r=><RecordRow key={r.id} r={r}/>}</RecentRows></details>}
     </div>
   </Shell>;
 }

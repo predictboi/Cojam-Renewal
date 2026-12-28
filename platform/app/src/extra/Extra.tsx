@@ -1,3 +1,4 @@
+import {RecentRows} from '../ui/RecentRows';
 import {useEffect,useState,useRef,useLayoutEffect} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {useLocation} from 'react-router-dom';
@@ -40,7 +41,7 @@ export function ExtraArchive(){
   const q=useQuery({queryKey:['extraHistory',key],queryFn:({signal})=>post<Item[]>(key,{action:'history'},signal),refetchInterval:30000});
   if(!q.data?.length)return null;
   return <details className="ex-archive"><summary><span>{tr('추가 예측 기록','Extra picks','追加予想の履歴','Lịch sử dự đoán thêm')}</span><b>{q.data.length}</b><Icon name="down" size={18}/></summary>
-    {q.data.map(item=><RecordRow key={item.id} item={item}/>)}</details>;
+    <RecentRows items={q.data}>{item=><RecordRow key={item.id} item={item}/>}</RecentRows></details>;
 }
 export function Extra(){
   const list=useLocation().pathname==='/list';
@@ -137,7 +138,7 @@ export function Extra(){
       <div className="ex-line ex-stats"><b>{statsLabel}</b>
         <strong>{stats.decided?Math.round(stats.hits/stats.decided*100)+'% · '+stats.hits+'/'+stats.decided:'—'}</strong></div>
       {!history.length&&<p className="ex-empty">{tr('아직 추가 예측에 참여하지 않았어요.','No extra picks yet.','まだ追加予想がありません。','Bạn chưa dự đoán thêm.')}</p>}
-      {history.map(m=><RecordRow item={m} key={m.id} interactive/>)}
+      <RecentRows items={history}>{m=><RecordRow item={m} key={m.id} interactive/>}</RecentRows>
     </>:questions||<p className="ex-empty">{!enabled?tr('지금은 새 예측을 받지 않아요.','New picks are paused.','新規の受付を停止中です。','Tạm dừng nhận dự đoán mới.'):stats.today>=limit?tr('오늘 참여할 수 있는 문제를 모두 풀었어요.','You’ve reached today’s limit.','本日の参加上限に達しました。','Bạn đã đạt giới hạn hôm nay.'):
       tr('지금은 풀 수 있는 문제가 없어요. 매시 정각에 새로 낼 문제가 있는지 확인해요.','No questions are open right now. We check for new ones every hour.','現在受付中の問題はありません。毎時、出典を確認して追加します。','Chưa có câu hỏi mở. Mỗi giờ chúng tôi kiểm tra và thêm sự kiện đã xác minh.')}</p>}
     <details className="ex-more">

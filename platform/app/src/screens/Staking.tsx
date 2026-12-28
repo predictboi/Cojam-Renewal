@@ -110,7 +110,7 @@ export default function Staking() {
       : a < minStake ? t('s.btn.min', { n: F.int(minStake) }) : a > bal ? t('s.btn.bal') : over ? t('s.btn.room', { x: F.dec(room) }) : t('s.btn.idle');
   const goLabel = busy ? null : valid ? t('s.btn', { a: F.dec(a) }) : why;
   const pin = st === 'error' || w.isError ? null : (
-    <div className="pin pin--act">
+    <div role="region" aria-label={t('s.title')} className="pin pin--act">
       <p className="pin-fig" id="pin-fig" aria-hidden="true"><span>{t('s.interest', { d: period })}</span><b className="nw">{shown ? F.dec(interest) : '0'} CT</b></p>
       {/* short phones: the lock line (no early exit) rides in the pinned bar above the action, so it is never under the bar */}
       <p className="pin-lock" id="pin-lock" dangerouslySetInnerHTML={{ __html: icon('lock', 16) + '<span>' + t('s.rules', { date: unlock }) + '</span>' }} />

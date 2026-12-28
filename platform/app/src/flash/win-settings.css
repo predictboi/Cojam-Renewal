@@ -16,3 +16,15 @@
 @media (prefers-reduced-motion:no-preference) {
   .fm-effect i,.fm-effect i::after { transition:background-color .18s,transform .18s ease-out; }
 }
+#fm-order-list p{font-size:13px;line-height:1.5;color:var(--ink-2);margin:0 0 8px}
+#fm-order-list ol{padding:0;margin:0;list-style:none;border-radius:16px;background:var(--paper-2)}
+#fm-order-list li{display:flex;align-items:center;height:46px;font-size:15px}
+#fm-order-list li[data-dragging]{background:var(--accent-tint);color:var(--accent)}
+#fm-order-list li[data-drop=before]{box-shadow:inset 0 3px var(--accent)}
+#fm-order-list li[data-drop=after]{box-shadow:inset 0 -3px var(--accent)}
+#fm-order-list b{flex:1;margin-left:8px}
+#fm-order-list button,.fm-grip{display:grid;place-items:center;width:44px;height:44px;border:0;background:none;color:var(--ink);cursor:pointer}
+#fm-order-list button:disabled{opacity:.28;cursor:default}
+#fm-order-list .fm-order-reset{width:100%;color:var(--accent);font-size:14px;font-weight:750}
+.fm-grip{touch-action:none;user-select:none;cursor:grab;color:var(--ink-2)}
+.fm-grip:active{cursor:grabbing}

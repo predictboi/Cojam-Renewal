@@ -1,3 +1,4 @@
+import {RecentRows} from '../ui/RecentRows';
 import {Portfolio,YieldSummary} from './Earnings';
 import {VaultChart} from './VaultChart';
 import {useState} from 'react';
@@ -30,8 +31,8 @@ function History({asset}:{asset?:Stable}){
   const items=data?.history.filter(e=>asset?e.asset===asset&&e.kind==='assetSend':e.kind!=='assetSend')??[];
   if(!items.length)return null;
   return <section className="se-history"><h2>{tr('최근 내역','Recent activity','最近の履歴','Giao dịch gần đây')}</h2>
-    {items.map(e=><div key={e.id}><div><b>{labels[e.kind]}</b><small>{F.date(e.at,true)} {e.recipient&&' · '+e.recipient.slice(0,6)+'…'+e.recipient.slice(-4)}</small></div>
-      <strong>{qty(e.amount,e.asset)} {e.asset}</strong></div>)}</section>;
+    <RecentRows items={items}>{e=><div key={e.id}><div><b>{labels[e.kind]}</b><small>{F.date(e.at,true)} {e.recipient&&' · '+e.recipient.slice(0,6)+'…'+e.recipient.slice(-4)}</small></div>
+      <strong>{qty(e.amount,e.asset)} {e.asset}</strong></div>}</RecentRows></section>;
 }
 
 export function SuperEarn(){
