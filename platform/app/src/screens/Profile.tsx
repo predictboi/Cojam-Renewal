@@ -1,6 +1,6 @@
 import {getHomeView, saveHomeView} from '../state/homeView';
 import {PushSettings} from '../push/PushSettings';
-import {Bell, ChevronDown, UsersRound, SlidersHorizontal} from 'lucide-react';
+import {Bell, ChevronDown, UserRound, UsersRound, SlidersHorizontal} from 'lucide-react';
 import {confirmLogout} from '../wallet/Logout';
 import {requestPasskey} from '../wallet/returnLogin';
 import './profile.css';
@@ -117,15 +117,26 @@ export default function Profile() {
   }, [st]);
 
   const current = savedName ?? d?.name ?? '';
+  const nameExample = inlineText(lang)('예) 달빛고래', 'e.g. MoonWhale', '例）月のくじら', 'Ví dụ như Mây');
   const [taken, setTaken] = useState(false);
+  const [savingName, setSavingName] = useState(false);
   const err = taken ? 'pp.name.taken' : validate(name);
-  const canSave = !err && name !== current;
+  const canSave = !!d && !savingName && !err && name !== current;
   const save = async () => {
     if (!canSave) return;
-    try { await api.patchMe({ name }); }
-    catch (e) { if (/TAKEN|EXISTS|DUPLICATE/i.test((e as ApiError).code || '')) { setTaken(true); return; } throw e; }
-    setSavedName(name); toast(t(name ? 'p.name.saved' : 'pp.name.removed'));
-    void qc.invalidateQueries({ queryKey: ['me'] });
+    setSavingName(true);
+    try {
+      await api.patchMe({ name });
+      setSavedName(name);
+      toast(t(name ? 'p.name.saved' : 'pp.name.removed'));
+      void qc.invalidateQueries({ queryKey: ['me'] });
+    } catch (e) {
+      if (/TAKEN|EXISTS|DUPLICATE/i.test((e as ApiError)?.code || '')) setTaken(true);
+      else toast(inlineText(lang)('이름을 저장하지 못했어요. 다시 시도해 주세요.', 'Couldn’t save your name. Try again.',
+        '名前を保存できませんでした。もう一度お試しください。', 'Không lưu được tên. Vui lòng thử lại.'));
+    } finally {
+      setSavingName(false);
+    }
   };
   const ownCode = inv.data?.code || (CONFIG.mockApi && !QA_ROUND ? DESIGN.invite.code : '');
   const codePreset: Record<string, string> = { 'code-valid': 'DALGONA4', 'code-unknown': 'KAIA999', 'code-own': ownCode, 'code-offline': 'DALGONA4' };
@@ -247,12 +258,25 @@ export default function Profile() {
           {QA_ROUND && CONFIG.mockWallet && <a className="btn btn-block" href="/login?topics=1" data-rr="" onClick={requestPasskey}>{inlineText(lang)('로그인','Sign in','ログイン','Đăng nhập')}</a>}
         </section>
         <section className="sec">
-          <div className="field">
+          <div className="field profile-name">
             <div className="field-label"><label htmlFor="name"><b>{t('p.name')}</b></label><span style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: qbtn('name', t('p.name')) }} /></div>
-            <div className={'field-box field-box--text' + (err ? ' is-error' : '')}>
-              <input id="name" name="nickname" type="text" autoComplete="nickname" spellCheck={false} maxLength={24} value={name} aria-describedby="name-msg" aria-invalid={err ? 'true' : 'false'}
-                onChange={(e) => { setName(e.target.value); setTaken(false); }} onKeyDown={(e) => { if (e.key === 'Enter') void save(); }} />
-              <button type="button" className="field-max" id="save" disabled={!canSave} onClick={save}>{t('p.name.save.short')}</button>
+            <div className="profile-name-row">
+              <div className={'field-box field-box--text' + (err ? ' is-error' : '')}>
+                <UserRound size={18} aria-hidden="true"/>
+                <input id="name" name="nickname" type="text" autoComplete="nickname" spellCheck={false} maxLength={24}
+                  placeholder={nameExample} value={name} readOnly={savingName} enterKeyHint="done"
+                  aria-describedby="name-msg" aria-invalid={!!err}
+                  onChange={(e) => { setName(e.target.value); setTaken(false); }}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229 || e.repeat) return;
+                    e.preventDefault();
+                    void save();
+                  }} />
+              </div>
+              <button type="button" className="profile-name-save" id="save" disabled={!canSave} onClick={save}
+                aria-label={savingName ? t('common.saving') : t('p.name.save')} aria-busy={savingName}>
+                {savingName ? <span className="spin" aria-hidden="true" /> : t('p.name.save.short')}
+              </button>
             </div>
             {/* the line under the field appears only when there is something to fix; what the name is for is behind "?" */}
             <div className={'field-msg' + (err ? ' is-error' : '')} id="name-msg" aria-live="polite">{err ? t(err) : ''}</div>

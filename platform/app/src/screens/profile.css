@@ -134,3 +134,38 @@
 
 .profile-options>summary svg:last-child{margin-inline-start:auto}
 .is-profile .profile-options[open]>.sec{margin-top:16px}
+
+.is-profile #export-wallet {gap:10px}
+.is-profile #export-wallet b {flex:1;text-align:start}
+.is-profile #export-wallet svg {flex:none}
+.profile-name .field-label {align-items:center}
+.profile-name-row {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:8px;
+}
+.is-profile .profile-name-row .field-box {
+  min-width:0;
+  min-height:48px;
+  border-radius:14px;
+  background:var(--profile-surface);
+}
+.profile-name-row .field-box > svg {flex:none;color:#596982}
+.profile-name-row .field-box:focus-within > svg {color:var(--accent)}
+.profile-name-row input::placeholder {color:#616e84;opacity:1;font-weight:400}
+.profile-name-save {
+  display:grid;
+  place-items:center;
+  min-width:76px;
+  min-height:48px;
+  padding:0 14px;
+  border:0;
+  border-radius:14px;
+  background:var(--accent);
+  color:white;
+  font-size:15px;
+  font-weight:700;
+}
+.profile-name-save:disabled {background:#e3e9f3;color:#54627a;opacity:1;cursor:default}
+.profile-name-save:enabled:active {background:var(--accent-press)}
+.profile-name .field-msg:empty {display:none}

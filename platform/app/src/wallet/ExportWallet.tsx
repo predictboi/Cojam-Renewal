@@ -32,5 +32,11 @@ export function ExportWallet(){
       <button className="btn btn-block btn-primary" onClick={()=>void open()}>{tr('Privy에서 확인','Continue to Privy','Privyで確認','Xem trên Privy')}</button>
     </div>
   </>);
-  return <button type="button" className="rowlink" id="export-wallet" disabled={busy} onClick={confirm}><Icon name="lock" size={18}/><b>{title}</b><Icon name="chev" size={18}/></button>;
+  return (
+    <div className="list">
+      <button type="button" className="rowlink" id="export-wallet" aria-haspopup="dialog" disabled={busy} onClick={confirm}>
+        <Icon name="lock" size={18}/><b>{title}</b><Icon name="chev" size={18}/>
+      </button>
+    </div>
+  );
 }
