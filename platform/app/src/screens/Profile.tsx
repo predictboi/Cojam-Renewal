@@ -1,3 +1,4 @@
+import {PageSkeleton} from '../ui/PageSkeleton';
 import {getHomeView, saveHomeView} from '../state/homeView';
 import {PushSettings} from '../push/PushSettings';
 import {Bell, ChevronDown, UserRound, UsersRound, SlidersHorizontal} from 'lucide-react';
@@ -208,6 +209,9 @@ export default function Profile() {
     setLang(l);
     void api.patchMe({ language: l }).catch(() => {});
   };
+  if (!d) return <Shell cls="is-profile" me back="/wallet" title={t('p.title')}>
+    {me.isError ? <button className="btn btn-block" onClick={()=>void me.refetch()}>{t('common.retry')}</button> : <PageSkeleton kind="profile"/>}
+  </Shell>;
   return (
     <Shell cls="is-profile" me back="/wallet" title={t('p.title')}>
       <div style={{ display: 'contents' }} onClick={onClick}>
@@ -221,7 +225,8 @@ export default function Profile() {
           </dl>
           <Link id="to-invite" to="/invite" data-rr="">
             <UsersRound size={19} aria-hidden="true"/><strong>{t('inv.entry')}</strong>
-            <span>{t('inv.entry.n', { n: inv.data?.stats?.joined ?? 0 })}</span>
+            {inv.isPending ? <span className="skel" style={{width:72,height:14}} aria-label={t('common.loading')}/> :
+              <span>{inv.data ? t('inv.entry.n', { n: inv.data.stats?.joined ?? 0 }) : '—'}</span>}
           </Link>
         </section>
         {/* the language and the home view come before the account: the one place to change the language after log in */}

@@ -1,3 +1,4 @@
+import {PageSkeleton} from '../ui/PageSkeleton';
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
 import {ArrowLeftRight} from 'lucide-react';
@@ -6,13 +7,14 @@ import {F} from '../lib/fmt';
 import {useAssets,qty,percent,type Asset} from './assetBook';
 import './earn.css';
 
-export function WalletAssets({ct,offline}:{ct:number;offline:boolean}){
+export function WalletAssets({ct,offline}:{ct?:number;offline:boolean}){
   const {data,rate,tr,owner,book,retry}=useAssets();
   const storage='cojam.available.'+owner;
   const [asset,select]=useState<Asset>(()=>{
     const saved=localStorage.getItem(storage);
     return saved==='USDT'||saved==='JPYC'?saved:'CT';
   });
+  if(ct===undefined)return <PageSkeleton kind="balance"/>;
   const balance=(a:Asset)=>a==='CT'?F.ctAmount(ct):!data?'—':qty(a==='USDT'?data.usdt:data.jpyc,a);
   const next=asset==='CT'?'USDT':asset==='USDT'?'JPYC':'CT';
   const choose=()=>{
@@ -27,7 +29,7 @@ export function WalletAssets({ct,offline}:{ct:number;offline:boolean}){
     <button id="available" type="button" onClick={choose}>
       <span>{t('w.avail')} <ArrowLeftRight size={16} strokeWidth={2.5}/></span>
       {asset==='CT'?(currentLang()==='ko'&&<small>{F.krw(ct)}</small>):<small>Kaia</small>}
-      <strong key={asset} id={asset==='CT'?'ct-fig':'stable-fig'}>{balance(asset)} <small>{asset}</small></strong>
+      <strong key={asset} id={asset==='CT'?'ct-fig':'stable-fig'}>{asset!=='CT' && !data && book.isPending ? <span className="skel" aria-label={t('common.loading')} style={{display:'inline-block',width:'4em',height:'0.8em'}}/> : balance(asset)} <small>{asset}</small></strong>
       <span className="sr-only">{tr('다음 자산','Next asset','次の資産','Tài sản tiếp theo')} {next}</span>
     </button>
     {book.isError&&<button className="btn" onClick={retry}>{t('common.retry')}</button>}

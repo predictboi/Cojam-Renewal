@@ -1,3 +1,4 @@
+import {PageSkeleton} from '../ui/PageSkeleton';
 import {useState,useId} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {UsersRound,ChevronDown} from 'lucide-react';
@@ -13,14 +14,18 @@ const day=86400000;
 const date=(at:number)=>F.chartDate(at,'UTC');
 const dollars=(n:number)=>'$'+F.int(Math.round(n));
 
-export function VaultChart({owner,quote}:{owner:string;quote?:{at:number;rate:number}|null}){
+export function useVaultMetrics(owner:string){
+  return useQuery({queryKey:['earnMetrics',owner],enabled:owner!=='pending',
+    queryFn:({signal})=>post<Stats>(owner,{action:'earnMetrics'},signal),staleTime:240000,refetchInterval:300000,retry:1});
+}
+
+export function VaultChart({metrics,quote}:{metrics:ReturnType<typeof useVaultMetrics>;quote?:{at:number;rate:number}|null}){
   const tr=inlineText(useLang().lang);
   const [metric,choose]=useState<'tvl'|'apy'>('tvl');
   const [period,range]=useState(30);
   const [selection,focus]=useState<number|null>(null);
   const gradient=useId();
-  const {data,isPending,refetch}=useQuery({queryKey:['earnMetrics',owner],enabled:owner!=='pending',
-    queryFn:({signal})=>post<Stats>(owner,{action:'earnMetrics'},signal),staleTime:240000,refetchInterval:300000,retry:1});
+  const {data,isPending,refetch}=metrics;
   const tvl=data?.tvl?.at(-1);
   const caption=tr('볼트 규모','Vault size','総預入額','Tổng tiền gửi');
   const label=metric==='tvl'?caption:'APY';
@@ -93,7 +98,7 @@ export function VaultChart({owner,quote}:{owner:string;quote?:{at:number;rate:nu
         <span>{axis(max)}</span><span>{axis((max+min)/2)}</span><span>{axis(min)}</span>
       </>}</div>
       <div className="se-dates"><span>{date(first*day)}</span><span>{date((first+Math.floor(period/2))*day)}</span><span>{date(asOf)}</span></div>
-    </div>:<div className="se-no-data">{isPending?'…':<button onClick={()=>void refetch()}>{tr('이력 없음','History unavailable','履歴なし','Chưa có dữ liệu')} · {t('common.retry')}</button>}</div>}
+    </div>:<div className="se-no-data">{isPending?<PageSkeleton kind="chart"/>:<button onClick={()=>void refetch()}>{tr('이력 없음','History unavailable','履歴なし','Chưa có dữ liệu')} · {t('common.retry')}</button>}</div>}
     <div className="se-foot">
       <span><UsersRound size={14}/>{tr('예치자','Depositors','預入者','Người gửi')} {tvl?.count==null?'—':F.int(tvl.count)}</span>
       <span>{selected?date(selected.at)+' '+new Date(selected.at).toISOString().slice(11,16)+' UTC':'UTC'}</span>

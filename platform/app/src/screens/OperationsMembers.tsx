@@ -1,3 +1,4 @@
+import {PageSkeleton} from '../ui/PageSkeleton';
 import { currentLang } from '../i18n';
 import { op } from './opsCopy';
 import {useState} from 'react';
@@ -102,7 +103,7 @@ function Members({accountKey,access}:Props){
     </>}
     <section>
       <footer><h2>{op("검토 대기 중인 이의 신청")}</h2><button disabled={busy||queue.isFetching} onClick={()=>void queue.refetch()}>{op("목록 새로고침")}</button></footer>
-      {queue.isError?<p role="alert">{op("신청 목록을 불러오지 못했습니다.")}</p>:!queue.data?<p>{op("확인 중…")}</p>:
+      {queue.isError?<p role="alert">{op("신청 목록을 불러오지 못했습니다.")}</p>:!queue.data?<PageSkeleton kind="rows" label={op("확인 중…")}/>:
         <>{!queue.data.items.length&&<p>{op("검토할 신청이 없습니다.")}</p>}
           {queue.data.more&&<p>{op("접수 순으로 50건씩 표시합니다.")}</p>}
           {queue.data.items.map(row=><div key={row.ref} className="ops-pair">

@@ -1,3 +1,4 @@
+import {PageSkeleton} from '../ui/PageSkeleton';
 import { currentLang } from '../i18n';
 import { op, incidentText } from './opsCopy';
 import {useEffect,useState} from 'react';
@@ -96,13 +97,13 @@ export default function Operations(){
     <header><Link to="/profile" onClick={e=>{if(!canLeave())e.preventDefault()}}>{op("설정으로 돌아가기")}</Link><b>{op("COJAM · 스테이징")}</b></header>
     <header><h1>{op("운영자 대시보드")}</h1><button disabled={store.isPending||q.isFetching} onClick={()=>void refresh()}>{op("새로고침")}</button></header>
     {q.isError&&<p role="alert">{denied?op('접근 권한이 없습니다.'):d?op('새로고침에 실패해 이전 자료를 표시합니다.'):op('현황을 불러오지 못했습니다.')}</p>}
-    {denied?<OperatorAccess key={key} accountKey={key}/>:!d?q.isError?null:<p>{op("접근 권한 확인 중…")}</p>:<>
+    {denied?<OperatorAccess key={key} accountKey={key}/>:!d?q.isError?null:<PageSkeleton kind="access" label={op("접근 권한 확인 중…")}/>:<>
       <p>{d.access==='owner'?op('관리자'):op('조회 전용')} {op("· 버전")} {d.revision} · {stamp(d.now)} KST</p>
       <nav>{tabs.map(t=><button key={t} disabled={store.isPending} aria-pressed={tab===t} onClick={()=>{select(t);say('')}}>{op(t)}{t==='알림센터'&&unread>0&&<span className="ops-count">{unread}</span>}</button>)}</nav>
       <div role="status">{notice}</div>
       {tab===tabs[0]&&<Overview d={d} accountKey={key}/>}
       {alerts.isError&&<p role="alert">{op("알림센터 연결이 끊겼어요. 30초마다 다시 연결합니다.")}</p>}
-      {tab==='알림센터'&&(alerts.data?<OperationsAlerts key={key} accountKey={key} owner={d.access==='owner'} data={alerts.data}/>:!alerts.isError&&<p>{op("알림을 불러오는 중…")}</p>)}
+      {tab==='알림센터'&&(alerts.data?<OperationsAlerts key={key} accountKey={key} owner={d.access==='owner'} data={alerts.data}/>:!alerts.isError&&<PageSkeleton kind="rows" label={op("알림을 불러오는 중…")}/>)}
       {tab==='회원 관리'&&<OperationsMembers accountKey={key} access={d.access}/>}
       {tab==='서비스 분석'&&<OperationsAnalytics key={key} accountKey={key}/>}
       <div hidden={tab!=='시스템 설정'}>
@@ -135,7 +136,7 @@ function ReleaseStatus({accountKey}:{accountKey:string}){
     <header><h2>{op("배포 상태")}</h2>
       {release&&!q.isError&&<span data-state={release.state}>{op(releaseLabels[release.state])}</span>}
     </header>
-    {q.isError?<p role="alert">{op("배포 상태를 확인할 수 없어요. 30초 뒤에 다시 확인해요.")}</p>:!release?<p>{op("배포 상태 확인 중…")}</p>:<>
+    {q.isError?<p role="alert">{op("배포 상태를 확인할 수 없어요. 30초 뒤에 다시 확인해요.")}</p>:!release?<PageSkeleton kind="access" label={op("배포 상태 확인 중…")}/>:<>
       <div><span>{op("웹 앱")} <code>{release.web.slice(0,8)}</code></span><span>{op("원장 서버")} <code>{release.engine.slice(0,8)}</code></span></div>
       {release.state==='ready'&&<p>{op("확인 시각")} {new Date(q.dataUpdatedAt).toLocaleTimeString(currentLang(),{timeZone:'Asia/Seoul',hour12:false})} {op("KST · 30초마다 확인")}</p>}
       {release.state==='retained'&&<p role="alert">{op("새 버전을 확인하지 못해 기존 앱을 계속 제공하고 있어요. 배포 기록을 확인하세요.")}</p>}

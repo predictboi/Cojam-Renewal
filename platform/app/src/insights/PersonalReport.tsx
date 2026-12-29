@@ -1,3 +1,4 @@
+import {PageSkeleton} from '../ui/PageSkeleton';
 import {useState} from 'react';
 import {useMutation,useQueryClient} from '@tanstack/react-query';
 import {post} from '../api/mock/extraClient';
@@ -61,7 +62,7 @@ export function PersonalReport(){
   });
   if(!query.data)return query.isError
     ? <button className="btn btn-block" onClick={()=>void query.refetch()}>{t('common.retry')}</button>
-    : <div className="in-load" role="status"><i/><i/><i/></div>;
+    : <PageSkeleton kind="report"/>;
   const {report,stats,analysis,enabled,minimum}=query.data;
   const {count,hits,run,best,groups,strong,trend,prior,recent}=review(report,days);
   const category=(c:string)=>c==='other'?tr('기타','Other','その他','Khác'):t('cat.'+c);

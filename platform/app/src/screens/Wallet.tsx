@@ -1,3 +1,4 @@
+import {PageSkeleton} from '../ui/PageSkeleton';
 import {WalletAssets} from '../wallet/WalletAssets';
 import {useWalletStore} from '../wallet/wallet';
 import {account} from '../api/mock/extraClient';
@@ -10,7 +11,7 @@ import {QA_ROUND} from '../api/mock/qaRound';
 import { useConfig, useWallet } from '../api';
 import { currentLang, t } from '../i18n';
 import { esc, F } from '../lib/fmt';
-import { addr, btn, help, hold, icon, note, qbtn, skel, stamp } from '../ui/h';
+import { addr, btn, help, hold, icon, note, qbtn, errorNote, stamp } from '../ui/h';
 import { Html, Shell, useStakeTab } from '../ui/kit';
 import { useHold, useOffline, usePreset } from '../state/app';
 import { DESIGN } from '../api/mock';
@@ -28,11 +29,10 @@ export default function Wallet() {
   const err = st === 'error' || q.isError;
   const ko = currentLang() === 'ko';
   let body: string;
-  if (loading) {
-    body = '<section class="msec" aria-busy="true">' + skel('90px') + skel('220px', '56px') + '<div class="acts">' + skel('100%', '44px') + skel('100%', '44px') + '</div>' + skel('100%', '48px') + skel('100%', '48px') + '</section>' +
-      '<section class="msec" aria-busy="true">' + skel('60px') + skel('140px', '44px') + skel('100%', '52px') + '</section><p class="sr-only" role="status">' + t('common.loading') + '</p>';
+  if (loading || !q.data) {
+    body = loading ? '' : errorNote();
   } else {
-    const d = q.data!;
+    const d = q.data;
     const pts = d.points, a = d.address, ct = d.ct;
     const token = cfg.data?.contracts.ct || DESIGN.token;
     const explorer = cfg.data?.explorer || CONFIG.chain.explorer;
@@ -60,7 +60,8 @@ export default function Wallet() {
   }
   return (
     <Shell cls="is-wallet" tab="wallet" docTitle={t('w.title')} live={err ? stamp(48) : ''} head={<WalletHeader/>} pts={loading ? 'loading' : err ? 'stale' : ''}>
-      {QA_ROUND&&!loading&&q.data&&<WalletAssets key={owner} ct={q.data.ct} offline={offline}/>}
+      {QA_ROUND && (loading || q.data) && <WalletAssets key={owner} ct={loading ? undefined : q.data?.ct} offline={offline}/>}
+      {loading && <PageSkeleton kind={QA_ROUND ? 'balances' : 'wallet'}/>}
       <Html as="div" style={{ display: 'contents' }} html={body} />
       {QA_ROUND&&<PointJournal/>}
     </Shell>

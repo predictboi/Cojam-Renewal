@@ -1,3 +1,4 @@
+import {PageSkeleton} from '../ui/PageSkeleton';
 // Pick a term, review its rate for the entered amount, then confirm in the transaction sheet.
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -162,7 +163,7 @@ export default function Staking() {
   const goLabel = busy || (waiting ? t('common.loading') : quoteFailed ? t('common.retry') : valid
     ? tr('예치 조건 확인', 'Review stake', '申込内容を確認する', 'Kiểm tra thông tin staking') : why);
   const help = <Html as="span" className="mast-help" html={qbtn('staking', t('s.title'))} />;
-  if (st === 'error' || w.isError || cfg.isError || !terms.length) return <Shell tab="stake" back="/wallet" title={t('s.title')} headerAction={help}><StakeTabs cur="new" n={openN} hq={hq} /><Html as="div" style={{ display: 'contents' }} html={errorNote()} /></Shell>;
+  if (st === 'error' || w.isError || cfg.isError || (!cfg.isPending && !terms.length)) return <Shell tab="stake" back="/wallet" title={t('s.title')} headerAction={help}><StakeTabs cur="new" n={openN} hq={hq} /><Html as="div" style={{ display: 'contents' }} html={errorNote()} /></Shell>;
   const notes = (paused ? note('warn', t('s.paused')) : '') + (full ? note('warn', t('s.full') + ' ' + t('s.full.none')) : '') + (max20 ? note('warn', t('s.max20'), btn(t('s.mine', { n: 20 }), { sm: true, href: '/stakes' })) : '');
   const after = (offline ? note('warn', t('s.offline')) : '') +
     (held ? hold(t('hold.stake'), { action: btn(t('s.tab.mine'), { sm: true, href: '/stakes?state=hold', id: 'hold-mine' }) }) : '') +
@@ -175,7 +176,7 @@ export default function Staking() {
     <Shell tab="stake" back="/wallet" cls="plan-shop" title={t('s.title')} headerAction={help}>
       <StakeTabs cur="new" n={openN} hq={hq}/>
       {!detail && info}
-      {loading || !params ? <p role="status">{t('common.loading')}</p> :
+      {loading || !params ? <PageSkeleton kind="staking"/> :
         <StakePlans periods={terms} rates={rates} minimum={minStake} balance={bal}
           period={period} thresholds={th} example={preview} onSelect={setChoice} onApply={apply}
           disabled={blocked || !!busy || limit < minStake}

@@ -1,3 +1,4 @@
+import {PageSkeleton} from '../ui/PageSkeleton';
 import { useRewardReset } from '../missions/useRewardReset';
 import {QA_ROUND} from '../api/mock/qaRound';
 import { inlineText } from '../i18n/inline';
@@ -17,7 +18,7 @@ export default function Rewards() {
   const resetAt=useRewardReset(day?.nextOpenAt);
   if (!day || !p || resetAt==null) return <Shell tab="missions" back="/missions" title={title}>
     {today.isError || config.isError ? <button className="btn" data-reload>{t('common.retry')}</button> :
-    <div className="earn-load" role="status" aria-label={t('common.loading')}><i className="skel"/><i className="skel"/><i className="skel"/></div>}
+    <PageSkeleton kind="rewards"/>}
   </Shell>;
   const week=attendance(day,results.data?.days??[]);
   const n=day.markets.filter(m=>m.choice.chain).length;
@@ -37,7 +38,7 @@ export default function Rewards() {
       <section>
         <h2>{tr('최근 7일 참여 기록','Last seven days','直近7日間の参加記録','Hoạt động 7 ngày qua')}</h2>
         {results.isError ? <button className="btn" onClick={()=>void results.refetch()}>{t('common.retry')}</button> :
-         results.isPending ? <div className="skel" style={{height:64}}/> :
+         results.isPending ? <div className="skel" style={{height:82}}/> :
         <ol className="week">{week.map(({id,date,done},i)=><li key={id} className={done?'complete':''} aria-current={i===6?'date':undefined}>
           <span>{i===6?tr('오늘','Today','今日','Hôm nay'):date}</span>
           <b aria-label={done?tr('완료','Complete','完了','Hoàn thành'):done===false?tr('미완료','Incomplete','未完了','Chưa hoàn thành'):tr('기록 없음','No record','記録なし','Không có dữ liệu')}>{done?'✓':done===false?'○':'–'}</b>

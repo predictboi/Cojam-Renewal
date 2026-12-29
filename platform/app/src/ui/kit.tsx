@@ -102,6 +102,7 @@ export function useRoll(target: number, fmt: (n: number) => string, dur = 260): 
   useEffect(() => {
     const from = cur.current;
     if (from === target) return;
+    if (from === undefined || target === undefined) { setShown(target); return; }
     if (reduceMotion()) { cur.current = target; setShown(target); return; }
     const t0 = performance.now(); let raf = 0;
     const step = (now: number) => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 4); cur.current = from + (target - from) * e; setShown(cur.current); if (k < 1) raf = requestAnimationFrame(step); else cur.current = target; };
@@ -112,13 +113,14 @@ export function useRoll(target: number, fmt: (n: number) => string, dur = 260): 
 }
 
 /* ---------- count up (App.countTo) ---------- */
-export function useCountUp(target: number, fmt: (n: number) => string = F.pts): [string, boolean] {
+export function useCountUp(target: number | undefined, fmt: (n: number) => string = F.pts): [string, boolean] {
   const [shown, setShown] = useState(target);
   const [pulse, setPulse] = useState(false);
   const prev = useRef(target);
   useEffect(() => {
     const from = prev.current; prev.current = target;
     if (from === target) return;
+    if (from === undefined || target === undefined) { setShown(target); return; }
     if (reduceMotion()) { setShown(target); return; }
     setPulse(true); setTimeout(() => setPulse(false), 220);
     const t0 = performance.now(); let raf = 0;
@@ -126,7 +128,7 @@ export function useCountUp(target: number, fmt: (n: number) => string = F.pts): 
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
   }, [target]);
-  return [fmt(shown), pulse];
+  return [fmt(shown ?? target ?? 0), pulse];
 }
 
 /** the newest data of a read that is already in the cache (any key of that name): what stands in while the same read loads again */
@@ -190,10 +192,10 @@ function Mast({heading,home,children}:{heading?:ReactNode;home?:ReactNode;childr
 export function Header({ pts = '', points, heading, action }: { pts?: PtsState; points?: number; heading?: ReactNode; action?: ReactNode }) {
   const menuOpen = useUi(s => isValidElement(s.sheet?.content) && s.sheet.content.type === AppMenu);
   const w = useWallet();
-  const wd = w.data ?? latest<WalletInfo>('wallet');
+  const wd = w.data ?? (QA_ROUND ? undefined : latest<WalletInfo>('wallet'));
   const loading = pts === 'loading' || (points === undefined && !wd);
   const value = points ?? wd?.points ?? 0;
-  const [txt, pulse] = useCountUp(value);
+  const [txt, pulse] = useCountUp(loading ? undefined : value);
   const hit = wd?.pendingHit;
   const label = loading ? t('hd.points.loading') : t('hd.points', { p: F.pts(value) }) + (pts === 'pending' ? ' ' + t('hd.points.pending') : pts === 'hits' && hit ? ' ' + t('hd.points.hits', { n: hit.points, time: F.time(hit.landsAt) }) : pts === 'stale' ? ' ' + t('hd.points.stale') : '');
   const homeHref = homePath();

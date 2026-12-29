@@ -41,7 +41,7 @@ async function boot() {
   if(QA_ROUND&&location.pathname!=='/operations'){
     const el=document.getElementById('root')!;
     const msg=document.createElement('p');
-    msg.style.cssText='max-width:520px;margin:15vh auto;padding:24px;border-radius:24px;background:#124cc4;color:white;font:700 17px/1.7 sans-serif;text-align:center;white-space:pre-line';
+    msg.className='qa-connect';
     msg.setAttribute('role','status');
     el.replaceChildren(msg);
     const tr = inlineText(currentLang());

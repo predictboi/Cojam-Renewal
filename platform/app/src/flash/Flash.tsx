@@ -1,3 +1,4 @@
+import {PageSkeleton} from '../ui/PageSkeleton';
 import {RecentRows} from '../ui/RecentRows';
 import { WinSettingsButton } from './WinSettings';
 import { prepareWinSound } from './win-feedback';
@@ -47,7 +48,7 @@ function Ranking({game}:{game:FlashGame}){
         <small>{stats(mine)}</small></>:<p>{q.isError?t.errUNAVAILABLE:!q.data?t.loading:
           tr('첫 라운드 정산이 끝나면 순위를 확인할 수 있어요.','Your rank appears after a round settles.','最初のラウンドの精算後に自分の順位が表示されます。','Thứ hạng sẽ hiển thị sau khi lượt đầu được quyết toán.')}</p>}
     </div>
-    {q.isError?<button className="btn" onClick={()=>void q.refetch()}>{t.retry}</button>:!q.data?null:!q.data.length?<p className="fm-empty">{t.rankEmpty}</p>:<>
+    {q.isError?<button className="btn" onClick={()=>void q.refetch()}>{t.retry}</button>:!q.data?<PageSkeleton kind="rows" label={t.loading}/>:!q.data.length?<p className="fm-empty">{t.rankEmpty}</p>:<>
       <div className="fm-line fm-rank-title"><strong>TOP 20</strong><span>{t.rankNote}</span></div>
       <ol className="fm-leaders">
         {q.data.filter(r=>r.rank<=20).map(r=><li key={r.rank} className="fm-rank" data-me={r.mine} data-place={r.rank}>
@@ -191,7 +192,9 @@ export default function Flash(){
     game.failure==='409'?tr('라운드가 바뀌었어요. 최근 내역을 확인해 주세요.','The round has changed. Check your recent rounds.','ラウンドが更新されました。履歴をご確認ください。','Vòng đã thay đổi. Hãy xem lịch sử.'):game.failure?t.errUNAVAILABLE:'';
   const orderAsset=tab===0 && game.config?.enabled && !game.views[selected]?.round
     ?game.config.assets.find(a=>a.id===selected):undefined;
-  const dock=orderAsset && <TradeDock game={game} asset={orderAsset} value={value}/>;
+  const dock=!game.config && !error && tab===0
+    ? <div className="pin flash-dialog load-trade" aria-hidden="true"><PageSkeleton kind="dock" label={t.loading}/></div>
+    : orderAsset && <TradeDock game={game} asset={orderAsset} value={value}/>;
   return <Shell tab="flash" docTitle={translate('flash.title')} pin={dock}>
     <div className="flash-dialog flash-body" onClickCapture={prepareWinSound}>
       <div className="fm-line fm-info">
@@ -201,7 +204,7 @@ export default function Flash(){
       <div className="fm-tabs">{[t.tabPlay,t.multi,t.tabRanking].map((title,i)=>
         <button key={i} aria-pressed={tab===i} onClick={()=>{setTab(i);game.clearFailure()}}>{title}</button>)}</div>
       {error&&<button role="alert" className="fm-error" onClick={()=>{game.clearFailure();void game.retry()}}>{error} · {t.retry}</button>}
-      {!game.config?(!error&&<p>{t.loading}</p>):tab===2?<Ranking game={game}/>:tab===1?
+      {!game.config?(!error&&<PageSkeleton kind={tab===2?'rows':tab===1?'board':'flash'} label={t.loading}/>):tab===2?<Ranking game={game}/>:tab===1?
         <FlashBoard value={value} setValue={setValue} game={game} t={t} lang={lang} openChart={id=>{select(id);setTab(0)}}/>:
         <Single value={value} setValue={setValue} selected={selected} select={select} game={game}/>}
       {tab!==2&&game.config&&!game.config.enabled&&<Link className="fm-unlock" to="/">{tr('오늘의 예측 5문제를 모두 풀면 참여할 수 있어요','Answer all 5 daily questions to play','今日の5問にすべて答えると参加できます','Trả lời đủ 5 câu hôm nay để tham gia')}</Link>}

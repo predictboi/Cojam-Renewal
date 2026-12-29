@@ -1,3 +1,4 @@
+import {PageSkeleton} from './ui/PageSkeleton';
 import InstallOffer from './screens/InstallOffer';
 import {PushSync} from './push/PushSettings';
 import {ExtraSync} from './extra/useExtra';
@@ -13,7 +14,7 @@ import Share from "./screens/Share";
 import Friends from "./screens/Friends";
 import Rewards from "./screens/Rewards";
 // Routes, the install Gate (DEV-PLAN 9.4), sign in and setup guards, and the full screen system states.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { CONFIG } from './config';
@@ -93,7 +94,7 @@ function Wiring() {
       },
     });
   }, [nav, qc]);
-  useEffect(() => { window.scrollTo(0, 0); sheet.close(true); }, [loc.pathname]);
+  useLayoutEffect(() => { window.scrollTo(0, 0); sheet.close(true); }, [loc.pathname]);
   // a new version: "Update ready" (vite-plugin-pwa prompt mode)
   const { needRefresh: [need], updateServiceWorker } = useRegisterSW({ immediate: true });
   useEffect(() => { if (need) toast(t('toast.update'), { btn: t('toast.reload'), fn: () => void updateServiceWorker(true), key: 'update', ms: 60_000 }); }, [need]);
@@ -126,12 +127,12 @@ function Guard({ children }: { children: ReactNode }) {
     void loadPlayKey().then((k) => setKeyOk(!!k && playKeyValid(k) && k.player === w.address!.toLowerCase()));
   }, [w.authenticated, w.address]);
   useEffect(() => { if (cfg.data && w.authenticated && keyOk) { setChainConfig(cfg.data); startPlay(cfg.data); } }, [cfg.data, w.authenticated, keyOk]);
-  if (!w.ready) return null;
+  if (!w.ready) return <PageSkeleton kind="access"/>;
   const from = loc.pathname === '/friends' && /^#challenge=[A-F0-9]{10}$/i.test(loc.hash)
     ? loc.pathname + loc.hash : loc.pathname;
   if (!w.authenticated) return <Navigate to="/login" replace state={{ from }} />;
   if (!w.address) return <Navigate to="/login?setup=1" replace state={{from}} />;
-  if (keyOk === null) return null;
+  if (keyOk === null) return <PageSkeleton kind="access"/>;
   if (!keyOk || me.data?.registration === 'pending') return <Navigate to="/login?setup=1" replace state={{from}} />;
   return <>{children}{me.isSuccess && !['/profile','/operations'].includes(loc.pathname) && <PasskeyOffer/>}</>;
 }

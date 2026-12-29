@@ -1,3 +1,4 @@
+import {PageSkeleton} from '../ui/PageSkeleton';
 import { useRewardReset } from '../missions/useRewardReset';
 import { Check, CircleCheck, ListChecks, MessageSquareText, Sparkles, Target, UserPlus, Zap } from 'lucide-react';
 import { inlineText } from '../i18n/inline';
@@ -97,7 +98,7 @@ export default function Missions() {
   return <Shell pin={invite} tab="missions"  cls={QA_ROUND?'is-missions ms-live':'is-missions'} docTitle={title} head={<WalletHeader missions/>}>
     {!state ? query.isError || me.isError ?
       <button className="btn" onClick={()=>void (wallet?query.refetch():me.refetch())}>{t('common.retry')}</button>:
-      <div className="ms-loading" role="status" aria-label={t('common.loading')}><i className="skel"/><i className="skel"/><i className="skel"/></div>:
+      <PageSkeleton kind="missions"/>:
     <>
       <section className="ms-check">
         <div className="ms-top"><h2>{state.streak?tr(state.streak+'일 연속 참여',state.streak+'-day streak',state.streak+'日連続で参加中',state.streak+' ngày liên tiếp'):tr('오늘부터 연속 참여에 도전해 보세요','Start a streak','今日から連続参加を始めましょう','Bắt đầu chuỗi tham gia hôm nay')}</h2>

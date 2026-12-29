@@ -1,6 +1,7 @@
+import {PageSkeleton} from '../ui/PageSkeleton';
 import {RecentRows} from '../ui/RecentRows';
 import {Portfolio,YieldSummary} from './Earnings';
-import {VaultChart} from './VaultChart';
+import {VaultChart,useVaultMetrics} from './VaultChart';
 import {useState} from 'react';
 import {Navigate,useParams} from 'react-router-dom';
 import {ScanQrCode,Clock3} from 'lucide-react';
@@ -37,6 +38,7 @@ function History({asset}:{asset?:Stable}){
 
 export function SuperEarn(){
   const {data:d,owner,quote,rate,ratePending,book,update,tr,retry,demo,error}=useAssets();
+  const metrics=useVaultMetrics(owner);
   const [tab,mode]=useState(0);
   const redeem=tab===2;
   const [raw,set]=useState('');
@@ -51,6 +53,9 @@ export function SuperEarn(){
   const after=(d?.invested??0)+(valid?(redeem?-n:n):0);
   const projection=valid&&!redeem?rate:d?.rate;
   const done=()=>{mode(0);set('');toast(tr('테스트 잔액에 반영했어요.','Test balance updated.','テスト残高に反映しました。','Đã cập nhật số dư thử nghiệm.'))};
+  if(!d)return <Shell tab="wallet" back="/wallet" title="SUPEREARN">
+    {book.isError ? <button className="btn btn-block" onClick={retry}>{t('common.retry')}</button> : <PageSkeleton kind="earn"/>}
+  </Shell>;
   return <Shell tab="wallet" back="/wallet" title="SUPEREARN">
     <div className="se-page">
       <YieldSummary key={owner} book={d} syncedAt={book.dataUpdatedAt}/>
@@ -63,7 +68,7 @@ export function SuperEarn(){
       </section>}
       {tab===0?<>
         <Portfolio book={d} rate={rate}/>
-        <VaultChart owner={owner} quote={quote}/>
+        <VaultChart metrics={metrics} quote={quote}/>
       </>:<>
         <Amount asset="USDT" limit={limit} raw={raw} set={set} disabled={busy} max={tr('최대','Max','最大','Tối đa')}/>
         {n>limit&&<p role="alert">{tr('잔액이 부족해요.','Insufficient balance.','残高不足です。','Số dư không đủ.')}</p>}
@@ -103,6 +108,9 @@ export function AssetSend(){
     if(!problem)setAddress(v);
     return problem;
   }}/>);
+  if(!d)return <Shell tab="wallet" back="/wallet" title={asset+' · '+t('w.withdraw')}>
+    {book.isError ? <button className="btn btn-block" onClick={retry}>{t('common.retry')}</button> : <PageSkeleton kind="send"/>}
+  </Shell>;
   return <Shell tab="wallet" back="/wallet" title={asset+' · '+t('w.withdraw')}>
     <div className="se-page">
       <p className="se-note">{demo}</p>

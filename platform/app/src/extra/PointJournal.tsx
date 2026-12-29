@@ -1,3 +1,4 @@
+import {PageSkeleton} from '../ui/PageSkeleton';
 import {ChevronLeft, ChevronRight} from 'lucide-react';
 import {generatePageRange} from '../ui/astryx/pageRange';
 import {useState} from 'react';
@@ -29,7 +30,7 @@ function JournalPage({owner}:{owner:string}){
   return <>
     <div aria-live="polite" aria-busy={isPlaceholderData}>
       {isError?<button className="ex-retry" onClick={()=>void refetch()}>{tr('다시 시도','Try again','再試行','Thử lại')}</button>
-        :!data?<p>{tr('불러오는 중…','Loading…','読み込み中…','Đang tải…')}</p>
+        :!data?<PageSkeleton kind="rows"/>
         :data.entries.length?<ul>{data.entries.map(e=><li key={e.id}>
           <div className="ex-line"><b>{creditLabel(e.id,lang)}</b><strong data-debit={e.amount<0||undefined}>{e.amount>0?'+':''}{F.int(e.amount)}P</strong></div>
           <time dateTime={new Date(e.at).toISOString()}>{F.date(e.at,true)}</time>

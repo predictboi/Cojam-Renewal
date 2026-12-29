@@ -2,6 +2,7 @@
 import { QueryClient, skipToken, useQuery } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import { useWalletStore } from '../wallet/wallet';
+import { presetOf } from '../lib/preset';
 import { CONFIG } from '../config';
 import { httpApi, type Api } from './client';
 import { mockApi } from './mock';
@@ -21,11 +22,9 @@ export const queryClient = new QueryClient({
 function useKey(name: string, ...rest: unknown[]) {
   const loc = useLocation();
   const owner=useWalletStore(s=>QA_ROUND?s.kind+':'+s.address:'');
-  // The QA day comes from the account journal, independent of view and undo URL.
-  // Keep its confirmed snapshot when leaving the reward screen.
-  if (QA_ROUND && name==='today' && ['/', '/list', '/done'].includes(loc.pathname)) {
-    return [name, qaRoundId, owner];
-  }
+  // Ordinary QA reads belong to the account and round. Keep filters (e.g. week)
+  // separate, and never reuse a path-specific development preset on another screen.
+  if (QA_ROUND && !presetOf(loc.search)) return [name, qaRoundId, owner, ...rest];
   return CONFIG.mockApi ? [name, loc.pathname, loc.search, owner, ...rest] : [name, ...rest];
 }
 

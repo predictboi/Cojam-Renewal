@@ -31,6 +31,8 @@ async function exercise(browser, lang, width, delayed=null) {
   const receipt=new Promise(resolve=>{release=resolve});
   let releaseFeed;
   const feedReady=new Promise(resolve=>{releaseFeed=resolve});
+  let releaseFlash;
+  const firstQuote=new Promise(resolve=>{releaseFlash=resolve});
   const visits=[];
   page.on('framenavigated',f=>{if(f===page.mainFrame())visits.push(new URL(f.url()).pathname)});
   page.setDefaultTimeout(8500);
@@ -44,6 +46,8 @@ async function exercise(browser, lang, width, delayed=null) {
     if(url.pathname==='/qa/extra'){
       const {action,id,side,expectedReward}=req.postDataJSON();
       if(action==='flash'){
+        await firstQuote;
+        if(page.isClosed())return;
         const ids=['btc','eth','bnb','sol','nvda','skhynix','tsla','nasdaq100','gold','wti'];
         const tickers=['BTC','ETH','BNB','SOL','xyz:NVDA','xyz:SKHX','xyz:TSLA','xyz:XYZ100','xyz:GOLD','xyz:CL'];
         const time=Date.now();
@@ -181,7 +185,15 @@ async function exercise(browser, lang, width, delayed=null) {
     // Test with browser controls consuming part of the Android viewport.
     await page.setViewportSize({width,height:540});
     await click('.fm-entry');
+    await visible('.load-flash[aria-busy=true]');
+    await visible('.load-dock');
+    assert.equal(await page.locator('.fm-dock .flash-go').count(),0);
+    assert.equal(await page.locator('.load-flash button,.load-flash input').count(),0);
+    const tabsTop=await page.locator('.fm-tabs').evaluate(el=>el.getBoundingClientRect().top);
+    releaseFlash();
     await visible('.fm-dock .flash-go');
+    assert.equal(await page.locator('.ui-loading').count(),0);
+    assert.equal(await page.locator('.fm-tabs').evaluate(el=>el.getBoundingClientRect().top),tabsTop);
     const markets=page.locator('.fm-assets button');
     assert.equal(await markets.count(),10);
     assert.ok(await markets.evaluateAll(nodes=>new Set(nodes.map(n=>n.offsetTop)).size===1));
@@ -233,7 +245,7 @@ async function exercise(browser, lang, width, delayed=null) {
     assert.deepEqual(errors,[]);
     console.log(lang,width,'menu, profile, daily switch, refresh, mission link, extra picks and Flash controls OK');
   }catch(e){console.error(lang,errors,page.url());throw e}
-  finally{release();releaseFeed();await page.close()}
+  finally{release();releaseFeed();releaseFlash();await page.close()}
 }
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined});

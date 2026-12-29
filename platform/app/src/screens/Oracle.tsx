@@ -1,3 +1,4 @@
+import {PageSkeleton} from '../ui/PageSkeleton';
 import { inlineText } from '../i18n/inline';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -33,7 +34,7 @@ export default function Oracle() {
   const failed = me.isError || results.isError;
   const key = ['cjp.oracle', me.data?.wallet, id, CONFIG.mockApi ? pick?.day : 'real'].join(':');
   return <Shell title={t('AI 오라클','AI oracle','AIオラクル','Oracle AI')} back="/insights" cls="oracle15">
-    {pending ? <Loading/> : failed ? <Retry retry={() => {void me.refetch(); void results.refetch();}}/> : <>
+    {pending ? <PageSkeleton kind="oracle"/> : failed ? <Retry retry={() => {void me.refetch(); void results.refetch();}}/> : <>
       {picks.length > 0 && <label className="or-field">{t('내 예측','My predictions','自分の予想','Dự đoán của tôi')}
         <select value={pick?.value || ''} onChange={e => {
           const next = picks.find(p => p.value === e.target.value);
@@ -50,10 +51,6 @@ export default function Oracle() {
   </Shell>;
 }
 
-function Loading() {
-  const { t } = useCopy();
-  return <div className="or-loader" role="status" aria-label={t('불러오는 중','Loading','読み込み中','Đang tải')}><i/><i/><i/></div>;
-}
 function Retry({retry}:{retry:()=>void}) {
   const { t } = useCopy();
   return <div className="or-block" role="alert">
@@ -77,7 +74,7 @@ function Review({id, storage, row}:{id:string; storage:string; row?:Parameters<t
       qc.setQueryData<Report>(queryKey, prev => prev && {...prev,appeal:ticket});
     },
   });
-  if (q.isPending) return <Loading/>;
+  if (q.isPending) return <PageSkeleton kind="oracle"/>;
   if (!q.data) return <Retry retry={()=>void q.refetch()}/>;
   const r = q.data;
   const text = r.text[lang] || r.text.en;
