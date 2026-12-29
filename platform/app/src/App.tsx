@@ -1,3 +1,4 @@
+import InstallOffer from './screens/InstallOffer';
 import {PushSync} from './push/PushSettings';
 import {ExtraSync} from './extra/useExtra';
 import Flash from './flash/Flash';
@@ -210,6 +211,7 @@ export function App() {
       {QA_ROUND && !!qaRoundId && <><QaStyles /><ExtraSync />{FLASH_ENABLED&&<PushSync/>}</>}
       <Wiring />
       {content}
+      {sa && (loc.pathname === '/' || loc.pathname === '/list') && !cfg.data?.flags.maintenance && <InstallOffer home/>}
       <Toasts />
       <LiveRegion />
       <SheetRoot />

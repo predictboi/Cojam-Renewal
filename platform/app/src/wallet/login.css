@@ -35,13 +35,6 @@
 .login-main .field-label .qbtn{margin-block:-12px}
 .login-main #email-fb:empty{display:none}
 .auth.login-main .login-demo{font-weight:700;background:var(--paper-2);border-radius:24px;text-decoration:none}
-.install-offer{display:grid;grid-template-columns:minmax(0,1fr) 48px;align-items:center;gap:8px;background:var(--accent-tint);color:var(--accent);border-radius:16px}
-.install-offer button{display:flex;gap:8px;align-items:center;min-height:48px;font-size:14px;line-height:1.35;font-weight:700;border:0;background:none;cursor:pointer;padding:0}
-.install-offer button.install-open{padding:8px 0 8px 16px;text-align:left}
-.install-offer .install-open span{font-size:13px;margin-left:auto;white-space:nowrap}
-.install-offer button svg{flex:none}
-.install-offer .install-dismiss{justify-content:center}
-.install-offer p{grid-column:1/-1;font-size:14px;line-height:1.5;color:var(--ink);padding:0 16px 16px}
 .login-main .login-options #wallet-login{scroll-margin-top:16px}
 .login-main .login-options p[role=status]{text-align:center;font-size:13px}
 @media (min-width:415px) and (hover:hover) and (pointer:fine){

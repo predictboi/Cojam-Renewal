@@ -1,0 +1,73 @@
+#brand-launch:not([hidden]) {
+  position:fixed;
+  inset:0;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  z-index:10000;
+  background:#fdfdff;
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;
+  animation:cojam-depart 340ms 2280ms ease-in-out both;
+}
+.launch-brand {
+  display:flex;
+  align-items:center;
+  gap:.19em;
+  font-size:clamp(60px,20vw,88px);
+  line-height:1;
+  transform:translateY(-2vh);
+}
+.launch-roll {
+  position:relative;
+  width:1em;
+  height:1em;
+  animation:cojam-roll 1160ms cubic-bezier(.34,.52,.37,1) both;
+}
+.launch-roll img {
+  width:100%;
+  height:100%;
+  display:block;
+  animation:cojam-turn 1160ms cubic-bezier(.34,.52,.37,1) both;
+}
+.launch-roll::after {
+  content:'';
+  position:absolute;
+  inset:auto .03em -.12em;
+  height:.13em;
+  background:radial-gradient(ellipse,#12347625,transparent 68%);
+  animation:cojam-shadow 620ms 1370ms ease-out both;
+}
+.launch-brand strong {
+  font:900 .64em/1 'Pretendard Variable',system-ui,sans-serif;
+  letter-spacing:-.045em;
+  color:#0b1530;
+  overflow:hidden;
+  padding:.08em .05em .08em 0;
+}
+.launch-brand strong span {
+  display:block;
+  animation:cojam-word 650ms 1190ms cubic-bezier(.35,.04,.23,1) both;
+}
+/* A revolution covers pi diameters. The small return settles the C upright. */
+@keyframes cojam-roll {
+  0% {opacity:0;transform:translateX(-1.65em)}
+  16% {opacity:1}
+  80% {transform:translateX(.042em)}
+  100% {transform:translateX(0)}
+}
+@keyframes cojam-turn {
+  0% {transform:rotate(-189deg)}
+  80% {transform:rotate(4.8deg)}
+  100% {transform:rotate(0)}
+}
+@keyframes cojam-shadow {to{opacity:0}}
+@keyframes cojam-word {
+  0% {opacity:0;transform:translateX(-.36em);clip-path:inset(0 100% 0 0)}
+  50% {opacity:1}
+  100% {opacity:1;transform:none;clip-path:inset(0 0 0 0)}
+}
+@keyframes cojam-depart {from{opacity:1}to{opacity:0}}
+@media (prefers-reduced-motion:reduce) {
+  #brand-launch:not([hidden]) {display:none}
+}

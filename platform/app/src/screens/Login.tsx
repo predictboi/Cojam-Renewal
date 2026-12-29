@@ -284,12 +284,12 @@ export default function Login() {
           </div>
         </div>
         <div className="auth-main">
-          {step==='email'&&!fromSite&&!authed&&ready&&<InstallOffer/>}
           {step==='email'&&(!ready&&!slow||authed)&&!CONFIG.mockWallet
             ? <div className="login-check" role="status"><span className="spin"/>{tr('로그인 상태를 확인하고 있어요.','Checking your session…','ログイン状態を確認しています。','Đang kiểm tra phiên đăng nhập…')}</div>
             : <section className="panel" id="panel">{panel}</section>}
           {fromSite&&<a className="login-demo" data-rr="" href={'/launch/?lang='+lang}>{tr('홈페이지로 돌아가기','Back to website','サイトに戻る','Quay lại trang web')}</a>}
           {QA_ROUND && !fromSite && <a className="login-demo" data-rr="" href="/?demo=1&topics=1">{tr('로그인 없이 데모 보기','Try the demo without signing in','ログインせずにデモを見る','Dùng thử không cần đăng nhập')}</a>}
+          {step==='email'&&!fromSite&&!authed&&ready&&!altBusy&&S!=='sending'&&<InstallOffer/>}
           {/* three plain lines between hairlines: no icon row */}
           {!QA_ROUND && <Html as="ul" className="facts" id="facts" ref={factsRef} html={'<li>' + t('a.fact.1') + '</li><li>' + t('a.fact.2') + '</li><li>' + t('a.fact.3') + '</li>'} />}
         </div>

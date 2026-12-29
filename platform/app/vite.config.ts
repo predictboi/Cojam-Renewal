@@ -47,6 +47,7 @@ export default defineConfig({
         description: 'Predict five questions a day. Earn points, convert them to CT.',
         start_url: '/login?source=pwa&topics=1',
         scope: '/',
+        related_applications: [{ platform: 'webapp', url: '/manifest.webmanifest' }],
         display: 'standalone',
         orientation: 'any',
         lang: 'en',

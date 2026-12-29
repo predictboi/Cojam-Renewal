@@ -1,3 +1,4 @@
+import { startLaunch } from './pwa/launch';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
@@ -30,6 +31,7 @@ if (isStandalone()) {
   document.querySelector('meta[name="viewport"]')?.setAttribute('content',
     'width=device-width, initial-scale=1, viewport-fit=cover');
 }
+startLaunch();
 installMotion();
 installBehaviours();
 installTxHandlers();

@@ -1,0 +1,67 @@
+.install-guide {
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  min-height:44px;padding:0 12px;border:0;background:none;color:var(--accent);
+  font-size:14px;font-weight:650;cursor:pointer;
+}
+.install-offer {
+  position:fixed;inset-inline:0;bottom:0;z-index:var(--z-pin);
+  margin-inline:auto;width:min(100%,var(--app-w));box-sizing:border-box;
+  display:grid;gap:16px;
+  padding:10px 20px calc(16px + env(safe-area-inset-bottom,0px));
+  max-height:78dvh;overflow-y:auto;
+  background:#fff;color:#0b1530;
+  border-radius:26px 26px 0 0;
+  box-shadow:0 -5px 36px #0b24541a,0 0 0 1px #0c1d4010;
+  touch-action:pan-x pinch-zoom;user-select:none;
+}
+.install-offer[data-home=true] {bottom:calc(var(--tab-h) + var(--safe-bottom));padding-bottom:16px}
+.install-grip {width:38px;height:4px;border-radius:8px;background:#ced6e6;justify-self:center}
+.install-line {display:grid;grid-template-columns:44px 1fr 44px;gap:12px;align-items:center}
+.install-line img {display:block;-webkit-user-drag:none}
+.install-line strong {font-size:19px;line-height:1.2;font-weight:900;letter-spacing:-.035em}
+.install-line p {color:#4e5c76;font-size:14px;line-height:1.4;margin-top:3px;word-break:keep-all}
+.install-offer button {display:flex;align-items:center;justify-content:center;cursor:pointer;border:0}
+.install-dismiss {width:44px;height:44px;justify-self:end;margin-right:-8px;background:none;color:#475775;border-radius:50%}
+.install-dismiss:active {background:#eff3fb}
+.install-open {gap:8px;font-size:16px;font-weight:750;background:#124cc4;color:white;min-height:50px;padding:10px;border-radius:15px}
+.install-open:active {background:#0e3c9d}
+.install-steps {padding:14px 16px;background:#eff3fb;color:var(--ink);font-size:15px;line-height:1.55;border-radius:14px}
+body:has(.install-offer) .auth.login-main {padding-bottom:calc(var(--install-height,0px) + 36px)}
+body:has(.install-offer[data-home=true]) .app {
+  --install-offset:calc(var(--install-height,0px) + var(--tab-h) + var(--safe-bottom) + var(--install-gap,0px));
+  padding-bottom:calc(var(--install-offset) + var(--pin-h,0px));
+}
+body:has(.install-offer[data-home=true]) .app .pin.pickbar {
+  bottom:var(--install-offset);
+  min-height:48px;
+}
+@media(max-height:599px) {
+  body:has(.install-offer[data-home=true]) .pickbar:has(.is-swipe) {display:none}
+}
+.install-offer[data-compact=true] {
+  grid-template-columns:40px minmax(0,1fr) auto 36px;
+  align-items:center;gap:10px;padding:10px 16px 14px;
+}
+.install-offer[data-compact=true] .install-grip {grid-column:1/-1}
+.install-offer[data-compact=true] .install-line {display:contents}
+.install-offer[data-compact=true] img {width:40px;height:40px}
+.install-offer[data-compact=true] p {font-size:13px;line-height:1.3;overflow-wrap:anywhere}
+.install-offer[data-compact=true] .install-dismiss {grid-column:4;grid-row:2}
+.install-offer[data-compact=true] .install-open {grid-column:3;grid-row:2;font-size:15px;padding:10px 16px;min-height:44px}
+@media(max-width:360px) {
+  .install-offer[data-compact=true] {gap:8px;padding-inline:12px}
+  .install-offer[data-compact=true] .install-open {padding-inline:10px;font-size:14px}
+}
+@media(min-width:600px) {
+  .install-offer {bottom:16px;border-radius:24px}
+  body:has(.install-offer[data-home=true]) {--install-gap:12px}
+  .install-offer[data-home=true] {bottom:calc(var(--tab-h) + var(--safe-bottom) + var(--install-gap))}
+}
+@media(prefers-reduced-motion:no-preference) {
+  body:has(.install-offer[data-home=true]) .app {transition:padding-bottom 420ms cubic-bezier(.2,.78,.24,1)}
+  body:has(.install-offer[data-home=true]) .pin.pickbar {transition:bottom 420ms cubic-bezier(.2,.78,.24,1)}
+  .install-offer {animation:install-arrive 490ms cubic-bezier(.2,.78,.24,1) both}
+  .install-offer[data-leaving=true] {animation:install-leave 220ms ease-in both;pointer-events:none}
+}
+@keyframes install-arrive {from{transform:translateY(calc(100% + 110px));opacity:.3}to{transform:translateY(0);opacity:1}}
+@keyframes install-leave {to{transform:translateY(calc(100% + 110px));opacity:0}}

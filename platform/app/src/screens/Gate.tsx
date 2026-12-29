@@ -15,7 +15,7 @@ import { qrSvg } from '../lib/qr';
 import { presetOf } from '../lib/preset';
 import {QA_ROUND} from '../api/mock/qaRound';
 import { CONFIG } from '../config';
-import {canPrompt,promptInstall} from './InstallOffer';
+import {canPrompt,promptInstall,useInstall} from '../pwa/install';
 import { DESIGN } from '../api/mock';
 import type { Market } from '../api/types';
 
@@ -55,11 +55,13 @@ export default function Gate() {
   const invCode = (m?.[1] || new URLSearchParams(loc.search).get('invite') || '').toUpperCase();
   const [v, setV] = useState(() => st || (invCode ? 'invited' + (detect() === 'android' || detect() === 'android-manual' || detect() === 'desktop' || detect() === 'generic' ? '' : '-' + detect()) : detect()));
   const [inviter, setInviter] = useState<string | null>(invCode ? null : DESIGN.invite.by);
-  const [panelOverride, setPanelOverride] = useState<string | null>(null);
+  const {installed,eligible} = useInstall();
   const [inappMore, setInappMore] = useState(false);
   void params;
   useEffect(() => { if (invCode) { saveInvite(invCode); void api.inviteLookup(invCode).then((r) => setInviter(r.valid ? r.inviterName || null : null)).catch(() => {}); } }, [invCode]);
-  useEffect(() => { const h = () => { setPanelOverride(note('ok', t('g.installed'))); }; window.addEventListener('appinstalled', h); return () => window.removeEventListener('appinstalled', h); }, []);
+  useEffect(() => {
+    if (!st && eligible && !invCode) setV('android');
+  }, [eligible, st, invCode]);
 
   const wide = matchMedia('(min-width: 900px) and (pointer: fine)').matches;
   const inv = /^invited/.test(v);
@@ -90,7 +92,7 @@ export default function Gate() {
     }
     return '';
   }
-  const panel = panelOverride ?? (inv && base ? invBlock() + variant(base).replace('<h2>', '<h3>').replace('</h2>', '</h3>') : inv ? invBlock() + '<h3>' + t('g.manual.h') + '</h3>' + steps(wide ? manual : ios) : variant(v));
+  const panel = installed ? (inv ? invBlock() : '') + variant('installed') : (inv && base ? invBlock() + variant(base).replace('<h2>', '<h3>').replace('</h2>', '</h3>') : inv ? invBlock() + '<h3>' + t('g.manual.h') + '</h3>' + steps(wide ? manual : ios) : variant(v));
   // today's lead story as the example; it cannot be played here ("Example" sits in the kicker row)
   const q1 = (DESIGN.questions as unknown as Record<string, { img?: string; cat: string } & Market['text']>).q1;
   const demoM: Pick<Market, 'marketId' | 'n' | 'imageUrl' | 'category' | 'text'> = { marketId: 'demo', n: 1, imageUrl: q1.img || null, category: q1.cat as Market['category'], text: q1 };
@@ -104,7 +106,7 @@ export default function Gate() {
     '<ul class="facts"><li>' + t('g.fact.1') + '</li><li>' + t('g.fact.2') + '</li><li>' + t('g.fact.3') + '</li></ul>' +
     '<section class="gate-swap"><h2>' + t('g.swap.h') + '</h2><p>' + t('g.swap.body') + '</p>' + btn(t('g.swap.btn'), { href: CONFIG.swapUrl, ext: true }) + '</section></div></div>' +
     '<footer class="gate-foot"><a href="https://cojam.app" target="_blank" rel="noopener">' + t('hd.home') + '</a><span>© 2026 Cojam</span></footer></div>' +
-    (v === 'ios' ? '<p class="ios-point" aria-hidden="true"><span>' + t('g.ios.point') + '</span>' + icon('down', 18) + '</p>' : '');
+    (!installed && v === 'ios' ? '<p class="ios-point" aria-hidden="true"><span>' + t('g.ios.point') + '</span>' + icon('down', 18) + '</p>' : '');
   // the slip that points at Safari's Share button never lies on the steps it explains: it steps aside while they are on screen
   useEffect(() => {
     const slip = document.querySelector('.ios-point'), pnl = document.getElementById('panel');
