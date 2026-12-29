@@ -9,6 +9,9 @@ import {
 export interface SponsorErrorLike { code: string; status?: number; txHash?: string; retryable?: boolean }
 export interface OutboxDeps {
   db: CojamDb;
+  /** Shared QA devices may switch accounts without closing this tab. */
+  activePlayer?(): string | undefined;
+  savedChoice?(marketId: string): number | undefined;
   now(): number;
   /** The play key that signs now, or null when there is none or it is expired, revoked or replaced (4.2). */
   key(): Promise<{ address: string } | null>;
@@ -42,13 +45,15 @@ export class Outbox {
   get isPaused() { return this.paused; }
   resume() { this.paused = false; this.emit(); }
 
-  all() { return this.d.db.outbox.orderBy('createdAt').toArray(); }
-  forDay(dayId: number) { return this.d.db.outbox.where('dayId').equals(dayId).sortBy('createdAt'); }
+  private owns = (row: OutboxItem) => !this.d.activePlayer || row.player === this.d.activePlayer();
+  all() { return this.d.db.outbox.orderBy('createdAt').filter(this.owns).toArray(); }
+  forDay(dayId: number) { return this.d.db.outbox.where('dayId').equals(dayId).filter(this.owns).sortBy('createdAt'); }
 
   /** A swipe. The item id is the idempotency key: a second swipe on the same market creates nothing (4.5). */
   async commit(p: CommitInput): Promise<OutboxItem | null> {
     const now = this.d.now();
-    const id = 'predict:' + p.marketId;
+    const legacyId = 'predict:' + p.marketId;
+    const id = this.d.activePlayer ? legacyId + ':' + p.player.toLowerCase() : legacyId;
     const { sendAfter, held } = sendAfterFor(now, p.closesAt);
     const item: OutboxItem = {
       id, kind: 'predict', marketId: p.marketId, dayId: p.dayId, slot: p.slot, choice: p.choice, createdAt: now, sendAfter,
@@ -56,7 +61,14 @@ export class Outbox {
     };
     const ok = await this.d.db.transaction('rw', this.d.db.outbox, async () => {
       const cur = await this.d.db.outbox.get(id);
-      if (cur && cur.state !== 'failed') return false;
+      // Keep in-flight picks from earlier releases. Only a server-confirmed
+      // empty slot can supersede a local receipt that belongs to this player.
+      const old = this.d.activePlayer && !cur ? await this.d.db.outbox.get(legacyId) : undefined;
+      const previous = cur ?? (old && this.owns(old) ? old : undefined);
+      const choice = this.d.savedChoice?.(p.marketId);
+      if (!this.owns(item) || choice) return false;
+      if (previous && previous.state !== 'failed' &&
+          !(choice === 0 && (previous.state === 'mined' || previous.state === 'done_elsewhere'))) return false;
       await this.d.db.outbox.put(item);
       return true;
     });
@@ -67,7 +79,7 @@ export class Outbox {
   /** Undo: delete the most recent held item, conditional on it still being held (races the hold timer, 4.3.1). */
   async undo(): Promise<OutboxItem | null> {
     const out = await this.d.db.transaction('rw', this.d.db.outbox, async () => {
-      const held = (await this.d.db.outbox.where('state').equals('held').toArray()).sort((a, b) => b.createdAt - a.createdAt);
+      const held = (await this.d.db.outbox.where('state').equals('held').filter(this.owns).toArray()).sort((a, b) => b.createdAt - a.createdAt);
       const top = held[0];
       if (!top) return null;
       await this.d.db.outbox.delete(top.id);
@@ -82,7 +94,7 @@ export class Outbox {
   async setHold(id: string, sendAfter: number): Promise<boolean> {
     const ok = await this.d.db.transaction('rw', this.d.db.outbox, async () => {
       const i = await this.d.db.outbox.get(id);
-      if (!i || i.state !== 'held') return false;
+      if (!i || !this.owns(i) || i.state !== 'held') return false;
       await this.d.db.outbox.update(id, { sendAfter: Math.min(Math.max(sendAfter, this.d.now()), i.createdAt + KEY_HOLD_MAX_MS) });
       return true;
     });
@@ -94,7 +106,7 @@ export class Outbox {
   async promoteDue(): Promise<number> {
     const now = this.d.now();
     const n = await this.d.db.transaction('rw', this.d.db.outbox, async () => {
-      const due = await this.d.db.outbox.where('state').equals('held').filter((i) => i.sendAfter <= now).toArray();
+      const due = await this.d.db.outbox.where('state').equals('held').filter((i) => i.sendAfter <= now).filter(this.owns).toArray();
       for (const i of due) await this.d.db.outbox.update(i.id, { state: 'queued' });
       return due.length;
     });
@@ -105,7 +117,7 @@ export class Outbox {
   /** All held items become queued at once: Finish now, leaving Home, pagehide, log out (4.3.1). */
   async flush(): Promise<number> {
     const n = await this.d.db.transaction('rw', this.d.db.outbox, async () => {
-      const held = await this.d.db.outbox.where('state').equals('held').toArray();
+      const held = await this.d.db.outbox.where('state').equals('held').filter(this.owns).toArray();
       for (const i of held) await this.d.db.outbox.update(i.id, { state: 'queued', sendAfter: Math.min(i.sendAfter, this.d.now()) });
       return held.length;
     });
@@ -116,7 +128,7 @@ export class Outbox {
   /** App start: a held item survived a kill (the player did not undo it) and a signing item was interrupted. */
   async startup(): Promise<void> {
     await this.d.db.transaction('rw', this.d.db.outbox, async () => {
-      const open = await this.d.db.outbox.where('state').anyOf('held', 'signing').toArray();
+      const open = await this.d.db.outbox.where('state').anyOf('held', 'signing').filter(this.owns).toArray();
       for (const i of open) await this.d.db.outbox.update(i.id, { state: 'queued' });
     });
     this.emit();
@@ -124,7 +136,7 @@ export class Outbox {
 
   /** Drop every unsent pick (frozen account, log out of another player). */
   async dropOpen(): Promise<void> {
-    await this.d.db.outbox.where('state').anyOf([...OPEN]).delete();
+    await this.d.db.outbox.where('state').anyOf([...OPEN]).filter(this.owns).delete();
     this.emit();
   }
 
@@ -151,9 +163,9 @@ export class Outbox {
     await this.promoteDue();
     const now = this.d.now();
     // an uncertain broadcast pauses the loop until it is resolved by poll()
-    const uncertain = await this.d.db.outbox.where('state').equals('sent').filter((i) => i.lastError === 'BROADCAST_UNCERTAIN').count();
+    const uncertain = await this.d.db.outbox.where('state').equals('sent').filter((i) => i.lastError === 'BROADCAST_UNCERTAIN').filter(this.owns).count();
     if (uncertain) return 'waiting';
-    const open = (await this.d.db.outbox.where('state').anyOf('held', 'queued').toArray()).sort((a, b) => a.createdAt - b.createdAt);
+    const open = (await this.d.db.outbox.where('state').anyOf('held', 'queued').filter(this.owns).toArray()).sort((a, b) => a.createdAt - b.createdAt);
     const item = open[0];
     if (!item) return 'idle';
     if (item.state === 'held') return 'held';
@@ -228,7 +240,7 @@ export class Outbox {
 
   /** Receipts for sent items (4.4): mined, reverted, dropped from the pool, uncertain broadcasts. */
   async poll(): Promise<void> {
-    const sent = await this.d.db.outbox.where('state').equals('sent').toArray();
+    const sent = await this.d.db.outbox.where('state').equals('sent').filter(this.owns).toArray();
     const now = this.d.now();
     for (const it of sent) {
       if (!it.txHash) { await this.update(it.id, { state: 'queued', raw: undefined, lastError: 'NO_HASH' }); continue; }
@@ -262,7 +274,7 @@ export class Outbox {
   /** When the loop should look again: the next held window, back off or receipt poll. */
   async nextWakeIn(): Promise<number> {
     const now = this.d.now();
-    const items = await this.d.db.outbox.where('state').anyOf('held', 'queued', 'sent').toArray();
+    const items = await this.d.db.outbox.where('state').anyOf('held', 'queued', 'sent').filter(this.owns).toArray();
     let ms = 30_000;
     for (const i of items) {
       if (i.state === 'held') ms = Math.min(ms, i.sendAfter - now);

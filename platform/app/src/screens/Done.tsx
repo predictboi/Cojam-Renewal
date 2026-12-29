@@ -11,7 +11,8 @@ import { useOnLeave } from '../lib/useOnLeave';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMe, useToday, useWallet, useConfig } from '../api';
-import { t } from '../i18n';
+import { t, useLang } from '../i18n';
+import {inlineText} from '../i18n/inline';
 import { esc, reduceMotion } from '../lib/fmt';
 import { btn, count as countCell, datelineInner, pick, qbtn, rstamp, skel } from '../ui/h';
 import { DaySteps, LastChoice, Html, Shell, Icon, latest } from '../ui/kit';
@@ -36,11 +37,12 @@ export default function Done() {
   const [sp] = useSearchParams();
   const nav = useNavigate();
   const today = useToday();
+  const tr = inlineText(useLang().lang);
   const wallet = useWallet();
   const meQ = useMe();
   const items = useOutbox((s) => s.items);
   // until today's read answers, the set the deck was showing a moment ago stands in (never a made up value)
-  const td = today.data ?? latest<Today>('today');
+  const td = today.data ?? (QA_ROUND ? undefined : latest<Today>('today'));
   const dayItems = items.filter((i) => td && i.dayId === td.dayId);
   // the reward moment plays once: a reload of a paid day shows the settled screen
   const momentReq = st0 === 'moment' || sp.get('moment') === '1';
@@ -60,7 +62,7 @@ export default function Done() {
   const [undoMs] = useState(() => (animate ? Math.max(0, Math.min(UNDO_MS, +(sp.get('undo') || 0))) : 0));
   const heldLast = dayItems.find((i) => i.marketId === undoQ && i.state === 'held');
   const [mode, setMode] = useState<Mode>(() => (!animate ? 'settled' : undoMs ? 'undo' : 'saving'));
-  const phase: 'saving' | 'paid' = st === 'saving' ? 'saving' : preset ? 'paid' : paidNow ? 'paid' : momentReq || !allMined ? 'saving' : 'paid';
+  const phase: 'saving' | 'paid' = st === 'saving' ? 'saving' : preset ? 'paid' : paidNow ? 'paid' : QA_ROUND || momentReq || !allMined ? 'saving' : 'paid';
   const heroRef = useRef<HTMLElement>(null);
   const figRef = useRef<HTMLParagraphElement>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -69,18 +71,29 @@ export default function Done() {
 
   // the design preset "moment" opened on its own: the mock pays after the prototype's 0.9 s
   useEffect(() => { if (st0 === 'moment' && CONFIG.mockApi && td && !td.completed && !undoMs) { const tm = setTimeout(() => setSimPaid(true), 900); return () => clearTimeout(tm); } }, [st0, !!td]);
-  // a mock walk: the fifth pick is mined by the mock chain about a second after it is sent
-  useEffect(() => { if ((mode === 'saving' || mode === 'undo') && !preset) { const i = setInterval(() => void today.refetch(), 700); return () => clearInterval(i); } }, [mode]);
+  // A read can take longer than a polling interval. Never cancel an in-flight
+  // confirmation or send another answer from this screen.
+  const confirming = !preset && (mode==='saving' || mode==='undo' || (QA_ROUND && phase==='saving'));
+  const [timedOut, setTimedOut] = useState(false);
+  const pending = dayItems.some(i=>['held','queued','signing','sent'].includes(i.state));
+  const missing = QA_ROUND && !!today.data && !pending && !today.data.completed && mode!=='undo';
+  useEffect(() => {
+    if (!confirming || timedOut) return;
+    const poll = setInterval(()=>void today.refetch({cancelRefetch:false}),1200);
+    const deadline = setTimeout(()=>setTimedOut(true),missing ? 2500 : 12000);
+    return ()=>{clearInterval(poll);clearTimeout(deadline);};
+  },[confirming,timedOut,missing,today.refetch]);
 
   // the picks actually made today (chain choices, or held and sent picks)
   const sample = [2, 2, 1, 2, 2]; // the prototype's sample picks when a preset is opened on its own
   const picks = (td?.markets || []).map((m) => {
     const it = dayItems.find((i) => i.marketId === m.marketId);
-    const c = m.choice.chain || it?.choice || sample[m.slot];
+    const c = m.choice.chain || (it && it.state!=='failed' ? it.choice : 0) || (QA_ROUND ? 0 : sample[m.slot]);
+    if (!c) return null;
     return { m, q: qOf(m), dir: (c === 1 ? 'l' : 'r') as 'l' | 'r' };
-  });
+  }).filter(p=>p!==null);
   // today's answers are set only after the day ends: every pick waits ("results" shows the hit points of an earlier day on their way)
-  const waiting = 5;
+  const waiting = QA_ROUND ? picks.length : 5;
 
   /* ---------- the moment ---------- */
   // the Undo window of the fifth pick closes (or the player finished now): the pick is sent, then the points are paid
@@ -190,6 +203,8 @@ export default function Done() {
     ? '<p class="done-st" id="reward"><span>' + t('h.end.in', { n: '<b id="fin-n">' + Math.max(1, Math.ceil(undoLeft / 1000)) + '</b>' }) + '</span></p>'
     : shownPhase === 'saving' ? '<p class="done-st" id="reward">' + t('d.saving.st') + '</p>'
       : '<span class="seal" id="seal" aria-hidden="true">' + rstamp('hit', t('pp.paid')) + '</span>' + (wel ? '<p class="done-st" id="reward">' + t('d.wel.st', { n: reward + W }) + '</p>' : '<p class="sr-only" id="reward">' + t('toast.paid',{n:reward}) + '</p>');
+  const statusTitle=QA_ROUND&&shownPhase!=='paid'
+    ? tr('오늘의 예측을 저장하고 있어요','Saving today’s picks','今日の予想を保存しています','Đang lưu dự đoán hôm nay') : t('d.h1');
   const segs = shownPhase === 'paid' ? ['done', 'done', 'done', 'done', 'done'] : ['done', 'done', 'done', 'done', 'pend'];
   const heroCls = 'done-hero' + (animate ? ' is-moment' : '') + (shownPhase !== 'paid' ? ' is-saving' : '') + (animate && shownPhase === 'paid' ? ' is-paid' : '') + (mode === 'settled' && animate ? ' is-settled' : '');
   const [figInit] = useState(() => num(reward));
@@ -205,11 +220,11 @@ export default function Done() {
         </>}
       </div>
       <div className="extra" id="extra"><span className="extra-run" aria-hidden="true" /><p className="extra-ink"><b>{t('pp.extra')}</b></p></div>
-      <h1 aria-label={t('d.h1')} dangerouslySetInnerHTML={{ __html: letters(t('d.h1')) }} />
-      <div className="done-figs">
+      <h1 aria-label={statusTitle} dangerouslySetInnerHTML={{ __html: letters(statusTitle) }} />
+      {(!QA_ROUND || shownPhase==='paid') && <div className="done-figs">
         <p className={'done-fig' + (shownPhase !== 'paid' ? ' is-wait' : '')} id="done-fig" data-dg="" aria-hidden="true" ref={figRef} dangerouslySetInnerHTML={{ __html: figInit }} />
         {wel && <p className="done-wel" id="done-wel" aria-hidden="true"><b>+{W}P</b><span>{t('d.wel.tag')}</span></p>}
-      </div>
+      </div>}
       <Html className="done-row" aria-live="polite" id="reward-wrap" html={row} />
       <div className="ph-line"><DaySteps states={segs} /></div>
     </section>
@@ -247,8 +262,24 @@ export default function Done() {
       </button>
     </div>
   ) : undefined;
+  if (timedOut && confirming && mode!=='undo') {
+    const label=tr('저장 상태를 확인해 주세요','Check your saved picks','保存状況をご確認ください','Kiểm tra dự đoán đã lưu');
+    const saved=today.data?.markets.filter(m=>m.choice.chain).length;
+    return <Shell tab="home" docTitle={label}>
+      <section className="stack" style={{margin:'48px var(--gutter)'}} role="status">
+        <h1>{label}</h1>
+        {saved!=null&&<strong>{tr('서버에서 확인한 답','Confirmed picks','保存済みの回答','Đã lưu trên máy chủ')} · {saved}/5</strong>}
+        <p>{missing ? tr('오늘의 예측에서 남은 문제를 풀어 주세요.','Finish the remaining questions in today’s picks.','今日の予想に戻り、残りの問題に回答してください。','Quay lại để trả lời các câu còn lại hôm nay.') :
+          tr('저장 확인이 늦어지고 있어요. 다시 확인해도 답을 중복 제출하지 않아요.','Confirmation is taking longer than usual. Checking again won’t resubmit your picks.','保存の確認に時間がかかっています。再確認しても二重には送信されません。','Quá trình xác nhận đang mất nhiều thời gian. Kiểm tra lại sẽ không gửi đáp án lần nữa.')}</p>
+        <button className="btn btn-primary btn-block" type="button" disabled={today.isFetching} onClick={()=>void today.refetch({cancelRefetch:false})}>
+          {tr('저장 상태 다시 확인','Check again','保存状況を再確認','Kiểm tra lại')}
+        </button>
+        <button className="btn btn-block" type="button" onClick={()=>nav('/',{replace:true})}>{tr('오늘의 예측으로 돌아가기','Back to daily picks','今日の予想に戻る','Quay lại dự đoán hôm nay')}</button>
+      </section>
+    </Shell>;
+  }
   return (
-    <Shell tab="home" cls="is-done" docTitle={t('d.h1')} points={shownPts} pts={!paidShown ? 'pending' : st === 'results' ? 'hits' : ''} badges={{ home: 0 }} pin={undoBar}
+    <Shell tab="home" cls="is-done" docTitle={statusTitle} points={shownPts} pts={!paidShown ? 'pending' : st === 'results' ? 'hits' : ''} badges={{ home: 0 }} pin={undoBar}
       raw={<><div className="dateline" dangerouslySetInnerHTML={{ __html: dl }} />{hero}<Html className="pg" html={body} /></>} />
   );
 }

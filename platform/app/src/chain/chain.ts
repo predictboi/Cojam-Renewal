@@ -6,8 +6,8 @@ import { CONFIG } from '../config';
 import { api } from '../api';
 import { ApiError } from '../api/errors';
 import { mockChain, saveChain } from '../api/mock';
-import {account,syncJournal} from '../api/mock/extraClient';
-import { QA_ROUND, canPick } from '../api/mock/qaRound';
+import {account,syncJournal,journal} from '../api/mock/extraClient';
+import { QA_ROUND, canPick, marketId } from '../api/mock/qaRound';
 import type { AppConfig } from '../api/types';
 import { sleep } from '../lib/fmt';
 import { walletApi, useWalletStore } from '../wallet/wallet';
@@ -82,6 +82,13 @@ const minedAt = new Map<string, { at: number; marketId: string; choice: 1 | 2 }>
 export function mockOutboxDeps(onFailed: OutboxDeps['onFailed']): OutboxDeps {
   let nonce = 0;
   return {
+    ...(QA_ROUND ? {
+      activePlayer: () => useWalletStore.getState().address?.toLowerCase(),
+      savedChoice: (id:string) => {
+        const slot=Number(id)%5;
+        return marketId(slot)===id ? journal()?.answers[slot] : undefined;
+      }
+    } : {}),
     db: db(),
     now: () => Date.now(),
     key: async () => ({ address: '0x00000000000000000000000000000000000000c0' }),
@@ -97,7 +104,7 @@ export function mockOutboxDeps(onFailed: OutboxDeps['onFailed']): OutboxDeps {
         const c = mockChain();
         if (Math.floor(Number(p.m)/5)!==c.day || ![1,2].includes(p.c)) throw new ApiError('MARKET_CLOSED','Wrong QA round');
         const key=account();
-        if(key==='pending'||(key!=='demo'&&key!==p.player?.toLowerCase()))throw new ApiError('NETWORK','Account changed');
+        if(key==='pending'||useWalletStore.getState().address?.toLowerCase()!==p.player?.toLowerCase())throw new ApiError('NETWORK','Account changed');
         try{
           await syncJournal({action:'daily',slot:Number(p.m)%5,side:p.c});
         }catch(e){

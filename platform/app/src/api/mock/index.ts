@@ -61,7 +61,7 @@ export function mockChain(): MockChain {
     d = { past, carry:(d?.carry || 0)+(d?.paid?100:0), day: dayId(), picks: {}, paid: false, stakes: d?.stakes || [], closed: d?.closed || [], convertedPts: d?.convertedPts || 0, ctDelta: d?.ctDelta || 0, name: d?.name ?? (QA_ROUND&&useWalletStore.getState().kind==='privy'?null:M.user.name), inviter: d?.inviter ?? null, registered: d?.registered ?? true, playKey: d?.playKey ?? null };
     saveChain(d);
   }
-  if(QA_ROUND&&(journal()?.verified||journal()?.answers.some(Boolean))){
+  if(QA_ROUND && journal()?.answers.length===5){
     d.picks=dailyAnswers();
     d.paid=Object.keys(d.picks).length===5;
   }

@@ -7,7 +7,7 @@ const HOUR = 3600_000;
 let seq = 0;
 
 /** A fake chain and fee payer: records what is sent, can be told to fail. */
-function harness(opts: { pending?: number } = {}) {
+function harness(opts: Pick<OutboxDeps, "activePlayer" | "savedChoice"> & { pending?: number } = {}) {
   const db = new CojamDb('t' + ++seq);
   let now = 1_000_000;
   const chain = { pending: opts.pending ?? 0, choices: {} as Record<string, number>, sent: [] as { raw: string; nonce: number }[] };
@@ -16,7 +16,7 @@ function harness(opts: { pending?: number } = {}) {
   const events = { key: [] as string[], frozen: 0, failed: [] as OutboxItem[] };
   const receipts: Record<string, { status: number } | null> = {};
   const deps: OutboxDeps = {
-    db, now: () => now, rand: () => 0.5,
+    db, activePlayer:opts.activePlayer, savedChoice:opts.savedChoice, now: () => now, rand: () => 0.5,
     key: async () => key,
     pendingNonce: async () => chain.pending,
     sign: async (item, nonce, k) => JSON.stringify({ m: item.marketId, c: item.choice, nonce, k }),
@@ -251,5 +251,42 @@ describe('outbox: nonces and failures (4.4, 4.7)', () => {
     h.chain.pending = 5; // even if the node now says something else, the same nonce is kept
     expect(await h.box.step()).toBe('sent');
     expect(h.chain.sent.map((s) => s.nonce)).toEqual([0, 0]);
+  });
+});
+
+describe('shared device pick ownership',()=>{
+  it('keeps a second player from counting, undoing or sending the first player’s pick',async()=>{
+    let active='one';
+    const h=harness({activePlayer:()=>active});
+    await h.box.commit({...pick(1),player:'one'});
+    active='two';
+    expect(await h.box.all()).toEqual([]);
+    expect(await h.box.forDay(1)).toEqual([]);
+    expect(await h.box.undo()).toBeNull();
+    expect(await h.box.flush()).toBe(0);
+    h.tick(4000);
+    expect(await h.box.step()).toBe('idle');
+    expect(h.chain.sent).toHaveLength(0);
+    const second={...pick(1),player:'two'};
+    expect(await h.box.commit(second)).toBeTruthy();
+    expect(await h.box.commit(second)).toBeNull();
+    active='one';
+    expect(await states(h)).toEqual(['held']);
+    expect(await h.box.step()).toBe('sent');
+    expect(h.chain.sent).toHaveLength(1);
+  });
+  it('preserves a pending legacy pick and defers to the server for completed slots',async()=>{
+    let answer=0;
+    const h=harness({activePlayer:()=>'0xplayer',savedChoice:()=>answer});
+    const first=(await h.box.commit(pick(1)))!;
+    await h.db.outbox.delete(first.id);
+    await h.db.outbox.put({...first,id:'predict:1'});
+    expect(await h.box.commit(pick(1))).toBeNull();
+    await h.db.outbox.update('predict:1',{state:'mined'});
+    answer=1;
+    expect(await h.box.commit(pick(1))).toBeNull();
+    answer=0;
+    expect(await h.box.commit(pick(1))).toBeTruthy();
+    expect(await h.box.commit(pick(1))).toBeNull();
   });
 });

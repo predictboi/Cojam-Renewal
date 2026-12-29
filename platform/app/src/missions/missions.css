@@ -63,3 +63,7 @@
 .is-missions:lang(ja) :is(.ms-top h2,.ms-row h3,.ms-ref,.pg p){word-break:normal;line-break:strict;letter-spacing:normal}
 .is-missions:is(:lang(ja),:lang(vi)) .ms-row h3{line-height:1.5}
 .is-missions:lang(ja) .pg p{line-height:1.7}
+
+.ms-live .ms-row .ms-next{max-width:26%;text-align:end;word-break:keep-all;overflow-wrap:anywhere;margin:0}
+.ms-live [data-mission=daily] .ms-paid{background:var(--accent-tint);color:var(--accent)}
+.ms-live [data-mission=daily] small{display:inline-block}

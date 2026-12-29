@@ -1,3 +1,4 @@
+import { QA_ROUND } from '../api/mock/qaRound';
 import {Layers, List, MoveHorizontal} from 'lucide-react';
 import { crowdLine, crowdDetails } from '../ui/crowd';
 import { useOnLeave } from '../lib/useOnLeave';
@@ -56,7 +57,8 @@ export function useSlots(today: Today | undefined, st: string, confirmed: number
     const preset: Record<string, { sending?: number[]; fail?: number }> = { syncing: { sending: [2, 3] }, slow: { sending: [2] }, failed: { fail: 2 } };
     const P = preset[st] || {};
     return today.markets.map((m) => {
-      const item = items.find((i) => i.marketId === m.marketId && i.dayId === today.dayId);
+      const item = items.find((i) => i.marketId === m.marketId && i.dayId === today.dayId &&
+        (!QA_ROUND || viewOf(i) !== 'saved' || m.choice.chain));
       const v = viewOf(item);
       let seg = '', answered = false;
       if (m.choice.chain) { seg = 'done'; answered = true; }

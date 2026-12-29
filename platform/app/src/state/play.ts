@@ -11,7 +11,7 @@ import { homePath } from '../ui/kit';
 import { predictAbi } from '../chain/abi';
 import { ensurePlayKey, mockOutboxDeps, realOutboxDeps } from '../chain/chain';
 import { loadPlayKey, playKeyNeedsRenew } from '../chain/playKey';
-import { resumeOutbox, startOutbox, kick, useOutbox } from '../chain/outbox/runner';
+import { refreshOutbox, resumeOutbox, startOutbox, kick, useOutbox } from '../chain/outbox/runner';
 import { rpc } from '../chain/rpc';
 import { useWalletStore } from '../wallet/wallet';
 import type { AppConfig } from '../api/types';
@@ -72,6 +72,11 @@ export function startPlay(c: AppConfig) {
     ? mockOutboxDeps(onFailed)
     : realOutboxDeps((code) => { void onKeyProblem(code); }, () => { usePlay.setState({ status: 'frozen' }); void queryClient.invalidateQueries({ queryKey: ['me'] }); }, onFailed);
   startOutbox(deps);
+  if (deps.activePlayer) useWalletStore.subscribe((next,previous) => {
+    if (next.address === previous.address) return;
+    useOutbox.setState({items: []});
+    if (next.address) void refreshOutbox().then(kick);
+  });
   // every mined pick refreshes today's set and the points (the completion reward lands with the fifth)
   let minedCount = 0;
   useOutbox.subscribe((s) => {

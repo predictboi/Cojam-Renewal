@@ -3,7 +3,8 @@ import { Check, CircleCheck, ListChecks, MessageSquareText, Sparkles, Target, Us
 import { inlineText } from '../i18n/inline';
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { QA_ROUND } from '../api/mock/qaRound';
+import {dailyProgress} from '../missions/dailyProgress';
+import { QA_ROUND,qaRewards } from '../api/mock/qaRound';
 import { queryClient, useMe, useToday } from '../api';
 import { useLang, t } from '../i18n';
 import { useHold, useOffline } from '../state/app';
@@ -40,14 +41,15 @@ export default function Missions() {
   const tabs={day:tr('오늘','Daily','今日','Hôm nay'),week:tr('이번 주','Weekly','今週','Tuần này'),streak:tr('연속 참여','Streak','連続参加','Chuỗi ngày')};
   const tasks=state?.tasks.filter(m=>period==='day'?m.kind!=='week' && m.kind!=='streak':m.kind===period)??[];
   const labels=tr('월 화 수 목 금 토 일','M T W T F S S','月 火 水 木 金 土 日','T2 T3 T4 T5 T6 T7 CN').split(' ');
-  const picked=today.data?.markets.filter(m=>m.choice.chain).length??0;
+  const {complete,daily,extra}=dailyProgress(state,today.data);
+  const picked=QA_ROUND ? daily : today.data?.markets.filter(m=>m.choice.chain).length??0;
   const play=tr('참여','Play','参加','Tham gia');
   const view=tr('보기','View','見る','Xem');
   function missionDetails(m: Mission) {
     switch (m.kind) {
       case 'ten':
         return { Badge: ListChecks, link: '/?mission=extra', go: play,
-          heading: tr('오늘의 예측 5문제와 추가 예측 5문제 풀기','Make 5 daily picks and 5 extra picks','デイリーと追加予想に5問ずつ回答','Trả lời 5 câu hằng ngày và 5 câu bổ sung') };
+          heading: tr('추가 예측 5문제 풀기 · 선택','5 extra picks · Optional','追加予想5問（任意）','5 câu dự đoán bổ sung · Tùy chọn') };
       case 'flash':
         return { Badge: Zap, link: '/live', go: play,
           heading: tr('플래시 한 번 참여하기','Play Flash once','フラッシュに1回参加する','Chơi Flash 1 lần') };
@@ -79,12 +81,13 @@ export default function Missions() {
     return <div className="ms-row"  key={m.key} data-mission={m.kind}>
       {QA_ROUND&&period==='day'&&<i className="ms-symbol" data-claimed={m.claimed} aria-hidden="true">{m.claimed?<Check size={19}/>:<Badge size={19}/>}</i>}
       <div><h3>{heading}</h3><span>+{m.reward}P</span>
-        {m.goal>1 && <small>{m.progress} / {m.goal}{m.kind==='ten'?tr('개',' picks','問',' câu'):tr('일',' days','日',' ngày')}</small>}
+        {m.goal>1 && <small>{m.kind==='ten'?extra:m.progress} / {m.kind==='ten'?5:m.goal}{m.kind==='ten'?tr('개',' picks','問',' câu'):tr('일',' days','日',' ngày')}</small>}
         {m.kind==='invite'&&<small>{tr('처음 한 번만','Once','初回のみ','Chỉ một lần')}</small>}</div>
       {m.claimed?<b className="ms-paid">{tr('받음','Claimed','受取済み','Đã nhận')}</b>:
        ready?<button className="ms-action" aria-label={tr('받기','Claim','受け取る','Nhận')+' · '+heading+' +'+m.reward+'P'} disabled={offline||held||claim.isPending}
          onClick={()=>claim.mutate(m)}>{claim.isPending&&claim.variables?.key===m.key?'…':tr('받기','Claim','受け取る','Nhận')}</button>:
-       link?<a className="ms-action secondary" href={link} aria-label={go+' · '+heading}>{go}</a>:
+       m.kind==='ten'&&!complete?<small className="ms-next">{tr('데일리 완료 후','After daily picks','今日の5問の後','Sau 5 câu hằng ngày')}</small>:
+       link?<a className="ms-action secondary"  href={link} aria-label={go+' · '+heading}>{go}</a>:
        <b className="ms-meter" aria-hidden="true"><i style={{transform:'scaleX('+m.progress/m.goal+')'}}/></b>}
     </div>;
   }
@@ -101,18 +104,30 @@ export default function Missions() {
           <div><span>{tr('미션 보너스','Mission bonus','ミッションボーナス','Thưởng nhiệm vụ')}</span><strong key={state.balance}>{state.balance.toLocaleString(lang)}P</strong></div></div>
         <ol aria-label={tr('이번 주 참여 기록','This week’s activity','今週の参加記録','Hoạt động tuần này')}>{state.week.map((done,i)=>{
           const current=state.day===i+state.monday;
+          if(QA_ROUND&&current&&complete)done=true;
           return <li key={i} aria-current={current?'date':undefined} className={done?'done':''}>
             <span>{current?tr('오늘','Today','今日','Hôm nay'):labels[i]}</span>
             <b role="img" aria-label={done?tr('완료','Complete','完了','Hoàn thành'):tr('미완료','Incomplete','未完了','Chưa hoàn thành')}>{done?'✓':current?'•':''}</b></li>;
         })}</ol>
-        {(!QA_ROUND||!state.week[state.day-state.monday])&&<p>{tr('오늘의 예측 5문제를 모두 풀면 연속 참여 기록이 이어져요.','Answer all 5 daily questions to keep your streak going.','毎日5問に答えると、連続参加日数が増えます。','Trả lời đủ 5 câu mỗi ngày để duy trì chuỗi dự đoán.')}</p>}
-        {state.week[state.day-state.monday] ? <b className="ms-finished">{tr('오늘의 예측 완료','All 5 daily questions answered','今日の5問に回答済み','Đã hoàn thành 5 câu hôm nay')} ✓</b>:
-          !held && <a className="btn btn-primary" href="/">{picked?tr('이어서 예측하기','Continue today’s picks','予想を続ける','Dự đoán tiếp'):tr('오늘의 예측 시작','Start today’s picks','今日の予想を始める','Bắt đầu dự đoán')} · {picked}/5</a>}
+        {!QA_ROUND&&<p>{tr('오늘의 예측 5문제를 모두 풀면 연속 참여 기록이 이어져요.','Answer all 5 daily questions to keep your streak going.','毎日5問に答えると、連続参加日数が増えます。','Trả lời đủ 5 câu mỗi ngày để duy trì chuỗi dự đoán.')}</p>}
+        {!QA_ROUND && (state.week[state.day-state.monday] ? <b className="ms-finished">{tr('오늘의 예측 완료','All 5 daily questions answered','今日の5問に回答済み','Đã hoàn thành 5 câu hôm nay')} ✓</b>:
+          !held && <a className="btn btn-primary" href="/">{picked?tr('이어서 예측하기','Continue today’s picks','予想を続ける','Dự đoán tiếp'):tr('오늘의 예측 시작','Start today’s picks','今日の予想を始める','Bắt đầu dự đoán')} · {picked}/5</a>)}
       </section>
       <section className="ms-tasks">
         <nav aria-label={tr('미션 기간','Mission period','ミッションの種類','Chọn nhóm nhiệm vụ')}>{(Object.keys(tabs) as Array<keyof typeof tabs>).map(key=>
           <button key={key} aria-pressed={period===key} onClick={()=>setPeriod(key)}>{tabs[key]}</button>)}</nav>
-        <div key={period} className="ms-list">{tasks.map(row)}</div>
+        <div key={period} className="ms-list">
+          {QA_ROUND && period==='day' && <div className="ms-row" data-mission="daily" role="status">
+            <i className="ms-symbol" data-claimed={complete} aria-hidden="true">{complete?<Check size={19}/>:<Target size={19}/>}</i>
+            <div><h3>{tr('오늘의 예측 5문제 풀기','Make 5 daily picks','今日の5問に回答','Trả lời 5 câu dự đoán hằng ngày')}</h3>
+              <span>+{qaRewards().completionPoints}P</span>
+              <small>{picked} / 5 · {complete ? tr('자동 지급 완료','Credited','付与済み','Đã cộng điểm') : tr('완료 시 자동 지급','Automatic reward','達成時に自動付与','Tự động cộng điểm')}</small>
+            </div>
+            {complete ? <b className="ms-paid">{tr('완료','Done','完了','Hoàn thành')}</b> :
+              !held && <a className="ms-action secondary" href="/">{picked?tr('계속하기','Continue','続ける','Tiếp tục'):play}</a>}
+          </div>}
+          {tasks.map(row)}
+        </div>
         {QA_ROUND && !held && period==='day'&&<a className="ms-ref" href="/invite?from=missions">
           <span>{tr('친구가 5문제를 풀 때마다','For every 5 picks a friend makes','友だちが5問答えるごとに','Mỗi khi một người bạn trả lời đủ 5 câu')}</span>
           <b>+1P</b>
