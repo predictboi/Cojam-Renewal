@@ -129,6 +129,9 @@ async function exercise(browser, lang, width, delayed=null) {
       await page.waitForTimeout(950);
       assert.equal(new URL(page.url()).pathname,'/list');
       assert.equal(await page.locator('#term .is-done').count(),5);
+      assert.equal(await page.locator('#term-end [role="status"]').count(),1);
+      assert.equal(await page.locator('#term-end a[href="/done"]').count(),1);
+      assert.equal(await page.locator('.daily-count').textContent(),"4/5");
       assert.equal(await page.locator('#term-end a[href*="moment"]').count(),0);
       assert.equal(visits.filter(path=>path==='/done').length,1);
       release();

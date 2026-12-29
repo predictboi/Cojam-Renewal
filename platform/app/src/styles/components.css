@@ -1576,6 +1576,7 @@ aside.pin--wide .pin-main, aside.pin--wide .pin-main > b, aside.pin--wide .pin-m
 /* L5. a frame means pressable: the hold notice and the finished panel sit between rules like every other notice */
 .hold { padding-left: 0; padding-right: 0; border: 0; border-top: var(--rule-heavy); border-bottom: var(--rule); background: none; }
 .home-fin .deck-end { border: 0; border-top: var(--rule-heavy); border-bottom: var(--rule); background: none; }
+.home-saving .deck-end { border: 0; gap: var(--s-16); }
 /* L6. the back arrow answers a press like every other control */
 .mast-back { transition: background-color var(--dur-press) var(--ease); }
 .mast-back:active { background-color: var(--paper-2); }

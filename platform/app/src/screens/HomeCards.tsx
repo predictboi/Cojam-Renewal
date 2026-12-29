@@ -9,7 +9,8 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {saveHomeView} from '../state/homeView';
 import { useToday, useConfig } from '../api';
-import { t, useLang } from '../i18n';
+import { currentLang, t, useLang } from '../i18n';
+import { inlineText } from '../i18n/inline';
 import { esc, reduceMotion } from '../lib/fmt';
 import { btn, closes, count as countCell, empty, errorNote, icon, pick, skel, banner } from '../ui/h';
 import { DaySteps, LastChoice, Html, Shell, Icon } from '../ui/kit';
@@ -72,10 +73,20 @@ export function useSlots(today: Today | undefined, st: string, confirmed: number
   }, [today, items, st, lang, confirmed.length]);
 }
 
+// Returning Home while the last submission is pending must not imply credit.
+export function savingDailyHtml() {
+  const tr = inlineText(currentLang());
+  const status = tr('저장 상태 확인','Check save status','保存状況を確認','Kiểm tra trạng thái lưu');
+  const next = tr('저장이 끝나면 추가 예측이 열려요.','Extra picks open once your answers are saved.','保存が完了すると追加予想に参加できます。','Bạn có thể dự đoán thêm sau khi lưu xong.');
+  return '<div class="stack-8" role="status"><h2>'+t('h.end.b')+'</h2><p>'+next+'</p></div>' +
+    btn(status, { kind:'primary', href:'/done' });
+}
+
 /** the head: the page title with the view switch, then the five boxes (the count is kept for screen readers) */
 export function HomeHead({ view, count, segs, loading, live }: { live: string; view: 'card' | 'term'; count: number; segs: string[]; loading?: boolean }) {
   const reward = useConfig().data?.params.completionPoints;
-  const progress = count === 5 ? t('daily.complete') : reward == null || loading ? t('daily.progress') :
+  const saving = QA_ROUND && count===5 && segs.includes('pend');
+  const progress = saving ? t('common.saving') : count === 5 ? t('daily.complete') : reward == null || loading ? t('daily.progress') :
     t('earn.summary', { n: reward }).replace(/(\+\d+P)/, '<b>$1</b>');
   return (
     <>
@@ -83,7 +94,7 @@ export function HomeHead({ view, count, segs, loading, live }: { live: string; v
       <div className="daily-tools">
         <div className="ph-line">
           <Html as="strong" html={progress} />
-          <span className="daily-count"><span id="cnt">{loading ? 0 : count}</span>/5</span>
+          <span className="daily-count"><span id="cnt">{loading ? 0 : saving ? segs.filter(s=>s==='done').length : count}</span>/5</span>
           <DaySteps states={loading ? [] : segs} />
         </div>
         <div className="daily-switch">
@@ -269,7 +280,9 @@ export default function HomeCards() {
   else if (today.data!.state === 'closed') body = <Html as="div" style={{ display: 'contents' }} html={closedSet('/')} />;
   else if (otherDevice) body = <Html as="div" style={{ display: 'contents' }} html={otherDevicePanel()} />;
   else if (hold) body = <Html as="div" style={{ display: 'contents' }} html={holdPanel()} />;
-  else if (finRef.current && deckCards.length === 0) {
+  else if (QA_ROUND && count === 5 && !today.data!.completed && !held.length && deckCards.length === 0) {
+    body = <Html as="div" className="deck is-empty home-saving" html={'<div class="deck-end">'+savingDailyHtml()+'</div>'} />;
+  } else if (finRef.current && deckCards.length === 0) {
     body = <Html as="div" className="deck is-empty home-fin" html={'<div class="deck-end">' + endRing() + '<h2>' + t('h.end.h') + '</h2><p>' + t('h.fin.b') + '</p>' + btn(t('h.fin.btn'), { kind: 'primary', href: today.data!.completed ? '/done' : '/done?moment=1' }) + '</div>'} />;
   } else {
     hasDeck = true;

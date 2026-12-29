@@ -1,4 +1,5 @@
 import { crowdLine } from '../ui/crowd';
+import { QA_ROUND } from '../api/mock/qaRound';
 import { useOnLeave } from '../lib/useOnLeave';
 // H2 Home, list view (platform/design-variants/paper/home-list.html): the five questions as an index of numbered stories,
 // the open one set on a fresh sheet between a heavy and a thin rule.
@@ -15,7 +16,7 @@ import { live, toast } from '../state/ui';
 import { outbox, hasOutbox, kick, slowCount, useOutbox, viewOf } from '../chain/outbox/runner';
 import { usePlay, playHere, retryReconnect } from '../state/play';
 import { useWalletStore } from '../wallet/wallet';
-import { HomeHead, homeLive, useSlots, usePresetConfirm, useFreshReset, playBannerHtml, holdPanel, otherDevicePanel, emptySet, closedSet, takeLeft, noteLeft, type Slot } from './HomeCards';
+import { HomeHead, homeLive, savingDailyHtml, useSlots, usePresetConfirm, useFreshReset, playBannerHtml, holdPanel, otherDevicePanel, emptySet, closedSet, takeLeft, noteLeft, type Slot } from './HomeCards';
 import { errorNote } from '../ui/h';
 
 const secondsLeft = (until: number) => String(Math.max(1, Math.ceil((until - Date.now()) / 1000)));
@@ -183,7 +184,7 @@ export default function HomeList() {
             {!!(offline || playBannerHtml(bannerState, slow)) && <Html as="div" style={{ display: 'contents' }} html={(offline ? note('warn', t('h.offline')) : '') + playBannerHtml(bannerState, slow)} />}
             <div className="term-wrap" style={{ display: 'grid' }}>
               <Html as="ol" className="term" id="term" html={rows.map(row).join('')} />
-              <div ref={endRef} className={'term-end' + (mode === 'fin' ? ' is-fin' : '')} id="term-end" hidden={!mode} dangerouslySetInnerHTML={{ __html: endHtml }} />
+              <div ref={endRef} className={'term-end' + (mode === 'fin' ? ' is-fin' : '')} id="term-end" hidden={!mode} dangerouslySetInnerHTML={{ __html: QA_ROUND && mode==='saving' ? savingDailyHtml() : endHtml }} />
             </div>
           </>
         ) : <Html as="div" style={{ display: 'contents' }} html={body} />}
