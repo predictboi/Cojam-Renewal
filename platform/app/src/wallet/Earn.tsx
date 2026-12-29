@@ -67,7 +67,7 @@ export function SuperEarn(){
         {wait.map((p,i)=><div key={i}><Clock3 size={16}/><b>{qty(p.amount)} USDT</b><span>{tr('수령 가능','Claim at','受取可能','Nhận lúc')} {new Date(p.ready+9*3600000).toISOString().slice(11,19)} KST</span></div>)}
       </section>}
       {tab===0?<>
-        <Portfolio book={d} rate={rate}/>
+        <Portfolio book={d} rate={rate} ratePending={ratePending}/>
         <VaultChart metrics={metrics} quote={quote}/>
       </>:<>
         <Amount asset="USDT" limit={limit} raw={raw} set={set} disabled={busy} max={tr('최대','Max','最大','Tối đa')}/>

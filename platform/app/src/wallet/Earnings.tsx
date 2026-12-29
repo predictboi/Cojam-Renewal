@@ -1,7 +1,7 @@
 import {useLayoutEffect,useRef,useState} from 'react';
 import {F} from '../lib/fmt';
 import {extraDigits,liveYield,maxEstimateAge,splitYield} from './liveYield';
-import {useLang} from '../i18n';
+import {t,useLang} from '../i18n';
 import {inlineText} from '../i18n/inline';
 import {percent,qty,week,type Book} from './assetBook';
 
@@ -75,7 +75,7 @@ export function YieldSummary({book,syncedAt}:{book?:Book;syncedAt:number}){
   </section>;
 }
 
-export function Portfolio({book,rate}:{book?:Book;rate?:number}){
+export function Portfolio({book,rate,ratePending}:{book?:Book;rate?:number;ratePending:boolean}){
   const tr=inlineText(useLang().lang);
   const [period,setPeriod]=useState<Period>('day');
   const [point,select]=useState<number|null>(null);
@@ -95,8 +95,10 @@ export function Portfolio({book,rate}:{book?:Book;rate?:number}){
       <div><dt>{book?.invested?tr('적용 중인 APY','Current APY','適用APY','APY của tôi'):tr('신규 예치 APY','APY on new deposits','新規預入APY','APY khi gửi mới')}</dt>
         <dd>{book?.invested?percent(book.rate):rate!=null?percent(rate):'—'}</dd></div>
       <div><dt>{tr('지갑 잔액','Wallet balance','ウォレット残高','Số dư ví')}</dt><dd>{book?qty(book.usdt):'—'} USDT</dd></div>
-      {!!book?.usdt&&rate!=null&&<div className="se-potential"><dt>{tr('지갑 잔액을 모두 예치하면\n1년간 예상 수익','If you deposit your full wallet balance\nEstimated earnings for 1 year','ウォレット残高をすべて預けた場合\n1年間の収益の目安','Nếu gửi toàn bộ số dư ví\nLãi ước tính sau 1 năm')}</dt>
-        <dd>{gain(Math.round(book.usdt*rate))} USDT</dd></div>}
+      {!!book?.usdt&&<div className="se-potential"><dt>{tr('지갑 잔액을 모두 예치하면\n1년간 예상 수익','If you deposit your full wallet balance\nEstimated earnings for 1 year','ウォレット残高をすべて預けた場合\n1年間の収益の目安','Nếu gửi toàn bộ số dư ví\nLãi ước tính sau 1 năm')}</dt>
+        <dd>{ratePending
+          ? <span className="skel" role="status" aria-label={t('common.loading')} style={{width:'7em',height:'1em'}}/>
+          : rate==null ? '—' : gain(Math.round(book.usdt*rate))+' USDT'}</dd></div>}
     </dl>
     <section className="se-yield">
       <div className="se-yield-head">

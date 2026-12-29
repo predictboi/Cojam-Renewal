@@ -108,7 +108,7 @@ export default function Friends() {
       <p>{tr('순위를 불러오지 못했어요.', 'Couldn’t load the standings.','順位を読み込めませんでした。','Không thể tải bảng xếp hạng.')}</p>
       <Btn disabled={offline} onClick={() => { void me.refetch(); if (demo) void results.refetch(); if (wallet) void room.refetch(); }}>{t('common.retry')}</Btn>
     </section>
-    : !room.data || preset === 'loading' ? <section className="fc-stack" role="status" aria-busy="true">
+    : !room.data || preset === 'loading' ? <section key="room-loading" className="fc-stack" role="status" aria-busy="true">
       <span className="sr-only">{t('common.loading')}</span><div className="skel" style={{height:160}}/><div className="skel" style={{height:48}}/>
     </section> : <>
       <section className="fc-intro">

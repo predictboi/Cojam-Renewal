@@ -93,7 +93,9 @@ export default function Staking() {
     query.delete('state');
     navigate({search:query.toString()},{replace:true});
   };
-  const drawer = useStakeDrawer(detail, t('s.title') + ' · ' + t('s.days',{d:period}), backToPlans);
+  // A direct link can arrive before the balance. Do not open a half-height form
+  // that resizes under the user's finger when the amount slider becomes available.
+  const drawer = useStakeDrawer(detail && !w.isPending, t('s.title') + ' · ' + t('s.days',{d:period}), backToPlans);
   const paused = st === 'paused' || !!cfg.data?.flags.stakingPaused;
   const [qVal, setQVal] = useState(val);
   useEffect(() => { const tm = setTimeout(() => setQVal(val), 400); return () => clearTimeout(tm); }, [val]);
