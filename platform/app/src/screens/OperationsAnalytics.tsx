@@ -95,7 +95,7 @@ function Daily({days}:{days:Day[]}){
         <b>{number(value)}{i<4?' · '+number(value-row.depth[i+1])+op(' 중단'):''}</b>
       </li>)}</ol>
       <small>{op("중단은 그 단계까지만 예측한 계정 수입니다. 목록에서 문제를 건너뛸 수 있어 문항별 응답은 따로 셉니다.")}</small>
-      <div className="analytics-slots">{row.slots.map((n,i)=><div key={i}>{i+1}{op("번 응답")}<b>{number(n)}</b></div>)}</div>
+      <div className="analytics-slots">{row.slots.map((n,i)=><div key={i}>{currentLang()==='en'?'Q'+(i+1)+' answers':<>{i+1}{op("번 응답")}</>}<b>{number(n)}</b></div>)}</div>
     </>}
   </section>;
 }

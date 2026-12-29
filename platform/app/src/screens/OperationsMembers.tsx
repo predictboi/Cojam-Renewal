@@ -85,7 +85,7 @@ function Members({accountKey,access}:Props){
         <p>{op("포인트 원장의 지급과 차감만 표시합니다. 별도 미션 보너스는 제외합니다.")}</p>
         {!member.entries.length?<p>{op("거래 내역이 없습니다.")}</p>:
           member.entries.map((e,i)=><div key={i} className="ops-pair">
-            <span>{e.kind}<small>{stamp(e.at)}</small></span>
+            <span>{op(e.kind)}<small>{stamp(e.at)}</small></span>
             <b>{e.amount>0?'+':''}{e.amount.toLocaleString(currentLang())}P</b>
           </div>)}
         {member.next&&<button disabled={busy} onClick={()=>request.mutate({action:'opsMember',ref:member.ref,before:member.next})}>{op("이전 내역 더 보기")}</button>}
@@ -138,13 +138,13 @@ function Review({member,busy,save,failure}:{member:Member;busy:boolean;save:(bod
       <label>{pending?op('검토 결과 안내'):active?op('해제 사유'):op('제한 사유')} {op("· 회원에게 표시됩니다")}
         <input type="text" minLength={4} maxLength={240} required value={note} onChange={e=>setNote(e.target.value)}
           placeholder={op("4~240자, 개인정보 및 링크 제외")}/></label>
-      {!confirm&&<button className="ops-main" type="submit" disabled={note.trim().length<4}>{label} {op("검토")}</button>}
+      {!confirm&&<button className="ops-main" type="submit" disabled={note.trim().length<4}>{currentLang()==='en'?'Review · '+label:<>{label} {op("검토")}</>}</button>}
     </fieldset>
     {confirm&&<><p className="ops-danger">{ref} {op("회원에게 적용할 내용을 확인하세요. 처리 이력이 남습니다.")}</p>
       <p>{label} · {note}</p>
       <footer>
         <button type="button" disabled={busy} onClick={()=>setConfirm(false)}>{op("다시 수정")}</button>
-        <button type="button" disabled={busy} className="ops-main" onClick={apply}>{label} {op("확정")}</button>
+        <button type="button" disabled={busy} className="ops-main" onClick={apply}>{currentLang()==='en'?'Confirm · '+label:<>{label} {op("확정")}</>}</button>
       </footer></>}
     {failure&&<p role="alert">{failure}</p>}
   </form>;
