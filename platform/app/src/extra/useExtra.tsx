@@ -9,6 +9,8 @@ import {qaRoundId,archived} from '../api/mock/qaRound';
 import {useLang} from '../i18n';
 import {inlineText} from '../i18n/inline';
 import {toast} from '../state/ui';
+import {getHomeView} from '../state/homeView';
+import {artwork,illustrationFrame} from '../ui/editorial';
 
 type Comment={n:number;body:string;at:number;mine:boolean;author:string;choice:number;likes:number;liked:boolean};
 export type Detail={id:string;count:number;yes:number;series:[number,number][];comments?:Comment[];
@@ -69,6 +71,30 @@ export function ExtraSync(){
   )}</div>:null;
 }
 
+const feedKey=(key:string)=>['extra',qaRoundId,key];
+
+// A read only, after confirmation. The feed reuses this request even if it
+// hasn't resolved by the end of the reward animation.
+export function useWarmExtra(confirmed:boolean){
+  const key=useWalletStore(()=>account());
+  const client=useQueryClient();
+  useEffect(()=>{
+    if(!confirmed || archived || !qaRoundId || key==='pending')return;
+    void client.prefetchQuery({
+      queryKey:feedKey(key),retry:false,
+      queryFn:async({signal})=>{
+        const feed=await post<Feed>(key,{action:'feed',thread:''},signal);
+        if(getHomeView()==='card' && feed.stats.nextReward){
+          const first=feed.items.find(q=>!q.choice && q.closes>feed.now);
+          const frame=first && illustrationFrame(artwork(first.category,first));
+          if(frame) new Image().src=frame.src;
+        }
+        return feed;
+      },
+    });
+  },[confirmed,key,client]);
+}
+
 function useFeed(day:Today){
   const key=useWalletStore(()=>account());
   const tr=inlineText(useLang().lang);
@@ -76,7 +102,7 @@ function useFeed(day:Today){
   const [thread,open]=useState('');
   const [busy,setBusy]=useState(false);
   const lock=useRef(false);
-  const queryKey=['extra',qaRoundId,key];
+  const queryKey=feedKey(key);
   const q=useQuery({queryKey,enabled:!archived&&key!=='pending',retry:1,refetchInterval:15000,
     queryFn:({signal})=>post<Feed>(key,key==='demo'?{action:'join',answers:day.markets.map(m=>m.choice.chain),thread}:{action:'feed',thread},signal)});
   const linked=useRef(false);

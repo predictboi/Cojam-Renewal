@@ -45,6 +45,29 @@ export function ExtraArchive(){
   return <details className="ex-archive"><summary><span>{tr('추가 예측 기록','Extra picks','追加予想の履歴','Lịch sử dự đoán thêm')}</span><b>{q.data.length}</b><Icon name="down" size={18}/></summary>
     <RecentRows items={q.data}>{item=><RecordRow key={item.id} item={item}/>}</RecentRows></details>;
 }
+function ExtraSkeleton({list}:{list:boolean}){
+  const title=<div className="ex-placeholder-title"><i className="skel"/><i className="skel"/></div>;
+  const actions=<div className="ex-placeholder-actions"><i className="skel"/><i className="skel"/></div>;
+  return <div className="ex-loading" aria-hidden="true">
+    <div className="ex-placeholder-tabs"><i className="skel"/><i className="skel"/></div>
+    {list ? <div className="ex-placeholder-list">
+      <div><i className="skel"/>{title}<i className="skel"/>{actions}</div>
+      <div><i className="skel"/>{title}</div>
+      <div><i className="skel"/>{title}</div>
+    </div> : <div className="ex-placeholder-deck">
+      <div className="ex-placeholder-card">
+        <div className="daily-scene skel"/>
+        <div className="ex-line"><i className="skel"/><i className="skel"/></div>
+        {title}
+        <div className="ex-placeholder-rule"><i className="skel"/><i className="skel"/></div>
+        {actions}
+        <i className="skel"/>
+      </div>
+    </div>}
+    <i className="skel"/>
+  </div>;
+}
+
 export function Extra(){
   const list=useLocation().pathname==='/list';
   const {lang,t}=useLang(),tr=inlineText(lang);
@@ -66,7 +89,12 @@ export function Extra(){
     const tick=()=>setTime(Date.now()+offset);
     tick();const id=setInterval(tick,1000);return ()=>clearInterval(id);
   },[feed?.now]);
-  if(!feed)return failed?<button className="ex-retry" onClick={()=>void retry()}>{tr('추가 예측 다시 불러오기','Retry extra predictions','追加予想を再読み込み','Tải lại dự đoán thêm')}</button>:<div className="skel ex-wait" aria-busy="true"/>;
+  const title=tr('추가 예측','Extra predictions','追加予想','Dự đoán thêm');
+  if(!feed)return <section className="ex" ref={root} aria-label={title} aria-busy={!failed}>
+    <div className="ex-line ex-title"><h2>{title}</h2></div>
+    {failed ? <button className="ex-retry" onClick={()=>void retry()}>{tr('추가 예측 다시 불러오기','Retry extra predictions','追加予想を再読み込み','Tải lại dự đoán thêm')}</button> :
+      <><span className="sr-only" role="status">{t('common.loading')}</span><ExtraSkeleton list={list}/></>}
+  </section>;
   const {items,stats}=feed;
   const {limit,tiers,enabled}=feed.extraPolicy??{limit:24,tiers:[15,10,5],enabled:true};
   const bands=[1,6,11].filter(n=>n<=limit).map((n,i)=>n+'–'+Math.min([5,10,limit][i],limit)+' · '+tiers[i]+'P');
@@ -86,7 +114,6 @@ export function Extra(){
     open(more?'':q.id);
   }
   const remaining=(end:number)=>F.hms(Math.max(0,Math.ceil((end-time)/1000))).join(':');
-  const title=tr('추가 예측','Extra predictions','追加予想','Dự đoán thêm');
   const statsLabel=tr('최근 7일 적중률','7-day accuracy','7日間の的中率','Tỷ lệ đoán đúng trong 7 ngày qua');
   const alertLabel=tr('앱 내 새 문제 알림','In-app alerts','アプリ内通知','Báo trong ứng dụng');
   const meta=(item:Item)=><span className="ex-line">
@@ -126,7 +153,7 @@ export function Extra(){
         {tr('다른 문제','Next question','別の問題','Câu khác')} {available.indexOf(q)+1}/{available.length}
       </button>}
     </SwipeCard>);
-  return <section className="ex" ref={root} aria-label={title}>
+  return <section className="ex ex-ready" ref={root} aria-label={title}>
     <div className="ex-line ex-title"><h2>{title}</h2>
       <div className="ex-next">
         <span>{tr('오늘 참여','Today','今日の参加','Hôm nay')} <b>{stats.today}/{limit}</b>{stats.earned>0&&' · +'+stats.earned+'P'}</span>

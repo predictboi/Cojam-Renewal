@@ -191,3 +191,60 @@
 .ex-list .ex-rule small{text-align:start}
 .ex-list .ex-choices button:last-child{background:#9bdaff}
 .ex-list .ex-choices button{padding:8px}
+
+/* Reserve the actual question layout, including the compact landscape thumbnail.
+   Delay only the paint of the placeholder. A fast response never has to wait. */
+.ex-loading,.ex-placeholder-list,.ex-placeholder-list>div,.ex-placeholder-card,.ex-placeholder-title,.ex-placeholder-rule{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:10px
+}
+.ex-loading{gap:8px}
+:where(.ex-loading) .skel{height:14px}
+.ex-placeholder-tabs,.ex-placeholder-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ex-placeholder-tabs{height:44px;place-items:center;border-bottom:1px solid var(--paper-2)}
+.ex-placeholder-tabs i{width:45%}
+.ex-placeholder-deck{container-type:inline-size}
+.ex-placeholder-card,.ex-placeholder-list>div:first-child{
+  background:var(--sheet);border:1.5px solid var(--line);border-radius:24px;padding:clamp(10px,3.4vw,16px)
+}
+.ex-placeholder-card{margin:6px 0 12px}
+.ex-loading .ex-line{min-height:22px}
+.ex-loading .ex-line i{width:18%}
+.ex-loading .ex-line i+i{width:32%}
+.ex-placeholder-title{gap:9px;align-content:center;min-height:2.5em}
+.ex-placeholder-title .skel{height:21px;width:94%}
+.ex-placeholder-title .skel+i{width:68%}
+.ex-placeholder-rule{gap:8px;margin-block:4px;width:60%}
+.ex-placeholder-rule i:first-child{width:72%}
+.ex-placeholder-actions .skel{height:54px;border-radius:16px}
+.ex-placeholder-card>.skel:last-child{margin:0 auto 56px;width:58%}
+.ex-loading>.skel{width:40%;margin-block:17px}
+.ex-placeholder-list{margin:6px 0}
+.ex-placeholder-list>div{padding:14px;border-radius:18px;background:var(--sheet)}
+.ex-placeholder-list>div>.skel{width:26%}
+.ex-placeholder-list .ex-placeholder-title .skel{height:16px}
+.ex-placeholder-list .ex-placeholder-actions .skel{height:48px}
+@media(max-height:650px){
+  .ex-placeholder-card{gap:6px;margin-top:2px;padding-block:8px 4px}
+  .ex-placeholder-card .daily-scene{height:60px;border-radius:12px}
+  .ex-placeholder-card .ex-placeholder-actions .skel{height:46px}
+  .ex-placeholder-card .ex-placeholder-title .skel{height:16px}
+  @media(min-width:300px){
+    .ex-placeholder-card{grid-template-columns:minmax(0,1fr) clamp(60px,18vw,88px)}
+    .ex-placeholder-card>:is(.ex-line,.ex-placeholder-rule,.ex-placeholder-actions,i){grid-column:1/-1}
+    .ex-placeholder-card .daily-scene{grid-column:2;grid-row:2}
+  }
+}
+@media(min-height:651px){
+  @container (min-width:560px){
+    .ex-placeholder-card{grid-template-columns:minmax(0,1fr) 39%;column-gap:20px}
+    .ex-placeholder-card>:is(.ex-line,.ex-placeholder-actions,i){grid-column:1/-1}
+    .ex-placeholder-card .daily-scene{grid-column:2;grid-row:2/4;height:100%;min-height:132px}
+  }
+}
+@media(prefers-reduced-motion:no-preference){
+  .ex-loading{animation:ex-appear 180ms ease-out 150ms backwards}
+  .trend-home .pg{animation:ex-appear 300ms ease-out}
+  .ex-ready>:is(.ex-list,.ex-swipe,.ex-empty){animation:ex-arrive 320ms cubic-bezier(.2,.75,.2,1)}
+}
+@keyframes ex-appear{from{opacity:0}}
+@keyframes ex-arrive{from{opacity:.35;transform:translateY(6px)}}

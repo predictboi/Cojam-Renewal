@@ -1,5 +1,7 @@
 import { QA_ROUND, qaRewards, roundKind } from '../api/mock/qaRound';
 import { readyForTrends } from '../insights/trendStats';
+import { useWarmExtra } from '../extra/useExtra';
+import { homePath } from '../state/homeView';
 import { crowdLine } from '../ui/crowd';
 import { useOnLeave } from '../lib/useOnLeave';
 // H3 Day done: an extra edition (platform/design-variants/paper/done.html, MOTION.md section 2). It opens the moment the
@@ -8,7 +10,7 @@ import { useOnLeave } from '../lib/useOnLeave';
 // now". The reward is never shown before it is confirmed on chain (DEV-PLAN 4.6): "Saving your last pick" while any of the
 // five is not mined, then the band inks in as "Extra", the reward counts up from 0, a "Paid" stamp lands, the fifth box inks
 // in, the dateline turns to "Next set in" and the points in the masthead count up. A tap after that skips to the settled page.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMe, useToday, useWallet, useConfig } from '../api';
 import { t, useLang } from '../i18n';
@@ -188,11 +190,13 @@ export default function Done() {
   }, [st]);
 
   // Keep the fifth pick's undo and reward animation. Once credited, Home owns the breakdown.
-  useEffect(() => {
-    if (QA_ROUND && mode === 'settled' && readyForTrends(today.data)) {
-      nav(roundKind === 'preview' ? '/?topics=1' : '/', { replace: true });
+  const confirmed = QA_ROUND && readyForTrends(today.data);
+  useWarmExtra(confirmed && mode === 'paid');
+  useLayoutEffect(() => {
+    if (confirmed && mode === 'settled') {
+      nav(homePath() + (roundKind === 'preview' ? '?topics=1' : ''), { replace: true });
     }
-  }, [mode, today.data, nav]);
+  }, [mode, confirmed, nav]);
 
   /* ---------- the page ---------- */
   const shownPhase: 'undo' | 'saving' | 'paid' = !animate ? (phase === 'saving' ? 'saving' : 'paid') : mode === 'undo' ? 'undo' : mode === 'saving' ? 'saving' : 'paid';

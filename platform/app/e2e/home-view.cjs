@@ -29,6 +29,8 @@ async function exercise(browser, lang, width, delayed=null) {
   let completed=false;
   let release;
   const receipt=new Promise(resolve=>{release=resolve});
+  let releaseFeed;
+  const feedReady=new Promise(resolve=>{releaseFeed=resolve});
   const visits=[];
   page.on('framenavigated',f=>{if(f===page.mainFrame())visits.push(new URL(f.url()).pathname)});
   page.setDefaultTimeout(8500);
@@ -56,6 +58,7 @@ async function exercise(browser, lang, width, delayed=null) {
         if(page.isClosed())return;
         completed=true;
       }
+      if(delayed&&(action==='join'||action==='feed'))await feedReady;
       if(action==='pick'){
         picks.push({id,side,expectedReward});
         const q=items.find(m=>m.id===id);
@@ -135,7 +138,12 @@ async function exercise(browser, lang, width, delayed=null) {
       assert.equal(await page.locator('#term-end a[href*="moment"]').count(),0);
       assert.equal(visits.filter(path=>path==='/done').length,1);
       release();
+      await visible('.ex[aria-busy=true] .ex-placeholder-list');
+      assert.equal(await page.locator('.ex button,.ex-list,.ex-card').count(),0);
+      await fits();
+      releaseFeed();
       await visible('.ex-list');
+      assert.equal(await page.locator('.ex-loading').count(),0);
       await home();
       await visible('.ex-list');
       assert.equal(new URL(page.url()).pathname,'/list');
@@ -225,7 +233,7 @@ async function exercise(browser, lang, width, delayed=null) {
     assert.deepEqual(errors,[]);
     console.log(lang,width,'menu, profile, daily switch, refresh, mission link, extra picks and Flash controls OK');
   }catch(e){console.error(lang,errors,page.url());throw e}
-  finally{release();await page.close()}
+  finally{release();releaseFeed();await page.close()}
 }
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined});

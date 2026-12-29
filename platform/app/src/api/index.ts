@@ -5,7 +5,7 @@ import { useWalletStore } from '../wallet/wallet';
 import { CONFIG } from '../config';
 import { httpApi, type Api } from './client';
 import { mockApi } from './mock';
-import { QA_ROUND, qaRefresh } from './mock/qaRound';
+import { QA_ROUND, qaRefresh, qaRoundId } from './mock/qaRound';
 import { setKrwPerCt } from '../lib/fmt';
 import type { AppConfig } from './types';
 
@@ -21,6 +21,11 @@ export const queryClient = new QueryClient({
 function useKey(name: string, ...rest: unknown[]) {
   const loc = useLocation();
   const owner=useWalletStore(s=>QA_ROUND?s.kind+':'+s.address:'');
+  // The QA day comes from the account journal, independent of view and undo URL.
+  // Keep its confirmed snapshot when leaving the reward screen.
+  if (QA_ROUND && name==='today' && ['/', '/list', '/done'].includes(loc.pathname)) {
+    return [name, qaRoundId, owner];
+  }
   return CONFIG.mockApi ? [name, loc.pathname, loc.search, owner, ...rest] : [name, ...rest];
 }
 

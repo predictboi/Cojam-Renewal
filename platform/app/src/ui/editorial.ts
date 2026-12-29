@@ -149,7 +149,7 @@ export function artwork(cat:string,m:{symbol:string;variant?:number;key?:string;
   const topic=resolveTopic(cat,m.coin??m.key??m.symbol,m.text.en.title,m.c);
   return 'editorial:'+topic+(m.variant===1||m.variant===2?'@'+m.variant:'');
 }
-export function illustration(image:string|null, overlay=''){
+export function illustrationFrame(image:string|null){
   if(!image?.startsWith('editorial:'))return;
   const match=/^editorial:([a-z0-9-]+)(?:@([12]))?$/.exec(image);
   if(!match)return;
@@ -161,7 +161,13 @@ export function illustration(image:string|null, overlay=''){
   const count=legacy?6:12;
   const page=(legacy?'v1-':'p2-')+Math.floor(index/count);
   const badge=badges[inventory[n]];
-  const label=badge?'<span class="pop-league" translate="no">'+badge+'</span>':'';
   const cell=(legacy?'pop-cell-':'pop-wide pop-frame-')+index%count;
-  return '<div class="daily-scene pop-scene" aria-hidden="true"><img class="'+cell+'" src="/assets/pop/'+page+'.webp" alt="" decoding="async" draggable="false">'+label+overlay+'</div>';
+  return {src:'/assets/pop/'+page+'.webp',cell,badge};
+}
+export function illustration(image:string|null, overlay=''){
+  const frame=illustrationFrame(image);
+  if(!frame)return;
+  const {src,cell,badge}=frame;
+  const label=badge?'<span class="pop-league" translate="no">'+badge+'</span>':'';
+  return '<div class="daily-scene pop-scene" aria-hidden="true"><img class="'+cell+'" src="'+src+'" alt="" decoding="async" draggable="false">'+label+overlay+'</div>';
 }
