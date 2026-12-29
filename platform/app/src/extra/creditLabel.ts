@@ -6,7 +6,7 @@ export function creditLabel(id: string, lang: Lang): string {
   const [type, action = '', reason] = id.split('/');
   switch (type) {
     case 'ref':
-      if (reason === 'five') return tr('친구 예측 5개','5 picks by a friend','友だちが5問に回答','Bạn bè trả lời đủ 5 câu');
+      if (reason === 'five') return tr('친구가 예측 5문제 완료','5 picks by a friend','友だちが5問に回答','Bạn bè trả lời đủ 5 câu');
       if (action === 'pick') return tr('친구 예측 참여','Friend’s pick','友だちの予想','Bạn bè tham gia dự đoán');
       if (reason === 'hit') return tr('친구 데일리 적중','Friend’s correct pick','友だちの予想が的中','Bạn bè đoán đúng');
       return tr('친구 데일리 완료','Friend’s daily completion','友だちが今日の5問に回答','Bạn bè trả lời đủ 5 câu trong ngày');

@@ -78,7 +78,7 @@ export function PersonalReport(){
           {tr(n+'일',n+' days',n+'日',n+' ngày')}</button>)}</div>
       </div>
       <div className="in-summary"><strong>{rate(hits,count)}</strong>
-        <div><b>{hits} / {count}</b><p>{tr('데일리와 추가 예측','Daily and extra picks','デイリー・追加予想','Dự đoán hằng ngày và câu hỏi thêm')}</p></div>
+        <div><b>{hits} / {count}</b><p>{tr('데일리와 추가 예측','Daily and extra picks','デイリーと追加予想','Dự đoán hằng ngày và bổ sung')}</p></div>
       </div>
       {count?<p>{tr('현재 연속 적중','Current streak','現在の連続的中','Chuỗi đúng hiện tại')} {run} · {tr('최고 기록','Best','最長','Kỷ lục')} {best}</p>
         :<p>{tr('결과가 확정되면 여기에 표시돼요.','Your stats will appear after results are confirmed.','結果が確定すると表示されます。','Thống kê sẽ hiện khi có kết quả chính thức.')}</p>}
@@ -92,9 +92,9 @@ export function PersonalReport(){
     </>}
     {count>0&&<section className="in-list">
       <h2>{tr('분야별 적중률','Accuracy by category','分野別の的中率','Tỷ lệ đúng theo chủ đề')}</h2>
-      {strong&&<p>{tr('강점 분야','Top category','得意分野','Thế mạnh')} · <b>{category(strong.category)}</b> {tr('(3문제 이상)','(3+ picks)','（3問以上）','(từ 3 câu)')}</p>}
+      {strong&&<p>{tr('가장 잘 맞힌 분야','Top category','得意な分野','Lĩnh vực nổi bật')} · <b>{category(strong.category)}</b> {tr('(3문제 이상)','(3+ picks)','（3問以上）','(từ 3 câu)')}</p>}
       {groups.map(g=><ScoreRow key={g.category} label={category(g.category)} hits={g.hits} count={g.count}/>)}
-      <p className="in-note">{tr('확정된 예측만 참여 순서대로 집계해요.','Only confirmed picks count, in the order you made them.','確定した予想を参加順に集計します。','Chỉ tính câu đã có kết quả theo thứ tự bạn dự đoán.')}</p>
+      <p className="in-note">{tr('결과가 확정된 예측만 참여 순서대로 집계해요.','Only confirmed picks count, in the order you made them.','確定した予想を参加順に集計します。','Chỉ tính câu đã có kết quả theo thứ tự bạn dự đoán.')}</p>
     </section>}
     <details className="in-breakdown">
       <summary>{tr('지난주 돌아보기','Last week in review','先週の振り返り','Nhìn lại tuần qua')}</summary>
@@ -110,13 +110,13 @@ export function PersonalReport(){
         </div>}
         <Metric label={tr('지난주 ‘예’ 선택','Yes picks last week','先週の「はい」','Chọn “Có” tuần trước')} data={{picks:last.picks,hits:last.yes}}/>
         {analysis?<><h3>{tr('AI 주간 리포트','Weekly AI report','AI週間レポート','Báo cáo AI hằng tuần')}</h3><p>{analysis.pattern}</p><p>{analysis.practice}</p></>
-          :last.picks<minimum?<p>{tr('확정된 예측이 더 쌓이면 습관을 분석할 수 있어요.','More confirmed picks are needed to spot patterns.','結果がもう少しそろうと傾向を分析できます。','Cần thêm kết quả để phân tích thói quen.')}</p>
+          :last.picks<minimum?<p>{tr('결과가 확정된 예측이 더 쌓이면 예측 습관을 분석해 드려요.','More confirmed picks are needed to spot patterns.','結果が確定した予想が増えると、予想の傾向を分析できます。','Khi có thêm kết quả chính thức, bạn có thể xem phân tích thói quen dự đoán.')}</p>
           :<>
             <p>{last.yes/last.picks>=.75||last.yes/last.picks<=.25
               ?tr('한쪽 답을 자주 골랐어요. 다음엔 반대쪽을 뒷받침하는 근거도 찾아보세요.','You often chose the same side. Next time, look for evidence for the other side too.','片方の回答に偏りました。次は反対の選択肢を支持する根拠も探してみましょう。','Bạn thường nghiêng về một đáp án. Lần sau, hãy thử tìm lý do ủng hộ đáp án còn lại.')
               :tr('다음 예측에는 선택한 이유를 한 줄 남기고 결과가 나오면 비교해 보세요.','Write down one reason for your next pick and revisit it after the result.','次は予想の理由を一言残し、結果が出たら振り返ってみましょう。','Lần tới, hãy ghi lại lý do bạn chọn rồi xem lại khi có kết quả.')}</p>
             {enabled&&<>
-              <p className="in-note">{tr('요청하면 최근 두 주의 집계만 Anthropic에 보내고 분석 결과를 저장해요.','On request, we send two weeks of totals to Anthropic and save the report.','希望すると2週間の集計値だけをAnthropicに送り、分析結果を保存します。','Khi bạn yêu cầu, chúng tôi gửi số liệu tổng hợp của hai tuần cho Anthropic và lưu báo cáo.')}</p>
+              <p className="in-note">{tr('리포트를 요청하면 최근 2주간의 집계만 Anthropic에 보내고 분석 결과를 저장해요.','On request, we send two weeks of totals to Anthropic and save the report.','レポートを依頼すると、直近2週間の集計データだけをAnthropicに送信し、分析結果を保存します。','Khi bạn yêu cầu báo cáo, COJAM chỉ gửi dữ liệu tổng hợp của 2 tuần gần nhất cho Anthropic và lưu kết quả phân tích.')}</p>
               <button className="btn btn-block btn-primary" disabled={ai.isPending} onClick={()=>ai.mutate()}>{ai.isPending?'…':tr('AI 주간 리포트 받기','Get my AI report','AIレポートを作成','Tạo báo cáo AI')}</button>
               {ai.isError&&<p role="alert">{tr('지금은 생성할 수 없어요. 잠시 후 다시 시도해 주세요.','Please try again later.','しばらくしてからお試しください。','Vui lòng thử lại sau.')}</p>}
             </>}
@@ -133,11 +133,11 @@ export function PersonalReport(){
           </div>
           <div className="in-row in-note">
             <span>{tr('적중','Correct','的中','Đúng')} {scoreText(x.hits,x.decided)}</span>
-            <span>{tr('환불','Refunds','返金','Hoàn điểm')} {x.refunds}</span>
+            <span>{tr('포인트 반환','Refunds','ポイント返還','Hoàn điểm')} {x.refunds}</span>
           </div>
         </div>)}
         <p className="in-note">{report.instruments.length
-          ?tr('환불은 적중률에서 제외해요. 포인트는 순손익이에요.','Accuracy excludes refunds. Points show net gains or losses.','返金分は的中率に含めません。ポイントは純損益です。','Tỷ lệ đúng không tính lượt hoàn điểm. Điểm thể hiện lãi lỗ ròng.')
+          ?tr('포인트를 돌려받은 라운드는 적중률에서 빼요. 포인트는 순손익을 표시해요.','Accuracy excludes refunds. Points show net gains or losses.','ポイントが返還されたラウンドは的中率に含めません。ポイント欄には差し引き後の損益を表示します。','Các lượt được hoàn điểm không tính vào tỷ lệ đoán đúng. Cột điểm hiển thị lãi hoặc lỗ ròng.')
           :tr('최근 30일 동안 정산된 플래시 기록이 없어요.','No Flash rounds settled in the last 30 days.','直近30日間に精算済みのフラッシュはありません。','Chưa có lượt Flash nào được quyết toán trong 30 ngày qua.')}</p>
       </div>
     </details>

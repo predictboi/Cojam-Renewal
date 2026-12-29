@@ -47,7 +47,7 @@ export default function Missions() {
     switch (m.kind) {
       case 'ten':
         return { Badge: ListChecks, link: '/?mission=extra', go: play,
-          heading: tr('오늘의 예측 5문제와 추가 예측 5문제 풀기','Make 5 daily picks and 5 extra picks','今日の5問と追加の5問に回答する','5 câu hôm nay và 5 câu dự đoán thêm') };
+          heading: tr('오늘의 예측 5문제와 추가 예측 5문제 풀기','Make 5 daily picks and 5 extra picks','デイリーと追加予想に5問ずつ回答','Trả lời 5 câu hằng ngày và 5 câu bổ sung') };
       case 'flash':
         return { Badge: Zap, link: '/live', go: play,
           heading: tr('플래시 한 번 참여하기','Play Flash once','フラッシュに1回参加する','Chơi Flash 1 lần') };
@@ -56,7 +56,7 @@ export default function Missions() {
           heading: tr('토론에 예측한 이유 쓰기','Share your reasoning in a discussion','予想の理由を投稿する','Chia sẻ lý do bạn chọn đáp án') };
       case 'invite':
         return { Badge: UserPlus, link: '/invite?from=missions', go: tr('초대','Invite','招待','Mời'),
-          heading: tr('친구가 내 초대 코드로 가입하기','Get a friend to join with your code','友だちが招待コードで登録する','Bạn bè đăng ký bằng mã mời') };
+          heading: tr('친구가 내 초대 코드로 가입하면 완료','Get a friend to join with your code','友だちが招待コードで登録すると達成','Mời bạn đăng ký bằng mã của bạn') };
       case 'briefing':
         return { Badge: Sparkles, link: '/insights', go: view,
           heading: tr('AI 브리핑 읽기','Read the AI briefing','AIの分析を読む','Đọc bản tin AI') };
@@ -81,7 +81,7 @@ export default function Missions() {
       <div><h3>{heading}</h3><span>+{m.reward}P</span>
         {m.goal>1 && <small>{m.progress} / {m.goal}{m.kind==='ten'?tr('개',' picks','問',' câu'):tr('일',' days','日',' ngày')}</small>}
         {m.kind==='invite'&&<small>{tr('처음 한 번만','Once','初回のみ','Chỉ một lần')}</small>}</div>
-      {m.claimed?<b className="ms-paid">{tr('받음','Claimed','獲得済み','Đã nhận')}</b>:
+      {m.claimed?<b className="ms-paid">{tr('받음','Claimed','受取済み','Đã nhận')}</b>:
        ready?<button className="ms-action" aria-label={tr('받기','Claim','受け取る','Nhận')+' · '+heading+' +'+m.reward+'P'} disabled={offline||held||claim.isPending}
          onClick={()=>claim.mutate(m)}>{claim.isPending&&claim.variables?.key===m.key?'…':tr('받기','Claim','受け取る','Nhận')}</button>:
        link?<a className="ms-action secondary" href={link} aria-label={go+' · '+heading}>{go}</a>:
@@ -97,7 +97,7 @@ export default function Missions() {
       <div className="ms-loading" role="status" aria-label={t('common.loading')}><i className="skel"/><i className="skel"/><i className="skel"/></div>:
     <>
       <section className="ms-check">
-        <div className="ms-top"><h2>{state.streak?tr(state.streak+'일 연속 참여',state.streak+'-day streak',state.streak+'日連続で参加中',state.streak+' ngày liên tiếp'):tr('오늘부터 연속 참여','Start a streak','今日から毎日挑戦','Bắt đầu chuỗi')}</h2>
+        <div className="ms-top"><h2>{state.streak?tr(state.streak+'일 연속 참여',state.streak+'-day streak',state.streak+'日連続で参加中',state.streak+' ngày liên tiếp'):tr('오늘부터 연속 참여에 도전해 보세요','Start a streak','今日から連続参加を始めましょう','Bắt đầu chuỗi tham gia hôm nay')}</h2>
           <div><span>{tr('미션 보너스','Mission bonus','ミッションボーナス','Thưởng nhiệm vụ')}</span><strong key={state.balance}>{state.balance.toLocaleString(lang)}P</strong></div></div>
         <ol aria-label={tr('이번 주 참여 기록','This week’s activity','今週の参加記録','Hoạt động tuần này')}>{state.week.map((done,i)=>{
           const current=state.day===i+state.monday;
@@ -116,14 +116,14 @@ export default function Missions() {
         {QA_ROUND && !held && period==='day'&&<a className="ms-ref" href="/invite?from=missions">
           <span>{tr('친구가 5문제를 풀 때마다','For every 5 picks a friend makes','友だちが5問答えるごとに','Mỗi khi một người bạn trả lời đủ 5 câu')}</span>
           <b>+1P</b>
-          <small>{tr('나도 5문제를 모두 푼 날에만 받아요. 30일간 하루 최대 10P','Finish all 5 daily questions to earn up to 10P a day for 30 days.','自分も5問に答えた日が対象。30日間、1日最大10P','Bạn cũng cần trả lời đủ 5 câu hôm nay. Tối đa 10P/ngày trong 30 ngày.')}</small>
+          <small>{tr('나도 오늘의 예측 5문제를 모두 푼 날에만 받아요. 30일 동안 하루 최대 10P예요.','Finish all 5 daily questions to earn up to 10P a day for 30 days.','自分もデイリー5問に答えた日が対象です。30日間、1日最大10Pです。','Bạn cũng phải trả lời đủ 5 câu hằng ngày hôm đó. Tối đa 10P mỗi ngày trong 30 ngày.')}</small>
         </a>}
         <p>{QA_ROUND&&period==='day'?tr('미션은 매일 자정에 바뀌어요. 오늘의 예측 5문제를 모두 맞히면 100P를 받아요.','Missions reset at midnight KST. Get all 5 daily picks right for an extra 100P.','毎日0時更新 · デイリー全5問的中で+100P','Đoán đúng cả 5 câu hôm nay được thêm 100P. Nhiệm vụ mới bắt đầu lúc 0 giờ (giờ Hàn Quốc).'):
           QA_ROUND&&period==='week'?tr('이번 주 보너스는 일요일까지 받아 주세요.','Claim your weekly bonus before 00:00 KST on Monday.','月曜0時までにお受け取りください。','Nhận thưởng trước 0 giờ thứ Hai theo giờ Hàn Quốc.'):
           period==='day'?tr('매일 오전 9시 갱신 · 5문제 모두 적중 시 +100P','Resets at 09:00 KST · Get all five right for +100P.','毎朝9時に更新 · 全5問的中で+100P','Đặt lại lúc 9 giờ KST mỗi ngày · Đúng cả 5 câu được +100P'):
           period==='week'?tr('매주 월요일 오전 9시까지 보너스를 받아 주세요.','Claim weekly bonuses before Monday at 09:00 KST.','週間ボーナスは月曜の午前9時までにお受け取りください。','Nhận thưởng tuần trước 9 giờ KST thứ Hai.'):
           tr('연속 참여 기록이 끊기기 전에 보너스를 받아 주세요.','Claim your bonuses before your streak ends.','連続記録が途切れる前に、達成したボーナスをお受け取りください。','Nhận thưởng cho các mốc đã đạt trước khi chuỗi ngày bị gián đoạn.')}</p>
-        <p>{tr('미션 보너스는 별도 적립되며 CT로 바꿀 수 없어요.','Mission bonuses are tracked separately and can’t be converted to CT.','ミッションボーナスは別に貯まり、CTには交換できません。','Điểm thưởng nhiệm vụ được tính riêng và không thể đổi sang CT.')}</p>
+        <p>{tr('미션 보너스는 따로 쌓여요. CT로 바꿀 수 없어요.','Mission bonuses are tracked separately and can’t be converted to CT.','ミッション報酬は別に貯まります。CTには交換できません。','Thưởng nhiệm vụ được tích riêng và không thể đổi lấy CT.')}</p>
         {held && <p role="status">{tr('계정 이용이 제한돼 있어 보너스를 받을 수 없어요.','Claims are unavailable while your account is on hold.','アカウントが保留中のため、ボーナスを受け取れません。','Bạn không thể nhận thưởng khi tài khoản đang bị tạm giữ.')}</p>}
       </section>
     </>}

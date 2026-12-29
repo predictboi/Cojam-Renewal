@@ -129,7 +129,7 @@ export default function Staking() {
   const r = currentQuote?.aprPct ?? apr[ti];
   const interest = currentQuote?.interest ?? stakeInterest(a, r, period);
   const shown = !err && !p.empty;
-  const unlock = F.dateLong(Date.now() + period * 86400000);
+  const unlock = F.stakeDate(Date.now() + period * 86400000);
   const txCfg = (amt: number): TxCfg => {
     const rr = r, A = F.ctReview(amt);
     return {
@@ -156,11 +156,11 @@ export default function Staking() {
   const hq = held ? '?state=hold' : '';
   const openN = w.data ? w.data.openStakes + (st === 'hold' ? 1 : 0) : undefined;
   // a switched off action says why, like Convert and Withdraw: the state of staking first, then what is wrong with the amount
-  const why = held || paused ? t('hold.stake.btn') : full ? t('s.btn.full') : max20 ? t('s.btn.max') : offline ? t('off.bar').split('.')[0]
+  const why = held || paused ? t('hold.stake.btn') : full ? t('s.btn.full') : max20 ? t('s.btn.max') : offline ? t('off.bar').split(/[.。]/)[0]
     : !loading && bal === 0 ? t('s.btn.nobal') : p.bad ? t('s.btn.nan') : (p.decimals || 0) > 4 ? t('s.btn.dec') : p.empty ? t('s.btn.empty')
-      : a < minStake ? t('s.btn.min', { n: F.int(minStake) }) : a > bal ? t('s.btn.bal') : over ? t('s.btn.room', { x: F.ctAmount(room) }) : t('s.btn.idle');
+      : a < minStake ? t('s.btn.min', { n: F.int(minStake) }) : a > bal ? t('s.btn.bal') : over ? t('s.btn.room', { x: F.ctReview(room) }) : t('s.btn.idle');
   const goLabel = busy || (waiting ? t('common.loading') : quoteFailed ? t('common.retry') : valid
-    ? tr('예치 조건 확인', 'Review stake', '条件を確認', 'Kiểm tra thông tin') : why);
+    ? tr('예치 조건 확인', 'Review stake', '申込内容を確認する', 'Kiểm tra thông tin staking') : why);
   const help = <Html as="span" className="mast-help" html={qbtn('staking', t('s.title'))} />;
   if (st === 'error' || w.isError || cfg.isError || !terms.length) return <Shell tab="stake" back="/wallet" title={t('s.title')} headerAction={help}><StakeTabs cur="new" n={openN} hq={hq} /><Html as="div" style={{ display: 'contents' }} html={errorNote()} /></Shell>;
   const notes = (paused ? note('warn', t('s.paused')) : '') + (full ? note('warn', t('s.full') + ' ' + t('s.full.none')) : '') + (max20 ? note('warn', t('s.max20'), btn(t('s.mine', { n: 20 }), { sm: true, href: '/stakes' })) : '');
@@ -186,8 +186,8 @@ export default function Staking() {
           <button type="button" aria-label={t('common.close')} onClick={() => sheet.close()}><X size={21}/></button>
         </div>
         {info}
-        {over && <Html as="div" id="full-note" html={note('warn', t('s.full') + ' ' + t('s.full.room', { x: F.ctAmount(room) }),
-          btn(t('s.fix.stake', { x: F.ctAmount(room) }), { sm: true, attrs: 'data-fix="' + room + '"' }))} />}
+        {over && <Html as="div" id="full-note" html={note('warn', t('s.full.room', { d: period, x: F.ctReview(room) }),
+          btn(t('s.fix.stake', { x: F.ctReview(room) }), { sm: true, attrs: 'data-fix="' + room + '"' }))} />}
         <div id="form">
           <AmountField id="amt" label={t('s.amount')} unit="CT" value={val} onChange={setVal} disabled={blocked}
             side={loading ? skel('110px', '40px') : t('s.avail') + ' <b id="avail">' + F.ct(bal) + '</b>'}
@@ -208,8 +208,8 @@ export default function Staking() {
           </div>
           <p id="rules"><LockKeyhole aria-hidden="true" size={15}/>{t('s.rules', { date: unlock })}</p>
         </div>
-        {quoteFailed && <p role="alert">{tr('예치 조건을 불러오지 못했어요.', 'Unable to load staking terms.',
-          'ステーキング条件を取得できませんでした。', 'Không tải được điều kiện staking.')}</p>}
+        {quoteFailed && <p role="alert">{tr('예치 조건을 불러오지 못했어요. 다시 시도해 주세요.', 'Unable to load staking terms.',
+          'ステーキングの条件を読み込めませんでした。もう一度お試しください。', 'Không tải được thông tin staking. Vui lòng thử lại.')}</p>}
         <div className="stake-action">
           <button type="button" id="go" disabled={(!valid && !quoteFailed) || !!busy}
             onClick={() => { if (quoteFailed) void quote.refetch(); else if (valid) void runTx(txCfg(a)); }}>

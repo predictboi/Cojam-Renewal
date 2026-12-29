@@ -1,3 +1,4 @@
+import { displayTitle } from '../i18n/questionText';
 import {RecentRows} from '../ui/RecentRows';
 import {useEffect,useState,useRef,useLayoutEffect} from 'react';
 import {useQuery} from '@tanstack/react-query';
@@ -17,7 +18,8 @@ import './extra.css';
 
 // WebKit can wrap a decimal after the separator, especially next to Japanese text.
 function QuestionTitle({title,as:Tag='h3'}:{title:string;as?:'h3'|'span'}){
-  const parts=title.split(/(\d+(?:[.,:/]\d+)+(?:\s(?:USDT|KST))?)/g);
+  const {lang}=useLang();
+  const parts=displayTitle(title,lang).split(/(\d+(?:[.,:/]\d+)+(?:\s(?:USDT|KST))?)/g);
   return <Tag>{parts.map((part,i)=>i%2?<span className="ex-number" key={i}>{part}</span>:part)}</Tag>;
 }
 
@@ -29,7 +31,7 @@ function RecordRow({item:q,interactive=false}:{item:Item;interactive?:boolean}){
   return <article className="ex-record">
     <div className="ex-line"><b>{tr('내 답','My pick','自分の回答','Đã chọn')} · {q.choice===2?text.right:text.left}</b>
       <strong>{q.answer===null?tr('판정 대기','Pending','判定待ち','Chờ kết quả'):q.answer===0?tr('무효','Void','無効','Đã hủy'):
-        q.amount?'+'+q.amount+'P':tr('빗나감','Miss','不正解','Sai')}</strong></div>
+        q.amount?'+'+q.amount+'P':tr('미적중','Miss','不的中','Sai')}</strong></div>
     <QuestionTitle title={text.title}/>
     <small>{q.source} · {q.answer?tr('결과','Result','結果','Kết quả')+' '+(q.answer===2?text.right:text.left)+' · '+actual:F.date(q.due,true)}</small>
     {interactive&&<Discussion item={q}/>}
@@ -98,8 +100,8 @@ export function Extra(){
         <button disabled={busy} onClick={()=>void pick(2)}>{text.right}{!list&&<Icon name="right" size={18}/>}</button>
       </div>
       <small>{list
-        ?tr('누르면 바로 확정 · 적중 시','Tap to confirm · Correct pick','タップで確定・的中で','Chạm để chọn · Đoán đúng')
-        :tr('밀거나 누르면 바로 확정 · 적중 시','Swipe or tap to confirm now · Correct pick','スワイプかタップで確定・的中で','Vuốt hoặc chạm để chọn · Đoán đúng')} +{stats.nextReward}P</small>
+        ?tr('누르면 바로 확정 · 적중 시','Tap to confirm · Correct pick','タップで確定 · 的中で','Nhấn để chốt ngay · Đúng')
+        :tr('밀거나 누르면 바로 확정 · 적중 시','Swipe or tap to confirm now · Correct pick','スワイプかタップで確定 · 的中で','Vuốt hoặc nhấn để chốt · Đúng')} +{stats.nextReward}P</small>
   </>;
   const questions=q&&text&&(list
     ? <ol className="ex-list">
@@ -133,14 +135,14 @@ export function Extra(){
     <Seg<'open'|'mine'> label={title} value={page} onChange={v=>{setPage(v);open('')}} items={[
       {value:'open',label:tr('참여 가능','Open','受付中','Đang mở')+' '+available.length},
       {value:'mine',label:tr('내 기록','My picks','履歴','Lịch sử')+' '+history.length}]}/>
-    {failed&&<button className="ex-retry" onClick={()=>void retry()}>{tr('갱신 실패 · 다시 시도','Refresh failed · Retry','更新失敗・再試行','Lỗi cập nhật · Thử lại')}</button>}
+    {failed&&<button className="ex-retry" onClick={()=>void retry()}>{tr('불러오지 못했어요 · 다시 시도','Refresh failed · Retry','更新できませんでした · 再試行','Chưa cập nhật được · Thử lại')}</button>}
     {page==='mine'?<>
       <div className="ex-line ex-stats"><b>{statsLabel}</b>
         <strong>{stats.decided?Math.round(stats.hits/stats.decided*100)+'% · '+stats.hits+'/'+stats.decided:'—'}</strong></div>
       {!history.length&&<p className="ex-empty">{tr('아직 추가 예측에 참여하지 않았어요.','No extra picks yet.','まだ追加予想がありません。','Bạn chưa dự đoán thêm.')}</p>}
       <RecentRows items={history}>{m=><RecordRow item={m} key={m.id} interactive/>}</RecentRows>
     </>:questions||<p className="ex-empty">{!enabled?tr('지금은 새 예측을 받지 않아요.','New picks are paused.','新規の受付を停止中です。','Tạm dừng nhận dự đoán mới.'):stats.today>=limit?tr('오늘 참여할 수 있는 문제를 모두 풀었어요.','You’ve reached today’s limit.','本日の参加上限に達しました。','Bạn đã đạt giới hạn hôm nay.'):
-      tr('지금은 풀 수 있는 문제가 없어요. 매시 정각에 새 문제가 있는지 확인해요.','No questions are open right now. We check for new ones every hour.','現在受付中の問題はありません。毎時、出典を確認して追加します。','Chưa có câu hỏi mở. Mỗi giờ chúng tôi kiểm tra và thêm sự kiện đã xác minh.')}</p>}
+      tr('지금은 풀 문제가 없어요. 매시 정각에 새 문제가 있는지 확인해요.','No questions are open right now. We check for new ones every hour.','今は回答できる問題がありません。毎時0分に新しい問題を確認します。','Hiện chưa có câu hỏi nào. Hệ thống kiểm tra câu mới vào đầu mỗi giờ.')}</p>}
     <details className="ex-more">
       <summary>{tr('새 문제 알림과 보상','Alerts and rewards','新着通知と報酬','Thông báo và phần thưởng')}</summary>
       <button className="ex-alert" role="switch" aria-checked={feed.enabled} disabled={busy} onClick={()=>void send('notice',{enabled:!feed.enabled})}>
@@ -149,12 +151,12 @@ export function Extra(){
       <div className="ex-line ex-next">
         <span><Icon name="clock" size={16}/>{tr('다음 확인','Next check','次の更新','Cập nhật sau')} <b>{remaining(feed.next)}</b></span>
       </div>
-      <p>{tr('오늘 참여 순서별 적중 보상','Reward per correct pick in the order played today','本日の参加順に応じた1問あたりの的中ポイント','Điểm cho mỗi câu đúng theo thứ tự tham gia hôm nay')}</p>
+      <p>{tr('오늘 참여 순서에 따른 적중 보상','Reward per correct pick in the order played today','本日の回答順に応じた的中報酬','Thưởng đoán đúng theo thứ tự tham gia hôm nay')}</p>
       {bands.map(b=><p key={b}>{b}</p>)}
-      <p>{tr('한국 시간으로 매일 자정에 다시 시작해요. 판정 예정 시각이 24시간 지나도 결과를 확인할 수 없으면 해당 문제는 무효가 돼요.',
+      <p>{tr('매일 자정에 참여 횟수가 초기화돼요. 판정 예정 시각에서 24시간이 지나도 결과를 확인할 수 없으면 해당 문제는 무효가 돼요.',
         'Resets at midnight KST. A question is void if still unverified 24 hours after its expected result.',
-        '毎日0時にリセットされます。判定予定から24時間以内に確認できなければ無効です。',
-        'Đặt lại lúc 0 giờ Hàn Quốc. Câu hỏi bị hủy nếu quá 24 giờ kể từ giờ dự kiến mà vẫn chưa xác minh được kết quả.')}</p>
+        '参加回数は毎日午前0時（韓国時間）にリセットされます。判定予定時刻から24時間たっても結果を確認できない問題は無効になります。',
+        'Số lượt được đặt lại lúc 0 giờ mỗi ngày (giờ Hàn Quốc). Nếu sau giờ dự kiến 24 tiếng vẫn chưa xác định được kết quả, câu đó sẽ bị hủy.')}</p>
     </details>
   </section>;
 }

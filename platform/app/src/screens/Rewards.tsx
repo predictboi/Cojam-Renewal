@@ -32,7 +32,7 @@ export default function Rewards() {
       <progress max="5" value={n} aria-label={title}/>
       <div className="earn-line"><span>{tr('5문제 완료','Complete all five','全5問に回答','Trả lời đủ 5 câu')}</span><b>{day.completed?tr('적립 완료','Credited','獲得済み','Đã cộng')+' ':''}+{p.completionPoints}P</b></div>
       <div className="earn-line"><span>{tr('한 문제 맞힐 때마다','Each correct pick','1問的中するごとに','Mỗi câu đúng')}</span><b>+{p.hitPoints}P</b></div>
-      <p>{tr('5번째 답이 저장되면 완료 보상을 받아요. 맞힌 문제는 결과가 확정될 때마다 포인트를 따로 받아요.','You get the completion bonus when your fifth answer is saved. You earn points for each correct pick as its result is confirmed.','5問目の回答が保存されると完了ポイントを獲得できます。的中ポイントはAIが出典を照合し、結果を確認した後に付与されます。','Bạn nhận điểm ngay khi câu trả lời thứ 5 được lưu. Điểm cho từng câu đoán đúng được cộng sau khi AI kiểm tra kết quả.')}</p>
+      <p>{tr('다섯 번째 답을 저장하면 완료 보상을 받아요. 맞힌 문제는 결과가 확정될 때마다 포인트를 따로 받아요.','You get the completion bonus when your fifth answer is saved. You earn points for each correct pick as its result is confirmed.','5問目の回答が保存されると完了ボーナスが加算されます。的中報酬は問題ごとに結果が確定した後に加算されます。','Bạn nhận thưởng hoàn thành khi câu trả lời thứ 5 được lưu. Điểm cho từng câu đúng được cộng sau khi kết quả câu đó được xác nhận.')}</p>
       <a className="btn btn-primary" href={day.completed||!open||held?'/results':'/'}>{day.completed||!open||held?tr('결과 확인하기','View results','結果を見る','Xem kết quả'):n?tr('이어서 예측하기','Continue today’s picks','予想を続ける','Dự đoán tiếp'):tr('오늘의 예측 시작','Start today’s picks','今日の予想を始める','Bắt đầu dự đoán')}</a>
       <section>
         <h2>{tr('최근 7일 참여 기록','Last seven days','直近7日間の参加記録','Hoạt động 7 ngày qua')}</h2>

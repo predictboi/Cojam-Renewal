@@ -48,7 +48,7 @@ export function drawScore(canvas:HTMLCanvasElement, score:Score, format:Format, 
   const mid=story?540:464, base=mid+125;
   text(String(score.correct),60,base,342,lime,900);
   text('/ '+score.decided,304,base-10,132,white,750);
-  text(labels('판정된 문제 중 적중','Correct on resolved picks','判定済みの予想のうち正解した数','Số câu đúng trong các câu đã có kết quả'),76,base+71,42,white,650);
+  text(labels('결과가 나온 문제 중 적중','Correct on resolved picks','確定した予想の的中数','Số câu đúng trong các câu đã có kết quả'),76,base+71,42,white,650);
   // Orbit is decorative. The numeric score is always based on resolved rows.
   ctx.save();ctx.translate(846,mid+3);ctx.rotate(-.26);
   ctx.strokeStyle=sky;ctx.lineWidth=5;
@@ -77,5 +77,5 @@ export function drawScore(canvas:HTMLCanvasElement, score:Score, format:Format, 
   const foot=story?1168:1004;
   if(story)line(72,1080,1008,1080,'#ffffff66',3);
   text('cojam.app',72,foot,44,white,850);
-  text(code?labels('초대 코드 ','Invite code ','招待コード ','Mã mời ')+code:labels('매일 새로운 예측 5개','Five new picks each day','毎日新しい予想が5問','5 câu dự đoán mới mỗi ngày'),1008,foot,36,code?lime:white,700,'right',630);
+  text(code?labels('초대 코드 ','Invite code ','招待コード ','Mã mời ')+code:labels('매일 새로운 예측 5문제','Five new picks each day','毎日新しい予想が5問','5 câu dự đoán mới mỗi ngày'),1008,foot,36,code?lime:white,700,'right',630);
 }

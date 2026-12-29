@@ -55,10 +55,10 @@ export function PasskeySettings({onAdded}:{onAdded?:()=>void}={}) {
     sheet.open(<>
       <h2>{tr('패스키 연결을 해제할까요?','Remove this passkey?','パスキーの連携を解除しますか？','Hủy liên kết khóa truy cập này?')}</h2>
       <p className="sheet-lead">{label}</p>
-      <p>{tr('이 패스키로는 더 이상 로그인할 수 없어요. 기기에 저장된 패스키는 그대로 남아요.',
+      <p>{tr('이 패스키로는 더 이상 COJAM에 로그인할 수 없어요. 기기에 저장된 패스키는 삭제되지 않아요.',
         'You won’t be able to sign in with this passkey. It will stay in your password manager.',
-        'このパスキーではログインできなくなります。端末に保存されたパスキーは削除されません。',
-        'Bạn sẽ không thể đăng nhập bằng khóa này nữa. Khóa vẫn được lưu trên thiết bị.')}</p>
+        'このパスキーではCOJAMにログインできなくなります。端末に保存されたパスキーは削除されません。',
+        'Bạn sẽ không thể dùng khóa truy cập này để đăng nhập COJAM nữa. Khóa vẫn được lưu trên thiết bị.')}</p>
       <div className="sheet-acts">
         <button type="button" className="btn btn-block" data-sheet-close="">{t('common.cancel')}</button>
         <button type="button" className="btn btn-block btn-danger" onClick={()=>{sheet.close(true);void change(key.credentialId)}}>{remove}</button>
@@ -68,7 +68,7 @@ export function PasskeySettings({onAdded}:{onAdded?:()=>void}={}) {
 
   return <div className="passkeys" aria-busy={busy}>
     <h3><KeyRound size={19} aria-hidden="true"/>{title}</h3>
-    <p>{tr('지문, 얼굴 인식 또는 기기 잠금 번호로 로그인하세요.',
+    <p>{tr('지문, 얼굴 인식 또는 기기 잠금 해제 번호로 로그인할 수 있어요.',
       'Sign in with your fingerprint, face or device PIN.',
       '指紋認証、顔認証、端末の暗証番号でログインできます。',
       'Đăng nhập bằng vân tay, khuôn mặt hoặc mã PIN của thiết bị.')}</p>
@@ -121,9 +121,9 @@ export function PasskeyOffer() {
 function OfferBody({close}:{close:()=>void}) {
   const tr = inlineText(useLang().lang);
   return <>
-    <h2>{tr('다음부터 더 간편하게 로그인할까요?','Want a faster way to sign in?','次回からもっと手軽にログインしませんか？','Bạn muốn đăng nhập nhanh hơn lần sau không?')}</h2>
+    <h2>{tr('다음부터 패스키로 로그인할까요?','Want a faster way to sign in?','次回からパスキーでログインしますか？','Dùng khóa truy cập cho lần đăng nhập sau?')}</h2>
     <PasskeySettings onAdded={close}/>
-    <p className="sheet-lead">{tr('나중에 설정에서 패스키를 추가해도 돼요.','You can also add a passkey later in Settings.','あとで設定からも追加できます。','Bạn cũng có thể thêm khóa truy cập sau trong phần Cài đặt.')}</p>
+    <p className="sheet-lead">{tr('나중에 프로필 설정에서 패스키를 추가할 수 있어요.','You can also add a passkey later in Settings.','パスキーは後からプロフィールの設定で追加できます。','Bạn có thể thêm khóa truy cập sau trong phần cài đặt hồ sơ.')}</p>
     <button type="button" className="btn btn-ghost btn-block" onClick={close}>{tr('나중에','Maybe later','あとで','Để sau')}</button>
   </>;
 }

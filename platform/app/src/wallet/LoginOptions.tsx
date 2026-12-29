@@ -43,10 +43,10 @@ export function LoginOptions({disabled,onBusy,onSuccess}:{disabled:boolean;onBus
     verify:tr('서명을 확인하고 있어요.','Verifying your signature…','署名を確認中です。','Đang xác minh chữ ký…'),
   };
   const errors={
-    passkey:tr('패스키로 로그인하지 못했어요. 기존 방법으로 로그인한 뒤 설정에서 패스키를 확인해 주세요.','Couldn’t sign in with a passkey. Sign in another way and check your passkeys in Settings.','パスキーでログインできませんでした。別の方法でログインし、設定でパスキーをご確認ください。','Không thể đăng nhập bằng khóa truy cập. Hãy đăng nhập bằng cách khác rồi kiểm tra khóa truy cập trong phần Cài đặt.'),
+    passkey:tr('패스키로 로그인하지 못했어요. 다른 방법으로 로그인한 뒤 설정에서 패스키를 확인해 주세요.','Couldn’t sign in with a passkey. Sign in another way and check your passkeys in Settings.','パスキーでログインできませんでした。別の方法でログインしてから、設定でパスキーをご確認ください。','Không đăng nhập được bằng khóa truy cập. Hãy đăng nhập bằng cách khác rồi kiểm tra khóa truy cập trong phần cài đặt.'),
     interrupted:tr('패스키 인증을 마치지 못했어요. 다시 시도하거나 다른 방법으로 로그인해 주세요.','Passkey sign-in didn’t finish. Try again or use another method.','パスキーでの認証が完了しませんでした。もう一度試すか、別の方法でログインしてください。','Bạn chưa xác thực xong. Hãy thử lại hoặc đăng nhập bằng cách khác.'),
     network:tr('지갑에서 Kaia 메인넷으로 전환한 뒤 다시 시도해 주세요.','Switch to Kaia Mainnet in your wallet and try again.','ウォレットでKaiaメインネットに切り替えてから、もう一度お試しください。','Hãy chuyển ví sang mạng chính Kaia rồi thử lại.'),
-    account:tr('지갑을 연결하지 못했어요. 잠금을 해제한 뒤 지갑을 다시 눌러 주세요.','Unlock your wallet and tap it again to connect.','ロックを解除し、ウォレットをもう一度選んでください。','Không thể kết nối ví. Hãy mở khóa ví rồi chọn lại.'),
+    account:tr('지갑에 연결하지 못했어요. 잠금을 해제한 뒤 지갑을 다시 선택해 주세요.','Unlock your wallet and tap it again to connect.','ウォレットに接続できません。ロックを解除してもう一度選んでください。','Không kết nối được ví. Hãy mở khóa ví rồi chọn lại.'),
     message:tr('로그인 메시지를 받지 못했어요. 잠시 후 다시 시도해 주세요.','Could not get a sign-in message. Please try again.','ログインメッセージを取得できませんでした。もう一度お試しください。','Không thể lấy thông điệp đăng nhập. Vui lòng thử lại sau.'),
     signature:tr('서명 창이 열리지 않았어요. 아래 지갑을 다시 눌러 주세요.','Tap your wallet below to reopen the signing prompt.','下のウォレットを押して署名画面を開いてください。','Chọn lại ví bên dưới để mở cửa sổ ký.'),
     verify:tr('서명을 확인하지 못했어요. 다시 로그인해 주세요.','Signature verification failed. Please sign in again.','署名を確認できませんでした。もう一度ログインしてください。','Không thể xác minh chữ ký. Vui lòng đăng nhập lại.'),
@@ -145,12 +145,12 @@ export function LoginOptions({disabled,onBusy,onSuccess}:{disabled:boolean;onBus
     {pending&&pending!=='tg'&&pending!=='passkey'&&<p role="status" className="wallet-stage">{messages[phase]}</p>}
     {intent&&mobile&&!pending&&!selected&&<p role="status">{apps[intent].name} · {tr('연결 준비 중','Connecting…','接続中','Đang kết nối…')}</p>}
     <div id="wallets" hidden={!expanded}>
-      {!!providers.length && <><h2>{tr('감지된 지갑','Detected wallets','検出されたウォレット','Ví được phát hiện')}</h2>
+      {!!providers.length && <><h2>{tr('연결할 수 있는 지갑','Detected wallets','検出したウォレット','Ví đã tìm thấy')}</h2>
         {providers.map(p=><button key={p.id} type="button" className="wallet-option" disabled={blocked} onClick={()=>void login(p)}>
           {p.icon?<img alt="" src={p.icon}/>:<Icon name="wallet" size={24}/>}<b translate="no">{p.name}</b>
           {pending===p.id&&<span className="spin"/>}
         </button>)}</>}
-      {!providers.length&&!intent&&<p>{mobile?tr('지갑 앱에서 COJAM을 연 뒤 감지된 지갑을 선택하고 서명해 주세요.','Open COJAM in your wallet app, then tap the detected wallet to sign.','ウォレットアプリでCOJAMを開き、検出されたウォレットを選んで署名してください。','Mở COJAM trong ứng dụng ví rồi chọn ví trong danh sách để ký.'):tr('감지된 지갑이 없어요. 브라우저 지갑을 활성화한 뒤 새로고침해 주세요.','No wallet detected. Enable your wallet extension and reload.','ウォレットが見つかりません。拡張機能を有効にして再読み込みしてください。','Không tìm thấy ví. Hãy bật tiện ích ví trong trình duyệt rồi tải lại trang.')}</p>}
+      {!providers.length&&!intent&&<p>{mobile?tr('지갑 앱에서 COJAM을 열고 목록에서 지갑을 선택한 다음 서명해 주세요.','Open COJAM in your wallet app, then tap the detected wallet to sign.','ウォレットアプリでCOJAMを開き、一覧からウォレットを選んで署名してください。','Mở COJAM trong ứng dụng ví, chọn ví trong danh sách rồi ký.'):tr('감지된 지갑이 없어요. 브라우저 지갑을 활성화한 뒤 새로고침해 주세요.','No wallet detected. Enable your wallet extension and reload.','ウォレットが見つかりません。拡張機能を有効にして再読み込みしてください。','Không tìm thấy ví. Hãy bật tiện ích ví trong trình duyệt rồi tải lại trang.')}</p>}
       {mobile&&!pending&&links.length>0&&location.protocol==='https:'&&<>
         <h2>{tr('지갑 앱에서 열기','Open in wallet app','ウォレットアプリで開く','Mở trong ứng dụng ví')}</h2>
         {links.map(id=>{
@@ -164,7 +164,7 @@ export function LoginOptions({disabled,onBusy,onSuccess}:{disabled:boolean;onBus
           </a>;
         })}
       </>}
-      <p>{tr('외부 지갑은 로그인할 때 서명하는 데만 써요. 예측과 보상에는 별도의 COJAM 지갑을 사용해요.','Your external wallet signs you in. Predictions and rewards use a separate COJAM wallet.','外部ウォレットはログイン時の署名にのみ使用します。予想や報酬の受け取りには別のCOJAMウォレットを使用します。','Ví ngoài chỉ dùng để ký khi đăng nhập. Bạn sẽ dùng ví COJAM riêng để dự đoán và nhận thưởng.')}</p>
+      <p>{tr('외부 지갑은 로그인할 때만 서명에 사용해요. 예측과 보상에는 별도의 COJAM 지갑을 사용해요.','Your external wallet signs you in. Predictions and rewards use a separate COJAM wallet.','外部ウォレットはログイン時の署名にのみ使用します。予想と報酬には別のCOJAMウォレットを使います。','Ví ngoài chỉ dùng để ký khi đăng nhập. Dự đoán và phần thưởng sử dụng ví COJAM riêng.')}</p>
     </div>
   </div>;
 }

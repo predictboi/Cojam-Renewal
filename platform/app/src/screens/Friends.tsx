@@ -63,7 +63,7 @@ export default function Friends() {
     onError: () => { void room.refetch(); },
   });
   const errors: Record<string, string> = {
-    INVITE_UNKNOWN: tr('코드가 틀렸거나 챌린지가 끝났어요.', 'The code is incorrect or the challenge has ended.','コードが違うか、チャレンジが終了しています。','Mã không đúng hoặc thử thách đã kết thúc.'),
+    INVITE_UNKNOWN: tr('코드가 맞지 않거나 챌린지가 끝났어요.', 'The code is incorrect or the challenge has ended.','コードが正しくないか、チャレンジが終了しています。','Mã không đúng hoặc thử thách đã kết thúc.'),
     INVITE_LIMIT: tr('이미 12명이 참여하고 있어요.', 'This challenge already has 12 players.','すでに12人が参加しています。','Thử thách đã đủ 12 người.'),
     INVITE_ALREADY_LINKED: tr('이미 참여 중이에요.', 'You’re already in a challenge.','すでにチャレンジに参加しています。','Bạn đã tham gia một thử thách.'),
     RATE_LIMITED_USER: tr('요청이 많아요. 잠시 후 다시 시도해 주세요.', 'Too many requests. Try again later.','リクエストが多すぎます。しばらくしてからもう一度お試しください。','Có quá nhiều yêu cầu. Vui lòng thử lại sau.'),
@@ -94,7 +94,7 @@ export default function Friends() {
     if(!link)return;
     if(canShare){
       try {
-        await navigator.share({title,url:link,text:tr('이번 주, 누가 더 많이 맞힐까요?', 'Who can get more picks right this week?', '今週はどっちが多く当てられるかな？', 'Tuần này ai đoán đúng nhiều hơn nhỉ?')});
+        await navigator.share({title,url:link,text:tr('이번 주에는 누가 더 많이 맞힐까요?', 'Who can get more picks right this week?', '今週はどちらが多く当てられるかな？', 'Tuần này ai sẽ đoán đúng nhiều hơn?')});
         return;
       } catch(e){if((e as Error).name==='AbortError')return}
     }
@@ -113,7 +113,7 @@ export default function Friends() {
     </section> : <>
       <section className="fc-intro">
         <div className="fc-stack">
-          <h2>{!active ? tr('이번 주, 누가 더 잘 맞힐까요?', 'Who’s ahead this week?','今週いちばん当てるのは誰？','Tuần này ai đoán đúng nhiều nhất?') :
+          <h2>{!active ? tr('이번 주에는 누가 더 많이 맞힐까요?', 'Who’s ahead this week?','今週は誰が一番当てられる？','Tuần này ai sẽ đoán đúng nhiều hơn?') :
             members.length < 2 ? tr('친구를 기다리고 있어요', 'Waiting for friends','友だちの参加を待っています','Đang chờ bạn bè') :
             gap ? tr('1위까지 ' + F.pts(gap), F.pts(gap) + ' behind first','1位まであと'+F.pts(gap),'Còn '+F.pts(gap)+' để bắt kịp hạng nhất') : tr('지금 1위예요!', 'You’re in first place!','現在1位です！','Bạn đang dẫn đầu!')}</h2>
           <p>{QA_ROUND ? tr('월요일 0시(한국 시간)부터 시작해요. 이번 주 데일리 5문제 완료 보너스와 적중 포인트만 합산해요.','Starts Monday at midnight KST. Only daily set bonuses and correct daily picks count.','毎週月曜の午前0時にスタート。今週のデイリー5問の完了ボーナスと的中ポイントを集計します。','Bắt đầu lúc 0 giờ thứ Hai (giờ Hàn Quốc). Chỉ tính điểm hoàn thành bộ 5 câu hằng ngày và điểm trả lời đúng của bộ câu hỏi đó.') : tr('매주 월요일 오전 9시(한국 시간)에 새로 시작해요.', 'A new challenge starts every Monday at 00:00 UTC.','毎週月曜の午前9時にリセットされます。','Bắt đầu lại lúc 0 giờ UTC thứ Hai hằng tuần.')}</p>
@@ -180,7 +180,7 @@ export default function Friends() {
         </section>
       </>}
       <aside className="fc-stack fc-rule">
-        <p>{tr('친구가 처음 가입한다면 초대 링크를 보내 주세요. 챌린지 코드는 순위를 겨룰 때만 써요.', 'Send new players an invite link. It’s separate from the challenge code.','初めての友だちには登録用の招待リンクを送ってください。チャレンジの参加コードとは別です。','Hãy gửi liên kết mời đăng ký cho người mới. Liên kết này khác với mã thử thách.')}</p>
+        <p>{tr('처음 가입하는 친구에게는 초대 링크를 보내 주세요. 챌린지 코드는 순위를 겨룰 때만 써요.', 'Send new players an invite link. It’s separate from the challenge code.','初めて登録する友だちには招待リンクを送ってください。チャレンジコードは順位を競うときに使います。','Gửi liên kết mời cho bạn bè chưa đăng ký. Mã thử thách chỉ dùng để thi xếp hạng.')}</p>
         <Btn block to="/invite?from=friends">{tr('친구 초대하고 포인트 받기', 'Invite friends and earn points','友だちを招待してポイントを獲得','Mời bạn bè nhận điểm')}</Btn>
       </aside>
     </>}

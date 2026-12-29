@@ -24,7 +24,7 @@ export default function Invite() {
   const V = q.data;
   const { lang } = useLang();
   const tr = inlineText(lang);
-  const active = V ? Math.min(V.stats.joined, V.stats.firstDay) : 0;
+  const active = V ? Math.min(V.stats.joined ?? 0, V.stats.firstDay ?? 0) : 0;
   const target = [5, 10, 30].find(n => n > active) ?? 30;
   const rate = V ? V.referralBps / 100 : DESIGN.invite.rate, welcome = V?.welcomePoints ?? DESIGN.invite.welcome;
   const back = ({missions:'/missions',friends:'/friends',wallet:'/wallet',rewards:'/rewards',done:'/done'} as Record<string,string>)[sp.get('from')||''] || '/profile';
@@ -83,7 +83,7 @@ export default function Invite() {
     <Shell cls="is-invite" back={back} title={t('inv.title')} pts={loading ? 'loading' : ''}>
       <Html as="div" style={{ display: 'contents' }} html={(loading ? '<section class="sec earn-load" aria-busy="true">'+skel('60%','56px')+skel('100%','88px')+'</section>' : V ? hero : '') + codeSec + (V && !loading ? rules : '') + (loading || V ? results : '')} onClick={onClick} />
       {!loading && V && !held && !q.isError && st !== 'error' && <aside className="fc-stack fc-mark fc-rule">
-        <h2>{tr('첫날 예측을 마친 친구','Friends who completed day one','初日の予想を終えた友だち','Bạn bè đã hoàn thành ngày đầu')}</h2>
+        <h2>{tr('첫날 5문제를 모두 푼 친구','Friends who completed day one','初日に5問すべてに答えた友だち','Bạn bè trả lời đủ 5 câu ngày đầu')}</h2>
         <strong>{active + tr('명','','人','')}{active < target && ' / ' + target + tr('명','','人','')}</strong>
         <progress max={target} value={Math.min(active, target)} aria-label={tr('첫날 완료 목표','First-day goal','初日の目標人数','Mục tiêu hoàn thành ngày đầu')} />
         <p>{active < target ? tr('친구 ' + (target - active) + '명이 더 완료하면 이번 목표를 달성해요.',

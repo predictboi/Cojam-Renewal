@@ -112,7 +112,7 @@ export function Portfolio({book,rate}:{book?:Book;rate?:number}){
       </div>
       <div className="se-readout" aria-live="polite"><span>{caption(selected.from)} · KST</span>
         <b>{gain(selected.amount)} USDT</b></div></>}
-      {selected?.amount===null&&<p className="se-note">{tr('이 기간의 수익을 계산할 이율 정보가 부족해요.','There isn’t enough rate history to estimate earnings for this period.','この期間の金利記録がありません。','Thiếu lịch sử lãi suất.')}</p>}
+      {selected?.amount===null&&<p className="se-note">{tr('이 기간의 수익을 계산할 이율 정보가 부족해요.','There isn’t enough rate history to estimate earnings for this period.','この期間の利回りデータが不足しているため、収益を計算できません。','Không đủ dữ liệu lãi suất để tính thu nhập trong khoảng thời gian này.')}</p>}
       {empty&&<p className="se-note">{tr('예치하면 여기에서 수익을 확인할 수 있어요.','Your earnings will appear here after you deposit.','預入後、ここに収益が表示されます。','Lãi sẽ hiển thị ở đây sau khi gửi.')}</p>}
     </section>
   </>;

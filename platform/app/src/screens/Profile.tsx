@@ -139,7 +139,7 @@ export default function Profile() {
     const incoming=new URLSearchParams(location.search).get('invite');
     if(QA_ROUND && incoming && /^[PD][A-F0-9]{7}$/.test(incoming)){
       if(codeState==='open')openCode(incoming);
-      else if(!inviter)toast(inlineText(lang)('가입 후 24시간이 지나 코드를 등록할 수 없어요.','The 24-hour invitation window has closed.','登録から24時間が経過しました。','Đã quá 24 giờ kể từ khi đăng ký.'));
+      else if(!inviter)toast(inlineText(lang)('가입 후 24시간이 지나 초대 코드를 등록할 수 없어요.','The 24-hour invitation window has closed.','登録から24時間を過ぎたため、招待コードを登録できません。','Đã quá 24 giờ kể từ khi đăng ký nên không thể nhập mã mời.'));
     }
     if (codeState === 'open' && /^code-/.test(st) && st !== 'code-open') openCode(codePreset[st]);
     if (st === 'logout') confirmLogout();
@@ -227,7 +227,7 @@ export default function Profile() {
           <div className="stack-8"><p className="small">{t('p.view')}</p>
             <Seg<'card' | 'term'> label={t('p.view')} value={view} onChange={(v) => { saveHomeView(v); setView(v); }} items={[{ label: t('h.view.card'), value: 'card' }, { label: t('h.view.term'), value: 'term' }]} /></div>
         </section>
-        {QA_ROUND && info?.operator && <button className="btn btn-block" onClick={()=>nav('/operations')}>운영자 대시보드</button>}
+        {QA_ROUND && info?.operator && <button className="btn btn-block" onClick={()=>nav('/operations')}>{inlineText(lang)('운영자 대시보드','Operations dashboard','運用ダッシュボード','Trang quản trị')}</button>}
         {QA_ROUND && <MemberSupport/>}
         {FLASH_ENABLED && <details className="profile-options">
           <summary>

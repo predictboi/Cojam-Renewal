@@ -55,7 +55,7 @@ function ConsentCheck({id,children}:{id:string;children:ReactNode}) {
     </header>
     <section><h1>{tr('약관 확인','Review the terms','利用規約の確認','Xem điều khoản')}</h1>
       {state==='checking'&&<p role="status">{t('common.loading')}</p>}
-      {state==='failed'&&<><p role="alert">{tr('약관 설정을 불러오지 못했어요.','Couldn’t load the terms settings.','設定を読み込めませんでした。','Không tải được cài đặt điều khoản.')}</p>
+      {state==='failed'&&<><p role="alert">{tr('약관 정보를 불러오지 못했어요.','Couldn’t load the terms settings.','利用規約の情報を読み込めませんでした。','Không tải được thông tin điều khoản.')}</p>
         <button className="btn btn-primary" onClick={()=>setState('checking')}>{t('common.retry')}</button></>}
       {state==='review'&&<>
         <p>{t('legal.draft')}</p>

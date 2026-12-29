@@ -40,6 +40,16 @@ export const F = {
   rankingWeek: (weekId: number): string =>
     F.date(weekStart(weekId) * 1000) + ' – ' + F.date((weekEnd(weekId) - 86400) * 1000),
   dateLong: (d: Date | number) => new Intl.DateTimeFormat(currentLang(), { year: 'numeric', month: 'short', day: 'numeric', timeZone: TZ }).format(d),
+  // Use the same calendar day as the rest of the app, even at a year boundary.
+  stakeDate: (d: number, compact = false): string => {
+    const year = new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: TZ });
+    const short = compact && year.format(d) === year.format(Date.now());
+    if (currentLang() !== 'vi') return short ? F.date(d) : F.dateLong(d);
+    if (short) return F.chartDate(d, 'KST');
+    return new Intl.DateTimeFormat('vi-VN', {
+      day: '2-digit', month: '2-digit', year: 'numeric', timeZone: TZ,
+    }).format(d);
+  },
   weekday: (d: Date | number) => new Intl.DateTimeFormat(currentLang(), { weekday: 'short', month: 'short', day: 'numeric', timeZone: TZ }).format(d),
   /** the day of the week and the clock: "Sat 07:00 KST", "토 오전 7시" */
   dayTime: (d: Date | number) => new Intl.DateTimeFormat(currentLang(), { weekday: 'short', timeZone: TZ }).format(d) + ' ' + F.time(d),

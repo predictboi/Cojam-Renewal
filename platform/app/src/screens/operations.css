@@ -65,3 +65,8 @@
 .ops-release>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 .ops-release>div span{border-radius:12px;padding:12px;font-size:13px;color:#415072;background:#f2f5fc}
 .ops-release code{display:block;font-size:15px;letter-spacing:.02em;color:#0b1530;margin-top:5px;font-weight:750}
+
+.ops :is(button, label, h2, .ops-kpis section, .ops-release span) {overflow-wrap:anywhere;min-width:0}
+.ops .ops-pair > span {min-width:0;overflow-wrap:anywhere}
+.ops .ops-pair > input {max-width:48%}
+:lang(vi) .ops nav button {padding:6px 3px;line-height:1.25}

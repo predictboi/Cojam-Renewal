@@ -18,7 +18,7 @@ export function ExportWallet(){
     if(active.address!==address||active.email!==email||!active.authenticated||!active.exportEmbedded)return;
     setBusy(true);
     try{await active.exportEmbedded()}
-    catch{toast(tr('내보내기를 완료하지 못했어요. Privy 설정을 확인해 주세요.','Couldn’t export your private key. Check your Privy settings.','エクスポートできませんでした。Privyの設定をご確認ください。','Không thể xuất khóa. Vui lòng kiểm tra cài đặt Privy.'))}
+    catch{toast(tr('개인키를 내보내지 못했어요. 잠시 후 다시 시도해 주세요.','Couldn’t export your private key. Check your Privy settings.','秘密鍵をエクスポートできませんでした。しばらくしてからもう一度お試しください。','Không xuất được khóa riêng tư. Vui lòng thử lại sau.'))}
     finally{setBusy(false)}
   };
   const confirm=()=>sheet.open(<>

@@ -45,7 +45,7 @@ function Ranking({game}:{game:FlashGame}){
       <b><Zap size={15} fill="currentColor"/>{tr('내 순위','My rank','自分の順位','Hạng của tôi')}</b>
       {mine?<><div><strong>#{mine.rank}</strong><span data-loss={mine.net<0}>{fmtSigned(lang,mine.net)}P</span></div>
         <small>{stats(mine)}</small></>:<p>{q.isError?t.errUNAVAILABLE:!q.data?t.loading:
-          tr('첫 라운드 정산이 끝나면 내 순위가 표시돼요.','Your rank appears after a round settles.','精算後に順位が表示されます。','Thứ hạng sẽ hiện sau khi có kết quả.')}</p>}
+          tr('첫 라운드 정산이 끝나면 순위를 확인할 수 있어요.','Your rank appears after a round settles.','最初のラウンドの精算後に自分の順位が表示されます。','Thứ hạng sẽ hiển thị sau khi lượt đầu được quyết toán.')}</p>}
     </div>
     {q.isError?<button className="btn" onClick={()=>void q.refetch()}>{t.retry}</button>:!q.data?null:!q.data.length?<p className="fm-empty">{t.rankEmpty}</p>:<>
       <div className="fm-line fm-rank-title"><strong>TOP 20</strong><span>{t.rankNote}</span></div>
@@ -68,7 +68,7 @@ function RecordRow({r,summary=false}:{r:FlashRound;summary?:boolean}){
       <span>{r.changes?t.switchPrice:t.startPrice} {fmtPrice(lang,r.startPrice)}{r.settlePrice!==null&&' → '+fmtPrice(lang,r.settlePrice)}</span>
       {summary&&<b>{r.initialStake}P{r.feePaid>0&&' · '+fill(t.feeNote,{fee:r.feePaid})}</b>}
     </div>
-    {r.status==='REFUNDED'&&<small>{r.refundReason==='TIE'?tr('동일 가격','Tie','同値','Hòa'):t.priceStale} · {r.payout}P</small>}
+    {r.status==='REFUNDED'&&<small>{r.refundReason==='TIE'?tr('같은 가격','Tie','同値','Giá không đổi'):t.priceStale} · {r.payout}P</small>}
   </div>;
 }
 function freshPrice(game:FlashGame,asset:FlashAsset,now:number){
@@ -204,15 +204,15 @@ export default function Flash(){
       {!game.config?(!error&&<p>{t.loading}</p>):tab===2?<Ranking game={game}/>:tab===1?
         <FlashBoard value={value} setValue={setValue} game={game} t={t} lang={lang} openChart={id=>{select(id);setTab(0)}}/>:
         <Single value={value} setValue={setValue} selected={selected} select={select} game={game}/>}
-      {tab!==2&&game.config&&!game.config.enabled&&<Link className="fm-unlock" to="/">{tr('오늘의 예측 5문제를 모두 풀면 참여할 수 있어요','Answer all 5 daily questions to play','今日の5問を終えると参加できます','Hoàn thành 5 câu hôm nay để chơi')}</Link>}
+      {tab!==2&&game.config&&!game.config.enabled&&<Link className="fm-unlock" to="/">{tr('오늘의 예측 5문제를 모두 풀면 참여할 수 있어요','Answer all 5 daily questions to play','今日の5問にすべて答えると参加できます','Trả lời đủ 5 câu hôm nay để tham gia')}</Link>}
       {tab!==2&&rules&&<>
         <p className="fm-hint">{rules.hint}</p>
         <details><summary>{tr('참여 방법과 정산 기준','How Flash works','遊び方とポイントの計算','Cách chơi và tính điểm')}</summary>
           <p>{rules.rules} {t.flipReset}</p>
-          <p>{tr('방향 변경 수수료는 소수점 아래를 버려 계산해요. 최소 수수료는 1P예요. 종료 후 60초 안에 처음 확인한 가격으로 판정해요. 기준가와 같거나 그 안에 가격을 확인할 수 없으면 남은 참여 포인트를 돌려드려요.',
+          <p>{tr('방향을 바꾸면 수수료가 최소 1P 들어요. 소수점 아래는 버려요. 종료 후 60초 안에 처음 확인한 가격으로 결과를 정해요. 기준가와 같거나 60초 안에 가격을 확인할 수 없으면 남은 참여 포인트를 돌려드려요.',
           'We round the switch fee down to the nearest point, with a minimum of 1P. We use the first price we get within 60 seconds after the round ends. If it matches the target or we get no price in time, you get your remaining stake back.',
-          '手数料は端数切り捨て、最低1Pです。終了後60秒以内の最初の価格で判定し、同値や価格未取得の場合は残りのポイントを返却します。',
-          'Phí được làm tròn xuống, tối thiểu 1P. Giá chốt là mức giá đầu tiên ghi nhận trong 60 giây sau khi hết giờ. Nếu hòa hoặc không có giá chốt, bạn được hoàn lại số điểm còn lại.')} {t.noCash}</p>
+          '方向変更手数料は小数点以下を切り捨て、最低1Pです。終了後60秒以内に最初に取得した価格で判定します。基準価格と同じ場合や時間内に価格を取得できなかった場合は、残った参加ポイントをお返しします。',
+          'Phí đổi hướng được làm tròn xuống, tối thiểu 1P. Giá chốt là giá đầu tiên ghi nhận trong 60 giây sau khi kết thúc. Nếu giá bằng giá tham chiếu hoặc không lấy được giá trong khoảng này, bạn được hoàn số điểm tham gia còn lại.')} {t.noCash}</p>
         </details>
       </>}
       {!!game.rounds.length&&<details><summary><History size={17}/>{history} · {game.rounds.length}</summary><RecentRows items={game.rounds}>{r=><RecordRow key={r.id} r={r}/>}</RecentRows></details>}

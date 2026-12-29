@@ -113,3 +113,10 @@
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
+
+/* Use one complete font for Vietnamese base letters and their tone marks. */
+:root:lang(vi) {
+  --font-text: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-display: var(--font-text);
+}
+:root:lang(ja) { line-break: strict; }

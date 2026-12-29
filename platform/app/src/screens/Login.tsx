@@ -205,7 +205,7 @@ export default function Login() {
           <button type="submit" id="send" className={'btn btn-primary btn-block' + (sending ? ' is-loading' : '')} disabled={off || !!noteProv || !ready || sending || altBusy || (authed && !CONFIG.mockWallet)}>{sending && <span className="spin" />}<span>{t(sending ? 'a.email.sending' : 'a.email.btn')}</span></button>
         </form>
         {!CONFIG.mockWallet&&<LoginOptions disabled={off||sending} onBusy={setAltBusy} onSuccess={beginSetup}/>}
-        {!ready&&slow&&<p role="alert">{tr('Privy에 연결하지 못했어요. 네트워크와 허용 도메인을 확인해 주세요.','Privy is unavailable. Check your connection and allowed domains.','Privyに接続できません。ネットワークと許可ドメインをご確認ください。','Không thể kết nối với Privy. Hãy kiểm tra kết nối mạng và danh sách tên miền được phép.')}</p>}
+        {!ready&&slow&&<p role="alert">{tr('로그인 서비스에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.','Privy is unavailable. Check your connection and allowed domains.','ログインサービスに接続できません。通信環境を確認してからもう一度お試しください。','Không kết nối được với dịch vụ đăng nhập. Hãy kiểm tra mạng rồi thử lại.')}</p>}
         <Html as="div" style={{ display: 'contents' }} html={help(t('a.help.q'), '<p>' + t('a.help.a') + '</p>')}/>
         <div className="fine legal-links">
           {(['terms','privacy'] as const).map(kind=>
@@ -280,7 +280,7 @@ export default function Login() {
           <Html as="header" className="gate-bar" html={(QA_ROUND ? '<a data-rr="" class="to-landing" href="/launch/?lang='+lang+'">'+plate()+'</a>' : plate()) + langSelect(currentLang(), ENABLED_LANG_NAMES)} />
           <div className="login-title">
             <h1 id="h1">{headline}</h1>
-            {step==='email'&&<p>{fromSite?tr('여기서 로그인하면 예측 앱에서도 그대로 이용할 수 있어요.','Sign in here to stay signed in when you open the app.','ログインすると、予想アプリでもそのまま続けられます。','Đăng nhập tại đây để vào ứng dụng mà không cần đăng nhập lại.'):tr('로그인하고 매일 다섯 문제에 도전하세요.','Sign in to make five predictions a day.','ログインして毎日5問に挑戦しましょう。','Đăng nhập để thử sức với 5 câu dự đoán mỗi ngày.')}</p>}
+            {step==='email'&&<p>{fromSite?tr('여기서 로그인하면 예측 앱에서도 다시 로그인할 필요가 없어요.','Sign in here to stay signed in when you open the app.','ここでログインすると、予想アプリで再度ログインする必要はありません。','Sau khi đăng nhập tại đây, bạn không cần đăng nhập lại trong ứng dụng dự đoán.'):tr('로그인하고 매일 다섯 문제에 도전하세요.','Sign in to make five predictions a day.','ログインして毎日5問に挑戦しましょう。','Đăng nhập để thử sức với 5 câu dự đoán mỗi ngày.')}</p>}
           </div>
         </div>
         <div className="auth-main">

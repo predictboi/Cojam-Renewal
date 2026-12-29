@@ -18,7 +18,7 @@ function Chart({item}:{item:Detail}){
       {[1,2].map(side=><polyline key={side} fill="none" stroke={side===2?'#124cc4':'#74819c'} strokeLinecap="round" strokeWidth="3"
         points={series.map(([time,y])=>[4+292*(time-start)/(end-start),6+68*(side===2?100-y:y)/100].join(',')).join(' ')} />)}
     </svg><small className="ex-line"><span>{hm(start)}</span><span>{tr('누적 · 5분 단위','Cumulative · 5 min','累積・5分ごと','Lũy kế · 5 phút')}</span><span>{hm(end)} KST</span></small></>:
-    <small>{tr('5분 단위로 집계해요. 두 구간 이상에 답변이 모이면 그래프가 나타나요.','The chart appears when we have picks from at least two 5-minute intervals.','異なる5分間に回答が集まると推移を表示します。','Biểu đồ sẽ hiện khi có dự đoán ở hai khoảng 5 phút khác nhau.')}</small>}
+    <small>{tr('5분마다 집계해요. 두 구간 이상에 응답이 쌓이면 그래프를 볼 수 있어요.','The chart appears when we have picks from at least two 5-minute intervals.','5分ごとに集計します。回答があった時間帯が2つ以上になるとグラフを表示します。','Dữ liệu được tổng hợp theo từng khoảng 5 phút. Biểu đồ sẽ xuất hiện khi có câu trả lời ở ít nhất 2 khoảng.')}</small>}
   </div>;
 }
 export function Discussion({item}:{item?:Detail}){
@@ -34,7 +34,7 @@ export function Discussion({item}:{item?:Detail}){
     </button>
     {visible&&<div className="ex-body">
       {item.opinion&&<div className="ex-opinion">
-        <div className="ex-line"><b><Icon name="spark" size={16}/> {tr('AI 예상','AI pick','AIの予想','AI dự đoán')}</b>
+        <div className="ex-line"><b><Icon name="spark" size={16}/> {tr('AI 예측','AI pick','AIの予想','Dự đoán của AI')}</b>
           <span className="ex-lean" data-side={item.opinion.side}>{side(item.opinion.side==='yes'?2:1)}</span>
         </div>
         <p>{item.opinion[lang]}</p>
@@ -43,14 +43,14 @@ export function Discussion({item}:{item?:Detail}){
       <form onSubmit={async e=>{e.preventDefault();if(text.trim()&&await send('comment',{text:text.trim()}))setText('')}}>
         <label>{tr('왜 그렇게 예측했나요?','Why did you pick that?','予想の理由','Lý do bạn chọn')}
           <textarea value={text} disabled={busy} maxLength={200} rows={2} onChange={e=>setText(e.target.value)}
-            placeholder={tr('개인정보는 빼고 의견을 남겨 주세요','Share your thoughts without personal details','個人情報は書かないでください','Không nhập thông tin cá nhân')}/>
+            placeholder={tr('개인정보를 제외하고 의견을 남겨 주세요','Share your thoughts without personal details','個人情報は書かないでください','Không ghi thông tin cá nhân trong bình luận')}/>
         </label>
         <div className="ex-line"><small>{tr('전체 공개','Public','全体公開','Công khai')} · {text.length}/200</small>
           <button className="ex-post" disabled={busy||!text.trim()}>{tr('등록','Post','投稿','Đăng')}</button>
         </div>
       </form>
       {!item.comments?(failed?<button className="ex-expand" onClick={()=>void retry()}>{tr('다시 시도','Retry','再試行','Thử lại')}</button>:<div className="skel ex-wait"/>):
-        !item.comments.length?<small>{tr('첫 의견을 남겨보세요.','Be the first to comment.','最初のコメントを投稿しましょう。','Hãy bình luận đầu tiên.')}</small>:
+        !item.comments.length?<small>{tr('첫 의견을 남겨 보세요.','Be the first to comment.','最初のコメントを投稿してみませんか？','Hãy là người đầu tiên bình luận.')}</small>:
         item.comments.map(c=><article key={c.n} className="ex-comment">
           <div className="ex-line"><b>{c.mine?tr('나','Me','自分','Tôi'):c.author} · {side(c.choice)}</b><small>{hm(c.at)} KST</small></div>
           <p>{c.body}</p>

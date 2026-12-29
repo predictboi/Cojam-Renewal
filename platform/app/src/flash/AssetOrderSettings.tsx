@@ -95,13 +95,13 @@ export function AssetOrderSettings({ assets }: { assets: FlashAsset[] }) {
     }
   }
   const hint=picked!==null?tr('옮길 자리를 눌러 주세요.','Tap a destination.','移動先をタップしてください。','Chạm vào vị trí bạn muốn chuyển đến.')
-    :tr('오른쪽 손잡이를 끌어 순서를 바꿔 보세요. 종목을 누른 뒤 옮길 자리를 눌러도 돼요.','Drag the handle, or tap an asset and then its destination.',
-      'ハンドルをドラッグするか、銘柄を選んで移動先をタップしてください。','Kéo tay cầm hoặc chạm vào tài sản rồi chọn vị trí mới.');
+    :tr('손잡이를 끌어 순서를 바꿔 보세요. 종목을 선택한 뒤 옮길 자리를 눌러도 돼요.','Drag the handle, or tap an asset and then its destination.',
+      'ハンドルをドラッグして並べ替えます。銘柄を選んでから移動先をタップすることもできます。','Kéo biểu tượng bên cạnh tài sản để sắp xếp, hoặc nhấn vào tài sản rồi chọn vị trí mới.');
   return <>
     <button type="button" className="fm-effect" role="switch" aria-checked={order.enabled}
       aria-controls="fm-order-list" onClick={()=>{setPicked(null);saveAssetOrder({enabled:!order.enabled});}}>
       <ListOrdered size={19} aria-hidden="true"/>
-      <span>{tr('종목 순서 직접 설정','Custom asset order','銘柄を並べ替える','Tự sắp xếp tài sản')}</span>
+      <span>{tr('종목 순서 바꾸기','Custom asset order','銘柄の並べ替え','Sắp xếp tài sản')}</span>
       <i aria-hidden="true"/>
     </button>
     <div id="fm-order-list" hidden={!order.enabled}>

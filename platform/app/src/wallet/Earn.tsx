@@ -76,10 +76,10 @@ export function SuperEarn(){
           onClick={()=>update.mutate({action:redeem?'earnRedeem':'earnDeposit',asset:'USDT',amount:n,rate,all:redeem&&n===limit},{onSuccess:done})}>
           {busy?'…':redeem?request:deposit} {valid&&qty(n)+' USDT'}</button>
         {update.isError&&<p role="alert">{error}</p>}
-        <p className="se-note">{tr('테스트 인출을 신청하면 1분 뒤에 받을 수 있어요. 마지막으로 예치했을 때의 APY가 전체 예치 잔액에 적용돼요. 실제 수익률은 달라질 수 있어요.',
+        <p className="se-note">{tr('테스트에서는 인출을 신청한 뒤 1분이 지나면 받을 수 있어요. 마지막 예치 시점의 APY가 전체 예치 잔액에 적용돼요. 실제 수익률은 달라질 수 있어요.',
           'You can claim a test withdrawal 1 minute after requesting it. The APY from your most recent deposit applies to your entire deposited balance. Actual returns may vary.',
-          'テスト引出は申請の1分後に受取可能。最後の預入時のAPYを残高全体に適用します。実際の利回りは変動します。',
-          'Khi rút thử, bạn sẽ nhận tiền sau 1 phút. APY của lần gửi gần nhất áp dụng cho toàn bộ số dư mô phỏng. Lợi suất thực tế có thể thay đổi.')}</p>
+          'テストでは引き出しを申請してから1分後に受け取れます。最後に預け入れた時点のAPYが預入残高全体に適用されます。実際の利回りは変動します。',
+          'Trong bản thử nghiệm, có thể nhận tiền sau khi yêu cầu rút 1 phút. APY tại lần gửi gần nhất áp dụng cho toàn bộ số dư đã gửi. Lợi suất thực tế có thể thay đổi.')}</p>
       </>}
       <p className="se-note">{demo}</p>
       <History/>

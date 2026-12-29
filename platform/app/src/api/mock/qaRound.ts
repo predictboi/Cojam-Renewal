@@ -1,3 +1,4 @@
+import { displayQuestions } from '../../i18n/questionText';
 import {fetchRound,temporary} from './availability';
 import { roundRewards } from '../../../../shared/src/rewardPolicy.ts';
 // Daily snapshots are read-only. Optional extra predictions use a separate sandbox ledger.
@@ -95,7 +96,7 @@ function parseSnapshot(payload: unknown): Question[] {
     // text from the structured event so the signed payload stays untouched.
     return input.markets.map(q => {
       const text = {...q.text, vi: suppliedVi(q.text) ?? topicVi(q) ?? q.text.en};
-      return {...q, text: displayMetric(q, text)};
+      return {...q, text: displayQuestions(displayMetric(q, text))};
     });
   }
   return symbols.map(symbol=>{

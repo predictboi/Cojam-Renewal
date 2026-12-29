@@ -40,7 +40,7 @@ export default function Share() {
           <div className="skel"/><div className="skel"/><div className="skel"/>
         </div> :
         !days.length || preset === 'empty' || preset === 'noset' ? <>
-          <p>{tr('예측 결과가 하나 이상 나오면 카드를 만들 수 있어요.','You can create a card when at least one result is confirmed.','1問でも結果が確定すれば、カードを作成できます。','Bạn có thể tạo thẻ khi ít nhất một câu đã có kết quả.')}</p>
+          <p>{tr('결과가 나온 예측이 하나라도 있으면 공유 카드를 만들 수 있어요.','You can create a card when at least one result is confirmed.','予想結果が1件以上あれば共有用のカードを作成できます。','Bạn có thể tạo thẻ chia sẻ ngay khi có ít nhất một kết quả dự đoán.')}</p>
           <Btn to="/results" block>{tr('결과 확인하기','View results','結果を見る','Xem kết quả')}</Btn>
         </> : <>
           {from === 'done' && days[0].id !== (QA_ROUND ? Date.parse(query.data?.report.today||'')/86400000 : classic.data?.days[0]?.dayId) &&
@@ -106,7 +106,7 @@ function Maker({ days, initial }: { days: Day[]; initial: number }) {
         await navigator.share({ files: [image.file] });
       } else {
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': image.file })]);
-        setNotice(tr('이미지를 복사했어요. 원하는 곳에 붙여 넣으세요.', 'Image copied. Paste it into your post.','画像をコピーしました。投稿に貼り付けてください。','Đã sao chép ảnh. Bạn có thể dán vào bài đăng.'));
+        setNotice(tr('이미지를 복사했어요. 원하는 곳에 붙여 넣어 주세요.', 'Image copied. Paste it into your post.','画像をコピーしました。投稿に貼り付けてください。','Đã sao chép ảnh. Bạn có thể dán vào bài đăng.'));
       }
     } catch (e) {
       if ((e as Error)?.name !== 'AbortError')
@@ -143,7 +143,7 @@ function Maker({ days, initial }: { days: Day[]; initial: number }) {
         <span>{tr('이미지에 초대 코드 넣기','Show invite code on image','画像に招待コードを載せる','Thêm mã mời vào ảnh')}</span>
         {code&&<strong translate="no">{code}</strong>}
       </label>}
-      <p>{tr('닉네임과 지갑 주소는 카드에 표시되지 않아요.', 'Your nickname and wallet address won’t appear on the card.','ニックネームとウォレットアドレスはカードに表示されません。','Biệt danh và địa chỉ ví sẽ không hiển thị trên thẻ.')}</p>
+      <p>{tr('카드에는 닉네임과 지갑 주소가 나오지 않아요.', 'Your nickname and wallet address won’t appear on the card.','カードにニックネームやウォレットアドレスは表示されません。','Thẻ không hiển thị biệt danh hay địa chỉ ví.')}</p>
     </div>
     {failed ? <>
       <p role="alert">{tr('이미지를 만들지 못했어요.', 'Could not create the image.','画像を作成できませんでした。','Không thể tạo ảnh.')}</p>
@@ -157,7 +157,7 @@ function Maker({ days, initial }: { days: Day[]; initial: number }) {
       </Btn>}
     </div>}
     {!failed&&<p className="cs15-tip">{image?.shareable ?
-      tr('이미지 공유를 누르고 카카오톡이나 인스타그램을 선택하세요. 앱이 보이지 않으면 PNG를 저장해 올리세요.',
+      tr('‘이미지 공유’를 누르고 카카오톡이나 인스타그램을 선택해 주세요. 앱이 보이지 않으면 PNG로 저장한 뒤 올려 주세요.',
         'Tap Share image and choose KakaoTalk or Instagram. If the app isn’t listed, save and upload the PNG.',
         '「画像をシェア」からカカオトークやInstagramを選べます。表示されない場合はPNGを保存して投稿してください。',
         'Nhấn Chia sẻ ảnh rồi chọn KakaoTalk hoặc Instagram. Nếu không thấy ứng dụng, hãy lưu ảnh PNG rồi đăng lên.') :

@@ -1,4 +1,4 @@
-import { qaRewards } from '../api/mock/qaRound';
+import { QA_ROUND, qaRewards } from '../api/mock/qaRound';
 // A2 First run (platform/design-variants/paper/first-run.html): three pages, each a figure on a fresh sheet, a slab headline
 // and one line; the optional invite code on the first one, the language
 // control, and the setup line ("Setting up your game" until the device is ready to play).
@@ -148,7 +148,7 @@ export default function FirstRun() {
               <Html className="onb-art" html={art(i)} />
               <div className="stack-12"><PanelTitle tabIndex={-1}>{t('o.' + i + '.h')}</PanelTitle><p className="auth-lede">{t('pp.o' + i)}</p>
                 {/* the wait before the first conversion is a fact of the reward, told here before the player meets it */}
-                {i === 3 && <p className="fact" id="onb-first"><b>{t('c.first')}</b>{t('c.first.v')}</p>}</div>
+                {i === 3 && !QA_ROUND && <p className="fact" id="onb-first"><b>{t('c.first')}</b>{t('c.first.v')}</p>}</div>
             </li>
           ))}
         </ol>

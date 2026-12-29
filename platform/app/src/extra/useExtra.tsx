@@ -58,14 +58,14 @@ export function ExtraSync(){
     if(!data)return;
     if(applyBalance(key,data))for(const n of ['me','wallet','extraHistory','today','results'])void client.invalidateQueries({queryKey:[n]});
     if(data.enabled&&data.newest&&last.current?.key===key&&last.current.at<data.newest)
-      toast(tr('새 추가 예측이 열렸어요','A new extra prediction is open','追加予想が届きました','Đã có câu dự đoán mới'),{key:'extra-open'});
+      toast(tr('새로 풀 수 있는 추가 예측이 있어요','A new extra prediction is open','新しい追加問題が届きました','Đã có câu dự đoán bổ sung mới'),{key:'extra-open'});
     last.current={key,at:data.newest??0};
   },[data,key,client]);
   return down?<div className="qa-reconnect" role="status">{tr(
-    '서버에 다시 연결하고 있어요. 표시된 정보가 늦을 수 있어요.',
+    '서버에 다시 연결하고 있어요. 최신 정보가 아직 반영되지 않았을 수 있어요.',
     'Reconnecting. Some information may be out of date.',
-    '再接続しています。表示内容が最新でない場合があります。',
-    'Đang kết nối lại. Dữ liệu có thể chưa được cập nhật.'
+    'サーバーに再接続しています。表示内容が最新でない場合があります。',
+    'Đang kết nối lại với máy chủ. Dữ liệu có thể chưa cập nhật.'
   )}</div>:null;
 }
 

@@ -40,11 +40,11 @@ export function StakePlans({ periods, rates, minimum, balance, period, example, 
       <strong key={period}>{range(rates[period])}<small>%</small></strong>
       <span className="plan-risk"><LockKeyhole size={15} aria-hidden="true" />
         {tr('최소 '+min+' · 중도 해지 불가', 'Min. '+min+' · No early withdrawal',
-          '最低 '+min+' · 中途解約不可', 'Tối thiểu '+min+' · Không rút trước hạn')}</span>
+          '最低 '+min+' · 中途解約不可', 'Tối thiểu '+min+' · Không rút gốc trước hạn')}</span>
       <img className="plan-coins" src={coins} key={'ct'+period} alt="" width="205" height="205" />
     </div>
     <div className="plan-terms">
-      <h3 id="term-label">{tr('기간별 연이율','Annual rates by term','期間別の年利','Lãi suất năm theo kỳ hạn')}</h3>
+      <h3 id="term-label">{tr('기간별 연이율','Annual rates by term','期間別の年率', 'Lãi suất năm theo kỳ hạn')}</h3>
       <div className="plan-options" role="group" aria-labelledby="term-label">
         {periods.map(d => <button className="plan-card" type="button" data-d={d} key={d}
           aria-pressed={period === d} onClick={() => onSelect(d)}>
@@ -54,16 +54,16 @@ export function StakePlans({ periods, rates, minimum, balance, period, example, 
     </div>
     <div className="plan-estimate" aria-live="polite" aria-atomic="true">
       <div><b>{t('s.interest', { d: period })}</b>
-        <small>{tr(sample+' 예치 시', 'On '+sample, sample+' の場合', 'Gửi '+sample)} · {apr}</small>
+        <small>{tr(sample+' 예치 시', 'On '+sample, sample+'の場合', 'Stake '+sample)} · {apr}</small>
       </div>
       <strong key={period}>+{F.ct(stakeInterest(example, rate, period))}</strong>
     </div>
     <div className="plan-end">
       <button id="plan-apply" type="button" aria-haspopup="dialog" onClick={onApply} disabled={disabled}>
-        {reason || tr(period+'일 상품 선택','Choose '+period+' days',period+'日プランを選択','Chọn kỳ hạn '+period+' ngày')}
+        {reason || tr(period+'일 상품 수량 입력','Choose '+period+' days','数量を入力する（'+period+'日プラン）', 'Nhập số CT cho kỳ hạn '+period+' ngày')}
       </button>
       <p>{tr('예치 수량에 따라 연이율이 달라져요.', 'Your annual rate depends on how much you stake.',
-        '預ける数量によって年利が変わります。', 'Lãi suất năm tùy thuộc vào số CT bạn gửi.')}</p>
+        'CTの数量によって年率が変わります。', 'Lãi suất phụ thuộc vào số CT và kỳ hạn đã chọn.')}</p>
     </div>
   </section>;
 }

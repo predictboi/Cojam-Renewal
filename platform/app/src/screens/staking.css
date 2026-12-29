@@ -105,3 +105,23 @@
   .plan-estimate{margin-top:6px;min-height:44px}
   .plan-end button{min-height:46px}
 }
+
+/* Give Japanese labels and lock disclosures room for full-height glyphs. */
+:lang(ja) .stake-draft .field-label, :lang(ja) .stake-draft .field-msg,
+:lang(ja) .stake-draft .plan-summary p, :lang(ja) .stake-action p,
+:lang(ja) .plan-end p {font-size:14px;line-height:1.7;line-break:strict}
+:lang(ja) .plan-holdings .mstake p.fact[data-actions] {font-size:15px;line-height:1.7}
+
+:is(html:lang(ja),html:lang(vi)) .plan-holdings .mstake .rows>div:has(dd small) {
+  flex-wrap:wrap; row-gap:4px;
+}
+:is(html:lang(ja),html:lang(vi)) .plan-holdings .mstake .rows dd:has(small) {
+  margin-inline-start:auto; white-space:normal;
+}
+:is(html:lang(ja),html:lang(vi)) body:has(.app:is(.plan-shop,.plan-holdings)) :is(.plan-summary p,.sheet-warn span,.note-body>div,.sheet-lead) {
+  text-wrap:balance;
+}
+html:lang(ja) body:has(.app:is(.plan-shop,.plan-holdings)) :is(#rules,.sheet-warn span,.note-body>div,.sheet-lead) {
+  line-break:strict;
+  word-break:auto-phrase;
+}

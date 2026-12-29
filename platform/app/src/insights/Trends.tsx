@@ -25,7 +25,7 @@ export function Trends({day}:{day:Today}) {
   const count=counts.every(n=>n===counts[0])?counts[0]:null;
   const ids=new Intl.ListFormat(lang,{type:'conjunction'}).format(tight.map(String));
   const closest=ties?tr(ids+'번은 동률이에요.', 'Tied · '+ids, ids+'番は同率です。','Tỷ lệ ngang nhau ở câu '+ids+'.')
-    :tight.length===5?tr('모든 문제에서 ‘예’와 ‘아니요’의 비율 차이가 같아요.','The gap between Yes and No is the same for every question.','どの問題も回答の割合の差が同じです。','Cả 5 câu đều có cùng mức chênh lệch.')
+    :tight.length===5?tr('모든 문제에서 ‘예’와 ‘아니요’의 응답률 차이가 같아요.','The gap between Yes and No is the same for every question.','どの問題も回答の割合の差が同じです。','Cả 5 câu đều có cùng mức chênh lệch.')
     :tr(ids+'번에서 의견이 가장 팽팽해요.', 'Closest split · '+ids, ids+'番が最も接戦です。','Tỷ lệ sát nhau nhất ở câu '+ids+'.');
   return <Shell tab="home" badges={{home:0}} cls="trend-home" docTitle={title}>
     <ExtraProvider day={day}>
@@ -42,7 +42,7 @@ export function Trends({day}:{day:Today}) {
     <h2 className="ex-daily-title">{title}</h2>
     <section className="trend-summary">
       <div><Icon name="chartRing" size={16}/>{tr('COJAM 예측 분석','COJAM trends','COJAMの予想分析','Xu hướng trên COJAM')}</div>
-      <h2>{decided?<>{tr('다수와 일치한 예측','Picks in line with the majority','多数派と一致','Cùng ý kiến với số đông')} <em>{same} / {decided}</em></>
+      <h2>{decided?<>{tr('다수 의견과 같은 답','Picks in line with the majority','多数派と同じ回答','Câu trả lời trùng với đa số')} <em>{same} / {decided}</em></>
         :ties?tr('아직 우세한 쪽이 없어요','No majority yet','まだ差がありません','Chưa có lựa chọn nào dẫn đầu'):t('daily.counting')}</h2>
       {!!tight.length && <p>{closest}</p>}
     </section>
@@ -66,7 +66,7 @@ export function Trends({day}:{day:Today}) {
           <button type="button" className="trend-card" data-ai-info={m.marketId} aria-haspopup="dialog">
             <span className="trend-cap">
               <span>{m.n} · {t('cat.'+m.category)}</span>
-              {gap===0?<b>{tr('동률','Tie','同率','Ngang nhau')}</b>:tight.length<5 && tight.includes(m.n) && <b>{tr('가장 치열한 접전','Closest','最も接戦','Sít sao nhất')}</b>}
+              {gap===0?<b>{tr('동률','Tie','同率','Ngang nhau')}</b>:tight.length<5 && tight.includes(m.n) && <b>{tr('의견이 가장 팽팽한 문제','Closest','最も意見が分かれた問題','Câu có tỷ lệ chọn sát nhau nhất')}</b>}
             </span>
             <span className="trend-title">{q.title}</span>
             {right==null?<span>{t('daily.counting')}</span>:

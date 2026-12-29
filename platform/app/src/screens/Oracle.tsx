@@ -39,7 +39,7 @@ export default function Oracle() {
           const next = picks.find(p => p.value === e.target.value);
           if (next) setParams({ ...Object.fromEntries(params), market:next.row.marketId, day:String(next.day) }, { replace:true });
         }}>
-          {!pick && <option disabled value="">{t('최근 예측 선택','Choose a recent pick','最近の予想を選択','Chọn một dự đoán gần đây')}</option>}
+          {!pick && <option disabled value="">{t('확인할 예측 선택','Choose a recent pick','確認する予想を選択','Chọn dự đoán để xem')}</option>}
           {picks.map(p => <option key={p.value} value={p.value}>{time(p.date,true)} · {translate('cat.' + p.row.category)} · #{p.index}</option>)}
         </select>
       </label>}
@@ -83,7 +83,7 @@ function Review({id, storage, row}:{id:string; storage:string; row?:Parameters<t
   const text = r.text[lang] || r.text.en;
   const label = (side:number) => side === 1 ? text.left : text.right;
   const status = !r.outcome ? t('판정 대기','Pending','判定待ち','Chờ kết quả') : r.outcome === 3 ? t('무효','Void','無効','Đã hủy')
-    : r.status === 'corrected' ? t('판정 정정','Corrected','判定を訂正','Đã đính chính')
+    : r.status === 'corrected' ? t('판정이 정정됐어요','Corrected','判定を訂正しました','Đã điều chỉnh kết quả')
     : r.outcome === r.choice ? t('적중','Correct','的中','Đúng') : t('미적중','Missed','不的中','Sai');
   const evidence = r.evidence.map(safeLink).filter(x => x !== null);
   const sources = r.sources.map(safeLink).filter(x => x !== null).filter(x => !evidence.some(e => e.url === x.url));
@@ -94,7 +94,7 @@ function Review({id, storage, row}:{id:string; storage:string; row?:Parameters<t
     [t('예측 제출','Prediction submitted','予想を送信','Đã gửi dự đoán'),r.predictedAt],
     [t('참여 마감','Entries close','受付終了','Đóng dự đoán'),r.closesAt],
     [r.outcome ? t('판정 발표','Result posted','判定発表','Công bố kết quả') : t('판정 예정','Expected result time','判定予定','Dự kiến có kết quả'),r.outcome ? r.resolvedAt : r.expectedAt],
-    [t('정산 시각','Settlement','精算時刻','Chốt kết quả'),r.settlesAt],
+    [t('정산 시각','Settlement','精算時刻','Thời điểm quyết toán'),r.settlesAt],
   ].filter((stage):stage is string[]=>!!stage[1]);
   return <div className="or-review">
     <section className="or-verdict">
@@ -108,7 +108,7 @@ function Review({id, storage, row}:{id:string; storage:string; row?:Parameters<t
       <p>{text.rule || text.settle || t('등록된 기준이 없어요.','No rule published.','基準は未登録です。','Chưa công bố tiêu chí.')}</p>
       {sources.map((s,i)=><a key={i} href={s.url} target="_blank" rel="noopener noreferrer">{t('참고 출처','Reference','参照元','Tham khảo')} · {s.host}</a>)}
       {r.via && <h2>{r.via === 'admin' ? t('운영자 판정','Operator decision','運営による判定','Kết luận của ban quản trị') :
-        r.via === 'adapter' ? t('데이터 연동 판정','Data feed decision','データ連携による判定','Kết quả từ nguồn dữ liệu') : t('AI 판정 근거','AI reasoning','AIの判定根拠','Căn cứ của AI')}</h2>}
+        r.via === 'adapter' ? t('데이터로 판정','Data feed decision','データに基づく判定','Xác định theo dữ liệu') : t('AI 판정 근거','AI reasoning','AIの判定根拠','Căn cứ của AI')}</h2>}
       {r.summary && <p>{r.summary}</p>}
       {evidence.map((e,i)=><div className="or-evidence" key={i}>
         <a href={e.url} target="_blank" rel="noopener noreferrer">{t('근거 자료','Evidence','根拠資料','Bằng chứng')} · {e.host}</a>
@@ -132,7 +132,7 @@ function Review({id, storage, row}:{id:string; storage:string; row?:Parameters<t
       </div> : !open ? <button className="or-action" onClick={()=>setOpen(true)}>{t('판정에 이의 신청하기','Appeal this decision','判定に異議を申し立てる','Khiếu nại kết quả')}</button>
       : <form className="or-form" onSubmit={e=>{e.preventDefault(); if (Array.from(detail.trim()).length>=10 && !send.isPending) send.mutate();}}>
         <h2>{t('판정 이의 신청','Appeal this decision','異議申立て','Khiếu nại kết quả')}</h2>
-        <p>{t('문제당 한 번만 신청할 수 있어요. 접수해도 결과가 바로 바뀌지는 않아요.','One appeal per question. Filing an appeal does not automatically change the result.','異議申立ては1問につき1回までです。申し立てても、結果が自動的に変わることはありません。','Mỗi câu chỉ được khiếu nại một lần. Việc gửi khiếu nại không tự động thay đổi kết quả.')}</p>
+        <p>{t('이의 신청은 문제당 한 번만 할 수 있어요. 신청해도 결과가 바로 바뀌지는 않아요.','One appeal per question. Filing an appeal does not automatically change the result.','異議申し立ては1問につき1回までです。申し立てただけでは結果は変わりません。','Mỗi câu chỉ được khiếu nại một lần. Kết quả không tự động thay đổi khi bạn gửi khiếu nại.')}</p>
         <label className="or-field">{t('신청 사유','Reason','理由','Lý do')}
           <select value={reason} onChange={e=>setReason(e.target.value as Reason)}>{Object.entries(reasons).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>
         </label>
@@ -145,7 +145,7 @@ function Review({id, storage, row}:{id:string; storage:string; row?:Parameters<t
           CONFIG.mockApi ? t('이 기기에 저장','Save on device','端末に保存','Lưu trên thiết bị') : t('이의 신청 제출','Submit appeal','送信する','Gửi khiếu nại')}</button>
         <button className="or-action" type="button" disabled={send.isPending} onClick={()=>setOpen(false)}>{t('취소','Cancel','キャンセル','Hủy')}</button>
       </form>}
-      {CONFIG.mockApi && <small>{t('체험 모드에서는 이의 신청 내용이 이 기기에만 저장돼요. 운영자에게는 전달되지 않아요.','Demo appeals stay on this device. They are not sent for review.','体験版の申立てはこの端末にのみ保存され、運営には送信されません。','Khiếu nại trong bản dùng thử chỉ được lưu trên thiết bị này và không được gửi đi xét duyệt.')}</small>}
+      {CONFIG.mockApi && <small>{t('체험 모드에서는 신청 내용이 이 기기에만 저장돼요. 운영자에게는 전달되지 않아요.','Demo appeals stay on this device. They are not sent for review.','体験モードでは申し立て内容をこの端末だけに保存します。運用者には送信しません。','Trong chế độ dùng thử, khiếu nại chỉ được lưu trên thiết bị này và không gửi đến quản trị viên.')}</small>}
     </section>}
   </div>;
 }

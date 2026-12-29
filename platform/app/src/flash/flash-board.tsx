@@ -90,8 +90,8 @@ export function StakeField({ game, t, lang, value, setValue, multi }: StakeProps
   const ceiling = Math.max(min, Math.min(max, balance));
   const slider = Math.max(min, Math.min(ceiling, value));
   const tr=inlineText(lang);
-  const message = config.paused ? tr('신규 참여 일시 중지','New picks paused','新規参加は一時停止中です','Tạm dừng lượt chơi mới')
-    : overCap(config,value) ? tr('하루 참여 한도를 초과해요.','Over your daily limit','1日の上限を超えます','Vượt hạn mức trong ngày')
+  const message = config.paused ? tr('신규 참여 일시 중단','New picks paused','新規参加を一時停止中','Tạm ngừng nhận lượt mới')
+    : overCap(config,value) ? tr('오늘 참여할 수 있는 한도를 넘었어요.','Over your daily limit','本日の参加上限を超えています。','Đã vượt giới hạn tham gia hôm nay.')
     : game.full ? fill(t.limit, { n: config.maxConcurrentPerUser }) : value > balance ? t.insufficient : '';
 
   const step = (by: number) => setValue(Math.max(min, Math.min(max, value + by)));
@@ -135,7 +135,7 @@ export function StakeField({ game, t, lang, value, setValue, multi }: StakeProps
       {multi ? controls : <details className="fm-adjust" onToggle={e=>{
         if(e.currentTarget.open) e.currentTarget.scrollIntoView({block:'nearest'});
       }}>
-        <summary>{tr('금액 조절','Edit stake','ポイント変更','Chỉnh điểm')}</summary>
+        <summary>{tr('포인트 조절','Edit stake','ポイントを調整','Điều chỉnh số điểm')}</summary>
         <div className="fm-editor">{controls}</div>
       </details>}
       {multi && <small className="mx-hint">{t.multiHint} {t.noCash}</small>}
