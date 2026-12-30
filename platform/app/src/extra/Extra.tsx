@@ -1,5 +1,6 @@
 import { displayTitle } from '../i18n/questionText';
 import {RecentRows} from '../ui/RecentRows';
+import {PickComparison} from '../ui/PickComparison';
 import {useEffect,useState,useRef,useLayoutEffect} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {useLocation} from 'react-router-dom';
@@ -30,14 +31,14 @@ function RecordRow({item:q,onView,detail=false}:{item:Item;onView?:()=>void;deta
     [q.winner,score].filter(Boolean).join(' · ')||q.value;
   const status=q.answer==null?tr('판정 대기','Pending','判定待ち','Chờ kết quả'):q.answer===0?tr('무효','Void','無効','Đã hủy'):
     q.choice===q.answer?tr('적중','Correct','的中','Đúng')+(q.amount?' +'+q.amount+'P':''):tr('미적중','Miss','不的中','Sai');
-  const result=q.answer?[tr('결과','Result','結果','Kết quả')+' '+(q.answer===2?text.right:text.left),actual].filter(x=>x!=null&&x!=='').join(' · '):
+  const side=(value:number|null)=>value===1?text.left:value===2?text.right:undefined;
+  const choice=side(q.choice),answer=side(q.answer);
+  const observed=typeof actual==='number'?F.dec(actual,12):actual;
+  const result=answer?(observed?tr('결과','Result','結果','Kết quả')+' '+observed:''):
     q.answer===0?'':q.due<=Date.now()?tr('출처 확인 중','Checking source','情報を確認中','Đang xác minh'):F.date(q.due,true);
   return <article className="ex-record">
     <div className="ex-line">
-      <span className="ex-picked">
-        {tr('내 답','My pick','自分の回答','Đã chọn')}{' '}
-        <b data-choice={q.choice}>{q.choice===2?text.right:text.left}</b>
-      </span>
+      {choice && <PickComparison pick={choice} answer={answer}/>}
       <strong className="ex-verdict" data-hit={!!q.answer&&q.choice===q.answer}>{status}</strong>
     </div>
     <QuestionTitle title={text.title}/>

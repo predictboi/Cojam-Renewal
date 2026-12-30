@@ -18,7 +18,9 @@ import { saysText, shareText, splitView, topView } from '../lib/dataLine';
 import {ChevronDown, ExternalLink} from 'lucide-react';
 import {inlineText} from '../i18n/inline';
 import {usePerformance} from '../insights/usePerformance';
-import {choiceTone,evidenceLink,resultKind} from '../insights/resultView';
+import {evidenceLink,resultKind} from '../insights/resultView';
+import {resolvedPick} from '../insights/report';
+import {PickComparison} from '../ui/PickComparison';
 import {RecentRows} from '../ui/RecentRows';
 import {PageSkeleton} from '../ui/PageSkeleton';
 import '../styles/results.css';
@@ -31,7 +33,8 @@ function ResultItem({row,points,dayId,canVerify,expanded}:{row:ResultRow;points:
   const words={l:tx.left,r:tx.right};
   const choice=row.choice && words[row.choice];
   const kind=resultKind(row);
-  const answer=row.answer && words[row.answer];
+  const [resolved]=resolvedPick(row);
+  const answer=resolved && words[resolved.answer];
   const source=evidenceLink(row.evidenceUrl || (QA_ROUND ? qaSource(row.marketId)?.sourceUrl : undefined));
   const waiting=row.outcome==='wait';
   const due=row.expectedAt;
@@ -48,7 +51,7 @@ function ResultItem({row,points,dayId,canVerify,expanded}:{row:ResultRow;points:
     <span className="rs-main">
       <span className="rrow-q">{tx.title}</span>
       <span className="rs-answer">
-        {choice && <span className="rs-choice">{tr('내 답','My pick','自分の回答','Tôi chọn')} <b data-tone={choiceTone(choice)}>{choice}</b></span>}
+        {choice && <PickComparison pick={choice} answer={answer}/>}
         <strong data-kind={kind}>{status}{kind==='hit'&&reward>0&&row.outcome!=='pend' && ' +'+F.pts(reward)}</strong>
       </span>
       {row.outcome==='pend' && <span className="rs-note">{row.landsAt && row.landsAt>Date.now()
@@ -61,7 +64,7 @@ function ResultItem({row,points,dayId,canVerify,expanded}:{row:ResultRow;points:
     {more?<button type="button" className="rrow" data-row aria-expanded={open} aria-controls={id} onClick={()=>toggle(v=>!v)}>{inner}</button>
       : <div className="rrow">{inner}</div>}
     {more&&<div className="rs-more" hidden={!open} id={id}>
-      {answer && (kind==='hit'||kind==='miss') && <span><b>{t('r.x.answer')} · {answer}</b>{row.setAt && ' · '+F.date(row.setAt,true)}</span>}
+      {answer && row.setAt!=null && <span><b>{tr('판정 시각','Resolved','判定日時','Thời điểm có kết quả')}</b> · {F.date(row.setAt,true)}</span>}
       {row.outcome==='corr' && <span>{row.correctedAt?t('r.o.corr.line',{date:F.date(row.correctedAt)}):t('r.o.corr')}</span>}
       {row.outcome==='pend' && <span>{t('r.o.pend.help')}</span>}
       {row.outcome==='void' && <span>{t('r.o.void.line')}</span>}

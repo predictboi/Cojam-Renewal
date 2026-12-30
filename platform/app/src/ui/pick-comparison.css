@@ -1,0 +1,30 @@
+.pick-comparison, .pick-comparison > span {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  gap: 5px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+span.pick-comparison {
+  flex-wrap: wrap;
+  gap: 5px 12px;
+}
+.pick-comparison b {
+  border-radius: 8px;
+  padding: 3px 8px;
+  font-weight: 800;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  color: var(--accent);
+  background: var(--accent-tint);
+}
+.pick-comparison b[data-tone=yes] { background: #def7ed; color: #006149; }
+.pick-comparison b[data-tone=no] { background: #ffebef; color: #b11a44; }
+@media (max-width: 359px) {
+  .pick-comparison > span { font-size: 12px; gap: 4px; }
+  span.pick-comparison { column-gap: 9px; }
+  .pick-comparison b { font-size: 13px; padding-inline: 5px; }
+}

@@ -12,12 +12,8 @@
 .rs-day .rrow[aria-expanded=true]>svg{transform:rotate(180deg)}
 .rs-day .rs-main{gap:8px}
 .rs-day .rrow-q{font-size:16px;line-height:1.45;font-weight:730;word-break:keep-all;overflow-wrap:anywhere}
-.rs-answer,.rs-choice,.rs-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.rs-answer,.rs-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .rs-answer,.rs-note{font-size:13px;line-height:1.5;color:var(--ink-2)}
-.rs-choice{font-weight:600}
-.rs-choice b{padding:2px 8px;border-radius:7px;color:var(--accent);background:var(--accent-tint);font-weight:800}
-.rs-choice b[data-tone=yes]{background:#def7ed;color:#006149}
-.rs-choice b[data-tone=no]{background:#ffebef;color:#b11a44}
 .rs-answer strong{margin-left:auto;font-weight:600}
 .rs-answer strong[data-kind=hit]{color:#00694f;font-weight:800}
 .rs-answer strong[data-kind=miss]{color:#b11a44}

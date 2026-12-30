@@ -2,7 +2,7 @@
 .ex,.ex-thread,.ex-archive{font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere;color:var(--ink)}
 .ex-line,.ex-line>span,.ex-expand,.ex-opinion b{display:flex;align-items:center;gap:8px}
 .ex-line{justify-content:space-between;flex-wrap:wrap}
-.ex-line>span{gap:4px}
+.ex-line>:where(span){gap:4px}
 .ex-line strong,.ex-card .ex-line b,.ex-next b,.ex-rule b{color:var(--accent);font-weight:800}
 .ex-body{gap:16px}
 .ex-card{
@@ -251,11 +251,7 @@
 
 /* The chosen side and the eventual verdict are independent. */
 .ex-record{gap:10px;padding:15px 16px 12px;border-color:#e2e8f3;border-radius:18px}
-.ex-record .ex-picked{font-size:13px;line-height:1.4;font-weight:600;color:var(--ink-2);gap:6px}
-.ex-picked b{font-size:15px;font-weight:800;padding:3px 9px;border-radius:8px;overflow-wrap:anywhere}
-.ex-picked b[data-choice="2"]{background:#def7ed;color:#006149}
-.ex-picked b[data-choice="1"]{background:#ffebef;color:#b11a44}
-.ex-record .ex-verdict{font-size:13px;font-weight:700;color:var(--ink-2)}
+.ex-record .ex-verdict{font-size:13px;font-weight:700;color:var(--ink-2);margin-left:auto}
 .ex-record .ex-verdict[data-hit=true]{color:var(--accent)}
 .ex-record h3{line-height:1.43;letter-spacing:-.02em;text-wrap:pretty}
 .ex-foot{display:flex;justify-content:space-between;align-items:center;gap:10px}
