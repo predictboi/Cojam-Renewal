@@ -20,7 +20,19 @@ export function dayInfo(now){
   return {id:'world-'+date(day),target:day+D,cutoff:day+D-9*H-60000,kind:day===Date.UTC(2026,11,18)?'preview':'daily'};
 }
 export const historical={id:replayId,kind:'replay',target:Date.UTC(2026,11,16),cutoff:Date.UTC(2026,11,15,14,59)};
-export function sandbox(data){
+// Only one Hardhat process fits on the staging worker. Share this queue
+// across days and release it on child close, including failures/timeouts.
+// Observations and model requests can still run concurrently.
+export function serialSandbox(run){
+  let idle=Promise.resolve();
+  return data=>{
+    const job=idle.then(()=>run(data));
+    idle=job.then(()=>{},()=>{});
+    return job;
+  };
+}
+export const sandbox=serialSandbox(runSandbox);
+function runSandbox(data){
   return new Promise((resolve,reject)=>{
     const env=childEnv();
     const child=spawn(process.execPath,[fileURLToPath(new URL('./topic-chain.mjs',import.meta.url))],{env,timeout:90000});
