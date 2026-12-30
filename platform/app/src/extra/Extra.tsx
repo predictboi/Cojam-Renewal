@@ -34,7 +34,10 @@ function RecordRow({item:q,onView,detail=false}:{item:Item;onView?:()=>void;deta
     q.answer===0?'':q.due<=Date.now()?tr('출처 확인 중','Checking source','情報を確認中','Đang xác minh'):F.date(q.due,true);
   return <article className="ex-record">
     <div className="ex-line">
-      <span className="ex-picked" data-choice={q.choice}><Icon name="check" size={15}/>{tr('내 답','My pick','自分の回答','Đã chọn')} <b>{q.choice===2?text.right:text.left}</b></span>
+      <span className="ex-picked">
+        {tr('내 답','My pick','自分の回答','Đã chọn')}{' '}
+        <b data-choice={q.choice}>{q.choice===2?text.right:text.left}</b>
+      </span>
       <strong className="ex-verdict" data-hit={!!q.answer&&q.choice===q.answer}>{status}</strong>
     </div>
     <QuestionTitle title={text.title}/>
