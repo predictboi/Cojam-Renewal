@@ -1,4 +1,4 @@
-import { legacyRewards } from '../../../shared/src/rewardPolicy.ts';
+import { legacyRewards, reducedRewards } from '../../../shared/src/rewardPolicy.ts';
 // i18next seeded from the design copy (scripts/gen-i18n.mjs). English for everyone by default; other languages
 // only by the player's choice, remembered on the device (and in users.language). The device language is never read.
 import i18next from 'i18next';
@@ -43,7 +43,7 @@ void i18next.use(initReactI18next).init({
   defaultNS: 't',
   keySeparator: false,
   nsSeparator: false,
-  interpolation: { defaultVariables: { ...legacyRewards }, escapeValue: false, prefix: '{', suffix: '}' },
+  interpolation: { defaultVariables: { ...(import.meta.env.VITE_API_MOCK === '1' ? legacyRewards : reducedRewards) }, escapeValue: false, prefix: '{', suffix: '}' },
   returnNull: false,
   parseMissingKeyHandler: (k: string) => '[' + k + ']',
   react: { useSuspense: false },

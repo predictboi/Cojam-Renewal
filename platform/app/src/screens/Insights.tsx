@@ -4,15 +4,17 @@ import { useEffect, useState } from 'react';
 import { markVisit } from '../missions/visit';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { useMe, useResults } from '../api';
+import { useMe, useResults, useToday } from '../api';
 import { call } from '../api/client';
 import type { Localized } from '../api/types';
 import { CONFIG } from '../config';
 import { t, useLang } from '../i18n';
 import { F } from '../lib/fmt';
-import { usePreset } from '../state/app';
+import { useOffline, usePreset } from '../state/app';
 import { Shell } from '../ui/kit';
 import { reportFor, score, tiers, type PickResult } from '../insights/report';
+import {briefingTopics, onBriefingRead} from '../insights/briefing';
+import {PreviewBriefing} from '../insights/PreviewBriefing';
 import '../insights/styles.css';
 import {QA_ROUND} from '../api/mock/qaRound';
 import {PersonalReport} from '../insights/PersonalReport';
@@ -56,9 +58,31 @@ function EvidenceRow({ pick, item, expanded }: { pick: PickResult; item?: Eviden
   </details>;
 }
 
+function ReadReceipt({ fromMissions }: { fromMissions: boolean }) {
+  const {tr} = useLabels();
+  const offline = useOffline();
+  const [saved, setSaved] = useState<boolean>();
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    if (offline || saved === true) return;
+    let active = true;
+    const cancel = onBriefingRead(document, () => {
+      void markVisit('briefing').then(ok => { if (active) setSaved(ok); });
+    });
+    return () => { active = false; cancel(); };
+  }, [attempt, offline, saved === true]);
+  if (!fromMissions) return null;
+  return <div className="in-receipt in-row">
+    <span role="status">{saved ? tr('브리핑 읽기 완료','Briefing read','既読にしました','Đã đọc bản tin')
+      : offline || saved === false ? tr('읽음 표시를 저장하지 못했어요','Couldn’t save your progress','既読にできませんでした','Chưa lưu được tiến độ')
+      : tr('브리핑 읽기','Read the briefing','分析を読む','Đọc bản tin')}</span>
+    {!offline && saved === false ? <button type="button" onClick={() => {setSaved(undefined); retry(x=>x+1);}}>{t('common.retry')}</button>
+      : <Link to="/missions">{t('tab.missions')} →</Link>}
+  </div>;
+}
+
 function Briefing({ report }: { report: Report }) {
   const { tr } = useLabels();
-  useEffect(() => { void markVisit('briefing'); }, []);
   const me = useMe(!CONFIG.mockApi);
   const [selected, select] = useState<number>();
   const { day, picks } = report.settled.find(d => d.day.dayId === selected) ?? report.settled[0];
@@ -129,12 +153,16 @@ function Performance({ report }: { report: Report }) {
 }
 
 export default function Insights() {
-  const { tr } = useLabels();
+  const { tr, lang } = useLabels();
   const [params] = useSearchParams();
   const showReport = params.get('view') === 'report';
   const results = useResults();
-  const loading = usePreset() === 'loading' || results.isPending;
-  const report = reportFor(results.data?.days ?? []);
+  const days = results.data?.days ?? [];
+  const report = reportFor(days);
+  const preview = !showReport && !report.settled.length;
+  const today = useToday(preview);
+  const loading = usePreset() === 'loading' || (results.isPending && !results.isPaused)
+    || (preview && today.isPending && !today.isPaused);
   const title = tr('인사이트','Insights','インサイト','Phân tích');
   const path = (view: string) => {
     const search = new URLSearchParams(params);
@@ -147,9 +175,15 @@ export default function Insights() {
       <Link to={path('report')} aria-current={showReport ? 'page' : undefined}>{tr('내 성적표','My report','成績表','Thành tích')}</Link>
     </nav>
     {showReport && QA_ROUND ? <PersonalReport/> : loading ? <PageSkeleton kind="briefing"/>
-      : results.isError && !results.data ? <section className="in-list"><p>{tr('결과를 불러오지 못했어요.','Unable to load results.','結果を読み込めませんでした。','Không thể tải kết quả.')}</p><button onClick={() => void results.refetch()}>{tr('다시 시도','Try again','再試行','Thử lại')}</button></section>
+      : !showReport ? <>
+        <ReadReceipt fromMissions={params.get('from') === 'missions'}/>
+        {preview ? <PreviewBriefing topics={briefingTopics(today.data, days, lang)}/> : <Briefing report={report}/>}
+        {((results.isError && !results.data) || (preview && today.isError && !today.data)) &&
+          <section className="in-list"><p>{tr('최신 자료를 불러오지 못했어요.','Couldn’t load the latest data.','最新情報を取得できませんでした。','Không tải được dữ liệu mới nhất.')}</p>
+            <button onClick={() => {void results.refetch(); if (preview) void today.refetch();}}>{t('common.retry')}</button></section>}
+      </> : results.isError && !results.data ? <section className="in-list"><p>{tr('결과를 불러오지 못했어요.','Unable to load results.','結果を読み込めませんでした。','Không thể tải kết quả.')}</p><button onClick={() => void results.refetch()}>{tr('다시 시도','Try again','再試行','Thử lại')}</button></section>
       : !report.settled.length ? <section className="in-list"><h2>{tr('아직 확정된 결과가 없어요','No results yet','確定した結果はまだありません','Chưa có kết quả chính thức')}</h2><p>{tr('참여한 예측의 결과가 나오면 여기서 확인할 수 있어요.','You’ll see your results here as soon as they’re confirmed.','予想の結果が確定すると、ここで確認できます。','Bạn có thể xem kết quả dự đoán tại đây sau khi có kết quả chính thức.')}</p><Link to="/">{tr('오늘의 예측','Today’s picks','今日の予想','Dự đoán hôm nay')}</Link></section>
-      : showReport ? <Performance report={report}/> : <Briefing report={report}/>}
+      : <Performance report={report}/>}
     <nav className="in-links" aria-label={tr('더 보기','Explore','もっと見る','Xem thêm')}>
       {(showReport ? [['/share',tr('결과 공유','Share results','結果をシェア','Chia sẻ kết quả')],['/friends',tr('친구 순위','Friends leaderboard','友だちランキング','Xếp hạng bạn bè')]] : [['/oracle',tr('AI 오라클','AI oracle','AIオラクル','Oracle AI')],['/data',tr('참여 통계','Participation stats','参加データ','Số liệu tham gia')]]).map(([url,label]) => <Link to={url} key={url}>{label}</Link>)}
     </nav>

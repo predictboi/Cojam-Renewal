@@ -248,3 +248,40 @@
 }
 @keyframes ex-appear{from{opacity:0}}
 @keyframes ex-arrive{from{opacity:.35;transform:translateY(6px)}}
+
+/* The chosen side and the eventual verdict are independent. */
+.ex-record{gap:10px;padding:15px 16px 12px;border-color:#e2e8f3;border-radius:18px}
+.ex-record .ex-picked{font-size:13px;line-height:1.3;font-weight:650;gap:5px;background:#d9f7e9;color:#07583e;border-radius:10px;padding:7px 10px}
+.ex-record .ex-picked[data-choice="1"]{background:#ffe5eb;color:#9c2045}
+.ex-picked svg{flex:none}
+.ex-picked b{font-size:16px;font-weight:850}
+.ex-record .ex-verdict{font-size:13px;font-weight:700;color:var(--ink-2)}
+.ex-record .ex-verdict[data-hit=true]{color:var(--accent)}
+.ex-record h3{line-height:1.43;letter-spacing:-.02em;text-wrap:pretty}
+.ex-foot{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ex-foot:has(.ex-view){margin-block:-6px -5px}
+.ex-foot .ex-view,.ex-modal-frame button:not(.ex-body *){display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;min-width:44px;border:0;background:none;font-size:14px;font-weight:750;cursor:pointer}
+.ex-foot .ex-view{padding:0;color:var(--accent);flex:none}
+.ex-analysis{position:fixed;inset:0;margin:auto;padding:0;width:min(452px,calc(100vw - 28px));max-width:none;max-height:none;color:var(--ink);background:white;border:0;border-radius:24px;box-shadow:0 24px 64px #020e2936;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}
+.ex-analysis::backdrop{background:rgba(4,13,34,.62);backdrop-filter:blur(3px)}
+.ex-modal-frame{display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:min(86dvh,760px);touch-action:pan-y pinch-zoom}
+.ex-modal-frame>header,.ex-modal-frame>footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px 7px 18px}
+.ex-modal-frame>header h2{font-size:18px;line-height:1.35;font-weight:820;letter-spacing:-.025em}
+.ex-focus{padding:4px 16px 16px;overscroll-behavior:contain;overflow-y:auto;min-width:0}
+.ex-focus .ex-record{border:0;padding:0;gap:8px}
+.ex-focus .ex-record h3{font-size:clamp(17px,4.9vw,21px);line-height:1.36}
+.ex-focus .ex-thread{border:none;margin:16px 0 0}
+.ex-focus .ex-body{gap:12px}
+.ex-focus .ex-opinion,.ex-focus .ex-chart{padding:13px}
+.ex-modal-frame>footer{padding:6px 8px;font-size:14px;font-weight:700;background:var(--paper-2);font-variant-numeric:tabular-nums}
+.ex-modal-frame>footer button{color:var(--accent);padding-inline:8px}
+.ex-modal-frame>footer button:disabled{color:var(--ink-2);opacity:.5}
+@media(prefers-reduced-motion:no-preference){
+ .ex-analysis[open]{animation:ex-arrive .2s ease-out}
+ .ex-analysis[open]::backdrop{animation:ex-dim .2s ease-out}
+ .ex-focus:not([data-dir="0"]){animation:ex-page .2s ease-out}
+ .ex-focus[data-dir="-1"]{--from:-36px}
+ @keyframes ex-arrive{from{opacity:0;transform:translateY(16px) scale(.98)}}
+ @keyframes ex-dim{from{opacity:0}}
+ @keyframes ex-page{from{opacity:.35;transform:translateX(var(--from,36px))}}
+}

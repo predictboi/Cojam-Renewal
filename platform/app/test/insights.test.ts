@@ -28,3 +28,22 @@ test('tier requires both minimum accuracy and minimum count', () => {
   expect(tier(13,20)).toBe(2);
   expect(tier(15,20)).toBe(3);
 });
+
+import {choiceTone,evidenceLink,resultKind} from '../src/insights/resultView';
+
+test('history never presents pending or void rows as final, and follows corrected answers',()=>{
+  expect(resultKind({...pick,outcome:'wait',answer:'r'})).toBe('wait');
+  expect(resultKind({...pick,outcome:'void'})).toBe('other');
+  expect(resultKind({...pick,outcome:'corr',answer:'r'})).toBe('miss');
+  expect(resultKind({...pick,outcome:'corr',answer:'l'})).toBe('hit');
+  expect(resultKind({...pick,outcome:'pend'})).toBe('hit');
+});
+test('the label determines answer colors in all languages, not a fixed left or right slot',()=>{
+  for(const word of ['예','Yes','はい','Có'])expect(choiceTone(word)).toBe('yes');
+  for(const word of ['아니요','No','いいえ','Không'])expect(choiceTone(word)).toBe('no');
+  expect(choiceTone('Seoul')).toBe('neutral');
+});
+test('source URLs accept only valid HTTPS links without credentials',()=>{
+  expect(evidenceLink('https://news.example/x')?.hostname).toBe('news.example');
+  for(const value of ['https://','http://news.example','https://bad@bad.example/','javascript:alert()'])expect(evidenceLink(value)).toBeUndefined();
+});

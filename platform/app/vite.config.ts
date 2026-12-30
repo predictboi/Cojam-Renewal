@@ -35,6 +35,16 @@ function shellRevision(revision: string | null | undefined) {
 export default defineConfig({
   plugins: [
     react(),
+    { name: 'cojam-release-settings', configResolved({ mode, command, env }: ResolvedConfig) {
+      if (mode !== 'production' || command !== 'build') return;
+      if (env.VITE_API_MOCK === '1' || env.VITE_WALLET_MOCK === '1' || env.VITE_QA_ROUND === '1' || env.VITE_DEV_USER)
+        throw Error('Production builds cannot use a test wallet, API or login');
+      if (env.VITE_NETWORK === 'kaia') {
+        const url = new URL(env.VITE_API_URL);
+        if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || !env.VITE_PRIVY_APP_ID?.trim())
+          throw Error('Set the Kaia release API and Privy app ID');
+      }
+    } },
     { name: 'cojam-precache-dir', configResolved(config: ResolvedConfig) { outputDir = resolve(config.root, config.build.outDir); } },
     VitePWA({
       // DEV-PLAN 2.3: the player accepts an update ("Update ready"); API and chain responses are never cached.

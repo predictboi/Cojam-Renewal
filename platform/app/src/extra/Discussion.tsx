@@ -21,7 +21,7 @@ function Chart({item}:{item:Detail}){
     <small>{tr('5분마다 집계해요. 두 구간 이상에 응답이 쌓이면 그래프를 볼 수 있어요.','The chart appears when we have picks from at least two 5-minute intervals.','5分ごとに集計します。回答があった時間帯が2つ以上になるとグラフを表示します。','Dữ liệu được tổng hợp theo từng khoảng 5 phút. Biểu đồ sẽ xuất hiện khi có câu trả lời ở ít nhất 2 khoảng.')}</small>}
   </div>;
 }
-export function Discussion({item}:{item?:Detail}){
+export function Discussion({item,focused=false}:{item?:Detail;focused?:boolean}){
   const {thread,open,busy,send,failed,retry}=useExtra();
   const {lang}=useLang(),tr=inlineText(lang);
   const [text,setText]=useState('');
@@ -29,9 +29,9 @@ export function Discussion({item}:{item?:Detail}){
   const visible=thread===item.id;
   const side=(value:number)=>value===2?tr('예','Yes','はい','Có'):tr('아니요','No','いいえ','Không');
   return <section className="ex-thread">
-    <button className="ex-expand" aria-expanded={visible} onClick={()=>open(visible?'':item.id)}>
+    {!focused&&<button className="ex-expand" aria-expanded={visible} onClick={()=>open(visible?'':item.id)}>
       <Icon name="chart" size={18}/>{tr('토론과 예측 분석','Discussion & analysis','コメントと分析','Thảo luận và phân tích')}<Icon name="chev" size={16}/>
-    </button>
+    </button>}
     {visible&&<div className="ex-body">
       {item.opinion&&<div className="ex-opinion">
         <div className="ex-line"><b><Icon name="spark" size={16}/> {tr('AI 예측','AI pick','AIの予想','Dự đoán của AI')}</b>

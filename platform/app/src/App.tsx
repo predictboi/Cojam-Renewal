@@ -160,7 +160,14 @@ export function App() {
   const gateRoute = /^\/gate/.test(loc.pathname);
 
   let content: ReactNode;
-  if (cfg.data?.flags.maintenance) content = <System kind="maintenance" />;
+  if (!CONFIG.mockApi && CONFIG.network === 'kaia' && (cfg.isError || !cfg.data)) {
+    content = !online ? <System kind="offline"/> : cfg.isError ?
+      <main className="sys sys--center" role="alert">
+        <p>{t('e.rpc')}</p>
+        <button className="btn btn-primary" onClick={()=>void cfg.refetch()}>{t('common.retry')}</button>
+      </main> : <PageSkeleton kind="access"/>;
+  }
+  else if (cfg.data?.flags.maintenance) content = <System kind="maintenance" />;
   else if (cfg.data && cmpVer(CONFIG.appVersion, cfg.data.minAppVersion) < 0 && !/^\/system/.test(loc.pathname)) content = <System kind="update" />;
   else if (!online && cfg.isError && !cfg.data) content = <System kind="offline" />;
   else if (!sa || gateRoute) content = (

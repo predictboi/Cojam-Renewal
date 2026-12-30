@@ -5,6 +5,7 @@ import { ApiError } from './errors';
 import { parseUnits } from 'viem';
 import type * as W from '../../../shared/src/api.ts';
 import * as A from './adapt';
+import { checkKaiaConfig } from './release';
 import { setKrwPerCt } from '../lib/fmt';
 import type {
   AppConfig, DataRoom, EmailCheck, InviteInfo, InviteLookup, Lang, Me, Positions, Ranking, Results, SessionState,
@@ -76,7 +77,12 @@ export function setSessionEmail(e: string | null) { lastEmail = e; }
 let cachedConfig: W.ConfigResponse | null = null;
 
 export const httpApi: Api = {
-  config: async () => { cachedConfig = await call<W.ConfigResponse>('GET', '/v1/config', undefined, false); return A.config(cachedConfig); },
+  config: async () => {
+    const raw = await call<W.ConfigResponse>('GET', '/v1/config', undefined, false);
+    if (CONFIG.network === 'kaia') checkKaiaConfig(raw, CONFIG.privyAppId);
+    cachedConfig = raw;
+    return A.config(raw);
+  },
   emailCheck: async (email) => A.emailCheck(await call<W.EmailCheckResponse>('POST', '/v1/auth/email-check', { email }, false)),
   createSession: async (inviteCode) => A.session(await call<W.SessionResponse>('POST', '/v1/session', inviteCode ? { inviteCode } : {})),
   session: async () => A.session(await call<W.SessionResponse>('GET', '/v1/session')),

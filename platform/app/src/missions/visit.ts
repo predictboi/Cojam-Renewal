@@ -51,5 +51,5 @@ async function record(kind:VisitKind) {
 
 // A failed visit must never block reading the results or fabricate award eligibility.
 export function markVisit(kind: VisitKind) {
-  return record(kind).catch(()=>undefined);
+  return record(kind).then(()=>true,()=>false);
 }

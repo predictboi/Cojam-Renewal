@@ -136,3 +136,11 @@ export function priceDigits(price: number) {
   }
   return Math.min(8, Math.max(2, 6 - Math.floor(Math.log10(abs))));
 }
+
+// A switch changes the baseline. Never infer market direction from the user's pick
+// or a refund, and never compare against a quote while a round is still open.
+export function settledMove({status,startPrice,settlePrice}: Pick<FlashRound,'status'|'startPrice'|'settlePrice'>): FlashDirection | null {
+  if ((status !== 'WON' && status !== 'LOST') || settlePrice === null ||
+      !Number.isFinite(settlePrice) || !Number.isFinite(startPrice) || startPrice === settlePrice) return null;
+  return settlePrice > startPrice ? 'UP' : 'DOWN';
+}

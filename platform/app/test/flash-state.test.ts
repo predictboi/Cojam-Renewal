@@ -97,3 +97,13 @@ test('flash terms follow the server values in all four languages', () => {
     }
   }
 });
+
+import {settledMove} from '../src/flash/flash-math';
+test('history shows the actual move independently of success and ignores pending or refunded prices',()=>{
+  const prices={startPrice:100,settlePrice:101};
+  expect(settledMove({...prices,status:'LOST'})).toBe('UP');
+  expect(settledMove({...prices,status:'WON',settlePrice:99})).toBe('DOWN');
+  expect(settledMove({...prices,status:'WON',settlePrice:null})).toBeNull();
+  expect(settledMove({...prices,status:'LOST',settlePrice:100})).toBeNull();
+  for(const status of ['OPEN','VOID','REFUNDED'] as const)expect(settledMove({...prices,status})).toBeNull();
+});

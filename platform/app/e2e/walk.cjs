@@ -184,10 +184,10 @@ const ok = (name, cond, extra) => { results.push([cond ? 'PASS' : 'FAIL', name, 
       const L = lang + ' data results: ';
       try {
         await pg.goto(B + '/results'); await sleep(1400);
-        const sp = await pg.evaluate(() => { const rows = [...document.querySelectorAll('.rrow')]; return { withSplit: rows.filter((r) => r.querySelector('.rs-split')).length, splitNoPick: rows.filter((r) => r.querySelector('.rs-split') && !r.querySelector('.pk')).length, texts: [...document.querySelectorAll('.rs-split')].map((e) => e.textContent) }; });
+        const sp = await pg.evaluate(() => { const rows = [...document.querySelectorAll('.rs-day li')]; return { withSplit: rows.filter((r) => r.querySelector('.rs-split')).length, splitNoPick: rows.filter((r) => r.querySelector('.rs-split') && !r.querySelector('.rs-choice')).length, texts: [...document.querySelectorAll('.rs-split')].map((e) => e.textContent) }; });
         ok(L + 'the split line shows on picked rows only', sp.withSplit >= 3 && sp.splitNoPick === 0 && sp.texts.every((x) => X.says.test(x)), JSON.stringify(sp));
-        await pg.locator('.rrow:has(.rs-split)').first().tap(); await sleep(400);
-        ok(L + 'the row detail shows the players', /\d/.test(await pg.locator('.rrow-more.is-open').first().innerText()) && (await pg.locator('.rrow-more.is-open').first().innerText()).includes(lang === 'ko' ? '참여 인원' : 'Players'));
+        await pg.locator('.rs-day li:has(.rs-split) .rrow').first().tap(); await sleep(400);
+        ok(L + 'the row detail shows the players', /\d/.test(await pg.locator('.rs-more:not([hidden])').first().innerText()) && (await pg.locator('.rs-more:not([hidden])').first().innerText()).includes(lang === 'ko' ? '참여 인원' : 'Players'));
         await pg.locator('.ph-top .qbtn').tap(); await sleep(500);
         await pg.locator('#sheet a#to-data').tap(); await sleep(1200);
         ok(L + 'the "?" sheet leads to the data room', /\/data$/.test(pg.url()) && (await pg.locator('#data').count()) === 1, pg.url());

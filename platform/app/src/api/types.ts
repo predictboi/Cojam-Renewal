@@ -97,6 +97,7 @@ export interface ResultRow {
   marketId: string; category: Market['category']; text: Localized<QText>;
   choice: Dir | null; outcome: Outcome;
   expectedAt?: number;                  // wait: when the answer is expected (ms)
+  hitPoints?: number;
   landsAt?: number;                     // pend: when the +50P lands (ms)
   briefing?: Localized<string>;
   answer?: Dir; setAt?: number; evidenceUrl?: string; correctedAt?: number;
@@ -110,7 +111,7 @@ export interface ResultDay {
   rows: ResultRow[];
 }
 export interface Results {
-  summary: { week: { points: number; hits: number; answered: number }; all: { points: number; hitRate: number }; pending: { points: number; landsAt: number | null } };
+  summary: { week: { points: number; hits: number; answered: number; settled?: number }; all: { points: number; hitRate: number | null }; pending: { points: number; landsAt: number | null } };
   days: ResultDay[];
   nextCursor: string | null;
 }

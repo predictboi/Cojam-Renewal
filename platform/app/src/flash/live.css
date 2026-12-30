@@ -244,3 +244,8 @@
 @media(prefers-reduced-motion:reduce){
   .fm-period::before,.fm-track i{transition:none}
 }
+.fm-record .fm-pick,.fm-record .fm-move{display:inline-flex;align-items:center;gap:6px}
+.fm-record .fm-move{gap:2px;font-size:13px;font-weight:850;line-height:1.4;white-space:nowrap;color:#00694f}
+.fm-record .fm-move[data-direction=DOWN]{color:#b11a44}
+.fm-record b.fm-pick .fm-move{background:#dff8eb;border-radius:6px;padding:2px 6px}
+.fm-record b.fm-pick .fm-move[data-direction=DOWN]{background:#ffebef}

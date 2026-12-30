@@ -61,7 +61,7 @@ export default function Missions() {
         return { Badge: UserPlus, link: '/invite?from=missions', go: tr('초대','Invite','招待','Mời'),
           heading: tr('친구가 내 초대 코드로 가입하면 완료','Get a friend to join with your code','友だちが招待コードで登録すると達成','Mời bạn đăng ký bằng mã của bạn') };
       case 'briefing':
-        return { Badge: Sparkles, link: '/insights', go: view,
+        return { Badge: Sparkles, link: '/insights?from=missions', go: view,
           heading: tr('AI 브리핑 읽기','Read the AI briefing','AIの分析を読む','Đọc bản tin AI') };
       case 'results':
         return { Badge: CircleCheck, link: '/results', go: view,

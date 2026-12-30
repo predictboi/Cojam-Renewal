@@ -48,6 +48,7 @@ export default function Done() {
   const dayItems = items.filter((i) => td && i.dayId === td.dayId);
   // the reward moment plays once: a reload of a paid day shows the settled screen
   const momentReq = st0 === 'moment' || sp.get('moment') === '1';
+  const demo = CONFIG.mockApi && !QA_ROUND;
   const allMined = !!td && td.markets.length === 5 && td.markets.every((m) => m.choice.chain || dayItems.some((i) => i.marketId === m.marketId && (i.state === 'mined' || i.state === 'done_elsewhere')));
   const [simPaid, setSimPaid] = useState(false);
   const paidNow = (!!td && td.completed) || simPaid;
@@ -64,7 +65,7 @@ export default function Done() {
   const [undoMs] = useState(() => (animate ? Math.max(0, Math.min(UNDO_MS, +(sp.get('undo') || 0))) : 0));
   const heldLast = dayItems.find((i) => i.marketId === undoQ && i.state === 'held');
   const [mode, setMode] = useState<Mode>(() => (!animate ? 'settled' : undoMs ? 'undo' : 'saving'));
-  const phase: 'saving' | 'paid' = st === 'saving' ? 'saving' : preset ? 'paid' : paidNow ? 'paid' : QA_ROUND || momentReq || !allMined ? 'saving' : 'paid';
+  const phase: 'saving' | 'paid' = st === 'saving' ? 'saving' : preset ? 'paid' : paidNow ? 'paid' : !demo || momentReq || !allMined ? 'saving' : 'paid';
   const heroRef = useRef<HTMLElement>(null);
   const figRef = useRef<HTMLParagraphElement>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -75,10 +76,10 @@ export default function Done() {
   useEffect(() => { if (st0 === 'moment' && CONFIG.mockApi && td && !td.completed && !undoMs) { const tm = setTimeout(() => setSimPaid(true), 900); return () => clearTimeout(tm); } }, [st0, !!td]);
   // A read can take longer than a polling interval. Never cancel an in-flight
   // confirmation or send another answer from this screen.
-  const confirming = !preset && (mode==='saving' || mode==='undo' || (QA_ROUND && phase==='saving'));
+  const confirming = !preset && (mode==='saving' || mode==='undo' || (!demo && phase==='saving'));
   const [timedOut, setTimedOut] = useState(false);
   const pending = dayItems.some(i=>['held','queued','signing','sent'].includes(i.state));
-  const missing = QA_ROUND && !!today.data && !pending && !today.data.completed && mode!=='undo';
+  const missing = !demo && !!today.data && !pending && !today.data.completed && mode!=='undo';
   useEffect(() => {
     if (!confirming || timedOut) return;
     const poll = setInterval(()=>void today.refetch({cancelRefetch:false}),1200);
@@ -90,12 +91,12 @@ export default function Done() {
   const sample = [2, 2, 1, 2, 2]; // the prototype's sample picks when a preset is opened on its own
   const picks = (td?.markets || []).map((m) => {
     const it = dayItems.find((i) => i.marketId === m.marketId);
-    const c = m.choice.chain || (it && it.state!=='failed' ? it.choice : 0) || (QA_ROUND ? 0 : sample[m.slot]);
+    const c = m.choice.chain || (it && it.state!=='failed' ? it.choice : 0) || (demo ? sample[m.slot] : 0);
     if (!c) return null;
     return { m, q: qOf(m), dir: (c === 1 ? 'l' : 'r') as 'l' | 'r' };
   }).filter(p=>p!==null);
   // today's answers are set only after the day ends: every pick waits ("results" shows the hit points of an earlier day on their way)
-  const waiting = QA_ROUND ? picks.length : 5;
+  const waiting = demo ? 5 : picks.length;
 
   /* ---------- the moment ---------- */
   // the Undo window of the fifth pick closes (or the player finished now): the pick is sent, then the points are paid
@@ -207,7 +208,7 @@ export default function Done() {
     ? '<p class="done-st" id="reward"><span>' + t('h.end.in', { n: '<b id="fin-n">' + Math.max(1, Math.ceil(undoLeft / 1000)) + '</b>' }) + '</span></p>'
     : shownPhase === 'saving' ? '<p class="done-st" id="reward">' + t('d.saving.st') + '</p>'
       : '<span class="seal" id="seal" aria-hidden="true">' + rstamp('hit', t('pp.paid')) + '</span>' + (wel ? '<p class="done-st" id="reward">' + t('d.wel.st', { n: reward + W }) + '</p>' : '<p class="sr-only" id="reward">' + t('toast.paid',{n:reward}) + '</p>');
-  const statusTitle=QA_ROUND&&shownPhase!=='paid'
+  const statusTitle=!demo&&shownPhase!=='paid'
     ? tr('오늘의 예측을 저장하고 있어요','Saving today’s picks','今日の予想を保存しています','Đang lưu dự đoán hôm nay') : t('d.h1');
   const segs = shownPhase === 'paid' ? ['done', 'done', 'done', 'done', 'done'] : ['done', 'done', 'done', 'done', 'pend'];
   const heroCls = 'done-hero' + (animate ? ' is-moment' : '') + (shownPhase !== 'paid' ? ' is-saving' : '') + (animate && shownPhase === 'paid' ? ' is-paid' : '') + (mode === 'settled' && animate ? ' is-settled' : '');
@@ -225,7 +226,7 @@ export default function Done() {
       </div>
       <div className="extra" id="extra"><span className="extra-run" aria-hidden="true" /><p className="extra-ink"><b>{t('pp.extra')}</b></p></div>
       <h1 aria-label={statusTitle} dangerouslySetInnerHTML={{ __html: letters(statusTitle) }} />
-      {(!QA_ROUND || shownPhase==='paid') && <div className="done-figs">
+      {(demo || shownPhase==='paid') && <div className="done-figs">
         <p className={'done-fig' + (shownPhase !== 'paid' ? ' is-wait' : '')} id="done-fig" data-dg="" aria-hidden="true" ref={figRef} dangerouslySetInnerHTML={{ __html: figInit }} />
         {wel && <p className="done-wel" id="done-wel" aria-hidden="true"><b>+{W}P</b><span>{t('d.wel.tag')}</span></p>}
       </div>}

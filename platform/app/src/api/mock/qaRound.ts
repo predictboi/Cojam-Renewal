@@ -1,6 +1,6 @@
 import { displayQuestions } from '../../i18n/questionText';
 import {fetchRound,temporary} from './availability';
-import { roundRewards } from '../../../../shared/src/rewardPolicy.ts';
+import { roundRewards, reducedRewards } from '../../../../shared/src/rewardPolicy.ts';
 // Daily snapshots are read-only. Optional extra predictions use a separate sandbox ledger.
 import {artwork} from '../../ui/editorial';
 import type { DataMarket, DataRoom, DataSplit, Lang, Localized, Market, QText, ResultRow, Results, Today } from '../types';
@@ -16,7 +16,7 @@ export const archived=/^(world|replay)-\d{4}-\d{2}-\d{2}$/.test(archive);
 export const FLASH_ENABLED=QA_ROUND && !archived;
 const endpoint=archived?'/topics/round/'+archive+'.json':params.has('topics')?'/topics/round.json':'/round.json';
 export let qaRoundId='';
-export const qaRewards=()=>roundRewards(qaRoundId);
+export const qaRewards=()=>qaRoundId || import.meta.env.VITE_API_MOCK === '1' ? roundRewards(qaRoundId) : reducedRewards;
 export let multi=false,stage='',roundKind='';
 export let OPEN=0, CLOSE=0, CANDLE=0, RESOLVE=0, ROUND_DAY=0, CACHE_ID='';
 export let payout:{wallets:number;points:number;ct:number;hits:number}|undefined;
@@ -206,7 +206,7 @@ export function qaResults(picks: Picks, paid: boolean): Results {
   const hits=qaHits(picks), points=(paid?completionPoints:0)+hits*hitPoints, answered=rows.length;
   const settled=rows.filter(r=>r.answer).length;
   return {days:answered?[{dayId:ROUND_DAY,date:OPEN,answered,completed:paid,points,pendingPoints:0,rows}]:[],
-    summary:{week:{points,hits,answered},all:{points,hitRate:settled?Math.round(hits/settled*100):0},pending:{points:0,landsAt:null}},nextCursor:null};
+    summary:{week:{points,hits,answered,settled},all:{points,hitRate:settled?Math.round(hits/settled*100):null},pending:{points:0,landsAt:null}},nextCursor:null};
 }
 
 export function qaData(): DataRoom {

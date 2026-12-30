@@ -65,6 +65,7 @@ describe('play and money reads', () => {
     const r = A.results({ summary: { week: { weekId: 0, points: 0, hits: 0, answered: 0, daysPlayed: 0 }, allTime: { points: 0, hits: 0, settled: 0, hitRate: null }, pendingPoints: 0 }, nextCursor: null,
       days: [{ dayId: 1, weekId: 0, answered: 1, completed: false, completionPoints: 0, hits: 0, hitPointsCredited: 0, hitPointsPending: 0, welcomePoints: 0, inviteBonus: 30, inviteFriends: 3,
         rows: [{ marketId: 5, slot: 0, category: 'crypto', text: { en: T, ko: T, ja: T }, thumbUrl: null, myChoice: 1, outcome: null, correctedOutcome: null, result: 'pending', hitPoints: 0, hitState: 'none', landsAt: null, resolvesAt: 300, resolvedAt: null, evidenceUrl: null }] }] });
+    expect(r.summary.all.hitRate).toBeNull();
     expect(r.days[0].inviteBonus).toEqual({ points: 30, friends: 3 });
     expect(r.days[0].rows[0]).toMatchObject({ outcome: 'wait', expectedAt: 300_000 });
     expect(r.days[0].rows[0].split).toBeUndefined();
@@ -95,5 +96,29 @@ describe('play and money reads', () => {
     const q = A.quote({ amountWei: CT(500), lockIndex: 1, lockDays: 90, tier: 0, aprBps: 1200, interestWei: '0', endsAt: 0, krw: null,
       capacity: { userRoomWei: CT(300), totalRoomWei: null, availableRewardsWei: '0', fits: false, reason: 'STAKING_USER_CAP' } });
     expect(q.capacityLeft).toBe(300);
+  });
+});
+
+import { checkKaiaConfig } from '../src/api/release';
+import { addressesFor } from '../../shared/addresses/index.ts';
+describe('Kaia release config before display defaults',()=>{
+  const known = addressesFor('kaia');
+  const c = {
+    network:'kaia',chainId:8217,rpcUrl:'https://public-en.node.kaia.io',explorerUrl:'https://kaiascan.io',
+    privyAppId:'app', contracts:{ct:known.ct,predict:known.predict ?? '0x'+'1'.repeat(40),staking:known.staking ?? '0x'+'2'.repeat(40)},
+    params:{completionPoints:75,hitPoints:40,settleDelaySeconds:3600,pointsPerCT:1000},
+  } as W.ConfigResponse;
+  it('allows the launch policy and permits maintenance without a live policy read',()=>{
+    checkKaiaConfig(c,'app');
+    checkKaiaConfig({...c,params:null,maintenance:{on:true} as W.ConfigResponse['maintenance']},'app');
+  });
+  it('blocks mismatched network, auth, contracts and policy',()=>{
+    expect(()=>checkKaiaConfig(c,'different')).toThrow();
+    for (const patch of [
+      {chainId:1001},{rpcUrl:'http://insecure.invalid'},{contracts:{...c.contracts,ct:null}},
+      {contracts:{...c.contracts,predict:c.contracts.staking}},{params:null},
+      {params:{...c.params!,completionPoints:100}},{params:{...c.params!,hitPoints:50}},
+      {params:{...c.params!,settleDelaySeconds:21600}}
+    ])expect(()=>checkKaiaConfig({...c,...patch},'app')).toThrow();
   });
 });

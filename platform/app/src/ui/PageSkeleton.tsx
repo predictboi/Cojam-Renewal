@@ -33,7 +33,7 @@ function layout(kind: Layout) {
     case 'profile': return <>{block(210)}{block(19,'35%')}{block(49)}{block(13,'32%')}{cells(2,49)}{rows(3)}</>;
     case 'rewards': return <>{block(22,'65%')}{block(14,'80%')}{block(12)}{rows(2)}{block(46)}{block(19,'40%')}{cells(7,48)}{rows(2)}</>;
     case 'missions': return <>{block(142)}{cells(3,40)}{rows(6)}</>;
-    case 'briefing': return <>{block(20,'58%')}{block(13,'84%')}{block(46)}</>;
+    case 'briefing': return <>{block(186)}{block(20,'58%')}{rows(3)}</>;
     case 'report': return <>{block(152)}{block(18,'36%')}{block(99)}{rows(7)}</>;
     case 'oracle': return <>{block(46)}{block(188)}{rows(2)}</>;
     case 'access': return <>{block(22,'53%')}{block(16,'75%')}{block(46)}</>;

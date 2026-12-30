@@ -7,7 +7,7 @@ import {orderedAssets,useAssetOrder} from './asset-order';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
-import {ChartCandlestick, Clock3, History, TrendingUp, Zap} from 'lucide-react';
+import {ArrowUp, ArrowDown, ChartCandlestick, Clock3, History, TrendingUp, Zap} from 'lucide-react';
 import {Shell} from '../ui/kit';
 import {useLang, t as translate} from '../i18n';
 import {inlineText} from '../i18n/inline';
@@ -17,7 +17,7 @@ import {FlashChart} from './flash-chart';
 import {ActivePick,DirectionButtons,FlashBoard,Movement,StakeField,type StakeChoice} from './flash-board';
 import {fill,flashCopy,flashRules} from './flash-copy';
 import {fmtPrice,fmtSigned,fmtWhen} from './flash-format';
-import {roundProgress} from './flash-math';
+import {roundProgress, settledMove} from './flash-math';
 import {useClock} from './use-flash-motion';
 import {AssetLogo} from './AssetLogo';
 import type {FlashAsset,FlashRound} from './flash-types';
@@ -60,13 +60,19 @@ function Ranking({game}:{game:FlashGame}){
     </>}
   </section>;
 }
+function Move({direction}:{direction:FlashRound['direction']}){
+  const Arrow=direction==='UP'?ArrowUp:ArrowDown;
+  return <span className="fm-move" data-direction={direction}><Arrow size={14} strokeWidth={3} aria-hidden/>{direction}</span>;
+}
 function RecordRow({r,summary=false}:{r:FlashRound;summary?:boolean}){
   const {lang,t,tr}=useCopy();
+  const result=settledMove(r);
   return <div className="fm-record">
-    <div className="fm-line"><b>{r.assetName} · {r.direction}</b><strong data-result={r.status}>{t[`s${r.status}`]} {r.status!=='OPEN'&&fmtSigned(lang,r.payout-r.initialStake)+'P'}</strong></div>
+    <div className="fm-line"><b className="fm-pick">{r.assetName} <span className="sr-only">{t.myPick}</span><Move direction={r.direction}/></b><strong data-result={r.status}>{t[`s${r.status}`]} {r.status!=='OPEN'&&fmtSigned(lang,r.payout-r.initialStake)+'P'}</strong></div>
     {!summary&&<small>{fmtWhen(lang,r.startAt)} · {r.initialStake}P {r.feePaid>0&&' · '+fill(t.feeNote,{fee:r.feePaid})}</small>}
     <div className="fm-line fm-basis">
       <span>{r.changes?t.switchPrice:t.startPrice} {fmtPrice(lang,r.startPrice)}{r.settlePrice!==null&&' → '+fmtPrice(lang,r.settlePrice)}</span>
+      {result&&<span className="fm-pick">{tr('결과','Result','結果','Kết quả')} <Move direction={result}/></span>}
       {summary&&<b>{r.initialStake}P{r.feePaid>0&&' · '+fill(t.feeNote,{fee:r.feePaid})}</b>}
     </div>
     {r.status==='REFUNDED'&&<small>{r.refundReason==='TIE'?tr('같은 가격','Tie','同値','Giá không đổi'):t.priceStale} · {r.payout}P</small>}

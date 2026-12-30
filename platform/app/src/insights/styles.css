@@ -54,3 +54,14 @@
 @keyframes insightBar{from{transform:scaleX(0)}}
 @keyframes insightIn{from{opacity:0;transform:translateY(8px)}}
 @keyframes insightLoad{to{background:var(--line)}}
+.in-lead{gap:12px;padding:20px;min-width:0}
+.in-lead h2{font-size:clamp(20px,5.5vw,24px);line-height:1.45}
+.in-when{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;column-gap:12px;font-size:13px}
+.in-when span,.in-when a{display:inline-flex;align-items:center;gap:6px}
+.in-when svg{flex-shrink:0}
+.in-lead .in-when a{color:var(--lime)}
+.in-upcoming details{border:0;position:relative}
+.in-upcoming details+details::before{content:"";position:absolute;inset:0 10px auto;height:1px;background:var(--line);opacity:.5}
+.in-upcoming summary{gap:4px;padding-block:12px}
+.in-receipt{padding-inline:14px;border-radius:14px;background:var(--paper-2);font-weight:650}
+.in-receipt a,.in-receipt button{color:var(--accent)}

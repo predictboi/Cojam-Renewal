@@ -23,19 +23,85 @@ function QuestionTitle({title,as:Tag='h3'}:{title:string;as?:'h3'|'span'}){
   return <Tag>{parts.map((part,i)=>i%2?<span className="ex-number" key={i}>{part}</span>:part)}</Tag>;
 }
 
-function RecordRow({item:q,interactive=false}:{item:Item;interactive?:boolean}){
+function RecordRow({item:q,onView,detail=false}:{item:Item;onView?:()=>void;detail?:boolean}){
   const {lang}=useLang(),tr=inlineText(lang),text=q.text[lang];
   const score=q.homeScore!=null&&q.awayScore!=null?q.homeScore+' – '+q.awayScore:undefined;
   const actual=q.goals!=null?q.goals+tr('골',q.goals===1?' goal':' goals','得点',' bàn'):
     [q.winner,score].filter(Boolean).join(' · ')||q.value;
+  const status=q.answer==null?tr('판정 대기','Pending','判定待ち','Chờ kết quả'):q.answer===0?tr('무효','Void','無効','Đã hủy'):
+    q.choice===q.answer?tr('적중','Correct','的中','Đúng')+(q.amount?' +'+q.amount+'P':''):tr('미적중','Miss','不的中','Sai');
+  const result=q.answer?[tr('결과','Result','結果','Kết quả')+' '+(q.answer===2?text.right:text.left),actual].filter(x=>x!=null&&x!=='').join(' · '):
+    q.answer===0?'':q.due<=Date.now()?tr('출처 확인 중','Checking source','情報を確認中','Đang xác minh'):F.date(q.due,true);
   return <article className="ex-record">
-    <div className="ex-line"><b>{tr('내 답','My pick','自分の回答','Đã chọn')} · {q.choice===2?text.right:text.left}</b>
-      <strong>{q.answer===null?tr('판정 대기','Pending','判定待ち','Chờ kết quả'):q.answer===0?tr('무효','Void','無効','Đã hủy'):
-        q.amount?'+'+q.amount+'P':tr('미적중','Miss','不的中','Sai')}</strong></div>
+    <div className="ex-line">
+      <span className="ex-picked" data-choice={q.choice}><Icon name="check" size={15}/>{tr('내 답','My pick','自分の回答','Đã chọn')} <b>{q.choice===2?text.right:text.left}</b></span>
+      <strong className="ex-verdict" data-hit={!!q.answer&&q.choice===q.answer}>{status}</strong>
+    </div>
     <QuestionTitle title={text.title}/>
-    <small>{q.source} · {q.answer?tr('결과','Result','結果','Kết quả')+' '+(q.answer===2?text.right:text.left)+' · '+actual:F.date(q.due,true)}</small>
-    {interactive&&<Discussion item={q}/>}
+    <div className="ex-foot">
+      <small>{[q.source,result].filter(Boolean).join(' · ')}</small>
+      {onView&&<button className="ex-view" type="button" aria-haspopup="dialog" aria-label={tr('예측 분석 보기','View analysis','分析を見る','Xem phân tích')+' · '+text.title} onClick={onView}>
+        {tr('분석 보기','Analysis','分析','Phân tích')}<Icon name="chev" size={16}/>
+      </button>}
+    </div>
+    {detail&&<small>{text.rule}</small>}
   </article>;
+}
+
+// One native dialog keeps its focus trap while individual questions change.
+// Never switch another question under an active text input or a pending post.
+function Analysis({items,id,show}:{items:Item[];id:string;show:(s:string)=>void}){
+  const {lang,t}=useLang(),tr=inlineText(lang);
+  const {busy}=useExtra();
+  const dialog=useRef<HTMLDialogElement>(null);
+  const start=useRef<{x:number;y:number}|null>(null);
+  const [direction,setDirection]=useState(0);
+  const at=items.findIndex(q=>q.id===id);
+  const q=items[at];
+  const step=(d:number)=>{
+    if(!busy&&items[at+d]){setDirection(d);show(items[at+d].id)}
+  };
+  useLayoutEffect(()=>{
+    const el=dialog.current!;
+    el.showModal();
+    const old=document.documentElement.style.overflow;
+    document.documentElement.style.overflow='hidden';
+    return ()=>{el.close();document.documentElement.style.overflow=old};
+  },[]);
+  return <dialog ref={dialog} className="ex-analysis" aria-labelledby="ex-analysis-title"
+    onCancel={e=>{e.preventDefault();show('')}}
+    onClick={e=>{if(e.target===e.currentTarget)show('')}}
+    onKeyDown={e=>{
+      if((e.target as HTMLElement).closest('textarea,input,[contenteditable]'))return;
+      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}
+    }}>
+    <div className="ex-modal-frame"
+      onTouchStart={e=>{
+        const p=e.touches[0];
+        start.current=e.touches.length===1&&!(e.target as HTMLElement).closest('button,a,textarea,input')?{x:p.clientX,y:p.clientY}:null;
+      }}
+      onTouchMove={e=>{if(e.touches.length!==1)start.current=null}}
+      onTouchCancel={()=>{start.current=null}}
+      onTouchEnd={e=>{
+        const a=start.current,p=e.changedTouches[0];start.current=null;
+        if(!a||!p||e.touches.length)return;
+        const dx=p.clientX-a.x;
+        if(Math.abs(dx)>56&&Math.abs(dx)>Math.abs(p.clientY-a.y)*1.7)step(dx<0?1:-1);
+      }}>
+      <header><h2 id="ex-analysis-title">{tr('예측 분석과 토론','Analysis & discussion','分析とコメント','Phân tích và thảo luận')}</h2>
+        <button type="button" aria-label={t('common.close')} onClick={()=>show('')}><Icon name="x" size={22}/></button>
+      </header>
+      <div className="ex-focus" key={id} data-dir={direction}>
+        <RecordRow item={q} detail/>
+        <Discussion item={q} focused/>
+      </div>
+      {items.length>1&&<footer>
+        <button type="button" disabled={busy||at===0} onClick={()=>step(-1)}><Icon name="left" size={18}/>{tr('이전','Previous','前へ','Trước')}</button>
+        <span aria-live="polite" aria-atomic="true">{at+1} / {items.length}<span className="sr-only">{q.text[lang].title}</span></span>
+        <button type="button" disabled={busy||at===items.length-1} onClick={()=>step(1)}>{tr('다음','Next','次へ','Sau')}<Icon name="chev" size={18}/></button>
+      </footer>}
+    </div>
+  </dialog>;
 }
 export function ExtraArchive(){
   const key=useWalletStore(()=>account());
@@ -71,7 +137,7 @@ function ExtraSkeleton({list}:{list:boolean}){
 export function Extra(){
   const list=useLocation().pathname==='/list';
   const {lang,t}=useLang(),tr=inlineText(lang);
-  const {feed,failed,retry,send,busy,open}=useExtra();
+  const {feed,failed,retry,send,busy,open,thread}=useExtra();
   const [page,setPage]=useState<'open'|'mine'>('open');
   const [selected,select]=useState('');
   const [time,setTime]=useState(Date.now);
@@ -111,7 +177,7 @@ export function Extra(){
     setTime(result.now);
     setSaved(q.id);
     setPage(more?'open':'mine');
-    open(more?'':q.id);
+    open('');
   }
   const remaining=(end:number)=>F.hms(Math.max(0,Math.ceil((end-time)/1000))).join(':');
   const statsLabel=tr('최근 7일 적중률','7-day accuracy','7日間の的中率','Tỷ lệ đoán đúng trong 7 ngày qua');
@@ -167,7 +233,8 @@ export function Extra(){
       <div className="ex-line ex-stats"><b>{statsLabel}</b>
         <strong>{stats.decided?Math.round(stats.hits/stats.decided*100)+'% · '+stats.hits+'/'+stats.decided:'—'}</strong></div>
       {!history.length&&<p className="ex-empty">{tr('아직 추가 예측에 참여하지 않았어요.','No extra picks yet.','まだ追加予想がありません。','Bạn chưa dự đoán thêm.')}</p>}
-      <RecentRows items={history}>{m=><RecordRow item={m} key={m.id} interactive/>}</RecentRows>
+      <RecentRows items={history}>{m=><RecordRow item={m} key={m.id} onView={()=>open(m.id)}/>}</RecentRows>
+      {thread&&history.some(m=>m.id===thread)&&<Analysis items={history} id={thread} show={open}/>}
     </>:questions||<p className="ex-empty">{!enabled?tr('지금은 새 예측을 받지 않아요.','New picks are paused.','新規の受付を停止中です。','Tạm dừng nhận dự đoán mới.'):stats.today>=limit?tr('오늘 참여할 수 있는 문제를 모두 풀었어요.','You’ve reached today’s limit.','本日の参加上限に達しました。','Bạn đã đạt giới hạn hôm nay.'):
       tr('지금은 풀 문제가 없어요. 매시 정각에 새 문제가 있는지 확인해요.','No questions are open right now. We check for new ones every hour.','今は回答できる問題がありません。毎時0分に新しい問題を確認します。','Hiện chưa có câu hỏi nào. Hệ thống kiểm tra câu mới vào đầu mỗi giờ.')}</p>}
     <details className="ex-more">

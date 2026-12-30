@@ -1,0 +1,31 @@
+.sc-results .pg{gap:16px;overflow-wrap:anywhere}
+.rs-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;border-radius:18px;background:var(--paper-2);padding:16px 8px;color:var(--ink-2);font-size:13px;text-align:center;font-weight:650}
+.rs-totals div{display:grid;gap:6px;align-content:start}
+.rs-totals b{font-size:clamp(17px,5vw,22px);letter-spacing:-.03em;color:var(--ink)}
+.rs-totals div:first-child b{color:var(--accent)}
+.sc-results .rs-day>header,.rs-archive section>div{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;color:var(--ink-2);font-size:14px;font-weight:650}
+.rs-day>header h2,.rs-archive h2{font-size:17px;font-weight:800;color:var(--ink)}
+.rs-day>header b{color:var(--accent);font-size:17px}
+.sc-results .rs-day ul{list-style:none;padding:0;margin:0}
+.app.sc-results .rs-day .rrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:16px 0}
+.rs-day .rrow>svg{align-self:start;margin-top:3px;color:var(--ink-2)}
+.rs-day .rrow[aria-expanded=true]>svg{transform:rotate(180deg)}
+.rs-day .rs-main{gap:8px}
+.rs-day .rrow-q{font-size:16px;line-height:1.45;font-weight:730;word-break:keep-all;overflow-wrap:anywhere}
+.rs-answer,.rs-choice,.rs-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.rs-answer,.rs-note{font-size:13px;line-height:1.5;color:var(--ink-2)}
+.rs-choice{font-weight:600}
+.rs-choice b{padding:2px 8px;border-radius:7px;color:var(--accent);background:var(--accent-tint);font-weight:800}
+.rs-choice b[data-tone=yes]{background:#def7ed;color:#006149}
+.rs-choice b[data-tone=no]{background:#ffebef;color:#b11a44}
+.rs-answer strong{margin-left:auto;font-weight:600}
+.rs-answer strong[data-kind=hit]{color:#00694f;font-weight:800}
+.rs-answer strong[data-kind=miss]{color:#b11a44}
+.rs-more:not([hidden]){display:grid;gap:8px;margin-block:0 10px;padding:14px;border-radius:14px;background:var(--paper-2);font-size:14px;color:var(--ink-2);line-height:1.5}
+.rs-more b{color:var(--ink)}
+.rs-actions{justify-content:space-between}
+.rs-actions a,.rs-archive summary{display:flex;gap:5px;align-items:center;min-height:44px;font-weight:750;color:var(--accent);text-decoration:none}
+.rs-archive summary{cursor:pointer;justify-content:space-between;color:var(--ink)}
+.rs-archive summary::after{content:'+'}
+.rs-archive[open] summary::after{content:'−'}
+.rs-archive section>div{padding-block:12px}

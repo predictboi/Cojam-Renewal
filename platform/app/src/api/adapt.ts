@@ -5,6 +5,7 @@ import { formatUnits } from 'viem';
 import type * as W from '../../../shared/src/api.ts';
 import type { DataSplit } from '../../../shared/src/dataRoom.ts';
 import { addressesFor } from '../../../shared/addresses/index.ts';
+import { reducedRewards } from '../../../shared/src/rewardPolicy.ts';
 import { CONFIG } from '../config';
 import { DESIGN } from './mock';
 import type {
@@ -28,7 +29,7 @@ export function config(c: W.ConfigResponse): AppConfig {
     gasLimits: c.gasLimits,
     contracts: { ct: (c.contracts.ct || fallback?.ct || zero) as Address, predict: (c.contracts.predict || fallback?.predict || zero) as Address, staking: (c.contracts.staking || fallback?.staking || zero) as Address },
     params: {
-      completionPoints: c.params?.completionPoints ?? 100, hitPoints: c.params?.hitPoints ?? 50, pointsPerCT: c.params?.pointsPerCT ?? 1000,
+      completionPoints: c.params?.completionPoints ?? reducedRewards.completionPoints, hitPoints: c.params?.hitPoints ?? reducedRewards.hitPoints, pointsPerCT: c.params?.pointsPerCT ?? 1000,
       minConvertPoints: c.params?.minConvertPoints ?? 1000, maxConvertCtPerUserPerDay: c.params?.maxConvertCtPerUserPerDay ?? 50,
       referralBps: c.params?.referralBps ?? 1000, welcomePoints: c.params?.welcomePoints ?? 100, settleDelaySec: c.params?.settleDelaySeconds ?? 3600,
       minStake: c.staking ? ct(c.staking.minStakeWei) : 100, minClaim: c.staking ? ct(c.staking.minClaimWei) : 10, maxOpenPositions: c.stakingLimits?.maxOpenPositions ?? 20,
@@ -111,13 +112,13 @@ export function results(r: W.ResultsResponse): Results {
     inviteBonus: d.inviteBonus ? { points: d.inviteBonus, friends: d.inviteFriends ?? 0 } : undefined,
     rows: d.rows.map((x) => ({
       marketId: String(x.marketId), category: x.category as Market['category'], text: { ...x.text, vi: x.text.vi ?? x.text.en }, choice: dir(x.myChoice), outcome: outcome(x),
-      landsAt: ms(x.landsAt) || undefined, expectedAt: ms(x.resolvesAt) || undefined, answer: dir((x.correctedOutcome || x.outcome) as 1 | 2 | null) || undefined, setAt: ms(x.resolvedAt) || undefined, evidenceUrl: x.evidenceUrl || undefined,
+      hitPoints: x.hitPoints, landsAt: ms(x.landsAt) || undefined, expectedAt: ms(x.resolvesAt) || undefined, answer: dir((x.correctedOutcome || x.outcome) as 1 | 2 | null) || undefined, setAt: ms(x.resolvedAt) || undefined, evidenceUrl: x.evidenceUrl || undefined,
       split: splitOf(x),
     })),
   }));
   const pendLands = r.days.flatMap((d) => d.rows).filter((x) => x.hitState === 'pending' && x.landsAt).map((x) => x.landsAt!).sort()[0];
   return {
-    summary: { week: { points: r.summary.week.points, hits: r.summary.week.hits, answered: r.summary.week.answered }, all: { points: r.summary.allTime.points, hitRate: Math.round((r.summary.allTime.hitRate || 0) * 100) }, pending: { points: r.summary.pendingPoints, landsAt: pendLands ? ms(pendLands) : null } },
+    summary: { week: { points: r.summary.week.points, hits: r.summary.week.hits, answered: r.summary.week.answered, settled: r.summary.week.settled }, all: { points: r.summary.allTime.points, hitRate: r.summary.allTime.hitRate == null ? null : Math.round(r.summary.allTime.hitRate * 100) }, pending: { points: r.summary.pendingPoints, landsAt: pendLands ? ms(pendLands) : null } },
     days, nextCursor: r.nextCursor,
   };
 }
