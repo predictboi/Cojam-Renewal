@@ -96,6 +96,18 @@ export const DEFAULT_PARAMS: PredictParams = {
 /** Statuses of markets that are on chain (visible to players). */
 export const LIVE_STATUSES = ["published", "closed", "resolved", "voided", "corrected"] as const;
 
+// Only the indexed decision can make a run public. A newer dissenting run
+// must never replace the supporting evidence, including after a correction.
+export async function publicDecision(db: Db, market: Pick<Market, "market_id" | "status" | "corrected_outcome" | "outcome">) {
+  const decided = ["resolved", "voided", "corrected"].includes(market.status);
+  const outcome = decided ? market.corrected_outcome ?? market.outcome : null;
+  const side = outcome === 1 ? "A" : outcome === 2 ? "B" : outcome === 3 ? "void" : null;
+  const run = side ? await db.selectFrom("resolutions").select(["id", "run", "reasoning", "briefing"])
+    .where("market_id", "=", market.market_id).where("outcome", "=", side)
+    .orderBy("created_at", "desc").orderBy("id", "desc").executeTakeFirst() : undefined;
+  return { decided, outcome, run };
+}
+
 export function imageUrls(m: Pick<Market, "image_url" | "image_key">, base: string): { imageUrl: string | null; thumbUrl: string | null } {
   const b = base.replace(/\/$/, "");
   const imageUrl = m.image_url ?? (m.image_key ? `${b}/${m.image_key}` : null);

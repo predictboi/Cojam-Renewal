@@ -68,7 +68,7 @@ function ResultItem({row,points,dayId,canVerify,expanded}:{row:ResultRow;points:
       {row.outcome==='corr' && <span>{row.correctedAt?t('r.o.corr.line',{date:F.date(row.correctedAt)}):t('r.o.corr')}</span>}
       {row.outcome==='pend' && <span>{t('r.o.pend.help')}</span>}
       {row.outcome==='void' && <span>{t('r.o.void.line')}</span>}
-      {summary && <p>{summary}</p>}
+      {answer && summary && <p className="rs-reason"><b>{tr('판정 요약','Decision summary','判定の要約','Tóm tắt kết quả')}</b>{summary}</p>}
       {tx.rule && <p><b>{tr('판정 기준','Rule','判定基準','Tiêu chí')}</b> · {tx.rule}</p>}
       {split&&<span>{t('dr.x.players')} {F.int(split.players)} · <span className="rs-split">{saysText(splitView(split),words,t)}</span></span>}
       {top && split && splitView(split).kind!=='counting' && <span>{t('dr.x.top')} · {shareText(top,words,t)}</span>}

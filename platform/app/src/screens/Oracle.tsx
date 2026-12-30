@@ -1,3 +1,5 @@
+import { PickComparison } from '../ui/PickComparison';
+import { BookOpen, Clock3, ExternalLink, FileText } from 'lucide-react';
 import {PageSkeleton} from '../ui/PageSkeleton';
 import { inlineText } from '../i18n/inline';
 import { useState } from 'react';
@@ -19,7 +21,7 @@ function useCopy() {
   return { lang, t, time };
 }
 export default function Oracle() {
-  const { t, time } = useCopy();
+  const { t, time, lang } = useCopy();
   const [params, setParams] = useSearchParams();
   const me = useMe();
   const results = useResults();
@@ -41,7 +43,7 @@ export default function Oracle() {
           if (next) setParams({ ...Object.fromEntries(params), market:next.row.marketId, day:String(next.day) }, { replace:true });
         }}>
           {!pick && <option disabled value="">{t('확인할 예측 선택','Choose a recent pick','確認する予想を選択','Chọn dự đoán để xem')}</option>}
-          {picks.map(p => <option key={p.value} value={p.value}>{time(p.date,true)} · {translate('cat.' + p.row.category)} · #{p.index}</option>)}
+          {picks.map(p => <option key={p.value} value={p.value}>{time(p.date,true)} · {translate('cat.' + p.row.category)} · #{p.index} · {(p.row.text[lang] || p.row.text.en).title}</option>)}
         </select>
       </label>}
       {id && (!CONFIG.mockApi || pick) ? <Review key={key} id={id} storage={key} row={pick?.row}/> :
@@ -65,7 +67,7 @@ function Review({id, storage, row}:{id:string; storage:string; row?:Parameters<t
   const [open, setOpen] = useState(false);
   const [detail, setDetail] = useState('');
   const [reason, setReason] = useState<Reason>('source');
-  const queryKey = ['oracle', storage];
+  const queryKey = ['oracle', storage, row?.outcome, row?.answer, row?.correctedAt, CONFIG.mockApi ? row : null];
   const q = useQuery({queryKey, queryFn:()=>report(id,storage,row), retry:1, refetchInterval:CONFIG.mockApi ? false : 60_000});
   const send = useMutation({
     mutationFn:()=>appeal(id,storage,reason,detail.trim()),
@@ -85,6 +87,12 @@ function Review({id, storage, row}:{id:string; storage:string; row?:Parameters<t
   const evidence = r.evidence.map(safeLink).filter(x => x !== null);
   const sources = r.sources.map(safeLink).filter(x => x !== null).filter(x => !evidence.some(e => e.url === x.url));
   const ticket = r.appeal;
+  const decided = r.outcome === 1 || r.outcome === 2;
+  const summary = r.outcome && (r.briefing?.[lang] || r.summary);
+  const basis = r.via === 'admin' ? t('운영자 판정','Operator decision','運営による判定','Kết luận của ban quản trị')
+    : r.via === 'adapter' ? t('데이터 판정','Data feed decision','データに基づく判定','Xác định theo dữ liệu')
+    : r.via ? t('AI 판정 근거','AI reasoning','AIの判定根拠','Căn cứ của AI')
+    : t('판정 요약','Decision summary','判定の要約','Tóm tắt kết quả');
   const reasons = {source:t('출처나 데이터가 잘못됐어요','Source or data error','出典・データの誤り','Lỗi nguồn hoặc dữ liệu'),
     rule:t('판정 기준을 잘못 적용했어요','Rule applied incorrectly','判定基準の適用ミス','Áp dụng sai quy tắc'),other:t('기타','Other','その他','Khác')};
   const stages = [
@@ -95,30 +103,39 @@ function Review({id, storage, row}:{id:string; storage:string; row?:Parameters<t
   ].filter((stage):stage is string[]=>!!stage[1]);
   return <div className="or-review">
     <section className="or-verdict">
-      <strong>{status}</strong>
       <h2>{text.title}</h2>
-      <dl><div><dt>{t('내 선택','My pick','自分の選択','Tôi chọn')}</dt><dd>{label(r.choice)}</dd></div>
-        <div><dt>{t('판정 결과','Result','判定結果','Kết quả')}</dt><dd>{r.outcome && r.outcome !== 3 ? label(r.outcome) : status}</dd></div></dl>
+      <div className="or-compare">
+        <PickComparison pick={label(r.choice)} answer={decided ? label(r.outcome!) : undefined}/>
+        <strong data-result={!decided ? 'other' : r.outcome === r.choice ? 'hit' : 'miss'}>{status}</strong>
+      </div>
+      {!r.outcome && r.expectedAt && <small><Clock3 size={15} aria-hidden/>
+        {Date.parse(r.expectedAt) <= Date.now() ? t('공식 자료 확인 중','Checking the source','公式発表を確認中','Đang kiểm tra nguồn chính thức')
+          : t('판정 예정','Expected','判定予定','Dự kiến')+' · '+time(r.expectedAt)+' KST'}</small>}
     </section>
-    <section className="or-block">
-      <h2>{t('판정 기준','Decision rule','判定基準','Tiêu chí xác định kết quả')}</h2>
+    {summary && <section className="or-block or-summary">
+      <h2><FileText size={17} aria-hidden/>{basis}</h2>
+      <p dir="auto">{summary}</p>
+    </section>}
+    <section className="or-block or-rule">
+      <h2><BookOpen size={17} aria-hidden/>{t('판정 기준','Decision rule','判定基準','Tiêu chí xác định kết quả')}</h2>
       <p>{text.rule || text.settle || t('등록된 기준이 없어요.','No rule published.','基準は未登録です。','Chưa công bố tiêu chí.')}</p>
-      {sources.map((s,i)=><a key={i} href={s.url} target="_blank" rel="noopener noreferrer">{t('참고 출처','Reference','参照元','Tham khảo')} · {s.host}</a>)}
-      {r.via && <h2>{r.via === 'admin' ? t('운영자 판정','Operator decision','運営による判定','Kết luận của ban quản trị') :
-        r.via === 'adapter' ? t('데이터로 판정','Data feed decision','データに基づく判定','Xác định theo dữ liệu') : t('AI 판정 근거','AI reasoning','AIの判定根拠','Căn cứ của AI')}</h2>}
-      {r.summary && <p>{r.summary}</p>}
+    </section>
+    <section className="or-block or-references">
+      <h2>{t('출처와 근거','Sources and evidence','出典と根拠','Nguồn và căn cứ')}</h2>
       {evidence.map((e,i)=><div className="or-evidence" key={i}>
-        <a href={e.url} target="_blank" rel="noopener noreferrer">{t('근거 자료','Evidence','根拠資料','Bằng chứng')} · {e.host}</a>
-        {e.quote && <blockquote>{e.quote}</blockquote>}
+        <a href={e.url} target="_blank" rel="noopener noreferrer">{e.host} <ExternalLink size={15} aria-hidden/></a>
+        {e.quote && <blockquote dir="auto">{e.quote}</blockquote>}
         {e.observedAt && <small>{time(e.observedAt)} KST</small>}
         {e.hash && <details><summary>{t('원문 해시','Source hash','原文ハッシュ','Mã băm tài liệu gốc')} · SHA-256</summary><code>{e.hash}</code></details>}
       </div>)}
+      {sources.map((s,i)=><a className="or-reference" key={i} href={s.url} target="_blank" rel="noopener noreferrer">{s.host} <ExternalLink size={15} aria-hidden/></a>)}
       {!evidence.length && <small>{!r.outcome ? t('결과가 나오면 여기서 판정 근거를 확인할 수 있어요.','You can review the evidence once the result is posted.','判定後に根拠を確認できます。','Bạn có thể xem bằng chứng khi có kết quả.')
         : t('공개된 근거 자료가 없어요.','No evidence published.','公開された根拠資料はありません。','Chưa công bố bằng chứng.')}</small>}
     </section>
-    {!!stages.length && <section className="or-block">
-      <h2>{t('진행 기록','Timeline','進行状況','Các mốc thời gian')} · KST</h2>
+    {!!stages.length && <section className="or-block or-timeline"><details>
+      <summary>{t('진행 기록','Timeline','進行状況','Các mốc thời gian')} · KST</summary>
       <ol>{stages.map(([name, stamp])=><li key={name}><span>{name}</span><time dateTime={stamp}>{time(stamp, CONFIG.mockApi && stamp === r.resolvedAt)}</time></li>)}</ol>
+      </details>
     </section>}
     {r.outcome !== null && <section className="or-block">
       {ticket ? <div className="or-ticket" role="status">

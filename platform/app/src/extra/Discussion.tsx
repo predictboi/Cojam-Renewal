@@ -10,16 +10,27 @@ function Chart({item}:{item:Detail}){
   const {series,count,yes}=item;
   const start=series[0]?.[0],end=series.at(-1)?.[0]??start;
   const value=count?Math.round(100*yes/count):0;
-  return <div className="ex-chart">
-    <div className="ex-line"><b>{tr('참여자 예측','How others voted','参加者の選択','Lựa chọn')} · {count}</b>
-      {!!count&&<strong>{tr('예','Yes','はい','Có')} {value}% · {tr('아니요','No','いいえ','Không')} {100-value}%</strong>}</div>
-    {series.length>1?<><svg viewBox="0 0 300 80" role="img" aria-label={tr('‘예’를 선택한 비율','Share of Yes picks over time','はいの割合の推移','Tỷ lệ chọn Có theo thời gian')}>
-      <path d="M4 40H296" stroke="#9cadd4" strokeDasharray="4 4"/>
-      {[1,2].map(side=><polyline key={side} fill="none" stroke={side===2?'#124cc4':'#74819c'} strokeLinecap="round" strokeWidth="3"
-        points={series.map(([time,y])=>[4+292*(time-start)/(end-start),6+68*(side===2?100-y:y)/100].join(',')).join(' ')} />)}
-    </svg><small className="ex-line"><span>{hm(start)}</span><span>{tr('누적 · 5분 단위','Cumulative · 5 min','累積・5分ごと','Lũy kế · 5 phút')}</span><span>{hm(end)} KST</span></small></>:
-    <small>{tr('5분마다 집계해요. 두 구간 이상에 응답이 쌓이면 그래프를 볼 수 있어요.','The chart appears when we have picks from at least two 5-minute intervals.','5分ごとに集計します。回答があった時間帯が2つ以上になるとグラフを表示します。','Dữ liệu được tổng hợp theo từng khoảng 5 phút. Biểu đồ sẽ xuất hiện khi có câu trả lời ở ít nhất 2 khoảng.')}</small>}
-  </div>;
+  return <section className="ex-chart">
+    <div className="ex-line"><b>{tr('참여자 예측','How others voted','参加者の予想','Dự đoán của mọi người')}</b>
+      <small>{tr(count+'명',count===1?'1 vote':count+' votes',count+'人',count+' lượt')}</small>
+    </div>
+    {count>0 ? <>
+      <div className="ex-line ex-shares">
+        <b>{tr('예','Yes','はい','Có')} {value}%</b><b>{tr('아니요','No','いいえ','Không')} {100-value}%</b>
+      </div>
+      <div className="ex-distribution" aria-hidden><i style={{width:value+'%'}}/></div>
+    </> : <small>{tr('아직 참여자가 없어요.','No votes yet.','まだ投票がありません。','Chưa có lượt dự đoán nào.')}</small>}
+    {count>0 && end>start && <details className="ex-disclosure ex-trend">
+      <summary>{tr('‘예’ 선택 비율 추이','Share of Yes votes over time','「はい」の割合の推移','Tỷ lệ chọn Có theo thời gian')}</summary>
+      <svg viewBox="0 0 300 80" role="img" aria-label={series.map(([time,y])=>hm(time)+' '+y+'%').join(', ')}>
+        <path d="M4 40H258" stroke="#9cadd4" strokeDasharray="4 4"/>
+        <text x="296" y="44" fontSize="12" textAnchor="end" fill="currentColor">50%</text>
+        <polyline fill="none" stroke="#00795c" strokeLinecap="round" strokeWidth="3"
+          points={series.map(([time,y])=>[4+254*(time-start)/(end-start),6+68*(100-y)/100].join(',')).join(' ')} />
+      </svg>
+      <small className="ex-line"><span>{hm(start)}</span><span>{tr('누적 · 5분 단위','Cumulative · 5 min','累積・5分ごと','Lũy kế · 5 phút')}</span><span>{hm(end)} KST</span></small>
+    </details>}
+  </section>;
 }
 export function Discussion({item,focused=false}:{item?:Detail;focused?:boolean}){
   const {thread,open,busy,send,failed,retry}=useExtra();
@@ -40,6 +51,8 @@ export function Discussion({item,focused=false}:{item?:Detail;focused?:boolean})
         <p>{item.opinion[lang]}</p>
       </div>}
       <Chart item={item}/>
+      <details className="ex-disclosure ex-comments" open={!focused}>
+      <summary>{tr('토론','Discussion','コメント','Thảo luận')}{item.comments && ' · '+item.comments.length}</summary>
       <form onSubmit={async e=>{e.preventDefault();if(text.trim()&&await send('comment',{text:text.trim()}))setText('')}}>
         <label>{tr('왜 그렇게 예측했나요?','Why did you pick that?','予想の理由','Lý do bạn chọn')}
           <textarea value={text} disabled={busy} maxLength={200} rows={2} onChange={e=>setText(e.target.value)}
@@ -70,10 +83,11 @@ export function Discussion({item,focused=false}:{item?:Detail;focused?:boolean})
               {c.mine?tr('삭제','Delete','削除','Xóa'):tr('신고 및 숨기기','Report & hide','通報・非表示','Báo cáo và ẩn')}</button>
           </div>
         </article>)}
+      </details>
     </div>}
   </section>;
 }
 export function DailyDiscussion({index}:{index:number}){
   const {feed}=useExtra();
-  return <Discussion item={feed?.daily[index]}/>;
+  return <Discussion key={feed?.daily[index]?.id} item={feed?.daily[index]}/>;
 }

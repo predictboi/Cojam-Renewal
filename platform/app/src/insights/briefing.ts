@@ -8,7 +8,7 @@ export function briefingTopics(today: Today | undefined, days: ResultDay[], lang
   const rows = days.flatMap(d => d.rows);
   const finished = new Set(rows.filter(r => !['wait','none'].includes(r.outcome)).map(r => r.marketId));
   const waiting = rows.filter(r => r.outcome === 'wait' && r.choice);
-  const picks = new Set(waiting.map(r => r.marketId));
+  const picks = new Map(waiting.map(r => [r.marketId, r.choice]));
   const topics: Topic[] = today && today.state !== 'empty' ? today.markets : [];
   const published = new Set(topics.map(m => m.marketId));
   const queue = [...topics, ...waiting.filter(r => !published.has(r.marketId))
@@ -16,10 +16,12 @@ export function briefingTopics(today: Today | undefined, days: ResultDay[], lang
   return queue.filter(m => !finished.has(m.marketId)).flatMap(m => {
     const text = m.text[lang] || m.text.en;
     if (!text?.title?.trim() || !text.rule?.trim()) return [];
+    const choice = picks.get(m.marketId);
     return [{
       id: m.marketId, category: m.category, title: text.title, rule: text.rule,
       at: m.resolvesAt && Number.isFinite(m.resolvesAt) ? m.resolvesAt : undefined,
       picked: picks.has(m.marketId),
+      ...(choice ? {pick: choice === 'l' ? text.left : text.right} : {}),
     }];
   }).sort((a,b) => (a.at ?? Infinity) - (b.at ?? Infinity)).slice(0,5);
 }

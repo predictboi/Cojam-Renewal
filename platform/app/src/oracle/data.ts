@@ -1,3 +1,4 @@
+import {resolvedPick} from '../insights/report';
 import { call } from '../api/client';
 import type { ResultRow } from '../api/types';
 import { CONFIG } from '../config';
@@ -11,7 +12,7 @@ type Source = {url: string; name?: string; quote?: string; observedAt?: string; 
 export interface Report {
   text: ResultRow['text']; choice: number; status: string; outcome: number | null;
   predictedAt?: string; closesAt?: string; expectedAt?: string; resolvedAt?: string; settlesAt?: string;
-  sources: Source[]; evidence: Source[]; via?: string; summary?: string; appeal: Ticket | null;
+  sources: Source[]; evidence: Source[]; via?: string; summary?: string; briefing?: ResultRow['briefing']; appeal: Ticket | null;
 }
 
 export const path = (id: string) => '/v1/oracle/' + encodeURIComponent(id);
@@ -22,11 +23,13 @@ const mockSource: Record<string, string> = {
 export async function report(id: string, key: string, row?: ResultRow): Promise<Report> {
   if (!CONFIG.mockApi) return call('GET', path(id));
   if (!row?.choice) throw new Error('No prediction');
-  const pending = ['wait', 'none'].includes(row.outcome);
-  const outcome = pending ? null : row.outcome === 'void' ? 3 : row.answer === 'l' ? 1 : 2;
+  const [resolved] = resolvedPick(row);
+  const outcome = row.outcome === 'void' ? 3 : !resolved ? null : resolved.answer === 'l' ? 1 : 2;
+  const pending = outcome === null;
   return {
     text: row.text, choice: row.choice === 'l' ? 1 : 2, outcome,
-    status: row.outcome === 'corr' ? 'corrected' : pending ? 'published' : 'resolved',
+    status: pending ? 'published' : row.outcome === 'corr' ? 'corrected' : 'resolved',
+    briefing: resolved ? row.briefing : undefined,
     resolvedAt: !pending && row.setAt ? new Date(row.setAt).toISOString() : undefined,
     expectedAt: row.expectedAt ? new Date(row.expectedAt).toISOString() : undefined,
     settlesAt: row.landsAt ? new Date(row.landsAt).toISOString() : undefined,

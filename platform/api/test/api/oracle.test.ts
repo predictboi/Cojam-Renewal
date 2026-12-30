@@ -63,3 +63,27 @@ test("duplicate requests share one ticket and only an operator may close it with
   const report = await kit.app.inject({method:"GET",url,headers:auth(player)});
   expect(report.json()).toMatchObject({outcome:1,appeal:{status:"closed",reply}});
 });
+
+test("market details hide early runs and follow the same final answer as the oracle", async () => {
+  const read = async (id:number) => (await kit.app.inject({url:"/v1/markets/"+id,headers:auth(player)})).json();
+  await kit.db.insertInto("user_days").values({ wallet:player.wallet,day_id:market/5,answered:2,settled_mask:1 }).execute();
+  const history = async () => (await kit.app.inject({url:"/v1/results",headers:auth(player)})).json();
+  const dissent = await kit.db.selectFrom("resolutions").select("id").where("market_id","=",market)
+    .where("run","=","2").executeTakeFirstOrThrow();
+  await kit.db.insertInto("evidence").values({resolution_id:dissent.id,url:"https://example.org/",quote:"dissenting excerpt"}).execute();
+  expect(await read(market+1)).toMatchObject({outcome:null, resolutionSummary:null, evidence:[]});
+  expect(await read(market)).toMatchObject({outcome:1, resolutionSummary:"matching", evidence:[]});
+  const original = await history();
+  expect(original.days[0].rows[0].evidenceUrl).not.toBe("https://example.org/");
+  expect(original.summary.allTime.hits).toBe(0);
+  await kit.db.updateTable("markets").set({status:"corrected", corrected_outcome:2}).where("market_id","=",market).execute();
+  try {
+    const corrected = await history();
+    expect(corrected.summary.allTime.hits).toBe(1);
+    expect(corrected.days[0].rows[0]).toMatchObject({correctedOutcome:2,hitPoints:0,evidenceUrl:"https://example.org/"});
+    expect(corrected.summary.allTime.points).toBe(original.summary.allTime.points);
+    expect(await read(market)).toMatchObject({outcome:1,correctedOutcome:2,resolutionSummary:"dissent",evidence:[{quote:"dissenting excerpt"}]});
+  } finally {
+    await kit.db.updateTable("markets").set({status:"resolved",corrected_outcome:null}).where("market_id","=",market).execute();
+  }
+});

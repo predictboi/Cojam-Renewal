@@ -92,10 +92,11 @@ export function today(r: W.TodayResponse): Today {
 
 function outcome(row: W.ResultRow): Outcome {
   if (row.result === 'unanswered') return 'none';
+  // The final answer may differ from the decision that originally paid points.
+  if (row.result !== 'pending' && row.correctedOutcome) return 'corr';
   if (row.result === 'void') return 'void';
   if (row.result === 'pending') return 'wait';
   if (row.result === 'miss') return 'miss';
-  if (row.correctedOutcome) return 'corr';
   return row.hitState === 'pending' ? 'pend' : 'hit';
 }
 /** The split on a result row (platform/shared/src/dataRoom.ts), only on a row the player picked; anything malformed is dropped. */

@@ -20,11 +20,8 @@
 .in-list h2{font-size:20px}
 .in-hero h2{font-size:clamp(24px,7.5vw,32px)}
 .in-hero p{color:var(--on-ink-2);text-wrap:pretty}
-.in-markers,.in-pair{display:flex;gap:8px}
-.in-markers i,.in-pair div{flex:1 1 0;min-width:0}
-.in-markers i{display:grid;place-items:center;height:32px;background:#364462;color:white;font:800 18px/1 system-ui;border-radius:8px}
-.in-markers i.is-hit{background:var(--lime);color:var(--ink)}
-.in-pair div{padding:16px;background:var(--paper-2);border-radius:16px;font-size:13px}
+.in-pair{display:flex;gap:8px}
+.in-pair div{flex:1 1 0;min-width:0;padding:16px;background:var(--paper-2);border-radius:16px;font-size:13px}
 .in-pair div+div{background:var(--accent-tint)}
 .in-pair strong{display:block;font-size:16px}
 .in-list details,.in-chart{border-top:var(--rule);min-width:0}
@@ -65,3 +62,23 @@
 .in-upcoming summary{gap:4px;padding-block:12px}
 .in-receipt{padding-inline:14px;border-radius:14px;background:var(--paper-2);font-weight:650}
 .in-receipt a,.in-receipt button{color:var(--accent)}
+
+.in-hero.in-score{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;padding:14px 16px;border-radius:17px}
+.in-score h2{font-size:20px;color:var(--lime)}
+.in-score b{font-size:15px}
+.in-predictions{gap:12px}
+.in-predictions h2{font-size:18px}
+.app.is-insights .in-predictions .in-prediction{background:white;border:1px solid #e5eaf3;border-radius:18px;padding-inline:15px}
+.in-prediction>summary{padding:14px 0;gap:10px;letter-spacing:-.01em}
+.in-prediction>summary::after{top:19px;right:4px;color:var(--ink-2)}
+.in-prediction .in-meta{display:flex;align-items:center;justify-content:space-between;padding-right:24px;font-size:13px}
+.in-meta [data-hit=true]{color:#006149}
+.in-meta [data-hit=false]{color:#b11a44}
+.in-prediction .in-body{gap:13px;font-size:14px;line-height:1.6;padding-bottom:6px}
+.in-prediction .in-body section{display:grid;gap:3px}
+.in-prediction .in-reason{padding:12px 14px;background:#edf4ff;border-radius:13px;color:var(--accent)}
+.in-prediction .in-reason p{color:var(--ink)}
+.in-prediction .in-row{gap:0 12px}
+.in-prediction .in-row a{gap:4px;max-width:100%}
+.in-prediction .in-row a:last-child{margin-left:auto}
+.in-lead .pick-comparison>span{color:var(--on-ink-2)}

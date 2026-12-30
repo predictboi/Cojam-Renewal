@@ -11,6 +11,7 @@ import { ApiError } from "../server/errors.ts";
 import {
   DEFAULT_PARAMS,
   LIVE_STATUSES,
+  publicDecision,
   asChoice,
   chainTry,
   imageUrls,
@@ -57,8 +58,10 @@ export function registerPlayRoutes(app: FastifyInstance, kit: RouteKit): void {
     const r = await sql<{ market_id: number; url: string }>`
       SELECT DISTINCT ON (r.market_id) r.market_id, e.url
       FROM resolutions r JOIN evidence e ON e.resolution_id = r.id
-      WHERE r.market_id IN (${sql.join(ids)}) AND r.outcome IN ('A', 'B', 'void')
-      ORDER BY r.market_id, r.created_at DESC, e.id ASC`.execute(deps.db);
+      JOIN markets m ON m.market_id = r.market_id
+      WHERE r.market_id IN (${sql.join(ids)}) AND m.status IN ('resolved','corrected','voided')
+        AND r.outcome = CASE COALESCE(m.corrected_outcome, m.outcome) WHEN 1 THEN 'A' WHEN 2 THEN 'B' WHEN 3 THEN 'void' END
+      ORDER BY r.market_id, r.created_at DESC, r.id DESC, e.id ASC`.execute(deps.db);
     return new Map(r.rows.map((x) => [Number(x.market_id), x.url]));
   }
 
@@ -265,16 +268,17 @@ export function registerPlayRoutes(app: FastifyInstance, kit: RouteKit): void {
       .execute();
     // A settled bit can also represent a void. Only actual A/B choices settled
     // against an A/B outcome count towards accuracy. Keep participation separate.
+    // A late owner correction affects accuracy, never the original ledger or settlement bits.
     const { rows: [accuracy] } = await sql<{ hits: number; settled: number; week_hits: number; week_settled: number }>`
-      SELECT count(*) FILTER (WHERE p.choice=m.outcome)::int AS hits,
+      SELECT count(*) FILTER (WHERE p.choice=COALESCE(m.corrected_outcome, m.outcome))::int AS hits,
              count(*)::int AS settled,
-             count(*) FILTER (WHERE p.day_id >= ${weekFirstDay(week)} AND p.choice=m.outcome)::int AS week_hits,
+             count(*) FILTER (WHERE p.day_id >= ${weekFirstDay(week)} AND p.choice=COALESCE(m.corrected_outcome, m.outcome))::int AS week_hits,
              count(*) FILTER (WHERE p.day_id >= ${weekFirstDay(week)})::int AS week_settled
       FROM predictions p
       JOIN markets m ON m.market_id=p.market_id AND m.day_id=p.day_id
       JOIN user_days u ON u.wallet=p.wallet AND u.day_id=p.day_id
       WHERE p.wallet=${wallet} AND p.day_id <= ${today} AND p.choice IN (1,2)
-        AND m.outcome IN (1,2) AND m.status IN ('resolved','corrected')
+        AND COALESCE(m.corrected_outcome, m.outcome) IN (1,2) AND m.status IN ('resolved','corrected')
         AND ((u.settled_mask >> m.slot::int) & 1)=1`.execute(deps.db);
     const allPts = await deps.db
       .selectFrom("points_ledger")
@@ -328,14 +332,7 @@ export function registerPlayRoutes(app: FastifyInstance, kit: RouteKit): void {
     const m = await deps.db.selectFrom("markets").selectAll().where("market_id", "=", id).where("status", "in", [...LIVE_STATUSES]).executeTakeFirst();
     if (!m) throw new ApiError("NOT_FOUND", `No published market ${id}`);
     const pick = await deps.db.selectFrom("predictions").select("choice").where("wallet", "=", wallet).where("market_id", "=", id).executeTakeFirst();
-    // Evidence of the latest decisive run (adapter, admin, or an AI run with a definite answer).
-    const res = await deps.db
-      .selectFrom("resolutions")
-      .selectAll()
-      .where("market_id", "=", id)
-      .where("outcome", "in", ["A", "B", "void"])
-      .orderBy("created_at", "desc")
-      .executeTakeFirst();
+    const { decided, run: res } = await publicDecision(deps.db, m);
     const ev = res
       ? await deps.db.selectFrom("evidence").select(["url", "quote", "observed_at"]).where("resolution_id", "=", res.id).orderBy("id").execute()
       : [];
@@ -350,8 +347,8 @@ export function registerPlayRoutes(app: FastifyInstance, kit: RouteKit): void {
       closesAt: toUnix(m.closes_at)!,
       resolvesAt: toUnix(m.resolves_at)!,
       sources: (m.sources as any[]) ?? [],
-      outcome: (m.outcome ?? null) as 1 | 2 | 3 | null,
-      correctedOutcome: (m.corrected_outcome ?? null) as 1 | 2 | null,
+      outcome: (decided ? m.outcome : null) as 1 | 2 | 3 | null,
+      correctedOutcome: (decided ? m.corrected_outcome : null) as 1 | 2 | null,
       resolvedAt: toUnix(m.resolved_at),
       settlesAt: toUnix(m.settles_at),
       myChoice: asChoice(pick?.choice),

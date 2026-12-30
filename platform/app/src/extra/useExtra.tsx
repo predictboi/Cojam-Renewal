@@ -110,6 +110,7 @@ function useFeed(day:Today){
     if(linked.current||!q.data)return;
     const target=new URLSearchParams(location.search).get('mission');
     if(target!=='insight'&&target!=='extra')return;
+    if(target==='insight' && !q.data.daily.length)return;
     linked.current=true;
     if(target==='insight')open(q.data.daily[0].id);
     const frame=requestAnimationFrame(()=>{

@@ -43,3 +43,10 @@ test('only a continuously visible briefing records a visit, once per mount',()=>
     expect(mark).toHaveBeenCalledTimes(1);
   } finally { vi.useRealTimers(); }
 });
+
+test('a pending preview labels only my pick even if an early answer exists',()=>{
+  const row = {...days[0].rows[0],text:{ko:{title:'문제',rule:'기준',left:'아니요',right:'예'}}};
+  const [topic] = briefingTopics(undefined,[{rows:[row]}] as unknown as ResultDay[],'ko');
+  expect(topic.pick).toBe('아니요');
+  expect(topic).not.toHaveProperty('answer');
+});

@@ -37,18 +37,22 @@ function RecordRow({item:q,onView,detail=false}:{item:Item;onView?:()=>void;deta
   const result=answer?(observed?tr('결과','Result','結果','Kết quả')+' '+observed:''):
     q.answer===0?'':q.due<=Date.now()?tr('출처 확인 중','Checking source','情報を確認中','Đang xác minh'):F.date(q.due,true);
   return <article className="ex-record">
+    {detail && <QuestionTitle title={text.title}/>}
     <div className="ex-line">
       {choice && <PickComparison pick={choice} answer={answer}/>}
-      <strong className="ex-verdict" data-hit={!!q.answer&&q.choice===q.answer}>{status}</strong>
+      <strong className="ex-verdict" data-hit={q.answer ? q.choice===q.answer : undefined}>{status}</strong>
     </div>
-    <QuestionTitle title={text.title}/>
+    {!detail && <QuestionTitle title={text.title}/>}
     <div className="ex-foot">
       <small>{[q.source,result].filter(Boolean).join(' · ')}</small>
       {onView&&<button className="ex-view" type="button" aria-haspopup="dialog" aria-label={tr('예측 분석 보기','View analysis','分析を見る','Xem phân tích')+' · '+text.title} onClick={onView}>
         {tr('분석 보기','Analysis','分析','Phân tích')}<Icon name="chev" size={16}/>
       </button>}
     </div>
-    {detail&&<small>{text.rule}</small>}
+    {detail && text.rule && <details className="ex-disclosure ex-basis">
+      <summary>{tr('판정 기준','Decision rule','判定基準','Tiêu chí xác định kết quả')}</summary>
+      <p>{text.rule}</p>
+    </details>}
   </article>;
 }
 

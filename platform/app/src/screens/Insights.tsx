@@ -11,6 +11,8 @@ import { CONFIG } from '../config';
 import { t, useLang } from '../i18n';
 import { F } from '../lib/fmt';
 import { useOffline, usePreset } from '../state/app';
+import { PickComparison } from '../ui/PickComparison';
+import { ChevronRight, ExternalLink } from 'lucide-react';
 import { Shell } from '../ui/kit';
 import { reportFor, score, tiers, type PickResult } from '../insights/report';
 import {briefingTopics, onBriefingRead} from '../insights/briefing';
@@ -33,27 +35,34 @@ function safeUrl(link?: string) {
   } catch { return null; }
 }
 
-function EvidenceRow({ pick, item, expanded }: { pick: PickResult; item?: Evidence; expanded: boolean }) {
+function EvidenceRow({ pick, item, day, expanded }: { day: number; pick: PickResult; item?: Evidence; expanded: boolean }) {
   const { lang, tr } = useLabels();
   const text = pick.text[lang] || pick.text.en;
   const label = (side: string) => side === 'l' ? text.left : text.right;
   const url = safeUrl(item?.url ?? pick.evidenceUrl);
   const summary = pick.briefing?.[lang] ?? item?.briefing?.[lang] ?? (lang === 'en' ? item?.summary : undefined);
-  return <details open={expanded}>
+  return <details className="in-prediction" open={expanded}>
     <summary>
-      <span className="in-meta">{t('cat.' + pick.category)} · <b className={pick.hit ? 'in-hit' : ''}>{pick.hit ? tr('적중','Correct','的中','Đúng') : tr('빗나감','Incorrect','不的中','Sai')}</b></span>
+      <span className="in-meta">{t('cat.' + pick.category)}
+        <b data-hit={pick.hit}>{pick.hit ? tr('적중','Correct','的中','Đúng') : tr('미적중','Incorrect','不的中','Sai')}</b>
+      </span>
       <span>{text.title}</span>
+      <PickComparison pick={label(pick.choice)} answer={label(pick.answer)}/>
     </summary>
     <div className="in-body">
-      <div className="in-pair">
-        <div>{tr('내 예측','My pick','自分の予想','Tôi chọn')}<strong>{label(pick.choice)}</strong></div>
-        <div>{tr('결과','Outcome','結果','Kết quả')}<strong>{label(pick.answer)}</strong></div>
+      {(summary || item?.summary) && <section className="in-reason">
+        <strong>{summary ? tr('판정 요약','Decision summary','判定の要約','Tóm tắt kết quả')
+          : tr('판정 요약 원문','Original summary','判定要約の原文','Tóm tắt gốc')}</strong>
+        <p dir="auto">{summary || item?.summary}</p>
+      </section>}
+      {text.rule && <section><strong>{tr('판정 기준','Decision rule','判定基準','Tiêu chí xác định kết quả')}</strong><p>{text.rule}</p></section>}
+      {item?.quote && <blockquote dir="auto">{item.quote}</blockquote>}
+      <div className="in-row">
+        {url && <a href={url.href} rel="noopener noreferrer" target="_blank">{url.hostname.replace(/^www\./,'')} <ExternalLink size={14} aria-hidden/></a>}
+        <Link to={'/oracle?market='+encodeURIComponent(pick.marketId)+'&day='+day}>
+          {tr('판정 상세','View decision','判定の詳細','Chi tiết kết quả')} <ChevronRight size={16} aria-hidden/>
+        </Link>
       </div>
-      {summary && <><strong>{tr('AI 판정 요약','AI results summary','AI判定の要約','Tóm tắt kết luận của AI')}</strong><p dir="auto">{summary}</p></>}
-      {item && !summary && <details><summary>{tr('AI 요약 원문','Original summary','AI要約の原文','Bản tóm tắt gốc của AI')}</summary><p dir="auto">{item.summary}</p></details>}
-      {item && <><strong>{tr('출처 원문','Original excerpt','出典の原文','Trích dẫn nguyên văn')}</strong><blockquote dir="auto">{item.quote}</blockquote></>}
-      {text.rule && <><strong>{tr('판정 기준','How we check the result','判定基準','Tiêu chí xác định kết quả')}</strong><p>{text.rule}</p></>}
-      {url && <a href={url.href} rel="noopener noreferrer" target="_blank">{tr('출처','Source','出典','Nguồn')} · {url.hostname.replace(/^www\./,'')}</a>}
     </div>
   </details>;
 }
@@ -95,26 +104,17 @@ function Briefing({ report }: { report: Report }) {
   const details = picks.map(pick => ({ pick, item: evidence.data?.items.find(it => it.marketId === pick.marketId && it.answer === pick.answer && safeUrl(it.url)) }));
   const verified = details.findIndex(d => d.item || d.pick.briefing);
   const { count, hits } = score(picks);
-  const missed = picks.filter(p => !p.hit).map(p => t('cat.' + p.category));
-  const headline = missed.length === 0 ? tr('모든 예측을 맞혔어요.','You got every prediction right.','すべての予想が的中しました。','Bạn đã dự đoán đúng tất cả các câu.')
-    : tr(`${missed.join(' · ')} 예측이 빗나갔어요. 판정 기준을 다시 살펴보세요.`,
-      `Review the rules for your missed picks in ${missed.join(', ')}.`,missed.join('・')+'の予想が外れました。判定基準を確認してみましょう。','Xem lại tiêu chí của các câu bạn dự đoán sai ở '+missed.join(', ')+'.');
   return <>
-    <section className="in-hero" key={day.dayId}>
-      <div className="in-row">
+    <section className="in-hero in-score" key={day.dayId}>
         {report.settled.length > 1 ? <select aria-label={tr('예측 날짜','Prediction date','予想日','Ngày dự đoán')} value={day.dayId} onChange={e => select(Number(e.target.value))}>
           {report.settled.map(d => <option key={d.day.dayId} value={d.day.dayId}>{F.date(d.day.date)}</option>)}
         </select> : <b>{F.date(day.date)}</b>}
-        <span>{verified >= 0 ? tr('AI 오라클','AI oracle','AIオラクル','Oracle AI') : CONFIG.mockApi ? tr('브리핑 예시','Sample briefing','分析の例','Bản tin mẫu') : tr('결과 집계','Results summary','結果集計','Thống kê kết quả')}</span>
-      </div>
       <h2>{tr(`${count}개 중 ${hits}개 적중`,`${hits} of ${count} correct`,count+'問中'+hits+'問的中','Đúng '+hits+'/'+count+' câu')}</h2>
-      <div className="in-markers" aria-hidden>{picks.map(p => <i key={p.marketId} className={p.hit ? 'is-hit' : ''}>{p.hit ? '✓' : '×'}</i>)}</div>
-      <p>{headline}</p>
     </section>
-    <section className="in-list">
-      <h2>{tr('문제별 판정 근거','How we verified each result','各問題の判定根拠','Căn cứ cho từng kết quả')}</h2>
+    <section className="in-list in-predictions">
+      <h2>{tr('문제별 판정 근거','Results by question','問題別の判定根拠','Kết quả từng câu')}</h2>
       {!CONFIG.mockApi && verified < 0 && <p className="in-note">{evidence.isFetching ? tr('AI가 판정한 근거를 불러오고 있어요.','Loading the AI’s reasoning…','AIの判定根拠を読み込んでいます…','Đang tải kết luận của AI…') : tr('AI 요약이 없어 확정된 결과만 표시해요.','The AI summary is unavailable. Only confirmed results are shown.','AIの要約がないため、確定結果のみ表示しています。','Chưa có tóm tắt của AI. Chỉ hiển thị kết quả đã xác nhận.')}</p>}
-      {details.map((d,i) => <EvidenceRow key={day.dayId + '-' + d.pick.marketId} {...d} expanded={i === Math.max(0, verified)}/>)}
+      {details.map((d,i) => <EvidenceRow key={day.dayId + '-' + d.pick.marketId} {...d} day={day.dayId} expanded={i === 0}/>)}
     </section>
   </>;
 }
@@ -163,6 +163,7 @@ export default function Insights() {
   const today = useToday(preview);
   const loading = usePreset() === 'loading' || (results.isPending && !results.isPaused)
     || (preview && today.isPending && !today.isPaused);
+  const unavailable = (results.isError && !results.data) || (preview && today.isError && !today.data);
   const title = tr('인사이트','Insights','インサイト','Phân tích');
   const path = (view: string) => {
     const search = new URLSearchParams(params);
@@ -176,9 +177,9 @@ export default function Insights() {
     </nav>
     {showReport && QA_ROUND ? <PersonalReport/> : loading ? <PageSkeleton kind="briefing"/>
       : !showReport ? <>
-        <ReadReceipt fromMissions={params.get('from') === 'missions'}/>
+        {!unavailable && <ReadReceipt fromMissions={params.get('from') === 'missions'}/>}
         {preview ? <PreviewBriefing topics={briefingTopics(today.data, days, lang)}/> : <Briefing report={report}/>}
-        {((results.isError && !results.data) || (preview && today.isError && !today.data)) &&
+        {unavailable &&
           <section className="in-list"><p>{tr('최신 자료를 불러오지 못했어요.','Couldn’t load the latest data.','最新情報を取得できませんでした。','Không tải được dữ liệu mới nhất.')}</p>
             <button onClick={() => {void results.refetch(); if (preview) void today.refetch();}}>{t('common.retry')}</button></section>}
       </> : results.isError && !results.data ? <section className="in-list"><p>{tr('결과를 불러오지 못했어요.','Unable to load results.','結果を読み込めませんでした。','Không thể tải kết quả.')}</p><button onClick={() => void results.refetch()}>{tr('다시 시도','Try again','再試行','Thử lại')}</button></section>

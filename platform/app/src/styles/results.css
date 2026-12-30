@@ -25,3 +25,5 @@
 .rs-archive summary::after{content:'+'}
 .rs-archive[open] summary::after{content:'−'}
 .rs-archive section>div{padding-block:12px}
+.rs-more .rs-reason{display:grid;gap:4px;border-radius:12px;padding:12px;background:white;color:var(--ink)}
+.rs-more .rs-reason b{color:var(--accent)}

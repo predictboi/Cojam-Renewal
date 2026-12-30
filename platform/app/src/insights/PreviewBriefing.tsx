@@ -1,3 +1,4 @@
+import { PickComparison } from '../ui/PickComparison';
 import { Link } from 'react-router-dom';
 import { Clock3, ExternalLink } from 'lucide-react';
 import { QA_ROUND, qaSource } from '../api/mock/qaRound';
@@ -51,14 +52,16 @@ export function PreviewBriefing({ topics }: { topics: Topics }) {
     <section className="in-hero in-lead">
       <div className="in-row"><b>{tr('주목할 문제','What to watch','今日の注目ポイント','Điểm đáng chú ý')}</b><span>{t('cat.'+lead.category)}</span></div>
       <h2>{lead.title}</h2>
+      {lead.pick && <PickComparison pick={lead.pick}/>}
       <TopicDetail topic={lead}/>
     </section>
     {rest.length > 0 && <section className="in-list in-upcoming">
       <h2>{tr('문제별 판정 기준','What counts for each question','各問題の判定基準','Tiêu chí cho từng câu')}</h2>
       {rest.map(topic => <details key={topic.id}>
         <summary>
-          <span className="in-meta">{t('cat.'+topic.category)}{topic.picked && ' · '+tr('참여 완료','Picked','回答済み','Đã dự đoán')}</span>
+          <span className="in-meta">{t('cat.'+topic.category)}{topic.picked && !topic.pick && ' · '+tr('참여 완료','Picked','回答済み','Đã dự đoán')}</span>
           <span>{topic.title}</span>
+          {topic.pick && <PickComparison pick={topic.pick}/>}
         </summary>
         <div className="in-body"><TopicDetail topic={topic}/></div>
       </details>)}

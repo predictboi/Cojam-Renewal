@@ -3,7 +3,7 @@ import { z } from "zod";
 import { audit, sql } from "../db/index.ts";
 import type { RouteKit } from "../server/app.ts";
 import { ApiError } from "../server/errors.ts";
-import { LIVE_STATUSES, marketTexts, requirePlayer } from "./common.ts";
+import { LIVE_STATUSES, marketTexts, publicDecision, requirePlayer } from "./common.ts";
 
 const idParam = z.object({ id: z.coerce.number().int().nonnegative() });
 const submission = z.object({
@@ -30,12 +30,7 @@ export function registerOracleRoutes(app: FastifyInstance, kit: RouteKit) {
       .where("m.market_id", "=", id).where("p.wallet", "=", wallet)
       .where("m.status", "in", [...LIVE_STATUSES]).executeTakeFirst();
     if (!m) throw new ApiError("NOT_FOUND");
-    const decided = ["resolved", "voided", "corrected"].includes(m.status);
-    const outcome = decided ? (m.corrected_outcome ?? m.outcome) : null;
-    // Don't expose an early run, a losing vote, or a previous verdict's sources as the final basis.
-    const run = outcome ? await db.selectFrom("resolutions").select(["id","run","reasoning"])
-      .where("market_id","=",id).where("outcome","=",outcome === 1 ? "A" : outcome === 2 ? "B" : "void")
-      .orderBy("created_at","desc").orderBy("id","desc").executeTakeFirst() : undefined;
+    const { decided, outcome, run } = await publicDecision(db, m);
     const evidence = run ? await db.selectFrom("evidence")
       .select(["url","quote","observed_at as observedAt","fetched_text_sha256 as hash"])
       .where("resolution_id","=",run.id).orderBy("id").execute() : [];
@@ -44,7 +39,8 @@ export function registerOracleRoutes(app: FastifyInstance, kit: RouteKit) {
       text: marketTexts(m), choice: m.choice, status: m.status, outcome,
       predictedAt: m.block_time, closesAt: m.closes_at, expectedAt: m.resolves_at,
       resolvedAt: decided ? m.resolved_at : null, settlesAt: decided ? m.settles_at : null,
-      sources: m.sources, evidence, via: run?.run ?? null, summary: run?.reasoning ?? null, appeal: appeal ?? null,
+      sources: m.sources, evidence, via: run?.run ?? null, summary: run?.reasoning ?? null,
+      briefing: evidence.some(e => e.hash && e.quote?.trim()) ? run?.briefing ?? null : null, appeal: appeal ?? null,
     };
   });
 

@@ -122,3 +122,10 @@ describe('Kaia release config before display defaults',()=>{
     ])expect(()=>checkKaiaConfig({...c,...patch},'app')).toThrow();
   });
 });
+
+it('a later correction to a miss or void changes the answer without inventing a payout',()=>{
+  const rows = ['miss','void'].map(result=>({myChoice:2,result,outcome:result==='void'?3:1,
+    correctedOutcome:2,hitPoints:0,text:{ko:T,en:T,ja:T}}));
+  const results = A.results({summary:{week:{},allTime:{}},days:[{rows}]} as unknown as W.ResultsResponse);
+  for(const row of results.days[0].rows)expect(row).toMatchObject({outcome:'corr',answer:'r',hitPoints:0});
+});

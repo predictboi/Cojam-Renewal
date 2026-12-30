@@ -67,7 +67,8 @@
 .ex-opinion,.ex-chart{background:var(--accent-tint);border-radius:16px;padding:16px}
 .ex-opinion b{color:var(--accent)}
 .ex-line>.ex-lean{justify-content:center;line-height:1;min-height:28px;border-radius:32px;background:var(--ink);color:white;font-weight:800;min-width:56px;padding:4px 12px;text-align:center}
-.ex-lean[data-side=yes]{background:var(--accent)}
+.ex-lean[data-side=yes]{background:#007255}
+.ex-lean[data-side=no]{background:#b11a44}
 .ex-journal{margin-block:16px;font-size:14px}
 .ex-journal summary{cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between;font-weight:750;scroll-margin-top:90px;list-style:none}
 .ex-journal summary::-webkit-details-marker{display:none}
@@ -252,7 +253,8 @@
 /* The chosen side and the eventual verdict are independent. */
 .ex-record{gap:10px;padding:15px 16px 12px;border-color:#e2e8f3;border-radius:18px}
 .ex-record .ex-verdict{font-size:13px;font-weight:700;color:var(--ink-2);margin-left:auto}
-.ex-record .ex-verdict[data-hit=true]{color:var(--accent)}
+.ex-record .ex-verdict[data-hit=true]{color:#006149}
+.ex-record .ex-verdict[data-hit=false]{color:#b11a44}
 .ex-record h3{line-height:1.43;letter-spacing:-.02em;text-wrap:pretty}
 .ex-foot{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .ex-foot:has(.ex-view){margin-block:-6px -5px}
@@ -281,3 +283,30 @@
  @keyframes ex-dim{from{opacity:0}}
  @keyframes ex-page{from{opacity:.35;transform:translateX(var(--from,36px))}}
 }
+
+.app .ex-focus .ex-thread{background-image:none;margin-top:4px}
+.ex-focus .ex-record{gap:11px}
+.ex-focus .ex-record .ex-foot{min-height:0}
+.ex-focus .ex-body{padding-top:0}
+.ex-opinion p{line-height:1.65;font-size:15px}
+.ex-body .ex-opinion{background:#edf4ff}
+.ex-body .ex-chart{background:#f5f7fb;gap:10px}
+.ex-chart .ex-shares{font-size:14px;font-weight:750;color:#006149}
+.ex-chart .ex-shares b:last-child{color:#b11a44}
+.ex-distribution{background:#ea7890;border-radius:8px;height:9px;overflow:hidden}
+.ex-distribution i{display:block;background:#079875;height:100%}
+.ex-disclosure summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;font-weight:750;cursor:pointer}
+.ex-disclosure summary::-webkit-details-marker{display:none}
+.ex-disclosure summary::after{content:'';width:7px;height:7px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);margin:0 4px 4px;flex-shrink:0}
+.ex-disclosure[open] summary::after{transform:rotate(225deg);margin-block:4px 0}
+.ex-basis,.ex-trend{font-size:13px;color:var(--ink-2)}
+.ex-basis{margin-top:-8px}
+.ex-basis p{font-size:14px;line-height:1.6;margin-bottom:12px}
+.ex-trend{margin-bottom:-7px}
+.ex-trend[open]{margin-bottom:2px}
+.ex-comments{min-width:0;padding-inline:13px;background:#f5f7fb;border-radius:14px}
+.ex-comments[open]{padding-bottom:14px}
+.ex-comments summary{font-size:15px;min-height:48px}
+.ex-comments form{margin-block:6px 12px}
+.ex-comments .ex-comment{margin-top:10px}
+.ex-comments textarea{border-color:#cdd7e9;border-radius:12px}
