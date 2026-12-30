@@ -114,7 +114,7 @@ async function main(){
   await send(ct.transfer(stake.target,100000n*E18));
   const inputs=round.markets.map(market);
   await refuse(pred,'BadTimes',op.createDay.staticCall(day,inputs)); // production default gap is 1h
-  await send(admin.proposeParams({...DEFAULTS,treasury:treasury.address,minResolveGap:69n}));
+  await send(admin.proposeParams({...DEFAULTS,completionPoints:100n,hitPoints:50n,treasury:treasury.address,minResolveGap:69n}));
   await refuse(pred,'TooEarly',admin.applyParams.staticCall());
   await time.increase(48*3600);
   await send(admin.applyParams());

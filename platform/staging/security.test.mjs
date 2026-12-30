@@ -41,10 +41,25 @@ test('only the production Kaia RPC is permitted for staging wallet login',()=>{
   assert.match(walletPolicy,/ https:\/\/public-en\.node\.kaia\.io /);
   assert.doesNotMatch(walletPolicy,/kairos|baobab/i);
 });
-test('the separate testnet blueprint uses the same policy except for its declared API, image and RPC origins',()=>{
+test('the manual production blueprint uses the same policy except for its declared API and image origins',()=>{
   const blueprint=readFileSync(new URL('../../render.platform.yaml',import.meta.url),'utf8');
   const app=blueprint.split('    name: cojam-app\n')[1].split('    routes:')[0];
   assert.match(app,/name: X-Frame-Options\s+value: DENY/);
   const value=app.split('name: Content-Security-Policy\n        value: >-\n')[1].split('\n      - path:')[0].trim().replace(/\n +/g,' ');
-  assert.equal(value,walletPolicy.replace('https://public-en.node.kaia.io','https://public-en-kairos.node.kaia.io').replace('img-src','img-src https://img.cojam.app').replace('connect-src','connect-src https://cojam-app-api.onrender.com'));
+  assert.equal(value,walletPolicy.replace('img-src','img-src https://img.cojam.app').replace('connect-src','connect-src https://app-api.cojam.app'));
+});
+
+test('Kaia release is manual, pinned to a separate branch, with mocks disabled',()=>{
+  const blueprint=readFileSync(new URL('../../render.platform.yaml',import.meta.url),'utf8');
+  const services=blueprint.split('\n  - type: ').slice(1);
+  assert.equal(services.length,4);
+  for(const service of services){
+    assert.match(service,/^    branch: release\/kaia$/m);
+    assert.match(service,/^    autoDeployTrigger: "off"$/m);
+    if(service.includes('runtime: static'))assert.match(service,/key: VITE_API_MOCK\s+value: "0"/);
+  }
+  for(const key of ['VITE_WALLET_MOCK','VITE_QA_ROUND'])assert.ok(blueprint.includes('key: '+key+'\n        value: "0"'));
+  assert.match(blueprint,/key: NETWORK\s+value: kaia/);
+  assert.match(blueprint,/key: CHAIN_ID\s+value: "8217"/);
+  assert.doesNotMatch(blueprint,/kairos|testnet|autoDeployTrigger: commit/i);
 });

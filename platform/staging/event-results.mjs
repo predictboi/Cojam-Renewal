@@ -163,9 +163,15 @@ export async function finals(day,read){
   const jobs=await Promise.allSettled(links.slice(0,5).map(([,path])=>championship(path,read)));
   return jobs.filter(r=>r.status==='fulfilled'&&r.value.t>=day-8*H&&r.value.t<day+22*H).map(r=>r.value);
 }
-async function champion(m,read){
+async function champion(m,read,{reviewedFinal=false}={}){
   const x=header(m.sourceUrl,await read.raw(m.sourceUrl));
-  assert(x.t===m.t&&x.name===m.event&&x.series===m.series&&x.secondary===m.secondary&&x.bestOf===m.bestOf&&
+  // The organizer moved this particular final forward by four hours.
+  // Both kickoffs are after the daily cutoff. Keep all team, event, best-of,
+  // final score and first-place checks. Never accept a generic schedule drift.
+  const moved=reviewedFinal&&m.gameId==='802310'&&m.sourceUrl===vlr+'/802310/fut-esports-vs-eternal-fire-tesfed-turkish-cup-2026-main-event-gf'&&
+    m.t===Date.UTC(2026,11,27,11)&&x.t===Date.UTC(2026,11,27,7)&&m.homeId==='1184'&&m.awayId==='6392'&&
+    m.secondary===vlr+'/event/3247/tesfed-turkish-cup-2026'&&m.bestOf===5;
+  assert((x.t===m.t||moved)&&x.name===m.event&&x.series===m.series&&x.secondary===m.secondary&&x.bestOf===m.bestOf&&
     x.sides[0].id===m.homeId&&x.sides[1].id===m.awayId&&x.sides[0].name===m.home&&x.sides[1].name===m.away,'fixture_changed');
   assert(/class="match-header-vs-note">\s*final\s*<\/div>/i.test(x.block),'not_final');
   const scores=[...x.block.matchAll(/class="match-header-vs-score-(winner|loser)">\s*(\d)\s*<\/span>/g)];
@@ -178,6 +184,6 @@ async function champion(m,read){
   const row=first?.[1]?.split('<div class="row')[0];
   const ids=[...(row??'').matchAll(/href="\/team\/(\d+)\//g)];
   assert(first?.length===2&&ids.length===1&&ids[0][1]===x.sides[i].id,'unconfirmed_champion');
-  return {value:Number(i===0),detail:{winner:x.sides[i].name,homeScore:Number(scores[0][2]),awayScore:Number(scores[1][2]),event:x.name}};
+  return {value:Number(i===0),detail:{winner:x.sides[i].name,homeScore:Number(scores[0][2]),awayScore:Number(scores[1][2]),event:x.name,...(moved?{scheduled:m.t,actualStart:x.t}:{})}};
 }
 export const eventReaders={hockeyGoal:scoreHockeyGoal,scorer:goals,election:elected,championship:champion};

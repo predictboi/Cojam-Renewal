@@ -5,7 +5,10 @@ import {votes,recessProof} from './commons.mjs';
 
 export const archivedId='world-2026-12-23';
 export const commonsId='world-2026-12-22';
+import sealed from './sealed-december.json' with {type:'json'};
+import {actionsFeed} from './presidential.mjs';
 const commitments=new Map([
+  ...Object.entries(sealed).map(([id,p])=>[id,p.ballots]),
   [archivedId,'098a66d98278718d90dec61005389ee3171b2c9844f7c517b381a0f5f6bb8f83'],
   [commonsId,'c8257eea91088408afaad79741bdbf711ffb220d02274d7192228813eca68db8']
 ]);
@@ -51,6 +54,7 @@ function commonsGap(s){
 export function mayResume(s){
   if(s?.status!=='held'||s.recovery||s.marketChecks?.length!==5||
      s.events?.at(-1)?.status!=='held'||!pinnedRound(s))return false;
+  if(reviewedTimeout(s.id))return untouched(s);
   if(s.id===commonsId)return commonsGap(s);
   return s.failure==='sandbox_failed'&&!s.rewards&&!s.order?.length&&!s.outcomes?.some(Boolean)&&
     s.marketChecks.every((c,i)=>c.status===(i===4?'verified':'pending'))&&verifiedBtc(s);
@@ -58,5 +62,57 @@ export function mayResume(s){
 
 export function replaying(s){
   return s?.recovery?.method==='archived-ballots' && pinnedRound(s) &&
-    (s.id!==commonsId||recessProof(target,s.final?.[2]));
+    (s.id!==commonsId||recessProof(target,s.final?.[2]))&&
+    (!reviewedTimeout(s.id)||(validPrefix(s)&&sealed[s.id].targets.every(i=>matchesRecovery(s,i,s.final?.[i]))));
+}
+
+// Pre-release public ballot and receipt fingerprints. Reopening is restricted
+// to these exact missed observations, never conflicts, model holds or paid slots.
+export const reviewedTimeout=id=>Object.hasOwn(sealed,id);
+export function validPrefix(s){
+  const pin=sealed[s.id],events=s.events.filter(e=>e.status==='market_confirmed');
+  const receipts=s.rewards?.settlements;
+  if(!pin||s.order?.length<pin.order.length||!Array.isArray(receipts)||!pinnedRound(s))return false;
+  const prior=pin.order.map((i,n)=>{
+    const r=receipts[n],outcome=s.outcomes?.[i],c=s.marketChecks?.[i];
+    if(!r||c?.status!=='confirmed'||c.outcome!==outcome||s.order[n]!==i||
+      events[n]?.slot!==i||events[n]?.outcome!==outcome||!s.final[i]?.sources?.length)return null;
+    return [i,outcome,r.slots,r.hits,r.points,r.correctionSeconds,r.tx];
+  });
+  return fingerprint(prior)===pin.receipts;
+}
+function untouched(s){
+  const {targets,order}=sealed[s.id];
+  return s.failure==='market_held'&&s.events.at(-1).code==='market_held'&&!s.oracle&&
+    s.order?.length===order.length&&s.rewards?.settlements?.length===order.length&&validPrefix(s)&&
+    targets.every(i=>{
+      const c=s.marketChecks[i];
+      return c.status==='held'&&c.error==='source_timeout'&&c.calls===0&&!c.oracle&&
+        !c.outcome&&s.final[i]===null&&s.outcomes[i]===null;
+    });
+}
+export function matchesRecovery(s,i,f){
+  const m=s.round.markets[i],target=Date.parse(s.id.slice(6))+86400000;
+  if(!sealed[s.id]?.targets.includes(i)||!(Date.parse(f?.at)>=m.at)||m.level!==String(m.threshold)||
+    !f?.sources?.length||f.sources[0].url!==m.sourceUrl||!f.sources.every(x=>/^[a-f0-9]{64}$/.test(x.sha256)))return false;
+  if(s.id==='world-2026-12-20')return m.symbol==='commons'&&m.threshold===1&&m.t===target&&
+    m.at===target+29*3600000&&recessProof(target,f);
+  if(i===4)return m.route==='championship'&&m.gameId==='802310'&&m.t===target+11*3600000&&
+    m.homeId==='1184'&&m.awayId==='6392'&&m.threshold===0&&m.bestOf===5&&
+    f.sources[1]?.url===m.secondary&&f.detail?.winner===(f.value===1?m.home:m.away)&&
+    (f.value===1?f.detail.homeScore:f.detail.awayScore)===3&&[0,1].includes(f.value)&&
+    Date.parse(s.round.closesAt)<(f.detail.actualStart??m.t);
+  return m.symbol==='whitehouse'&&m.t===target&&m.at===target+26*3600000&&m.threshold===0&&!m.until&&
+    m.sourceUrl===actionsFeed&&Array.isArray(f.detail?.links)&&f.value===f.detail.links.length&&
+    (f.value>0||Date.parse(f.detail.through)>=target+86400000&&f.sources.length===4||
+      Date.parse(f.detail.bracketedBy)>=target+86400000);
+}
+export async function recoverEvidence(s,read,now){
+  const results=await Promise.all(sealed[s.id].targets.map(async i=>{
+    const m=s.round.markets[i],recess=m.symbol==='commons';
+    const f=await read(m,recess);
+    if(!matchesRecovery(s,i,f)||Date.parse(f.at)>now())throw Error('unverified_archive');
+    return [i,f];
+  }));
+  return results;
 }

@@ -11,7 +11,7 @@ import { chainTry, predictParams } from "./common.ts";
 import { normaliseEmail, splitEmail, type EmailRule } from "../../../shared/src/email.ts";
 import { currentDayId, dayEnd, dayOpensAt, weekOf } from "../../../shared/src/time.ts";
 import type { ConfigResponse, EmailCheckResponse, HealthResponse } from "../../../shared/src/api.ts";
-import { kaiaToWei, type Config } from "../config/index.ts";
+import { kaiaToWei, PUBLIC_RPC, type Config } from "../config/index.ts";
 
 interface DomainRow {
   domain: string;
@@ -46,11 +46,6 @@ export async function checkEmail(
   return { ok: true, normalised: n.address, domain: n.domain };
 }
 
-const PUBLIC_RPC: Record<string, string> = {
-  kaia: "https://public-en.node.kaia.io",
-  kairos: "https://public-en-kairos.node.kaia.io",
-  local: "http://localhost:8545",
-};
 const EXPLORER: Record<string, string> = { kaia: "https://kaiascan.io", kairos: "https://kairos.kaiascan.io", local: "https://kairos.kaiascan.io" };
 export const publicRpcUrl = (network: string, override?: string): string => override ?? PUBLIC_RPC[network] ?? PUBLIC_RPC.kairos;
 export const explorerUrlOf = (network: string): string => EXPLORER[network] ?? EXPLORER.kairos;

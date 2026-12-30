@@ -1,4 +1,6 @@
 // cojam-app-api entry point: npm run start:api
+import { verifyProductionRpc } from "../chain/preflight.ts";
+import { verifyDeploymentDatabase } from "../db/deployment.ts";
 import { readFileSync } from "node:fs";
 import { loadConfig, kaiaToWei } from "../config/index.ts";
 import { createDb, createPool } from "../db/index.ts";
@@ -20,7 +22,9 @@ const version = (() => {
   }
 })();
 
+await verifyProductionRpc(config);
 const pool = createPool(config.databaseUrl, 2);
+await verifyDeploymentDatabase(pool, config);
 await migrate(pool, (m) => console.log(m));
 await pool.end();
 

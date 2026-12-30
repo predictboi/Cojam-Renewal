@@ -2,6 +2,8 @@
 // nonce, which a Postgres advisory lock enforces (a second instance exits). It runs the indexer, the
 // registration, freeze and admin request loops in process, and every scheduled job on pg-boss.
 
+import { verifyProductionRpc } from "../chain/preflight.ts";
+import { verifyDeploymentDatabase } from "../db/deployment.ts";
 import pg from 'pg';
 import { Kysely, PostgresDialect } from 'kysely';
 import { PgBoss } from 'pg-boss';
@@ -54,12 +56,21 @@ export function workerSettings(env: NodeJS.ProcessEnv, base: Partial<WorkerSetti
 
 async function main() {
   const cfg = loadConfig(process.env, 'worker');
+  await verifyProductionRpc(cfg);
   const log = createLogger(cfg.env.LOG_LEVEL, { service: 'cojam-app-worker', network: cfg.network });
   const pool: pg.Pool = createPool(cfg.databaseUrl, 10);
   pool.on('error', (e) => log.error('postgres pool error', { error: e.message }));
 
+  await verifyDeploymentDatabase(pool, cfg);
+
   // One worker only: hold an advisory lock on a dedicated connection for the life of the process.
   const lockClient = await pool.connect();
+  // Losing the session releases the advisory lock. Stop immediately so a
+  // replacement, never the old process, can recover outstanding transactions.
+  lockClient.once('error', () => {
+    log.error('worker lost its database lock session');
+    process.exit(1);
+  });
   const got = await lockClient.query<{ ok: boolean }>('SELECT pg_try_advisory_lock($1) AS ok', [WORKER_LOCK_ID]);
   if (!got.rows[0].ok) {
     log.error('another worker holds the lock; exiting (the worker must run as exactly one instance)');
@@ -142,7 +153,7 @@ async function main() {
     ctx.now = () => chainTs;
   }
 
-  const indexer = new Indexer(db, client, { predict, staking: staking ?? null, ct, deployBlock: cfg.deployBlocks.predict, range: intEnv('INDEXER_RANGE', 2_000), minRange: 10, confirmations: intEnv('INDEXER_CONFIRMATIONS', 0) }, log.child({ part: 'indexer' }));
+  const indexer = new Indexer(db, client, { predict, staking: staking ?? null, ct, deployBlock: staking && cfg.deployBlocks.staking ? Math.min(cfg.deployBlocks.predict, cfg.deployBlocks.staking) : cfg.deployBlocks.predict, range: intEnv('INDEXER_RANGE', 2_000), minRange: 10, confirmations: intEnv('INDEXER_CONFIRMATIONS', 0) }, log.child({ part: 'indexer' }));
   indexer.onOwnerActivity = async (items) => {
     for (const it of items) await alerts.raise(`owner:${it.txHash}:${it.event}`, 'warn', `Owner activity: ${it.event}`, `tx ${it.txHash}`, it.args);
   };

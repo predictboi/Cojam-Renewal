@@ -99,17 +99,17 @@ describe("CojamPredict: longer questions mixed in", function () {
     await expect(predict.connect(bob).predict(base, 2)).to.not.emit(predict, "PointsCredited");
     await play(predict, bob, sunday, [0, 2, 2, 2, 2]);
     expect((await predict.dayOf(alice.address, sunday)).completed).to.equal(true);
-    expect((await predict.weekPoints(week, alice.address)).points).to.equal(100n);
+    expect((await predict.weekPoints(week, alice.address)).points).to.equal(75n);
 
     // the three short ones: outcomes A, A, A; alice hits slots 0 and 1
     for (let i = 0n; i < 3n; i++) await resolveAt(ctx, base + i, 1);
     let [pts, landsAt] = await predict.pendingHits(alice.address, sunday);
-    expect(pts).to.equal(100n);
+    expect(pts).to.equal(80n);
     expect(landsAt).to.equal((await predict.markets(base + 2n)).settlesAt);
     await goTo(landsAt);
     expect(await predict.weekOf(await predict.currentDay())).to.equal(week + 1n); // settled in the next week
-    await expect(predict.settle(alice.address, sunday)).to.emit(predict, "Settled").withArgs(alice.address, sunday, 7, 2, 100)
-      .and.to.emit(predict, "PointsCredited").withArgs(alice.address, week, sunday, 2, 100);
+    await expect(predict.settle(alice.address, sunday)).to.emit(predict, "Settled").withArgs(alice.address, sunday, 7, 2, 80)
+      .and.to.emit(predict, "PointsCredited").withArgs(alice.address, week, sunday, 2, 80);
     await expect(predict.settle(bob.address, sunday)).to.emit(predict, "Settled").withArgs(bob.address, sunday, 7, 0, 0);
     // the long ones are still open: not ready, not "already settled"
     await expect(predict.settle(alice.address, sunday)).to.be.revertedWithCustomError(predict, "NotReadyToSettle");
@@ -120,8 +120,8 @@ describe("CojamPredict: longer questions mixed in", function () {
     await resolveAt(ctx, base + 3n, 1);
     await passSettle(ctx, sunday);
     expect(BigInt(await time.latest())).to.be.lessThan(weekEnd(week) + DEFAULTS.airdropDelay);
-    await expect(predict.settle(alice.address, sunday)).to.emit(predict, "PointsCredited").withArgs(alice.address, week, sunday, 2, 50);
-    expect((await predict.weekPoints(week, alice.address)).points).to.equal(250n);
+    await expect(predict.settle(alice.address, sunday)).to.emit(predict, "PointsCredited").withArgs(alice.address, week, sunday, 2, 40);
+    expect((await predict.weekPoints(week, alice.address)).points).to.equal(195n);
 
     // the airdrop of the week does not wait for slot 4 (30 days after the close)
     await goTo(weekEnd(week) + DEFAULTS.airdropDelay);
@@ -136,14 +136,14 @@ describe("CojamPredict: longer questions mixed in", function () {
     expect(cw).to.be.greaterThan(week + 3n);
     expect(await predict.airdropDone(cw)).to.equal(false);
     [pts] = await predict.pendingHits(alice.address, sunday);
-    expect(pts).to.equal(50n);
+    expect(pts).to.equal(40n);
     const users = [alice.address, bob.address];
     await expect(predict.settleMany(users, sunday))
-      .to.emit(predict, "PointsCredited").withArgs(alice.address, cw, sunday, 2, 50)
-      .and.to.emit(predict, "PointsCredited").withArgs(bob.address, cw, sunday, 2, 50)
-      .and.to.emit(predict, "Settled").withArgs(alice.address, sunday, 16, 1, 50);
-    expect((await predict.weekPoints(week, alice.address)).points).to.equal(250n); // the paid week is untouched
-    expect((await predict.weekPoints(cw, alice.address)).points).to.equal(50n);
+      .to.emit(predict, "PointsCredited").withArgs(alice.address, cw, sunday, 2, 40)
+      .and.to.emit(predict, "PointsCredited").withArgs(bob.address, cw, sunday, 2, 40)
+      .and.to.emit(predict, "Settled").withArgs(alice.address, sunday, 16, 1, 40);
+    expect((await predict.weekPoints(week, alice.address)).points).to.equal(195n); // the paid week is untouched
+    expect((await predict.weekPoints(cw, alice.address)).points).to.equal(40n);
     expect((await predict.weekPoints(cw, alice.address)).lastCompletionAt).to.equal(0n);
     const da = await predict.dayOf(alice.address, sunday);
     expect([da.settledMask, da.hits]).to.deep.equal([31n, 4n]);
@@ -167,8 +167,8 @@ describe("CojamPredict: longer questions mixed in", function () {
     await predict.settleMany([alice.address, bob.address], sunday);
     await predict.connect(master).setCorrectedOutcome(id, 2);
     const cw = await predict.weekOf(await predict.currentDay());
-    await expect(op.compensate(id, [bob.address])).to.emit(predict, "PointsCredited").withArgs(bob.address, cw, sunday, 3, 50);
-    expect((await predict.weekPoints(week, bob.address)).points).to.equal(100n); // only the completion
+    await expect(op.compensate(id, [bob.address])).to.emit(predict, "PointsCredited").withArgs(bob.address, cw, sunday, 3, 40);
+    expect((await predict.weekPoints(week, bob.address)).points).to.equal(75n); // only the completion
   });
 
   it("a long market whose outcome becomes known early is voided at once by the operator and settles with no hit", async function () {
@@ -190,7 +190,7 @@ describe("CojamPredict: longer questions mixed in", function () {
     expect(BigInt(await time.latest())).to.be.lessThan(m3.resolvesAt);
     await op.voidMarket(id - 1n, R);
     await expect(predict.settle(alice.address, sunday)).to.emit(predict, "Settled").withArgs(alice.address, sunday, 8, 0, 0);
-    expect((await predict.weekPoints(week, alice.address)).points).to.equal(100n);
+    expect((await predict.weekPoints(week, alice.address)).points).to.equal(75n);
   });
 
   it("nothing changes for a day of five short markets: same bounds, deadlines near the old ones, hits in the day's week", async function () {
@@ -215,9 +215,9 @@ describe("CojamPredict: longer questions mixed in", function () {
     await at(m4.resolvesAt + RESOLVE_DEADLINE);
     await predict.connect(stranger).voidExpired(d * 5n + 4n);
     await passSettle(ctx, d);
-    await expect(predict.settle(alice.address, d)).to.emit(predict, "Settled").withArgs(alice.address, d, 31, 2, 100)
-      .and.to.emit(predict, "PointsCredited").withArgs(alice.address, week, d, 2, 100);
-    expect((await predict.weekPoints(week, alice.address)).points).to.equal(200n);
+    await expect(predict.settle(alice.address, d)).to.emit(predict, "Settled").withArgs(alice.address, d, 31, 2, 80)
+      .and.to.emit(predict, "PointsCredited").withArgs(alice.address, week, d, 2, 80);
+    expect((await predict.weekPoints(week, alice.address)).points).to.equal(155n);
     await expect(predict.settle(alice.address, d)).to.be.revertedWithCustomError(predict, "AlreadySettled");
   });
 });

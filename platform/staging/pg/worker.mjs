@@ -4,6 +4,7 @@ import {supervise,markReady} from './supervise.mjs';
 import {launchWorld,snapshot} from '../world.mjs';
 import {view} from '../automation.mjs';
 import {schedule} from '../extra-engine.mjs';
+import {auditRewards} from '../reward-audit.mjs';
 import {reconcile} from '../ledger.mjs';
 import {createFlash} from '../flash.mjs';
 import {createPush} from '../push.mjs';
@@ -43,13 +44,26 @@ async function run(){
     tick();setInterval(tick,300);
     return;
   }
+  const audit=()=>{
+    if(jobs.stopping)return;
+    try{
+      const rows=auditRewards(db,world,lookup);
+      const flagged=rows.some(r=>r.missing||r.wrong||r.duplicates||r.unexpected);
+      console[flagged?'error':'log']('COJAM_REWARD_CHECK',flagged?'review':'ok',JSON.stringify(rows));
+    }catch{console.error('COJAM_REWARD_CHECK unavailable')}
+  };
+  audit();
+  setInterval(audit,15*60000);
   const flash=createFlash(db);
   const push=createPush(db,active);
   if(!process.env.FLASH_HL_INFO_URL)flash.watchCharts();
   const sweep=()=>!jobs.stopping&&jobs.track(flash.sweep().catch(()=>console.error('COJAM_FLASH settlement retry')));
   sweep();setInterval(sweep,500);
   setInterval(()=>!jobs.stopping&&current(db).values.push&&jobs.track(push.tick().catch(()=>console.error('COJAM_PUSH retry'))),20000);
-  launchWorld(s=>reconcile(db,()=>snapshot(s),Date.now(),s.id),world,jobs);
+  launchWorld(s=>{
+    reconcile(db,()=>snapshot(s),Date.now(),s.id);
+    if(s.order?.length===5)audit();
+  },world,jobs);
   schedule(db,active,lookup,jobs);
   launchCheck(pg.checks);
 }

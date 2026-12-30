@@ -1,4 +1,5 @@
 // Helpers shared by the route modules.
+import { reducedRewards } from "../../../shared/src/rewardPolicy.ts";
 import type { Address } from "viem";
 import type { Db } from "../db/index.ts";
 import { getState, STATE_KEYS } from "../db/index.ts";
@@ -74,8 +75,8 @@ export async function predictParams(db: Db, chain: ChainReader, nowMs: number): 
 }
 
 export const DEFAULT_PARAMS: PredictParams = {
-  completionPoints: 100,
-  hitPoints: 50,
+  completionPoints: reducedRewards.completionPoints,
+  hitPoints: reducedRewards.hitPoints,
   referralBps: 1000,
   welcomePoints: 100,
   settleDelay: 3600,

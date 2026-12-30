@@ -135,7 +135,7 @@ test.skipIf(await postgresAvailable() !== null)('30 wallet registrations, 150 vo
       }
     }
     await sync();
-    expect((await call(29, 'today')).completion).toMatchObject({ points: 100, welcomePoints: 0 });
+    expect((await call(29, 'today')).completion).toMatchObject({ points: 75, welcomePoints: 0 });
     expect((await call(29, 'invite/redeem', { code })).status).toBe('linked');
     expect((await processRegistrations(ctx)).linked).toEqual([users[29].wallet]);
     await sync();
@@ -143,14 +143,14 @@ test.skipIf(await postgresAvailable() !== null)('30 wallet registrations, 150 vo
     const refs = await db.selectFrom('referrals').selectAll().execute();
     expect(refs).toHaveLength(29);
     expect(refs.every(r => r.bound_tx && r.welcome_tx && r.first_day_at && r.welcome_points === 100)).toBe(true);
-    expect((await call(0, 'invite')).stats).toMatchObject({ friendsJoined: 29, friendsFirstDayDone: 29, bonusLifetime: 280 });
+    expect((await call(0, 'invite')).stats).toMatchObject({ friendsJoined: 29, friendsFirstDayDone: 29, bonusLifetime: 196 });
     expect((await db.selectFrom('predictions').select('market_id').execute())).toHaveLength(150);
 
     for (let i = 0; i < 30; i++) {
       const today = await call(i, 'today');
       expect(today.answered).toBe(5);
       expect(today.markets.map((m: any) => m.myChoice)).toEqual(answers(i));
-      expect(today.completion).toMatchObject({ points: 100, welcomePoints: i === 0 ? 0 : 100 });
+      expect(today.completion).toMatchObject({ points: 75, welcomePoints: i === 0 ? 0 : 100 });
       for (const market of today.markets)
         expect(market.split).toEqual({ players: 30, rightShare: 50, topRightShare: null });
       const claim = (kind: string) => call(i, 'missions/claim', { key: [kind, day, 1].join(':') });
@@ -179,9 +179,9 @@ test.skipIf(await postgresAvailable() !== null)('30 wallet registrations, 150 vo
 
     for (let i = 0; i < 30; i++) {
       const correct = expectedHits(i);
-      const score = 100 + correct * 50;
+      const score = 75 + correct * 40;
       const result = (await call(i, 'results')).days.find((r: any) => r.dayId === day);
-      expect(result).toMatchObject({ hits: correct, hitPointsCredited: correct * 50, hitPointsPending: 0, completionPoints: 100 });
+      expect(result).toMatchObject({ hits: correct, hitPointsCredited: correct * 40, hitPointsPending: 0, completionPoints: 75 });
       expect((await call(i, 'ranking/week/' + weekOf(day))).me.points).toBe(score);
       const m = await call(i, 'missions/claim', { key: 'perfect:' + day + ':1' });
       if (correct === 5)
@@ -189,14 +189,14 @@ test.skipIf(await postgresAvailable() !== null)('30 wallet registrations, 150 vo
       else
         expect(m.error.code).toBe('BAD_REQUEST');
       const wallet = await call(i, 'wallet');
-      expect(wallet.points).toBe(score + (i === 0 ? 645 : 100));
+      expect(wallet.points).toBe(score + (i === 0 ? 488 : 100));
       total += wallet.points;
       ranked += score;
       hits += correct;
       mission += (await call(i, 'missions')).balance;
     }
-    expect({ hits, ranked, total, mission }).toEqual({ hits: 75, ranked: 6750, total: 10295, mission: 700 });
-    expect((await call(0, 'invite')).stats).toMatchObject({ bonusLifetime: 645, bonusThisWeek: 645 });
+    expect({ hits, ranked, total, mission }).toEqual({ hits: 75, ranked: 5250, total: 8638, mission: 700 });
+    expect((await call(0, 'invite')).stats).toMatchObject({ bonusLifetime: 488, bonusThisWeek: 488 });
 
     const totals = async () => {
       const ledger = await db.selectFrom('points_ledger').select(['kind', 'amount', 'ranked']).execute();
@@ -205,7 +205,7 @@ test.skipIf(await postgresAvailable() !== null)('30 wallet registrations, 150 vo
       return { completion: sum('completion'), hits: sum('hits'), welcome: sum('welcome'), referral: sum('referral') };
     };
     const points = await totals();
-    expect(points).toEqual({ completion: 3000, hits: 3750, welcome: 2900, referral: 645 });
+    expect(points).toEqual({ completion: 2250, hits: 3000, welcome: 2900, referral: 488 });
     await indexer.rebuild();
     await sync();
     expect(await totals()).toEqual(points);

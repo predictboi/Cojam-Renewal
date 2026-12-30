@@ -1,0 +1,80 @@
+{
+  "world-2026-12-20": {
+    "ballots": "cffd2222be9384bec30fb2e676f7b526adbe3d579275f868f654d6bd9a0a36df",
+    "receipts": "69ee9c60aaccd3c401dea4f2046dbf74c8f3dcc701427f997de448e02ae3db78",
+    "order": [
+      3,
+      0,
+      1,
+      4
+    ],
+    "targets": [
+      2
+    ]
+  },
+  "world-2026-12-24": {
+    "ballots": "a915062beafe4dccb6da9b037f1957d8bd31b9d6e7367a474fc142a2e8d0ee69",
+    "receipts": "6aa1e9811be7561a5e99f769644cddd5cf6dfa8bc21f4f89c808a8c4f4d2c9f3",
+    "order": [
+      4,
+      0,
+      3,
+      1
+    ],
+    "targets": [
+      2
+    ]
+  },
+  "world-2026-12-25": {
+    "ballots": "e417f2d44c5e5608eb718fc26a68be45acebe6acc0e2e5b75c06f7e9eaa6533b",
+    "receipts": "f49a6b008e1e5a8186fc253a1acf0d2ca5641c9b8d4c81e9f5a5c5a8ab037db5",
+    "order": [
+      4,
+      3,
+      0,
+      1
+    ],
+    "targets": [
+      2
+    ]
+  },
+  "world-2026-12-26": {
+    "ballots": "48d62271f47386b164957871ff9beb7bce865f8c93e529493589a94d37063c47",
+    "receipts": "03d7a1630a664bdd12d3ce47c6b202f5a54597eabe95637de10eec559257aac7",
+    "order": [
+      3,
+      0,
+      1
+    ],
+    "targets": [
+      2,
+      4
+    ]
+  },
+  "world-2026-12-27": {
+    "ballots": "8aac1ad6e8bb60aa420096a108fa3fe41736e115d9e62f7083d6bf266a8da953",
+    "receipts": "a696665dbc508e425fb9be99114292b044d7a31d216998e2d62136aa5b3b9c2a",
+    "order": [
+      4,
+      0,
+      3,
+      1
+    ],
+    "targets": [
+      2
+    ]
+  },
+  "world-2026-12-28": {
+    "ballots": "4c07f1c54e24c32fed6c150000cf92cee90bf3f022bbaa753d6273f0b8e22c15",
+    "receipts": "72925ffe743bb0775516d70d258d04142b60b4518014b1f248ccde32821ce424",
+    "order": [
+      0,
+      3,
+      4,
+      1
+    ],
+    "targets": [
+      2
+    ]
+  }
+}

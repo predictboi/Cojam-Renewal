@@ -58,11 +58,11 @@ Views: `name`, `symbol`, `decimals`, `allowance`, `params()`, `pendingParams()`,
 
 | Index | Field | Default | Bounds |
 | --- | --- | --- | --- |
-| 0 | `completionPoints` | 100 | 0 to 1,000 |
-| 1 | `hitPoints` | 50 | 0 to 1,000 |
+| 0 | `completionPoints` | 75 | 0 to 1,000 |
+| 1 | `hitPoints` | 40 | 0 to 1,000 |
 | 2 | `referralBps` | 1,000 | 0 to 2,000 |
 | 3 | `welcomePoints` | 100 | 0 to 1,000 |
-| 4 | `settleDelay` | 6 h | 0 to 48 h |
+| 4 | `settleDelay` | 1 h | 0 to 48 h |
 | 5 | `pointsPerCT` | 1,000 | 100 to 100,000 |
 | 6 | `minConvertPoints` | 1,000 | `pointsPerCT` to 1,000,000 |
 | 7 | `maxConvertCtPerUserPerDay` | 50 CT | 1 to 10,000 CT |
@@ -146,3 +146,18 @@ The first credit of a player in a week writes two new slots (balance on the firs
 8. **Late credits after the airdrop** (low): compensation and hits settled after a week's airdrop count in the current week; the airdrop is not redone. A player whose short hits are not settled before the airdrop could choose to let them land in a later week, so the worker settles every ready market of the week (`settleMany`) before it sends the airdrop.
 9. **Code size margin** (low): 303 bytes below the limit (24,273 of 24,576 after the longer questions change); further features must move into the library.
 10. **Not done here**: Slither, an external audit, fork tests against mainnet CT, Kairos gas measurements.
+
+## Platform launch rehearsal and interrupted deployments
+
+Run the rehearsal in the `contracts` directory with Node 24 and the lockfile dependencies. It uses a local fork of Kaia, an ephemeral operator if none is supplied, and simulated gas. The script ignores keys in `.env` in dry mode. No remote transactions or deployment manifests are produced.
+
+```bash
+FORK_DRY_RUN=1 npx hardhat run --network hardhat scripts/platform/deploy-mainnet.js
+node --test scenarios/reward-replay.test.cjs
+```
+
+The fork checks all three deployments, the production staking terms and the linked prediction library. The simulated player receives 75 points for five answers. Four correct answers take the balance to 235. The fifth answer settles a day later and raises it to 275. Duplicate settlement must fail. The separate staging replay checks both sides of the December 23 policy change against the transaction hashes published by the preceding build.
+
+A live launch runs the same rehearsal before any send. The first unused deployer nonce is pinned to 4 after the token and three migration deployments listed in `deployments/kaia.json`. Each step verifies both the latest and pending nonce and checks for code at its destination. Run only on a host with durable storage. The exclusive journal at `deployments/platform.kaia.json.progress` records each planned address, transaction hash and mined receipt as they become available. Keep this file and back it up separately.
+
+If any step stops, preserve the journal and both address manifests. Reconcile every recorded address and nonce with the on-chain transaction, receipt, runtime code and roles, including any intent with a missing response. The script blocks a second launch even after a crash or a failed postcheck. Recovery requires a reviewed plan for only the missing steps. Never rerun the full launch to recover a partial deployment.

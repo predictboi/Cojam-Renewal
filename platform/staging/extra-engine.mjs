@@ -187,14 +187,18 @@ async function settleQuestion(db,q,now,read){
 export async function settle(db,now,read=observe){
   const pending=db.prepare('SELECT * FROM questions WHERE answer IS NULL AND due<=? AND retry<=?').all(now,now);
   let failure;
-  for(const q of pending){
+  // Fetch independent observations concurrently, with synchronous transactions.
+  const run=async()=>{while(pending.length){
+    const q=pending.shift();
     try{await settleQuestion(db,q,now,read)}
     catch(e){
       flagSettlement(db,'extra',q.id,e,now);
       console.error('COJAM_EXTRA_LEDGER retry',q.id);
       failure??=e;
     }
-  }
+  }};
+  const results=await Promise.allSettled([run(),run(),run()]);
+  for(const r of results)if(r.status==='rejected')throw r.reason;
   if(failure)throw failure;
 }
 export function status(db){

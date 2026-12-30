@@ -229,8 +229,8 @@ contract CojamPredict is AccessControlDefaultAdminRules, Pausable, ReentrancyGua
         _grantRole(PAUSER_ROLE, owner_);
 
         Params memory p;
-        p.completionPoints = 100;
-        p.hitPoints = 50;
+        p.completionPoints = 75;
+        p.hitPoints = 40;
         p.referralBps = 1_000;
         p.welcomePoints = 100;
         p.settleDelay = 1 hours;

@@ -15,7 +15,6 @@ import {
   chainTry,
   imageUrls,
   marketTexts,
-  popcount,
   predictParams,
   publicName,
   requirePlayer,
@@ -254,18 +253,29 @@ export function registerPlayRoutes(app: FastifyInstance, kit: RouteKit): void {
       };
     });
 
-    // Summary: this week (ranked points), all time, and points still pending (resolved, not settled; last 3 days).
+    // Summary for all picked days, independent of the page cursor.
     const week = weekOf(today);
     const wt = await deps.db.selectFrom("week_totals").select("points").where("week_id", "=", week).where("wallet", "=", wallet).executeTakeFirst();
     const weekDays = await deps.db
       .selectFrom("user_days")
-      .select(["answered", "hits", "settled_mask"])
+      .select(["answered"])
       .where("wallet", "=", wallet)
       .where("day_id", ">=", weekFirstDay(week))
       .where("day_id", "<=", today)
       .execute();
-    const allDays = await deps.db.selectFrom("user_days").select(["hits", "settled_mask"]).where("wallet", "=", wallet).execute();
-    const all = { hits: allDays.reduce((a, d) => a + d.hits, 0), settled: allDays.reduce((a, d) => a + popcount(d.settled_mask), 0) };
+    // A settled bit can also represent a void. Only actual A/B choices settled
+    // against an A/B outcome count towards accuracy. Keep participation separate.
+    const { rows: [accuracy] } = await sql<{ hits: number; settled: number; week_hits: number; week_settled: number }>`
+      SELECT count(*) FILTER (WHERE p.choice=m.outcome)::int AS hits,
+             count(*)::int AS settled,
+             count(*) FILTER (WHERE p.day_id >= ${weekFirstDay(week)} AND p.choice=m.outcome)::int AS week_hits,
+             count(*) FILTER (WHERE p.day_id >= ${weekFirstDay(week)})::int AS week_settled
+      FROM predictions p
+      JOIN markets m ON m.market_id=p.market_id AND m.day_id=p.day_id
+      JOIN user_days u ON u.wallet=p.wallet AND u.day_id=p.day_id
+      WHERE p.wallet=${wallet} AND p.day_id <= ${today} AND p.choice IN (1,2)
+        AND m.outcome IN (1,2) AND m.status IN ('resolved','corrected')
+        AND ((u.settled_mask >> m.slot::int) & 1)=1`.execute(deps.db);
     const allPts = await deps.db
       .selectFrom("points_ledger")
       .select(sql<number>`coalesce(sum(amount),0)::bigint`.as("s"))
@@ -292,14 +302,14 @@ export function registerPlayRoutes(app: FastifyInstance, kit: RouteKit): void {
       const r = rowOf(m, rc.get(m.market_id) ?? null, mask, params.hitPoints, nowS);
       if (r.hitState === "pending") pendingPoints += r.hitPoints;
     }
-    const settledAll = Number(all?.settled ?? 0);
-    const hitsAll = Number(all?.hits ?? 0);
+    const { hits: hitsAll, settled: settledAll } = accuracy;
     return {
       summary: {
         week: {
           weekId: week,
           points: wt?.points ?? 0,
-          hits: weekDays.reduce((a, d) => a + d.hits, 0),
+          hits: accuracy.week_hits,
+          settled: accuracy.week_settled,
           answered: weekDays.reduce((a, d) => a + d.answered, 0),
           daysPlayed: weekDays.filter((d) => d.answered > 0).length,
         },

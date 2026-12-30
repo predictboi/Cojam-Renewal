@@ -1,8 +1,9 @@
 require("@nomicfoundation/hardhat-toolbox");
-require("dotenv").config();
+const dry = process.env.FORK_DRY_RUN === "1";
+if (!dry) require("dotenv").config();
 
 const { PRIVATE_KEY, KAIROS_RPC_URL, KAIA_RPC_URL } = process.env;
-const accounts = PRIVATE_KEY ? [PRIVATE_KEY] : [];
+const accounts = !dry && PRIVATE_KEY ? [PRIVATE_KEY] : [];
 
 /** @type import('hardhat/config').HardhatUserConfig */
 module.exports = {
@@ -32,7 +33,7 @@ module.exports = {
     kaia: {
       url: KAIA_RPC_URL || "https://public-en.node.kaia.io",
       chainId: 8217,
-      accounts: process.env.DEPLOYER_PRIVATE_KEY ? [process.env.DEPLOYER_PRIVATE_KEY] : [],
+      accounts: !dry && process.env.DEPLOYER_PRIVATE_KEY ? [process.env.DEPLOYER_PRIVATE_KEY] : [],
     },
   },
   // Source verification through Sourcify, which supports Kaia (8217) and Kairos (1001); Kaiascan reads it.

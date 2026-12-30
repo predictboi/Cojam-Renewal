@@ -1,0 +1,27 @@
+{
+  "capturedAt": "2026-12-30T11:28:32.000Z",
+  "sources": [
+    {
+      "url": "https://commonsvotes-api.parliament.uk/data/divisions.json/search?startDate=2026-12-21&endDate=2026-12-21&take=100",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "url": "https://commonsvotes-api.parliament.uk/data/divisions.json/search?take=5",
+      "sha256": "4fabc135c86351b5b0da99b98fb1e045c72ead2e1309faf753acf5f463584b6c"
+    },
+    {
+      "url": "https://hansard.parliament.uk/commons/2026-12-21",
+      "sha256": "dd79c3938d0e38b467a2a0a43fc3ed478b293a55d62620d1d6485975ed813f99"
+    },
+    {
+      "url": "https://whatson.parliament.uk/commons/2026-12-21",
+      "sha256": "369deebac13cd828e5a37603dc4c7eff56d0f9d82c2d208d22ebb95e43233c83"
+    }
+  ],
+  "records": {
+    "transcript": "The House did not sit on Monday 21 December 2026 due to Recess - Commons.",
+    "selected": "<a class=\"date-item visible selected sitting-none\" title=\"Monday 21 December 2026\" href=\"/commons/2026-12-21/\">",
+    "status": "house-sitting-indicator-commons not-sitting",
+    "calendar": "The House of Commons is in recess."
+  }
+}

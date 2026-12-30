@@ -5,7 +5,7 @@ import {childEnv} from './child-env.mjs';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {recessProof} from './commons.mjs';
-import {archivedId,commonsId,fingerprint,mayResume} from './archived-round.mjs';
+import {archivedId,commonsId,fingerprint,mayResume,reviewedTimeout,recoverEvidence} from './archived-round.mjs';
 import assert from 'node:assert/strict';
 import {journal} from './daily.mjs';
 import {model} from './claude.mjs';
@@ -77,7 +77,25 @@ export async function advance(record,{now=Date.now,pool=candidates,draft=draftTo
   };
   if(recovering){
     const recovery={method:'archived-ballots',at:iso(now()),previousFailure:s.failure,attempts:s.attempts};
-    if(s.id===commonsId){
+    if(reviewedTimeout(s.id)){
+      // Read and validate every missing observation before changing a sealed row.
+      try{
+        const pairs=await recoverEvidence(s,async(m,recess)=>{
+          try{return await read(m,now(),undefined,{requireRecess:recess,reviewedFinal:s.id==='world-2026-12-26'})}
+          catch(e){
+            if(!recess||read!==observe||['source_conflict','incomplete_divisions'].includes(e.message))throw e;
+            const {corroborateCommons}=await import('./commons-archive.mjs');
+            return corroborateCommons(m,now());
+          }
+        },now);
+        recovery.slots=pairs.map(([i])=>i);
+        for(const [i,f] of pairs){
+          s.final[i]=f;
+          s.marketChecks[i]={status:'pending',calls:0};
+        }
+        delete s.missing;
+      }catch(e){console.warn('COJAM_EVIDENCE pending',s.id,msg(e));return s}
+    }else if(s.id===commonsId){
       // Leave the sealed row untouched until both official records confirm
       // the empty vote feed. Persist the evidence before any oracle call.
       const m=s.round.markets[2];
@@ -187,7 +205,7 @@ export async function advance(record,{now=Date.now,pool=candidates,draft=draftTo
   return s;
 }
 export function launchWorld(onResolved,store=journal('/var/data/world-v1.sqlite'),jobs){
-  let nextCommonsCheck=0;
+  const nextCheck=new Map();
   const tick=async()=>{
     try{
       // Different games can finish days apart. A waiting event must not block today's publication.
@@ -196,20 +214,28 @@ export function launchWorld(onResolved,store=journal('/var/data/world-v1.sqlite'
       if(Date.now()<Date.UTC(2026,11,20))work.push(historical,
         {...historical,id:'replay-2026-12-15',target:historical.target-D,cutoff:historical.cutoff-D});
       for(const item of store.history()){
-        if(item.status==='held'&&item.id!==archivedId&&(item.id!==commonsId||Date.now()<nextCommonsCheck))continue;
+        if(item.status==='held'&&(!(reviewedTimeout(item.id)||[archivedId,commonsId].includes(item.id))||
+          Date.now()<nextCheck.get(item.id)))continue;
         if(item.status==='settled'||work.some(w=>w.id===item.id))continue;
         work.push({id:item.id});
       }
-      for(const info of work){
+      // Bound parallel rounds. The two runners never claim the same ID.
+      // A delayed provider on one day must not stall later days.
+      const run=async()=>{
+       while(work.length){
+        const info=work.shift();
         if(jobs?.stopping)return;
         const old=store.find(info.id);
         if(old&&!mayResume(old)&&(['held','settled'].includes(old.status)||(old.retryAt>Date.now()&&!needsCatchup(old))||old.status==='voted'&&old.cutoff>Date.now()))continue;
         const recent=old?.round||old?.plan?[]:store.history().filter(x=>x.id!==info.id&&x.id.startsWith('world-'))
           .slice(0,7).flatMap(x=>store.find(x.id)?.round?.markets??[]);
-        if(old?.status==='held'&&info.id===commonsId)nextCommonsCheck=Date.now()+300000;
+        if(old?.status==='held')nextCheck.set(info.id,Date.now()+300000);
         const pending=advance(store.claim(info),{recent,onResolved});
         await (jobs?jobs.track(pending):pending);
-      }
+       }
+      };
+      const results=await Promise.allSettled([run(),run()]);
+      for(const r of results)if(r.status==='rejected')throw r.reason;
     }catch(e){console.error('COJAM_WORLD_SCHEDULER',msg(e))}
     finally{if(!jobs?.stopping)setTimeout(tick,10000)}
   };

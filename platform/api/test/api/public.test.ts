@@ -16,7 +16,7 @@ describe("GET /v1/config", () => {
     expect(b.contracts.predict).toMatch(/^0x8bf5/);
     expect(b.feePayer).toMatch(/^0x[0-9a-f]{40}$/);
     expect(b.gasLimits.predict).toBe(170000);
-    expect(b.params.pointsPerCT).toBe(1000);
+    expect(b.params).toMatchObject({ completionPoints: 75, hitPoints: 40, settleDelaySeconds: 3600, pointsPerCT: 1000 });
     expect(b.supportEmail).toBe("help@cojam.app");
     expect(b.time.dayEndsAt - b.time.dayOpensAt).toBe(86400);
   });

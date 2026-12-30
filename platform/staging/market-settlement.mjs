@@ -78,6 +78,10 @@ export async function settleMarkets(s,{seed,save,event,now,read,judge,chain,onRe
       try{s.final[i]=await read(m,now())}
       catch(e){
         c.error=code(e);
+        if(!c.alertedAt&&now()-m.at>=1800000){
+          c.alertedAt=iso(now());
+          console.warn('COJAM_EVIDENCE delayed',s.id,i+1,c.error);
+        }
         if(c.error==='source_conflict')return hold(c,c.error);
         if(now()>=m.at+48*H)return hold(c,'source_timeout');
         c.retryAt=now()+(now()-m.at<H?retrySource:300000);

@@ -37,6 +37,33 @@ describe("config", () => {
     expect(c.addresses.predict).toBe(sharedAddresses.kairos.predict!.toLowerCase());
     expect(c.deployBlocks.predict).toBeGreaterThan(0);
   });
+  test("production chain, blocks, addresses and RPC are validated before contacting a provider", () => {
+    const api = (updates: Record<string, string>) => loadConfig({ ...prodBase, ...updates }, "api");
+    expect(() => api({ NETWORK: "kaia" })).toThrow(/CHAIN_ID/);
+    expect(() => api({ CHAIN_ID: "8217" })).toThrow(/CHAIN_ID/);
+    expect(() => api({ NETWORK: "local" })).toThrow(/CHAIN_ID/);
+    expect(() => api({ PREDICT_DEPLOY_BLOCK: "0" })).toThrow(/DEPLOY_BLOCK/);
+    expect(() => api({ STAKING_DEPLOY_BLOCK: "0" })).toThrow(/DEPLOY_BLOCK/);
+    expect(() => api({ STAKING_ADDRESS: sharedAddresses.kairos.predict! })).toThrow(/distinct/);
+    expect(() => api({ CT_ADDRESS: "0x" + "00".repeat(20) })).toThrow(/nonzero/);
+    expect(() => api({ KAIA_RPC_URL_FALLBACK: "http://unsafe.invalid" })).toThrow(/HTTPS/);
+    expect(() => api({ AI_PROVIDER: "fake" })).toThrow(/Development/);
+    expect(() => api({ WORKER_CLOCK: "chain" })).toThrow(/Development/);
+  });
+  test("mainnet separates Privy apps and pins the CT manifest", () => {
+    const main = {
+      ...prodBase, NETWORK: "kaia", CHAIN_ID: "8217", KAIA_RPC_URL: "https://rpc.invalid",
+      PRIVY_ADMIN_APP_SECRET: "test", APP_FEE_PAYER_ADDRESS: "0x" + "99".repeat(20),
+      PREDICT_ADDRESS: "0x" + "11".repeat(20), STAKING_ADDRESS: "0x" + "22".repeat(20),
+      PREDICT_DEPLOY_BLOCK: "123", STAKING_DEPLOY_BLOCK: "125",
+    };
+    expect(loadConfig(main).addresses.ct).toBe(sharedAddresses.kaia.ct.toLowerCase());
+    expect(() => loadConfig({ ...main, CT_ADDRESS: sharedAddresses.kairos.ct })).toThrow(/manifest/);
+    expect(() => loadConfig({ ...main, PRIVY_ADMIN_APP_ID: main.PRIVY_APP_ID })).toThrow(/distinct Privy/);
+    expect(() => loadConfig({ ...main, PRIVY_ADMIN_APP_SECRET: "" })).toThrow(/PRIVY_ADMIN_APP_SECRET/);
+    expect(() => loadConfig({ ...main, NODE_ENV: "development" })).toThrow(/production/);
+    expect(() => loadConfig({ ...main, SPONSOR_SIMULATE: "0" })).toThrow(/simulation/);
+  });
   test("a malformed private key is refused without echoing it", () => {
     try {
       loadConfig({ DATABASE_URL: "postgres://x", APP_FEE_PAYER_PRIVATE_KEY: "zz-secret-zz" }, "test");

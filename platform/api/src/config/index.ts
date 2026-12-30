@@ -1,7 +1,13 @@
 // Environment parsing for the API and the worker (DEV-PLAN 9.3 plus the few names this package adds).
 // No secret has a default. `.env.example` lists every name. Call loadConfig(process.env, "api" | "worker").
 import { z } from "zod";
-import { addresses as sharedAddresses } from "../../../shared/addresses/index.ts";
+import { addresses as sharedAddresses, CHAIN_IDS } from "../../../shared/addresses/index.ts";
+
+export const PUBLIC_RPC: Record<string, string> = {
+  kaia: "https://public-en.node.kaia.io",
+  kairos: "https://public-en-kairos.node.kaia.io",
+  local: "http://localhost:8545",
+};
 
 const bool = z
   .string()
@@ -101,6 +107,7 @@ const schema = z.object({
 
   // Sponsorship
   APP_FEE_PAYER_PRIVATE_KEY: privateKey,
+  APP_FEE_PAYER_ADDRESS: optAddress,
   MAX_GAS_PRICE_GKEI: num(50),
   SPONSOR_PREDICT_PER_DAY: int(10),
   SPONSOR_SETPLAYKEY_PER_DAY: int(3),
@@ -215,6 +222,33 @@ export function loadConfig(raw: Record<string, string | undefined> = process.env
     if (role === "worker" && env.APP_FEE_PAYER_PRIVATE_KEY) throw new ConfigError("APP_FEE_PAYER_PRIVATE_KEY must not be set on the worker");
   }
 
+  // Mainnet cannot be reached via the local shortcuts, even if NODE_ENV was omitted.
+  if (!isProduction && (env.NETWORK === "kaia" || env.CHAIN_ID === CHAIN_IDS.kaia)) {
+    throw new ConfigError("Kaia mainnet requires NODE_ENV=production");
+  }
+  if (isProduction) {
+    if (env.NETWORK === "local" || env.CHAIN_ID !== CHAIN_IDS[env.NETWORK]) {
+      throw new ConfigError("NETWORK and CHAIN_ID must identify the same public network");
+    }
+    if (raw.AI_PROVIDER === "fake" || raw.WORKER_CLOCK === "chain") {
+      throw new ConfigError("Development AI or clock is not available in production");
+    }
+    if (env.NETWORK === "kaia") {
+      if (role === "api" && (!env.PRIVY_ADMIN_APP_SECRET || env.PRIVY_APP_ID === env.PRIVY_ADMIN_APP_ID)) {
+        throw new ConfigError("Mainnet requires distinct Privy apps and PRIVY_ADMIN_APP_SECRET");
+      }
+      if (!env.APP_FEE_PAYER_ADDRESS || /^0x0{40}$/.test(env.APP_FEE_PAYER_ADDRESS)) {
+        throw new ConfigError("Set the same APP_FEE_PAYER_ADDRESS on the API and worker");
+      }
+      if (!env.SPONSOR_SIMULATE) throw new ConfigError("Mainnet requires sponsor simulation");
+    }
+    for (const url of [env.KAIA_RPC_URL, env.KAIA_RPC_URL_FALLBACK, env.PUBLIC_RPC_URL]) {
+      if (url && !z.url({ protocol: /^https$/ }).safeParse(url).success) {
+        throw new ConfigError("Production RPC endpoints must use HTTPS");
+      }
+    }
+  }
+
   // Addresses default to platform/shared/addresses/<network>.json; env values win.
   const shared = env.NETWORK === "local" ? undefined : sharedAddresses[env.NETWORK];
   const lc = (a: string | null | undefined) => (a ? (a.toLowerCase() as `0x${string}`) : undefined);
@@ -229,6 +263,25 @@ export function loadConfig(raw: Record<string, string | undefined> = process.env
   };
   if (isProduction && (!addresses.ct || !addresses.predict || !addresses.staking)) {
     throw new ConfigError("CT, CojamPredict and CojamStaking addresses must be known in production (env or platform/shared/addresses)");
+  }
+
+  if (isProduction) {
+    const values = Object.values(addresses);
+    if (new Set(values).size !== 3 || values.some(a => !a || !/^0x[0-9a-f]{40}$/.test(a) || /^0x0{40}$/.test(a))) {
+      throw new ConfigError("CT, predict and staking require distinct nonzero addresses");
+    }
+    if (!deployBlocks.predict || !deployBlocks.staking ||
+        (raw.PREDICT_DEPLOY_BLOCK && !env.PREDICT_DEPLOY_BLOCK) ||
+        (raw.STAKING_DEPLOY_BLOCK && !env.STAKING_DEPLOY_BLOCK)) {
+      throw new ConfigError("Positive PREDICT_DEPLOY_BLOCK and STAKING_DEPLOY_BLOCK required");
+    }
+    if (env.NETWORK === "kaia" && shared) {
+      for (const field of ["ct", "predict", "staking"] as const) {
+        if (shared[field] && addresses[field] !== lc(shared[field])) {
+          throw new ConfigError("Mainnet address does not match the release manifest: " + field);
+        }
+      }
+    }
   }
 
   return {

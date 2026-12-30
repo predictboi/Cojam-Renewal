@@ -11,9 +11,18 @@ const R = ethers.encodeBytes32String("reason");
 
 /** Alice, bob and carol each play 7 days (all A) of week `week`; markets all resolve A. Ends after the week's last settle. */
 async function richWeek() {
-  const ctx = await deployPredict();
+  return richDays(7n);
+}
+
+// Eight full days yield 2,200 points for the two-CT conversion and cap boundaries.
+async function richEightDays() {
+  return richDays(8n);
+}
+
+async function richDays(days) {
+  const ctx = await deployPredict({ days: Number(days) });
   const { predict, alice, bob, carol, day0 } = ctx;
-  for (let i = 0n; i < 7n; i++) {
+  for (let i = 0n; i < days; i++) {
     const d = day0 + i;
     await goTo(dayOpen(d));
     await play(predict, alice, d, [1, 1, 1, 1, 1]);
@@ -21,21 +30,21 @@ async function richWeek() {
     await play(predict, carol, d, [2, 2, 2, 2, 2]);
     await resolveDay(ctx, d, [1, 1, 1, 1, 1]);
   }
-  await passSettle(ctx, day0 + 6n);
-  for (let i = 0n; i < 7n; i++) await predict.settleMany([alice.address, bob.address, carol.address], day0 + i);
+  await passSettle(ctx, day0 + days - 1n);
+  for (let i = 0n; i < days; i++) await predict.settleMany([alice.address, bob.address, carol.address], day0 + i);
   return ctx;
 }
 
 describe("CojamPredict: convert", function () {
   it("burns points and pays CT after the account age; emits Transfer to zero and Converted", async function () {
-    const { predict, ct, alice, day0 } = await loadFixture(richWeek);
+    const { predict, ct, alice, day0 } = await loadFixture(richEightDays);
     // registered 6 h before day0: account age 7 days reached at day0 + 6d 18h
     const reg = (await predict.players(alice.address)).registeredAt;
     expect(await time.latest()).to.be.greaterThan(Number(reg + 7n * DAY));
     const bal = await predict.balanceOf(alice.address);
     const supply = await predict.totalSupply();
     const ctBefore = await ct.balanceOf(alice.address);
-    expect(bal).to.equal(2450n);
+    expect(bal).to.equal(2200n);
     expect(await predict.previewConvert(2000)).to.equal(2n * E18);
     expect(await predict.connect(alice).convert.staticCall(2000)).to.equal(2n * E18);
     await expect(predict.connect(alice).convert(2000))
@@ -82,7 +91,7 @@ describe("CojamPredict: convert", function () {
   });
 
   it("per user daily cap: 50 CT a day, the left amount in the error, a new day resets it", async function () {
-    const ctx = await loadFixture(richWeek);
+    const ctx = await loadFixture(richEightDays);
     const { predict, alice, bob } = ctx;
     await changeParams(ctx, { maxConvertCtPerUserPerDay: 1n });
     await goTo(dayOpen((await predict.currentDay()) + 1n));
@@ -108,15 +117,15 @@ describe("CojamPredict: convert", function () {
     await resolveDay(ctx, d, [1, 1, 1, 1, 1]);
     await passSettle(ctx, d);
     await predict.settleMany([alice.address, bob.address], d);
-    expect(await predict.balanceOf(alice.address)).to.equal(8450n);
-    await predict.connect(alice).convert(8400); // 84 CT
-    await expect(predict.connect(bob).convert(1700)).to.be.revertedWithCustomError(predict, "DailyCapReached").withArgs(16n * E18);
-    await predict.connect(bob).convert(1600);
+    expect(await predict.balanceOf(alice.address)).to.equal(7925n);
+    await predict.connect(alice).convert(7900); // 79 CT
+    await expect(predict.connect(bob).convert(2200)).to.be.revertedWithCustomError(predict, "DailyCapReached").withArgs(21n * E18);
+    await predict.connect(bob).convert(2100);
     expect(await predict.convertedCtTotalOnDay(await predict.currentDay())).to.equal(100n * E18);
   });
 
   it("a cap lowered below what was already used that day reports 0 left (no underflow)", async function () {
-    const ctx = await loadFixture(richWeek);
+    const ctx = await loadFixture(richEightDays);
     const { predict, master, alice } = ctx;
     await predict.connect(master).proposeParams(withParams(ctx, { maxConvertCtPerUserPerDay: 1n, pointsPerCT: 100n, minConvertPoints: 100n }));
     await time.increase(PARAM_DELAY);
@@ -141,9 +150,9 @@ describe("CojamPredict: weekly airdrop", function () {
     const sa = await predict.weekPoints(week, alice.address);
     const sb = await predict.weekPoints(week, bob.address);
     const sc = await predict.weekPoints(week, carol.address);
-    expect(sa.points).to.equal(7n * 350n);
-    expect(sb.points).to.equal(7n * 300n);
-    expect(sc.points).to.equal(7n * 100n);
+    expect(sa.points).to.equal(7n * 275n);
+    expect(sb.points).to.equal(7n * 235n);
+    expect(sc.points).to.equal(7n * 75n);
     const pool = 1000n * E18;
     const end = weekEnd(week) + DEFAULTS.airdropDelay;
     await goTo(end - 2n);
@@ -207,7 +216,7 @@ describe("CojamPredict: weekly airdrop", function () {
     await predict.settle(p2.address, day0);
     await predict.settle(p3.address, day0);
     const t3 = await predict.weekPoints(week, p3.address);
-    expect(t3.points).to.equal(350n);
+    expect(t3.points).to.equal(275n);
     expect(t3.lastCompletionAt).to.equal(s3.lastCompletionAt);
     expect((await predict.weekPoints(week, p1.address)).lastCompletionAt).to.equal(s1.lastCompletionAt);
     await goTo(weekEnd(week) + DEFAULTS.airdropDelay);
@@ -275,7 +284,7 @@ describe("CojamPredict: parameters", function () {
     await expect(own.cancelParams()).to.be.revertedWithCustomError(predict, "NoPendingParams");
     await time.increase(48n * H);
     await expect(own.applyParams()).to.be.revertedWithCustomError(predict, "NoPendingParams");
-    expect((await predict.params()).hitPoints).to.equal(50n);
+    expect((await predict.params()).hitPoints).to.equal(40n);
   });
 
   it("every bound is enforced and the edges are accepted", async function () {

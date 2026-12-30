@@ -1,13 +1,14 @@
-# Render Blueprint for the Cojam Daily Prediction platform (Kairos testnet for now).
+# Manual Kaia production template. Create release/kaia only after launch approval.
+# Render must never follow staging for these services. Confirm the same approved SHA for all four.
 # Separate from render.yaml (swap site, gas API, ops job), which stays untouched.
 # Dashboard: New, Blueprint, pick this repository, set the Blueprint file path to render.platform.yaml.
 #
-# Every service checks out the whole repository; rootDir only sets the working directory. platform/api and
+# Build from the repository root so sibling shared sources are available. platform/api and
 # platform/app import TypeScript sources from platform/shared by relative path (no build step: tsx runs the
 # API and the worker), so platform/shared must stay in the checkout and is listed in each buildFilter.
 #
 # Secrets are `sync: false`: Render asks for them when the Blueprint is created, they never live in git.
-# Optional values are not listed and can be added by hand later: PRIVY_VERIFICATION_KEY, PRIVY_ADMIN_APP_SECRET,
+# Optional values are not listed and can be added by hand later: PRIVY_VERIFICATION_KEY,
 # PRIVY_ADMIN_VERIFICATION_KEY, ADMIN_SERVICE_TOKEN_SHA256, SENTRY_DSN (API); ALERT_TELEGRAM_BOT_TOKEN,
 # ALERT_TELEGRAM_CHAT_ID, ALERT_EMAIL (worker).
 # EMAIL_HASH_KEY and IP_HASH_SALT are generated once in a shared group, because the API and the worker must
@@ -23,14 +24,14 @@ envVarGroups:
       - key: NODE_ENV
         value: production
       - key: NODE_VERSION
-        value: "20"
+        value: "24"
       - key: NETWORK
-        value: kairos
+        value: kaia
       - key: CHAIN_ID
-        value: "1001"
+        value: "8217"
       - key: KAIA_RPC_URL
-        value: https://public-en-kairos.node.kaia.io
-      # Contract addresses and deploy blocks come from platform/shared/addresses/kairos.json (CT_ADDRESS,
+        value: https://public-en.node.kaia.io
+      # Contract addresses and deploy blocks come from platform/shared/addresses/kaia.json (CT_ADDRESS,
       # PREDICT_ADDRESS, STAKING_ADDRESS and the *_DEPLOY_BLOCK names override them when set on a service).
       - key: MAX_GAS_PRICE_GKEI
         value: "50"
@@ -57,13 +58,12 @@ services:
     name: cojam-app-api
     runtime: node
     region: singapore
-    branch: ccr-ae3111c3-lc250i
-    rootDir: platform/api
+    branch: release/kaia
     plan: starter
-    buildCommand: npm ci --omit=dev
-    startCommand: npm run start:api
+    buildCommand: npm --prefix platform/api ci --omit=dev
+    startCommand: npm --prefix platform/api run start:api
     healthCheckPath: /v1/health
-    autoDeployTrigger: commit
+    autoDeployTrigger: "off"
     buildFilter:
       paths:
         - platform/api/**
@@ -77,22 +77,24 @@ services:
           property: connectionString
       - key: TRUST_PROXY
         value: "1"
-      # Add https://app.cojam.app and https://admin.cojam.app once the custom domains are attached.
       - key: ALLOWED_ORIGINS
-        value: https://cojam-app.onrender.com,https://cojam-admin.onrender.com,https://app.cojam.app,https://admin.cojam.app
+        value: https://app.cojam.app,https://admin.cojam.app
       - key: APP_URL
         value: https://app.cojam.app
       - key: PRIVY_APP_ID
-        value: cmwxqqrt0017p0gl5hi2gewh7
+        sync: false
       - key: PRIVY_APP_SECRET
         sync: false
-      # Same Privy app as the players for now (the admin allow list on the server decides who gets in).
-      # With the same id the API reuses PRIVY_APP_SECRET; a separate admin app needs PRIVY_ADMIN_APP_SECRET.
+      # Dedicated admin app. Its public ID must match the admin static site.
+      - key: PRIVY_ADMIN_APP_SECRET
+        sync: false
       - key: PRIVY_ADMIN_APP_ID
-        value: cmwxqqrt0017p0gl5hi2gewh7
+        sync: false
       - key: ADMIN_OWNER_EMAIL
         sync: false
       # The platform fee payer: a new hot key holding KAIA only, never the swap fee payer.
+      - key: APP_FEE_PAYER_ADDRESS
+        sync: false
       - key: APP_FEE_PAYER_PRIVATE_KEY
         sync: false
       - key: DAILY_BUDGET_KAIA
@@ -107,13 +109,12 @@ services:
     name: cojam-app-worker
     runtime: node
     region: singapore
-    branch: ccr-ae3111c3-lc250i
-    rootDir: platform/api
+    branch: release/kaia
     plan: starter
     numInstances: 1
-    buildCommand: npm ci --omit=dev
-    startCommand: npm run start:worker
-    autoDeployTrigger: commit
+    buildCommand: npm --prefix platform/api ci --omit=dev
+    startCommand: npm --prefix platform/api run start:worker
+    autoDeployTrigger: "off"
     buildFilter:
       paths:
         - platform/api/**
@@ -125,7 +126,7 @@ services:
         fromDatabase:
           name: cojam-app-db
           property: connectionString
-      # Holds OPERATOR_ROLE on CojamPredict; KAIA only. On Kairos the test key is the operator.
+      # Holds OPERATOR_ROLE on CojamPredict; KAIA only.
       - key: OPERATOR_PRIVATE_KEY
         sync: false
       - key: ANTHROPIC_API_KEY
@@ -140,7 +141,7 @@ services:
         value: "5"
       # Address only, for the fee payer balance monitor.
       - key: APP_FEE_PAYER_ADDRESS
-        value: "0x0b54C476f7e57a042DE826b893348bAf904fBD23"
+        sync: false
       - key: IMAGE_BASE_URL
         value: https://img.cojam.app
 
@@ -148,11 +149,10 @@ services:
   - type: web
     name: cojam-app
     runtime: static
-    branch: ccr-ae3111c3-lc250i
-    rootDir: platform/app
-    buildCommand: npm ci && npm run build
-    staticPublishPath: dist
-    autoDeployTrigger: commit
+    branch: release/kaia
+    buildCommand: npm --prefix platform/app ci && npm --prefix platform/app run build
+    staticPublishPath: platform/app/dist
+    autoDeployTrigger: "off"
     buildFilter:
       paths:
         - platform/app/**
@@ -160,16 +160,21 @@ services:
         - render.platform.yaml
     envVars:
       - key: NODE_VERSION
-        value: "20"
+        value: "24"
+      - key: VITE_WALLET_MOCK
+        value: "0"
+      - key: VITE_QA_ROUND
+        value: "0"
       - key: VITE_NETWORK
-        value: kairos
-      # The API's public URL; switch to https://app-api.cojam.app once the custom domain is attached.
+        value: kaia
+      - key: VITE_API_MOCK
+        value: "0"
       - key: VITE_API_URL
-        value: https://cojam-app-api.onrender.com
+        value: https://app-api.cojam.app
       - key: VITE_PRIVY_APP_ID
-        value: cmwxqqrt0017p0gl5hi2gewh7
+        sync: false
       - key: VITE_RELEASE
-        value: kairos
+        sync: false
     headers:
       - path: /*
         name: X-Frame-Options
@@ -189,7 +194,7 @@ services:
           frame-ancestors 'none';
           child-src https://auth.privy.io https://verify.walletconnect.com https://verify.walletconnect.org https://challenges.cloudflare.com https://oauth.telegram.org;
           frame-src https://auth.privy.io https://verify.walletconnect.com https://verify.walletconnect.org https://challenges.cloudflare.com https://oauth.telegram.org;
-          connect-src https://cojam-app-api.onrender.com 'self' https://auth.privy.io https://*.rpc.privy.systems wss://relay.walletconnect.com wss://relay.walletconnect.org wss://www.walletlink.org https://explorer-api.walletconnect.com https://public-en-kairos.node.kaia.io https://challenges.cloudflare.com;
+          connect-src https://app-api.cojam.app 'self' https://auth.privy.io https://*.rpc.privy.systems wss://relay.walletconnect.com wss://relay.walletconnect.org wss://www.walletlink.org https://explorer-api.walletconnect.com https://public-en.node.kaia.io https://challenges.cloudflare.com;
           worker-src 'self';
           manifest-src 'self'
       - path: /*
@@ -226,11 +231,10 @@ services:
   - type: web
     name: cojam-admin
     runtime: static
-    branch: ccr-ae3111c3-lc250i
-    rootDir: platform/admin
-    buildCommand: npm ci && npm run build
-    staticPublishPath: dist
-    autoDeployTrigger: commit
+    branch: release/kaia
+    buildCommand: npm --prefix platform/admin ci && npm --prefix platform/admin run build
+    staticPublishPath: platform/admin/dist
+    autoDeployTrigger: "off"
     buildFilter:
       paths:
         - platform/admin/**
@@ -238,12 +242,14 @@ services:
         - render.platform.yaml
     envVars:
       - key: NODE_VERSION
-        value: "20"
+        value: "24"
+      - key: VITE_API_MOCK
+        value: "0"
       - key: VITE_API_URL
-        value: https://cojam-app-api.onrender.com
-      # Public id of the admin Privy app (not a secret); set it when that app exists.
+        value: https://app-api.cojam.app
+      # Public ID must match PRIVY_ADMIN_APP_ID on the API.
       - key: VITE_PRIVY_ADMIN_APP_ID
-        value: cmwxqqrt0017p0gl5hi2gewh7
+        sync: false
     headers:
       - path: /*
         name: X-Content-Type-Options

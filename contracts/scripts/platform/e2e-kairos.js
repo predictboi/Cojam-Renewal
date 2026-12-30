@@ -3,7 +3,7 @@
 //   npx hardhat run scripts/platform/e2e-kairos.js                      whole cycle on the in process Hardhat network
 //                                                                        (fresh contracts, time travel between phases)
 // The contract's day is a real UTC day: createDay must be mined before 23:00 UTC of that day (late creation is allowed
-// while at least 1 hour remains), predictions run during it, outcomes from close + minResolveGap (1 h), hits land settleDelay (6 h) after the outcome, the week's airdrop
+// while at least 1 hour remains), predictions run during it, outcomes from close + minResolveGap (1 h), hits land settleDelay (1 h by default) after the outcome, the week's airdrop
 // from weekEnd + airdropDelay (60 h), conversion 7 days after registration. None of this can be compressed on Kairos
 // without changing parameters (48 h delay) or the code, so the live run is phased: each run does every phase whose
 // time has come and that is not yet recorded, and prints when the next one opens. Re-run it later to continue.
@@ -271,7 +271,7 @@ async function main() {
     await step("revokePlayKey (by the player)", () => predict.connect(B).revokePlayKey());
     await refuse("predict by a revoked key", () => predict.connect(keyB).predict.staticCall((d + 1) * 5, 1), "NotRegistered");
     phase.points = { A: await pts(A.address), B: await pts(B.address), C: await pts(C.address) };
-    log("  points after the day:", JSON.stringify(phase.points), "(A: 100 completion + 10% of B and C completion and welcome rules)");
+    log("  points after the day:", JSON.stringify(phase.points), "(including any referral and welcome credits)");
     done();
   }
 

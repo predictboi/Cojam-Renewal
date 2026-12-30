@@ -172,18 +172,18 @@ describe("CojamPredict: players, invites and freezes", function () {
     const { predict, op, alice, carol, day0 } = await loadFixture(fixture);
     await goTo(dayOpen(day0));
     await play(predict, carol, day0, [1, 1, 1, 1, 1]);
-    expect(await predict.balanceOf(carol.address)).to.equal(100n);
+    expect(await predict.balanceOf(carol.address)).to.equal(75n);
     const reg = (await predict.players(carol.address)).registeredAt;
     await goTo(reg + 24n * H - 2n);
     await at(reg + 24n * H - 1n);
     await expect(op.setReferrer(carol.address, alice.address)).to.emit(predict, "ReferrerSet")
       .and.to.emit(predict, "WelcomePaid").withArgs(carol.address, alice.address, await predict.currentDay(), 100)
       .and.not.to.emit(predict, "ReferralPaid");
-    expect(await predict.balanceOf(carol.address)).to.equal(200n);
+    expect(await predict.balanceOf(carol.address)).to.equal(175n);
     await goTo(dayOpen(day0 + 1n));
     await play(predict, carol, day0 + 1n, [1, 1, 1, 1, 1]);
-    expect(await predict.balanceOf(carol.address)).to.equal(300n); // no second welcome
-    expect(await predict.balanceOf(alice.address)).to.equal(10n); // the 10% stream starts at the link
+    expect(await predict.balanceOf(carol.address)).to.equal(250n); // no second welcome
+    expect(await predict.balanceOf(alice.address)).to.equal(7n); // the 10% stream starts at the link
   });
 
   it("setReferrer is still open after 4 answers and allowed for a frozen player", async function () {
@@ -426,8 +426,8 @@ describe("CojamPredict: predict", function () {
       await expect(tx).to.emit(predict, "Predicted").withArgs(alice.address, id, day0, (i % 2) + 1, i + 1);
       if (i < 4) await expect(tx).not.to.emit(predict, "PointsCredited");
       else {
-        await expect(tx).to.emit(predict, "PointsCredited").withArgs(alice.address, week, day0, 1, 100)
-          .and.to.emit(predict, "Transfer").withArgs(Z, alice.address, 100)
+        await expect(tx).to.emit(predict, "PointsCredited").withArgs(alice.address, week, day0, 1, 75)
+          .and.to.emit(predict, "Transfer").withArgs(Z, alice.address, 75)
           .and.not.to.emit(predict, "ReferralPaid").and.not.to.emit(predict, "WelcomePaid");
       }
     }
@@ -435,10 +435,10 @@ describe("CojamPredict: predict", function () {
     expect(d.answered).to.equal(5n);
     expect(d.completed).to.equal(true);
     expect(d.choices.map(Number)).to.deep.equal([2, 2, 1, 1, 1]);
-    expect(await predict.balanceOf(alice.address)).to.equal(100n);
-    expect(await predict.totalSupply()).to.equal(100n);
+    expect(await predict.balanceOf(alice.address)).to.equal(75n);
+    expect(await predict.totalSupply()).to.equal(75n);
     const w = await predict.weekPoints(week, alice.address);
-    expect(w.points).to.equal(100n);
+    expect(w.points).to.equal(75n);
     expect(w.lastCompletionAt).to.equal(BigInt(await time.latest()));
     expect((await predict.players(alice.address)).completedOnce).to.equal(true);
   });
@@ -484,7 +484,7 @@ describe("CojamPredict: predict", function () {
     await goTo(dayOpen(day0));
     await op.voidMarket(day0 * 5n + 2n, ethers.encodeBytes32String("bad source"));
     await play(predict, alice, day0, [1, 2, 1, 2, 1]);
-    expect(await predict.balanceOf(alice.address)).to.equal(100n);
+    expect(await predict.balanceOf(alice.address)).to.equal(75n);
   });
 
   it("completion credits each day once; a second day adds again", async function () {
@@ -493,7 +493,7 @@ describe("CojamPredict: predict", function () {
     await play(predict, alice, day0, [1, 1, 1, 1, 1]);
     await goTo(dayOpen(day0 + 1n));
     await play(predict, alice, day0 + 1n, [2, 2, 2, 2, 2]);
-    expect(await predict.balanceOf(alice.address)).to.equal(200n);
+    expect(await predict.balanceOf(alice.address)).to.equal(150n);
   });
 
   it("completion points of 0 credit nothing; the invite window closes 24 hours after registration", async function () {

@@ -170,7 +170,7 @@ run('end to end: API process + worker process + Hardhat + Postgres', () => {
       return x.answered === 5 && x.completed && x.completion ? x : null;
     });
     expect(played.markets.map((m: any) => m.myChoice)).toEqual(picks);
-    expect(played.completion?.points).toBe(100);
+    expect(played.completion?.points).toBe(75);
 
     // Answers: move the node past every resolvesAt, run the resolution sweep (two fake AI runs agree).
     const resolvesAt = Math.max(...today.markets.map((m: any) => m.resolvesAt));
@@ -194,15 +194,15 @@ run('end to end: API process + worker process + Hardhat + Postgres', () => {
       return day && day.rows.every((r: any) => r.hitState !== 'pending' && r.result !== 'pending') ? x : null;
     });
     const day = results.days.find((dd: any) => dd.dayId === today.dayId);
-    expect(day.completionPoints).toBe(100);
+    expect(day.completionPoints).toBe(75);
     expect(day.hits).toBe(hits);
     expect(day.rows.map((r: any) => r.outcome)).toEqual(outcomes);
     expect(day.rows.filter((r: any) => r.result === 'hit')).toHaveLength(hits);
 
     const wallet2 = await get('/v1/wallet');
-    expect(wallet2.points).toBe(100 + hits * 50);
+    expect(wallet2.points).toBe(75 + hits * 40);
     const ranking = await get('/v1/ranking/week/current');
-    expect(ranking.me.points).toBe(100 + hits * 50);
+    expect(ranking.me.points).toBe(75 + hits * 40);
     expect(ranking.me.rank).toBe(1);
 
     await runJob('week-pool');

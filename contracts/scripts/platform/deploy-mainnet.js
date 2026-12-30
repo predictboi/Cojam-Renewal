@@ -11,7 +11,9 @@
 // and must end with no role. CT is the live new token 0x91cb3B346C80ff965a9667ba6228834dbedD71a2; the short lock
 // staking build is never deployed here. Nothing is funded: the master sends plain CT transfers from its wallet app.
 const { ethers, network } = require("hardhat");
-const fs = require("fs"), path = require("path");
+const path = require("node:path");
+const { execFileSync } = require("node:child_process");
+const { START_NONCE, requireFreshLaunch, nextAddress, startJournal, recordDeployment } = require("./mainnet-guard");
 const { DEPLOYMENTS, SHARED_ADDRESSES, readJson, writeJson, gasOf } = require("./lib");
 
 const CT = "0x91cb3B346C80ff965a9667ba6228834dbedD71a2";
@@ -25,14 +27,17 @@ async function main() {
   if (dry) {
     if (network.name !== "hardhat") throw new Error("FORK_DRY_RUN runs on the in process hardhat network only");
     const url = process.env.KAIA_RPC_URL || "https://public-en.node.kaia.io";
-    const head = await new ethers.JsonRpcProvider(url, 8217, { staticNetwork: true }).getBlockNumber();
+    const rpc = new ethers.JsonRpcProvider(url);
+    if ((await rpc.getNetwork()).chainId !== 8217n) throw new Error("Expected a Kaia mainnet fork");
+    const head = await rpc.getBlockNumber();
     await require("@nomicfoundation/hardhat-network-helpers").reset(url, head - 5);
     await network.provider.send("hardhat_mine", ["0x1"]);
     await network.provider.request({ method: "hardhat_impersonateAccount", params: [W.deployer] });
     await network.provider.send("hardhat_setBalance", [W.deployer, "0x1BC16D674EC80000"]); // 2 KAIA
   }
   const { chainId } = await ethers.provider.getNetwork();
-  if (!dry && chainId !== 8217n) throw new Error(`Kaia mainnet (8217) only; connected to ${chainId}.`);
+  if (dry && chainId !== 31337n) throw new Error("The dry run must stay on local chain 31337");
+  if (!dry && (network.name !== "kaia" || chainId !== 8217n)) throw new Error(`Kaia mainnet (8217) only; connected to ${chainId}.`);
   if (!dry && process.env.CONFIRM_MAINNET !== "yes") throw new Error("Set CONFIRM_MAINNET=yes to broadcast on mainnet.");
 
   const fail = (m) => { throw new Error("CHECK FAILED: " + m); };
@@ -65,16 +70,37 @@ async function main() {
   if ((await ct.name()) !== "Cojam Token" || (await ct.symbol()) !== "CT" || (await ct.decimals()) !== 18n) fail("CT is not Cojam Token (CT), 18 decimals");
   const bal = await ethers.provider.getBalance(deployer.address);
   if (bal < ethers.parseEther("0.5")) fail(`deployer has ${ethers.formatEther(bal)} KAIA; keep at least 0.5 (about 10.4M gas)`);
-  const prev = readJson(OUT);
-  if (!dry && prev && prev.contracts && prev.contracts.predict) fail("deployments/platform.kaia.json already records a deploy; move it away to deploy again");
+  const sharedFile = path.join(SHARED_ADDRESSES, "kaia.json");
+  const shared = readJson(sharedFile);
+  if (shared?.chainId !== 8217 || shared.network !== "kaia" || W.chainId !== 8217 ||
+      !eq(shared.ct, CT) || !eq(shared.owner, master) || !eq(shared.treasury, master)) fail("Kaia deployment manifest mismatch");
+  if ((await ct.balanceOf(deployer.address)) !== 0n) fail("deployer holds CT");
+  requireFreshLaunch(shared, OUT);
+  await nextAddress(ethers.provider, deployer.address, START_NONCE);
+  if (!dry) {
+    // The exact compiled artifacts must first pass all constructors and postchecks
+    // in a separate, unsigned local fork. Never pass through private keys.
+    execFileSync(process.execPath, [require.resolve("hardhat/internal/cli/cli.js"), "run",
+      "--no-compile", "--network", "hardhat", __filename], {
+      cwd: path.resolve(__dirname, "../.."), timeout: 180000, stdio: "inherit",
+      env: { PATH: process.env.PATH, HOME: process.env.HOME, HARDHAT_DISABLE_TELEMETRY_PROMPT: "true",
+        FORK_DRY_RUN: "1", OPERATOR_ADDRESS: operator, PAUSER_ADDRESS: pauser, KAIA_RPC_URL: network.config.url },
+    });
+  }
   console.log(`${dry ? "DRY RUN on a mainnet fork" : "MAINNET"} | deployer ${deployer.address} (${ethers.formatEther(bal)} KAIA)`);
   console.log(`  owner+treasury ${master} | operator ${operator} | staking pauser ${pauser} | CT ${CT}`);
 
+  const append = dry ? () => {} : startJournal(OUT, {
+    chainId: 8217, deployer: deployer.address, master, operator, pauser, ct: CT, startNonce: START_NONCE,
+  });
   const contracts = {};
   async function deploy(key, name, args, opts = {}) {
-    const c = await (await ethers.getContractFactory(name, { ...opts, signer: deployer })).deploy(...args);
-    const rc = await c.deploymentTransaction().wait();
-    const address = await c.getAddress();
+    const nonce = START_NONCE + Object.keys(contracts).length;
+    const address = await nextAddress(ethers.provider, deployer.address, nonce);
+    const factory = await ethers.getContractFactory(name, { ...opts, signer: deployer });
+    const step = { key, name, nonce, address, constructorArgs: args.map(String), libraries: opts.libraries };
+    const { contract: c, receipt: rc } = await recordDeployment(append, step, () => factory.deploy(...args, { nonce }));
+    if ((await ethers.provider.getCode(address)) === "0x") fail("missing runtime code for " + name);
     contracts[key] = { contract: name, address, deployBlock: rc.blockNumber, tx: rc.hash, constructorArgs: args.map(String), ...(opts.libraries ? { libraries: opts.libraries } : {}), gas: gasOf(rc) };
     console.log(`  ${key.padEnd(13)} ${name} ${address} block ${rc.blockNumber} gas ${rc.gasUsed}`);
     return c;
@@ -96,8 +122,8 @@ async function main() {
   if ((await predict.defaultAdminDelay()) !== 3n * DAY) fail("predict owner transfer delay");
   const p = await predict.params(); // read through PredictLogic: a bad library link would revert here
   if (!eq(p.treasury, master)) fail("predict treasury");
-  if (p.completionPoints !== 100n || p.hitPoints !== 50n || p.referralBps !== 1000n || p.welcomePoints !== 100n) fail("predict point defaults");
-  if (p.pointsPerCT !== 1000n || p.minAccountAge !== 7n * DAY || p.settleDelay !== 6n * 3600n) fail("predict conversion or timing defaults");
+  if (p.completionPoints !== 75n || p.hitPoints !== 40n || p.referralBps !== 1000n || p.welcomePoints !== 100n) fail("predict point defaults");
+  if (p.pointsPerCT !== 1000n || p.minAccountAge !== 7n * DAY || p.settleDelay !== 3600n) fail("predict conversion or timing defaults");
   if (p.maxResolveAfterClose !== 30n * DAY) fail("predict maxResolveAfterClose default (30 days, longer questions)");
   if ((await predict.paused())) fail("predict paused");
   if ((await predict.reserve()) !== 0n) fail("predict reserve should start empty");
@@ -123,10 +149,14 @@ async function main() {
     deployer: deployer.address, owner: master, treasury: master, operator, pauser, ct: CT, contracts,
   };
   console.log(JSON.stringify(out, null, 2));
-  if (dry) { console.log("dry run: nothing written"); return; }
+  if (dry) {
+    await require("./fork-settlement")(predict, operator);
+    console.log("dry run: nothing written");
+    return;
+  }
+  append({ phase: "verified", contracts });
   writeJson(OUT, out);
-  const sharedFile = path.join(SHARED_ADDRESSES, "kaia.json");
-  const shared = readJson(sharedFile, {});
+
   writeJson(sharedFile, Object.assign(shared, {
     network: "kaia", chainId: 8217, ct: CT,
     predictLogic: libAddr, predict: contracts.predict.address, predictDeployBlock: contracts.predict.deployBlock,
@@ -134,6 +164,7 @@ async function main() {
     stakingShortLock: null, stakingShortLockDeployBlock: null,
     owner: master, treasury: master, operator, pauser,
   }));
+  append({ phase: "published" });
   console.log("Saved deployments/platform.kaia.json and platform/shared/addresses/kaia.json.");
   console.log("Next: node scripts/platform/verify-platform.js kaia");
   console.log("Then the master wallet (its own wallet app): setCaps(20, 1850000e18, 1000000e18) on staking (DECISIONS launch cap),");

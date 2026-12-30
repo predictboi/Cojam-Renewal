@@ -182,17 +182,17 @@ export function createDevStubChain(db: Db, feePayer?: () => Address | undefined)
       const n = (await db.selectFrom("predictions").select("market_id").where("wallet", "=", player).where("day_id", "=", day).execute()).length;
       await db
         .insertInto("user_days")
-        .values({ wallet: player, day_id: day, answered: n, completed: n === 5, completed_at: n === 5 ? new Date() : null, completion_points: n === 5 ? 100 : 0 })
-        .onConflict((oc) => oc.columns(["wallet", "day_id"]).doUpdateSet({ answered: n, completed: n === 5, completed_at: n === 5 ? new Date() : null, completion_points: n === 5 ? 100 : 0 }))
+        .values({ wallet: player, day_id: day, answered: n, completed: n === 5, completed_at: n === 5 ? new Date() : null, completion_points: n === 5 ? DEFAULT_PARAMS.completionPoints : 0 })
+        .onConflict((oc) => oc.columns(["wallet", "day_id"]).doUpdateSet({ answered: n, completed: n === 5, completed_at: n === 5 ? new Date() : null, completion_points: n === 5 ? DEFAULT_PARAMS.completionPoints : 0 }))
         .execute();
       if (n === 5) {
         await db
           .insertInto("points_ledger")
-          .values({ wallet: player, kind: "completion", amount: 100, day_id: day, week_id: weekOf(day), ranked: true, tx_hash: txHash, log_index: 0, block: b, block_time: new Date() })
+          .values({ wallet: player, kind: "completion", amount: DEFAULT_PARAMS.completionPoints, day_id: day, week_id: weekOf(day), ranked: true, tx_hash: txHash, log_index: 0, block: b, block_time: new Date() })
           .onConflict((oc) => oc.doNothing())
           .execute();
-        await sql`INSERT INTO week_totals (week_id, wallet, points, last_completion_at, last_credit_block) VALUES (${weekOf(day)}, ${player}, 100, now(), ${b})
-                  ON CONFLICT (week_id, wallet) DO UPDATE SET points = week_totals.points + 100, last_completion_at = now(), last_credit_block = ${b}`.execute(db);
+        await sql`INSERT INTO week_totals (week_id, wallet, points, last_completion_at, last_credit_block) VALUES (${weekOf(day)}, ${player}, ${DEFAULT_PARAMS.completionPoints}, now(), ${b})
+                  ON CONFLICT (week_id, wallet) DO UPDATE SET points = week_totals.points + EXCLUDED.points, last_completion_at = now(), last_credit_block = ${b}`.execute(db);
       }
     } else if (call.functionName === "setPlayKey") {
       const key = lc(call.args![0] as string);

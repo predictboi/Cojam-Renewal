@@ -4,7 +4,7 @@
 // send the airdrop, with the indexer mirroring every step. Also: the sender's serialization,
 // simulation reverts and crash recovery, and the indexer's rebuild from the deploy block.
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { sql } from 'kysely';
 import { createWalletClient, http, parseEther, type Address, type Hex } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
@@ -25,7 +25,11 @@ import { Alerts } from '../../src/worker/alerts.ts';
 import { chainFor, cojamPredictAbi, erc20Abi } from '../../src/worker/chain.ts';
 import { silentLogger } from '../../src/worker/log.ts';
 import { OperatorSender, SimulationRevert } from '../../src/worker/sender.ts';
-import { createWorkerDb, deploy, postgresAvailable, rpc, startHardhat, warpTo, type Deployed, type Node, type TestDb } from './helpers/env.ts';
+import { createWorkerDb, deploy, HH_KEYS, postgresAvailable, rpc, startHardhat, warpTo, type Deployed, type Node, type TestDb } from './helpers/env.ts';
+
+import { loadConfig } from '../../src/config/index.ts';
+import { verifyProductionRpc } from '../../src/chain/preflight.ts';
+import { verifyDeploymentDatabase } from '../../src/db/deployment.ts';
 
 const pgProblem = await postgresAvailable();
 const run = pgProblem ? describe.skip : describe;
@@ -92,6 +96,40 @@ run('compressed day on Hardhat + Postgres', () => {
   afterAll(async () => {
     await t?.drop();
     node?.stop();
+  });
+
+  it('checks real RPC, contract heights and operator permissions before starting a service', async () => {
+    const cfg = loadConfig({
+      NETWORK: 'local', CHAIN_ID: '31337', DATABASE_URL: t.url, KAIA_RPC_URL: node.url,
+      PUBLIC_RPC_URL: node.url, OPERATOR_PRIVATE_KEY: HH_KEYS[1],
+      CT_ADDRESS: d.ct, PREDICT_ADDRESS: d.predict, STAKING_ADDRESS: d.staking,
+      PREDICT_DEPLOY_BLOCK: String(d.deployBlock), STAKING_DEPLOY_BLOCK: String(d.deployBlock + 1),
+    }, 'worker');
+    cfg.isProduction = true; // Exercise the production read path on the disposable local node.
+    await verifyProductionRpc(cfg);
+    await expect(verifyProductionRpc({ ...cfg, chainId: 8217 })).rejects.toThrow(/RPC chain ID/);
+    for (const delta of [-1, 1]) {
+      await expect(verifyProductionRpc({
+        ...cfg, deployBlocks: { ...cfg.deployBlocks, predict: d.deployBlock + delta },
+      })).rejects.toThrow(/deployment block/);
+    }
+    await expect(verifyProductionRpc({
+      ...cfg, addresses: { ...cfg.addresses, ct: d.owner.address },
+    })).rejects.toThrow(/no contract code/);
+    await expect(verifyProductionRpc({
+      ...cfg, env: { ...cfg.env, OPERATOR_PRIVATE_KEY: HH_KEYS[2] },
+    })).rejects.toThrow(/OPERATOR_ROLE/);
+  });
+
+  it('rejects a staging journal or an existing unverified database before operator replay', async () => {
+    const cfg = loadConfig({ DATABASE_URL: t.url }, 'test');
+    await expect(verifyDeploymentDatabase(t.pool, { ...cfg, network: 'kaia' })).rejects.toThrow(/fresh database/);
+    await t.pool.query('CREATE SCHEMA cojam_meta');
+    try {
+      await expect(verifyDeploymentDatabase(t.pool, cfg)).rejects.toThrow(/staging ledger/);
+    } finally {
+      await t.pool.query('DROP SCHEMA cojam_meta');
+    }
   });
 
   it('registers players in one batch, with an inviter in the same batch, then links a late code', async () => {
@@ -185,16 +223,16 @@ run('compressed day on Hardhat + Postgres', () => {
     await index();
     const days = await t.db.selectFrom('user_days').selectAll().where('day_id', '=', D).execute();
     expect(days).toHaveLength(N);
-    expect(days.every((x) => x.answered === 5 && x.completed && Number(x.completion_points) === 100)).toBe(true);
-    // P2 was invited at registration: welcome 100 to P2, invite bonus 10 to P1 on P2's completion; P3 (late code) too.
+    expect(days.every((x) => x.answered === 5 && x.completed && Number(x.completion_points) === 75)).toBe(true);
+    // P2 was invited at registration: welcome 100 to P2, invite bonus 7 to P1 on P2's completion; P3 (late code) too.
     const ledger = await t.db.selectFrom('points_ledger').select(['wallet', 'kind', 'amount']).execute();
     expect(ledger.filter((l) => l.kind === 'welcome').map((l) => l.wallet).sort()).toEqual([W[1], W[2]].sort());
-    expect(ledger.filter((l) => l.kind === 'referral' && l.wallet === W[0]).reduce((s, l) => s + Number(l.amount), 0)).toBe(20);
-    expect(await balance(W[0])).toBe(120);
-    expect(await balance(W[1])).toBe(200);
+    expect(ledger.filter((l) => l.kind === 'referral' && l.wallet === W[0]).reduce((s, l) => s + Number(l.amount), 0)).toBe(14);
+    expect(await balance(W[0])).toBe(89);
+    expect(await balance(W[1])).toBe(175);
     const wt = await t.db.selectFrom('week_totals').selectAll().where('week_id', '=', weekId).execute();
     expect(wt).toHaveLength(N);
-    expect(wt.every((r) => Number(r.points) === 100 && r.last_completion_at)).toBe(true);
+    expect(wt.every((r) => Number(r.points) === 75 && r.last_completion_at)).toBe(true);
   }, 180_000);
 
   it('the risk check blocks the farm cluster and sends one setFrozenMany', async () => {
@@ -221,7 +259,26 @@ run('compressed day on Hardhat + Postgres', () => {
     expect((await resolutionSweep(ctx)).checked).toBe(0);
     const last = Math.max(...ms.map((m) => new Date(m.resolves_at).getTime() / 1000));
     await warp(last + 60);
-    const sw = await resolutionSweep(ctx);
+    // Keep the first source waiting until the worker checks another market.
+    // A stalled source must not block all other decisions.
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const complete = fake.complete.bind(fake);
+    let first: unknown, overlapped = false, timedOut = false;
+    const spy = vi.spyOn(fake, 'complete').mockImplementation(async req => {
+      if (first === undefined) {
+        first = req.meta?.marketId;
+        const timer = setTimeout(() => { timedOut = true; release(); }, 3000);
+        await gate;
+        clearTimeout(timer);
+      } else if (req.meta?.marketId !== first) {
+        overlapped = true;
+        release();
+      }
+      return complete(req);
+    });
+    const sw = await resolutionSweep(ctx).finally(() => spy.mockRestore());
+    expect(overlapped && !timedOut).toBe(true);
     expect(sw.set).toBe(5);
     await index();
     const res = await t.db.selectFrom('markets').select(['market_id', 'outcome', 'status', 'settles_at']).where('day_id', '=', D).orderBy('slot').execute();
@@ -283,7 +340,7 @@ run('compressed day on Hardhat + Postgres', () => {
     expect(done.status).toBe('done');
     expect((done.result as { users: number }).users).toBe(3); // P3, P4 and P8 picked 1 on slot 1
     await index();
-    expect(await balance(W[2])).toBe(before + 50 + 0); // P3's inviter gets 5, P3 gets 50
+    expect(await balance(W[2])).toBe(before + 40); // P3's inviter gets 4, P3 gets 40
     expect((await compensationSweep(ctx)).users).toBe(0);
     const comp = await t.db.selectFrom('points_ledger').select(['wallet', 'week_id']).where('kind', '=', 'compensation').execute();
     expect(comp.map((x) => x.wallet).sort()).toEqual([W[2], W[3], W[7]].sort());

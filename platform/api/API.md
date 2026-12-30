@@ -23,7 +23,7 @@ Base URL: `https://app-api.cojam.app` (mainnet), Kairos beta to be named at depl
 
 ### GET /v1/config
 
-Network, contracts, the fee payer, gas limits for 0x31 transactions, contract params and the current day.
+Network, contracts, the fee payer, gas limits for 0x31 transactions, contract params and the current day. The sample uses the historical Kairos deployment. The Kaia launch values are 75 completion points, 40 hit points and a 3,600-second settlement delay.
 
 ```json
 {
@@ -184,7 +184,7 @@ Days the player took part in, newest first, 7 per page (`limit` up to 14). `curs
 ```json
 {
   "summary": {
-    "week": { "weekId": 2969, "points": 200, "hits": 2, "answered": 5, "daysPlayed": 1 },
+    "week": { "weekId": 2969, "points": 200, "hits": 2, "answered": 5, "settled": 3, "daysPlayed": 1 },
     "allTime": { "points": 200, "hits": 2, "settled": 3, "hitRate": 0.6667 },
     "pendingPoints": 50
   },
@@ -201,6 +201,8 @@ Days the player took part in, newest first, 7 per page (`limit` up to 14). `curs
   "nextCursor": null
 }
 ```
+
+`summary.week.answered` counts all picks. `summary.week.settled` and `summary.allTime.settled` count settled picks with a definite outcome. Voided and pending markets are excluded. When there are no eligible picks, `summary.allTime.hitRate` is null.
 
 A row the player picked (pick indexed) also has `split` (`DataSplit`, `platform/shared/src/dataRoom.ts`: `{ "players", "rightShare", "topRightShare" }`, the data room rules): the live figure while the day is open, the final one after the close. A row the player has not picked never has it. `summary.pendingPoints` covers every picked question with an answer and hits still to land, whatever its day (long questions are answered up to 30 days later).
 

@@ -81,3 +81,15 @@ Blueprint: `render.platform.yaml` at the repository root (API, worker, Postgres,
 * `cojam-app-worker`: `npm run start:worker`, one instance.
 * Env names: `.env.example` lists all of them. Secrets only in Render: `PRIVY_APP_SECRET`, `PRIVY_ADMIN_APP_SECRET`, `APP_FEE_PAYER_PRIVATE_KEY` (API only), `OPERATOR_PRIVATE_KEY` (worker only), `ANTHROPIC_API_KEY`, `EMAIL_HASH_KEY`, `IP_HASH_SALT`, `ADMIN_SERVICE_TOKEN_SHA256`, the R2 keys. `loadConfig` refuses the operator key on the API and the fee payer key on the worker.
 * Operations agent token: `npx tsx scripts/make-service-token.ts` prints a token once and its SHA-256 (see API.md, "Operations agent").
+
+## Kaia release preparation
+
+The production template in `render.platform.yaml` targets `release/kaia` and disables automatic deployment on all four services. The staging branch and signed web publisher remain separate. When a release is approved, pin the API, worker, app and admin to the same reviewed Git SHA and set `VITE_RELEASE` to that SHA.
+
+- The app uses the API's player Privy ID. The admin uses a separate Privy app. Set both server secrets on the API only. Allow the corresponding custom domains in Privy.
+- The API holds only the fee-payer key. The worker holds only the operator key. Give both services the same public `APP_FEE_PAYER_ADDRESS`. Keep signing keys out of static build settings.
+- Use the audited contract manifest for chain 8217. Server RPCs must support historical `eth_getCode` at each contract's deployment block and at the preceding block. The wallet RPC is independently checked for its chain ID. Use HTTPS. A provider without historical state fails startup before transaction recovery.
+- On a fresh production database, start the API or worker before running any standalone migrations. Startup binds the ledger to the deployment before migrations. The other process must match the binding. Restores retain this binding. A QA journal, a previously migrated database without a binding or a mismatched binding blocks mainnet startup. Investigate and reconcile such a database before reuse.
+- Launch policy awards 75 points on the fifth answer and 40 per hit, with one hour for corrections. Previous QA rounds keep the policy for their publication date. Only already credited amounts enter historical totals. The launch guard must be reviewed alongside any future on-chain parameter changes.
+
+Check `/v1/config` and `/v1/health?strict=1` on the approved origin. Verify signed player and admin sessions, fee balance, operator identity, indexer lag, backup restoration and replay protection before enabling user traffic. Local tests use stub identity providers and disposable wallets.

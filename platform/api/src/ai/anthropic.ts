@@ -65,6 +65,9 @@ export class AnthropicProvider implements AiProvider {
     const fetched: FetchedDoc[] = [];
     let last: BetaMessage | null = null;
 
+    // One wall-clock budget across pause_turn continuations. A timed-out
+    // source counts as unverified and the scheduled resolver retries later.
+    const options = req.job.startsWith('resolve_') ? { signal: AbortSignal.timeout(90_000), maxRetries: 0 } : undefined;
     for (let i = 0; i <= MAX_CONTINUATIONS; i++) {
       const stream = this.client.beta.messages.stream({
         model: this.model,
@@ -76,7 +79,7 @@ export class AnthropicProvider implements AiProvider {
         messages,
         ...(tools.length ? { tools } : {}),
         output_config: { effort: req.effort, format: { type: 'json_schema', schema: req.schema } },
-      });
+      }, options);
       const msg = await stream.finalMessage();
       last = msg;
       usage.inputTokens += msg.usage.input_tokens;

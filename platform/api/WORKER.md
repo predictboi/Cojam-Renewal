@@ -107,3 +107,10 @@ Common operations:
 * **Rebuild the index**: suspend the worker, run `npx tsx src/indexer/rebuild-cli.ts --yes` with the worker's environment, resume the worker.
 * **Rotate the operator key**: the owner grants `OPERATOR_ROLE` (and `PAUSER_ROLE`) to the new address and revokes the old one, then update `OPERATOR_PRIVATE_KEY` and restart.
 * **Turn AI off** (incident or budget): `AI_ENABLED=0` and restart. Publishing, settling, airdrops and risk keep running; drafting and answers stop and their alerts fire.
+
+
+### Slow sources
+
+The resolution and correction sweeps check up to two markets concurrently per sweep. Each independent oracle request has a 90-second time budget across its streamed continuations. A timed-out request provides no evidence. The next scheduled attempt follows the hourly retry rule. Only verified evidence can determine a winner. The existing expiry and void rules apply separately to each market. Operator transactions still use one serialized queue.
+
+Review a `check-failed` alert for its market and reconcile the latest on-chain state before any manual action. A later determination can settle the remaining slots. Verify the user's settled mask and the credited event before and after replay.

@@ -50,6 +50,15 @@ describe("GET /v1/today", () => {
 });
 
 describe("GET /v1/results and /v1/markets/:id", () => {
+  test("awaiting all outcomes has no accuracy denominator", async () => {
+    const u = await registeredUser(k, "pending");
+    await k.db.insertInto("predictions").values({ wallet: u.wallet, market_id: day * 5, day_id: day, choice: 1, tx_hash: "0xpending", block: 1 }).execute();
+    await k.db.insertInto("user_days").values({ wallet: u.wallet, day_id: day, answered: 1, completed: false, settled_mask: 0, hits: 0 }).execute();
+    const r = await k.app.inject({ method: "GET", url: "/v1/results", headers: auth(u) });
+    expect(r.json().summary).toMatchObject({
+      week: { answered: 1, settled: 0, hits: 0 }, allTime: { hits: 0, settled: 0, hitRate: null },
+    });
+  });
   test("past day with a hit pending, a credited hit, a miss and the invite bonus line", async () => {
     const u = await registeredUser(k, "r1");
     const d = day - 1;
@@ -61,7 +70,7 @@ describe("GET /v1/results and /v1/markets/:id", () => {
     for (let s = 0; s < 5; s++) {
       await k.db.insertInto("predictions").values({ wallet: u.wallet, market_id: d * 5 + s, day_id: d, choice: s === 3 ? 2 : s === 0 ? 1 : 2, tx_hash: `0x${s}`, block: s }).execute();
     }
-    await k.db.insertInto("user_days").values({ wallet: u.wallet, day_id: d, answered: 5, completed: true, settled_mask: 1, hits: 1, completion_points: 100, hit_points: 50 }).execute();
+    await k.db.insertInto("user_days").values({ wallet: u.wallet, day_id: d, answered: 5, completed: true, settled_mask: 5, hits: 1, completion_points: 100, hit_points: 50 }).execute();
     await k.db
       .insertInto("points_ledger")
       .values([
@@ -74,11 +83,14 @@ describe("GET /v1/results and /v1/markets/:id", () => {
     expect(r.statusCode).toBe(200);
     const b = r.json();
     const past = b.days.find((x: any) => x.dayId === d);
-    expect(past).toMatchObject({ completionPoints: 100, hitPointsCredited: 50, hitPointsPending: 50, inviteBonus: 10 });
+    expect(past).toMatchObject({ completionPoints: 100, hitPointsCredited: 50, hitPointsPending: 40, inviteBonus: 10 });
     expect(past.rows.map((x: any) => x.result)).toEqual(["hit", "hit", "void", "pending", "pending"]);
     expect(past.rows[0].hitState).toBe("credited");
     expect(past.rows[1]).toMatchObject({ hitState: "pending", landsAt: Math.floor(settles.getTime() / 1000) });
-    expect(b.summary.pendingPoints).toBe(50);
+    // Historic credits keep their original amount. An unsettled hit uses the current contract policy.
+    expect(b.summary.pendingPoints).toBe(40);
+    expect(b.summary.allTime).toMatchObject({ hits: 1, settled: 1, hitRate: 1 });
+    if (weekOf(d) === weekOf(day)) expect(b.summary.week).toMatchObject({ answered: 5, hits: 1, settled: 1 });
     expect(b.summary.allTime.points).toBe(150); // the invite bonus is not a ranked point
     const m = await k.app.inject({ method: "GET", url: `/v1/markets/${d * 5}`, headers: auth(u) });
     expect(m.json()).toMatchObject({ marketId: d * 5, outcome: 1, myChoice: 1, sources: [{ name: "Binance" }] });

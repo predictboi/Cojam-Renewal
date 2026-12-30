@@ -28,22 +28,20 @@ module.exports=async function publish(round,seed,{expected,archivedBallots}={}){
   const token=await deploy('CojamToken',[master.address]), ct=token.connect(master);
   const lib=await deploy('PredictLogic',[]);
   const pred=await deploy('CojamPredict',[token.target,master.address,operator.address,treasury.address],{libraries:{PredictLogic:lib.target}});
-  // Pin the post-deployment base fee of the original staging fixture. A change
-  // in constructor gas must not alter published createDay / ballot transaction hashes.
-  if(seed||archivedBallots)await network.provider.send('hardhat_setNextBlockBaseFeePerGas',[ethers.toQuantity(607966202n)]);
   const op=pred.connect(operator);
   await send(ct.transfer(pred.target,100000n*E18));
   const policy=roundRewards(round.id);
   const {completionPoints,hitPoints}=policy;
   const legacy=policy===legacyRewards;
-  // Only new isolated worlds advance through the governance delay. Their
-  // capped participation referrals live in SQLite, with no extra percentage.
-  if(!legacy)await changeParams({predict:pred,master,treasury},{
-    completionPoints:BigInt(completionPoints),hitPoints:BigInt(hitPoints),referralBps:0n
+  // Rebuild the historical policy through the ordinary governance path. The
+  // old 100/50 sandbox did not need a delay, so use its original day anchor.
+  const initialDay=Math.floor((await time.latest())/86400);
+  await changeParams({predict:pred,master,treasury},{
+    completionPoints:BigInt(completionPoints),hitPoints:BigInt(hitPoints),referralBps:legacy?1000n:0n
   });
   // Day windows, corrections and weekly distribution use simulated chain time.
   // Publication, cutoff and the price observation are controlled by real UTC.
-  const day=BigInt(Math.floor((await time.latest())/86400)+2);
+  const day=BigInt((legacy?initialDay:Math.floor((await time.latest())/86400))+2);
   const close=Number(day+1n)*86400, resolve=close+3600;
   const first=day*5n,week=weekOf(day);
   // Older publications committed only en/ko/ja, even for cards with a vi
@@ -56,6 +54,9 @@ module.exports=async function publish(round,seed,{expected,archivedBallots}={}){
     assert.deepEqual(inputs,expected.inputs,'publication_inputs_changed');
   }
   await at(close-7200);
+  // Fee at the original createDay block. Pinning it here keeps the entire
+  // transaction prefix stable despite constructor gas and governance changes.
+  if(seed||archivedBallots)await network.provider.send('hardhat_setNextBlockBaseFeePerGas',[ethers.toQuantity(legacy?532101251n:356893897n)]);
   const creation=await send(op.createDay(day,inputs));
   const publication={chainId:31337,network:'hardhat',token:token.target,predict:pred.target,createdTx:creation.hash,inputs};
   if(expected)assert.deepEqual(publication,expected,'publication_changed');

@@ -148,7 +148,7 @@ describe("CojamPredict: settle", function () {
     await op.correctOutcome(id, 1);
     await expect(op.settle.staticCall(alice.address, day0)).to.be.revertedWithCustomError(predict, "NotReadyToSettle");
     await at(settlesAt);
-    await expect(op.settle(alice.address, day0)).to.emit(predict, "Settled").withArgs(alice.address, day0, 1, 1, 50);
+    await expect(op.settle(alice.address, day0)).to.emit(predict, "Settled").withArgs(alice.address, day0, 1, 1, 40);
     await expect(op.correctOutcome.staticCall(id, 2)).to.be.revertedWithCustomError(predict, "CorrectionWindowOver");
     await expect(op.settle.staticCall(alice.address, day0)).to.be.revertedWithCustomError(predict, "NotReadyToSettle");
   });
@@ -159,13 +159,13 @@ describe("CojamPredict: settle", function () {
     await resolveDay({ predict, op }, day0, [1, 2, 0, 0, 0]);
     await expect(predict.settle(alice.address, day0)).to.be.revertedWithCustomError(predict, "NotReadyToSettle");
     let [pts, landsAt] = await predict.pendingHits(alice.address, day0);
-    expect(pts).to.equal(50n);
+    expect(pts).to.equal(40n);
     expect(landsAt).to.equal((await predict.markets(day0 * 5n + 1n)).settlesAt);
     await passSettle({ predict }, day0);
     const tx = predict.connect(stranger).settle(alice.address, day0);
-    await expect(tx).to.emit(predict, "Settled").withArgs(alice.address, day0, 3, 1, 50)
-      .and.to.emit(predict, "PointsCredited").withArgs(alice.address, week, day0, 2, 50);
-    expect(await predict.balanceOf(alice.address)).to.equal(160n); // 100 completion, 50 hit, 10 from dave's completion
+    await expect(tx).to.emit(predict, "Settled").withArgs(alice.address, day0, 3, 1, 40)
+      .and.to.emit(predict, "PointsCredited").withArgs(alice.address, week, day0, 2, 40);
+    expect(await predict.balanceOf(alice.address)).to.equal(122n); // 75 completion, 40 hit, 7 from dave's completion
     [pts, landsAt] = await predict.pendingHits(alice.address, day0);
     expect([pts, landsAt]).to.deep.equal([0n, 0n]);
     await expect(predict.settle(alice.address, day0)).to.be.revertedWithCustomError(predict, "NotReadyToSettle");
@@ -174,12 +174,12 @@ describe("CojamPredict: settle", function () {
     await op.setOutcome(day0 * 5n + 3n, 3);
     await op.setOutcome(day0 * 5n + 4n, 2);
     await passSettle({ predict }, day0);
-    await expect(predict.settle(alice.address, day0)).to.emit(predict, "Settled").withArgs(alice.address, day0, 28, 1, 50);
+    await expect(predict.settle(alice.address, day0)).to.emit(predict, "Settled").withArgs(alice.address, day0, 28, 1, 40);
     const d = await predict.dayOf(alice.address, day0);
     expect(d.settledMask).to.equal(31n);
     expect(d.hits).to.equal(2n);
     await expect(predict.settle(alice.address, day0)).to.be.revertedWithCustomError(predict, "AlreadySettled");
-    expect((await predict.weekPoints(week, alice.address)).points).to.equal(200n);
+    expect((await predict.weekPoints(week, alice.address)).points).to.equal(155n);
   });
 
   it("settle with no hits marks the slots and credits nothing; a user with no answers is not ready", async function () {
@@ -196,7 +196,7 @@ describe("CojamPredict: settle", function () {
     await play(predict, carol, day0, [1, 0, 1, 0, 0]);
     await resolveDay({ predict, op }, day0, [1, 1, 2, 1, 1]);
     await passSettle({ predict }, day0);
-    await expect(predict.settle(carol.address, day0)).to.emit(predict, "Settled").withArgs(carol.address, day0, 5, 1, 50);
+    await expect(predict.settle(carol.address, day0)).to.emit(predict, "Settled").withArgs(carol.address, day0, 5, 1, 40);
     expect((await predict.dayOf(carol.address, day0)).settledMask).to.equal(5n);
   });
 
@@ -204,7 +204,7 @@ describe("CojamPredict: settle", function () {
     const { predict, op, alice, day0 } = await loadFixture(played);
     await resolveDay({ predict, op }, day0, [3, 3, 3, 3, 1]);
     await passSettle({ predict }, day0);
-    await expect(predict.settle(alice.address, day0)).to.emit(predict, "Settled").withArgs(alice.address, day0, 31, 1, 50);
+    await expect(predict.settle(alice.address, day0)).to.emit(predict, "Settled").withArgs(alice.address, day0, 31, 1, 40);
   });
 
   it("settleMany skips users with nothing ready, caps at 200 and reverts when nobody settled", async function () {
@@ -215,8 +215,8 @@ describe("CojamPredict: settle", function () {
     const users = [alice.address, carol.address, bob.address, dave.address, alice.address];
     expect(await predict.settleMany.staticCall(users, day0)).to.equal(3n);
     await predict.settleMany(users, day0);
-    expect(await predict.balanceOf(alice.address)).to.equal(350n + 10n + 15n); // own, plus 10% of dave's 100 and 150
-    expect(await predict.balanceOf(dave.address)).to.equal(100n + 150n + 100n); // completion, 3 hits, welcome
+    expect(await predict.balanceOf(alice.address)).to.equal(275n + 7n + 12n); // own, plus 10% of dave's 75 and 120
+    expect(await predict.balanceOf(dave.address)).to.equal(75n + 120n + 100n); // completion, 3 hits, welcome
     await expect(predict.settleMany(users, day0)).to.be.revertedWithCustomError(predict, "NotReadyToSettle");
     await expect(predict.settleMany(Array(201).fill(alice.address), day0)).to.be.revertedWithCustomError(predict, "BatchTooLarge");
   });
@@ -229,8 +229,8 @@ describe("CojamPredict: settle", function () {
     await resolveDay({ predict, op }, sunday, [1, 1, 1, 1, 1]);
     await passSettle({ predict }, sunday);
     expect(await predict.weekOf(await predict.currentDay())).to.equal(week + 1n);
-    await expect(predict.settle(alice.address, sunday)).to.emit(predict, "PointsCredited").withArgs(alice.address, week, sunday, 2, 250);
-    expect((await predict.weekPoints(week, alice.address)).points).to.equal(350n);
+    await expect(predict.settle(alice.address, sunday)).to.emit(predict, "PointsCredited").withArgs(alice.address, week, sunday, 2, 200);
+    expect((await predict.weekPoints(week, alice.address)).points).to.equal(275n);
     expect((await predict.weekPoints(week + 1n, alice.address)).points).to.equal(0n);
   });
 
@@ -258,7 +258,7 @@ describe("CojamPredict: settle", function () {
     await resolveDay({ predict, op }, day0, [1, 1, 1, 1, 1]);
     await passSettle({ predict }, day0);
     await predict.settle(alice.address, day0);
-    expect(await predict.balanceOf(alice.address)).to.equal(360n); // 350 plus 10 from dave's completion
+    expect(await predict.balanceOf(alice.address)).to.equal(282n); // 275 plus 7 from dave's completion
   });
 
   it("settle keeps working while paused", async function () {
@@ -267,7 +267,7 @@ describe("CojamPredict: settle", function () {
     await passSettle({ predict }, day0);
     await op.pause();
     await predict.settle(alice.address, day0);
-    expect(await predict.balanceOf(alice.address)).to.equal(360n); // 350 plus 10 from dave's completion
+    expect(await predict.balanceOf(alice.address)).to.equal(282n); // 275 plus 7 from dave's completion
   });
 });
 
@@ -289,14 +289,14 @@ describe("CojamPredict: corrected outcome and compensation", function () {
     const users = [alice.address, bob.address, carol.address, dave.address, bob.address];
     expect(await op.compensate.staticCall(id, users)).to.equal(2n);
     const tx = op.compensate(id, users);
-    await expect(tx).to.emit(predict, "Compensated").withArgs(id, bob.address, 50)
-      .and.to.emit(predict, "Compensated").withArgs(id, dave.address, 50)
-      .and.to.emit(predict, "PointsCredited").withArgs(bob.address, week, day0, 3, 50)
-      .and.to.emit(predict, "ReferralPaid").withArgs(alice.address, dave.address, 3, 5);
+    await expect(tx).to.emit(predict, "Compensated").withArgs(id, bob.address, 40)
+      .and.to.emit(predict, "Compensated").withArgs(id, dave.address, 40)
+      .and.to.emit(predict, "PointsCredited").withArgs(bob.address, week, day0, 3, 40)
+      .and.to.emit(predict, "ReferralPaid").withArgs(alice.address, dave.address, 3, 4);
     expect(await predict.compensated(id, bob.address)).to.equal(true);
     expect(await predict.compensated(id, alice.address)).to.equal(false);
-    expect(await predict.balanceOf(alice.address)).to.equal(aliceBefore + 5n); // her wrong hit stays; plus dave's bonus
-    expect(await predict.balanceOf(bob.address)).to.equal(150n);
+    expect(await predict.balanceOf(alice.address)).to.equal(aliceBefore + 4n); // her wrong hit stays; plus dave's bonus
+    expect(await predict.balanceOf(bob.address)).to.equal(115n);
     await expect(op.compensate(id, [bob.address, dave.address])).to.be.revertedWithCustomError(predict, "NothingToCompensate");
   });
 
@@ -314,13 +314,13 @@ describe("CojamPredict: corrected outcome and compensation", function () {
   it("compensation counts in the question's week before its airdrop, in the current week after it", async function () {
     const { predict, op, alice, bob, dave, day0, week } = await loadFixture(corrected);
     const id = day0 * 5n + 1n;
-    await expect(op.compensate(id, [bob.address])).to.emit(predict, "PointsCredited").withArgs(bob.address, week, day0, 3, 50);
+    await expect(op.compensate(id, [bob.address])).to.emit(predict, "PointsCredited").withArgs(bob.address, week, day0, 3, 40);
     await goTo(weekEnd(week) + DEFAULTS.airdropDelay);
     await op.airdrop(week, [alice.address], 0n);
     const now = await predict.weekOf(await predict.currentDay());
     expect(now).to.equal(week + 1n);
-    await expect(op.compensate(id, [dave.address])).to.emit(predict, "PointsCredited").withArgs(dave.address, week + 1n, day0, 3, 50);
-    expect((await predict.weekPoints(week + 1n, dave.address)).points).to.equal(50n);
+    await expect(op.compensate(id, [dave.address])).to.emit(predict, "PointsCredited").withArgs(dave.address, week + 1n, day0, 3, 40);
+    expect((await predict.weekPoints(week + 1n, dave.address)).points).to.equal(40n);
   });
 
   it("a winner with points but no completion in the week (late compensation) ranks after equal points with a completion", async function () {
@@ -329,17 +329,17 @@ describe("CojamPredict: corrected outcome and compensation", function () {
     const id = day0 * 5n + 1n;
     await goTo(weekEnd(week) + DEFAULTS.airdropDelay);
     await op.airdrop(week, [alice.address], 0n);
-    await op.compensate(id, [dave.address]); // 50 points in week + 1, no completion there
+    await op.compensate(id, [dave.address]); // 40 points in week + 1, no completion there
     const sd = await predict.weekPoints(week + 1n, dave.address);
-    expect([sd.points, sd.lastCompletionAt]).to.deep.equal([50n, 0n]);
-    // bob completes a day of week + 1 worth 50 points
-    await changeParams(ctx, { completionPoints: 50n });
+    expect([sd.points, sd.lastCompletionAt]).to.deep.equal([40n, 0n]);
+    // bob completes a day of week + 1 worth 40 points
+    await changeParams(ctx, { completionPoints: 40n });
     const d = (await predict.currentDay()) + 1n;
     expect(await predict.weekOf(d)).to.equal(week + 1n);
     await op.createDay(d, marketsFor(d));
     await goTo(dayOpen(d));
     await play(predict, bob, d, [1, 1, 1, 1, 1]);
-    expect((await predict.weekPoints(week + 1n, bob.address)).points).to.equal(50n);
+    expect((await predict.weekPoints(week + 1n, bob.address)).points).to.equal(40n);
     await goTo(weekEnd(week + 1n) + DEFAULTS.airdropDelay);
     await expect(op.airdrop(week + 1n, [dave.address, bob.address], 0n)).to.be.revertedWithCustomError(predict, "BadWinners");
     await op.airdrop(week + 1n, [bob.address, dave.address], 0n);
@@ -355,7 +355,7 @@ describe("CojamPredict: corrected outcome and compensation", function () {
     await predict.connect(master).setCorrectedOutcome(day0 * 5n + 1n, 2);
     await expect(op.compensate(day0 * 5n + 1n, [carol.address])).to.be.revertedWithCustomError(predict, "NothingToCompensate");
     await predict.settle(carol.address, day0);
-    await expect(op.compensate(day0 * 5n + 1n, [carol.address])).to.emit(predict, "Compensated").withArgs(day0 * 5n + 1n, carol.address, 50);
+    await expect(op.compensate(day0 * 5n + 1n, [carol.address])).to.emit(predict, "Compensated").withArgs(day0 * 5n + 1n, carol.address, 40);
   });
 
   it("a voided market corrected to A compensates those who picked A", async function () {
@@ -375,46 +375,46 @@ describe("CojamPredict: friend invites and the welcome bonus", function () {
     await goTo(dayOpen(day0));
     await play(predict, dave, day0, [1, 1, 1, 1, 0]);
     const tx = predict.connect(dave).predict(day0 * 5n + 4n, 1);
-    await expect(tx).to.emit(predict, "PointsCredited").withArgs(dave.address, week, day0, 1, 100)
-      .and.to.emit(predict, "ReferralPaid").withArgs(alice.address, dave.address, 1, 10)
+    await expect(tx).to.emit(predict, "PointsCredited").withArgs(dave.address, week, day0, 1, 75)
+      .and.to.emit(predict, "ReferralPaid").withArgs(alice.address, dave.address, 1, 7)
       .and.to.emit(predict, "WelcomePaid").withArgs(dave.address, alice.address, day0, 100);
-    expect(await predict.balanceOf(dave.address)).to.equal(200n);
-    expect(await predict.balanceOf(alice.address)).to.equal(10n);
-    expect((await predict.weekPoints(week, dave.address)).points).to.equal(100n);
+    expect(await predict.balanceOf(dave.address)).to.equal(175n);
+    expect(await predict.balanceOf(alice.address)).to.equal(7n);
+    expect((await predict.weekPoints(week, dave.address)).points).to.equal(75n);
     expect((await predict.weekPoints(week, alice.address)).points).to.equal(0n);
-    expect(await predict.referralPointsOf(alice.address)).to.equal(10n);
+    expect(await predict.referralPointsOf(alice.address)).to.equal(7n);
     // the second day: no welcome again
     await goTo(dayOpen(day0 + 1n));
     await play(predict, dave, day0 + 1n, [2, 2, 2, 2, 2]);
-    expect(await predict.balanceOf(dave.address)).to.equal(300n);
-    expect(await predict.balanceOf(alice.address)).to.equal(20n);
-    // hits: 3 of 5 on day0 = 150, bonus 15
+    expect(await predict.balanceOf(dave.address)).to.equal(250n);
+    expect(await predict.balanceOf(alice.address)).to.equal(14n);
+    // hits: 3 of 5 on day0 = 120, bonus 12
     await resolveDay({ predict, op }, day0, [1, 1, 1, 2, 2]);
     await passSettle({ predict }, day0);
-    await expect(predict.settle(dave.address, day0)).to.emit(predict, "ReferralPaid").withArgs(alice.address, dave.address, 2, 15);
-    expect(await predict.referralPointsOf(alice.address)).to.equal(35n);
+    await expect(predict.settle(dave.address, day0)).to.emit(predict, "ReferralPaid").withArgs(alice.address, dave.address, 2, 12);
+    expect(await predict.referralPointsOf(alice.address)).to.equal(26n);
     expect((await predict.referralStats(alice.address)).count).to.equal(1n);
   });
 
-  it("rounds the bonus down: 50 at 3.33% gives 1, 150 at 3.33% gives 4, 20 at 1% gives nothing", async function () {
+  it("rounds the bonus down: 40 at 3.33% gives 1, 120 at 3.33% gives 3, 40 at 1% gives nothing", async function () {
     const ctx = await loadFixture(fixture);
     const { predict, op, alice, dave, day0 } = ctx;
     await changeParams(ctx, { referralBps: 333n });
     const d = day0 + 2n;
     await goTo(dayOpen(d));
-    await play(predict, dave, d, [1, 1, 1, 1, 1]); // completion 100 -> 3
-    expect(await predict.referralPointsOf(alice.address)).to.equal(3n);
+    await play(predict, dave, d, [1, 1, 1, 1, 1]); // completion 75 -> 2
+    expect(await predict.referralPointsOf(alice.address)).to.equal(2n);
     await resolveDay(ctx, d, [1, 2, 2, 2, 2]);
     await passSettle(ctx, d);
-    await predict.settle(dave.address, d); // 50 -> 1 (1.665)
-    expect(await predict.referralPointsOf(alice.address)).to.equal(4n);
+    await predict.settle(dave.address, d); // 40 -> 1 (1.332)
+    expect(await predict.referralPointsOf(alice.address)).to.equal(3n);
     await goTo(dayOpen(d + 1n));
     await play(predict, dave, d + 1n, [1, 1, 1, 1, 1]);
     await resolveDay(ctx, d + 1n, [1, 1, 1, 2, 2]);
     await passSettle(ctx, d + 1n);
-    await predict.settle(dave.address, d + 1n); // 150 -> 4 (4.995)
-    expect(await predict.referralPointsOf(alice.address)).to.equal(4n + 3n + 4n);
-    // 1% of 50 is 0.5: no bonus, no event
+    await predict.settle(dave.address, d + 1n); // 120 -> 3 (3.996)
+    expect(await predict.referralPointsOf(alice.address)).to.equal(3n + 2n + 3n);
+    // 1% of 40 is 0.4: no bonus, no event
     await changeParams(ctx, { referralBps: 100n });
     const e = (await predict.currentDay()) + 1n;
     await op.createDay(e, marketsFor(e));
@@ -432,27 +432,27 @@ describe("CojamPredict: friend invites and the welcome bonus", function () {
     await op.setFrozen(alice.address, true, R);
     await expect(predict.connect(dave).predict(day0 * 5n, 1)).to.not.emit(predict, "ReferralSkipped");
     await play(predict, dave, day0, [0, 1, 1, 1, 0]);
-    await expect(predict.connect(dave).predict(day0 * 5n + 4n, 1)).to.emit(predict, "ReferralSkipped").withArgs(alice.address, dave.address, 1, 10)
+    await expect(predict.connect(dave).predict(day0 * 5n + 4n, 1)).to.emit(predict, "ReferralSkipped").withArgs(alice.address, dave.address, 1, 7)
       .and.not.to.emit(predict, "ReferralPaid").and.not.to.emit(predict, "WelcomePaid");
     expect(await predict.balanceOf(alice.address)).to.equal(0n);
-    expect(await predict.balanceOf(dave.address)).to.equal(100n); // no welcome either: the inviter was frozen
+    expect(await predict.balanceOf(dave.address)).to.equal(75n); // no welcome either: the inviter was frozen
     await op.setFrozen(alice.address, false, R);
     // the welcome is never paid later
     await goTo(dayOpen(day0 + 1n));
     await play(predict, dave, day0 + 1n, [1, 1, 1, 1, 1]);
-    expect(await predict.balanceOf(dave.address)).to.equal(200n);
-    expect(await predict.balanceOf(alice.address)).to.equal(10n);
+    expect(await predict.balanceOf(dave.address)).to.equal(150n);
+    expect(await predict.balanceOf(alice.address)).to.equal(7n);
     // frozen friend: hits still credited, no bonus
     await resolveDay({ predict, op }, day0, [1, 1, 1, 1, 1]);
     await passSettle({ predict }, day0);
     await op.setFrozen(dave.address, true, R);
     await expect(predict.settle(dave.address, day0)).to.not.emit(predict, "ReferralPaid");
-    expect(await predict.balanceOf(dave.address)).to.equal(450n);
-    expect(await predict.balanceOf(alice.address)).to.equal(10n);
+    expect(await predict.balanceOf(dave.address)).to.equal(350n);
+    expect(await predict.balanceOf(alice.address)).to.equal(7n);
     // bonus already minted is kept when the inviter goes on hold
     await op.setFrozen(alice.address, true, R);
-    expect(await predict.balanceOf(alice.address)).to.equal(10n);
-    expect(await predict.referralPointsOf(alice.address)).to.equal(10n);
+    expect(await predict.balanceOf(alice.address)).to.equal(7n);
+    expect(await predict.referralPointsOf(alice.address)).to.equal(7n);
   });
 
   it("no welcome without an inviter, or with welcomePoints 0; the welcome earns the inviter nothing", async function () {
@@ -460,17 +460,17 @@ describe("CojamPredict: friend invites and the welcome bonus", function () {
     const { predict, op, alice, bob, dave, eve, day0 } = ctx;
     await goTo(dayOpen(day0));
     await play(predict, bob, day0, [1, 1, 1, 1, 1]);
-    expect(await predict.balanceOf(bob.address)).to.equal(100n);
+    expect(await predict.balanceOf(bob.address)).to.equal(75n);
     await changeParams(ctx, { welcomePoints: 0n });
     await op.registerPlayer(eve.address, alice.address);
     const d = (await predict.currentDay()) + 1n;
     await goTo(dayOpen(d));
     await play(predict, eve, d, [1, 1, 1, 1, 1]);
-    expect(await predict.balanceOf(eve.address)).to.equal(100n);
-    expect(await predict.balanceOf(alice.address)).to.equal(10n);
+    expect(await predict.balanceOf(eve.address)).to.equal(75n);
+    expect(await predict.balanceOf(alice.address)).to.equal(7n);
     expect((await predict.players(eve.address)).completedOnce).to.equal(true);
     await play(predict, dave, d, [1, 1, 1, 1, 1]);
-    expect(await predict.balanceOf(dave.address)).to.equal(100n); // first completed day, welcome now 0
+    expect(await predict.balanceOf(dave.address)).to.equal(75n); // first completed day, welcome now 0
   });
 
   it("a late code before the first full day pays the welcome at that day; with a frozen inviter at the link it is never paid", async function () {
@@ -489,11 +489,11 @@ describe("CojamPredict: friend invites and the welcome bonus", function () {
     await op.registerPlayer(eve.address, alice.address);
     await op.setFrozen(alice.address, true, R);
     await play(predict, eve, day0, [1, 1, 1, 1, 1]);
-    expect(await predict.balanceOf(eve.address)).to.equal(100n);
+    expect(await predict.balanceOf(eve.address)).to.equal(75n);
     await op.setFrozen(alice.address, false, R);
     await goTo(dayOpen(day0 + 1n));
     await play(predict, eve, day0 + 1n, [1, 1, 1, 1, 1]);
-    expect(await predict.balanceOf(eve.address)).to.equal(200n);
+    expect(await predict.balanceOf(eve.address)).to.equal(150n);
   });
 
   it("referralBps 0 pays no bonus", async function () {
@@ -504,7 +504,7 @@ describe("CojamPredict: friend invites and the welcome bonus", function () {
     await goTo(dayOpen(d));
     await play(predict, dave, d, [1, 1, 1, 1, 1]);
     expect(await predict.balanceOf(alice.address)).to.equal(0n);
-    expect(await predict.balanceOf(dave.address)).to.equal(200n);
+    expect(await predict.balanceOf(dave.address)).to.equal(175n);
   });
 
   it("only the direct inviter earns (one level)", async function () {
@@ -512,7 +512,7 @@ describe("CojamPredict: friend invites and the welcome bonus", function () {
     await op.registerPlayer(eve.address, dave.address); // alice -> dave -> eve
     await goTo(dayOpen(day0));
     await play(predict, eve, day0, [1, 1, 1, 1, 1]);
-    expect(await predict.balanceOf(dave.address)).to.equal(10n);
+    expect(await predict.balanceOf(dave.address)).to.equal(7n);
     expect(await predict.balanceOf(alice.address)).to.equal(0n);
   });
 });

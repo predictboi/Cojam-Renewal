@@ -253,7 +253,7 @@ export interface ResultDay {
 }
 export interface ResultsResponse {
   summary: {
-    week: { weekId: number; points: number; hits: number; answered: number; daysPlayed: number };
+    week: { weekId: number; points: number; hits: number; answered: number; settled?: number; daysPlayed: number };
     allTime: { points: number; hits: number; settled: number; hitRate: number | null };
     pendingPoints: number;
   };

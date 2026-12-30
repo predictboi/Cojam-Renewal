@@ -19,7 +19,7 @@ const hash=x=>createHash('sha256').update(x).digest('hex');
 const forecast='https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json';
 const kp='https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json';
 const ecb='https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml';
-const white='https://www.whitehouse.gov/presidential-actions/feed/';
+import {actionsFeed as white,observeActions,recentActions} from './presidential.mjs';
 const fed='https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm';
 const usRate=d=>'https://www.federalreserve.gov/newsevents/pressreleases/monetary'+d+'a.htm';
 const hockey=t=>'https://api-web.nhle.com/v1/score/'+date(t);
@@ -272,7 +272,7 @@ export async function candidates(t,{replay=false,read=reader()}={}){
       assert(Array.isArray(j)&&j.length>0,'no_recent_sitting');
       return parliament(t,Math.min(4,Math.max(1,Math.round(j.length/2))));
     }),
-    optional('whitehouse',async()=>{assert((await read.raw(white)).includes('<pubDate>'));return presidential(t)}),
+    optional('whitehouse',async()=>{if(!replay)await recentActions(read,Date.now());return presidential(t)}),
     optional('crypto',()=>coin(t,n)),
     !replay&&optional('fx2',()=>currency(t,n+2,read)),
     !replay&&optional('kp2',()=>aurora(t,n+1,read)),
@@ -337,14 +337,14 @@ function score(n){
   assert(/^\d+$/.test(String(n)),'missing_score');
   return Number(n);
 }
-export async function observe(m,now=Date.now(),read=reader(),{requireRecess=false}={}){
+export async function observe(m,now=Date.now(),read=reader(),{requireRecess=false,reviewedFinal=false}={}){
   assert(now>=m.at,'not_due');
   const {t,sourceUrl:url,symbol}=m;
   let value,detail;
   const urls=[url,...(m.secondary?[m.secondary]:[])];
   if(m.route==='eth')return readChain(m,now);
   if(Object.hasOwn(eventReaders,m.route)){
-    ({value,detail}=await eventReaders[m.route](m,read));
+    ({value,detail}=await eventReaders[m.route](m,read,{reviewedFinal}));
   }else if(m.route==='competition'){
     ({value,detail}=await scoreCompetition(m,read));
   }else if(m.route==='metric'){
@@ -362,17 +362,7 @@ export async function observe(m,now=Date.now(),read=reader(),{requireRecess=fals
   }else if(symbol==='commons'){
     ({value,detail}=await divisions(t,read,urls,requireRecess));
   }else if(symbol==='whitehouse'){
-    const body=await read.raw(url);
-    const rows=[...body.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(a=>({
-      day:Date.parse(a[1].match(/<pubDate>([^<]+)<\/pubDate>/)?.[1]),
-      link:a[1].match(/<link>(https:\/\/www.whitehouse.gov\/presidential-actions\/[^<]+)<\/link>/)?.[1]
-    }));
-    assert(rows.length&&rows.every(x=>x.link&&Number.isFinite(x.day)),'malformed_feed');
-    const until=m.until??t+D;
-    const links=[...new Set(rows.filter(x=>x.day>=t&&x.day<until).map(x=>x.link))];
-    // Do not infer a negative from a stale or truncated feed.
-    if(!links.length)assert(rows.some(x=>x.day<t)&&rows.some(x=>x.day>=until),'unconfirmed_empty');
-    detail={links};value=links.length;
+    ({value,detail}=await observeActions(m,now,read,urls));
   }else if(symbol==='kp'){
     const row=(await read.json(url)).find(x=>x.time_tag===iso(t).slice(0,19));
     assert(row&&row.station_count>=4&&number(row.Kp)>=0&&row.Kp<=9,'missing_observation');
@@ -455,8 +445,7 @@ export async function hourlyCandidates(now){
     for(let i=0;i<8;i++)tasks.push(aurora(t,i,read,false,true));
     // A future White House publication window. Never infer No from a stale feed.
     if(t>now && t<now+D)tasks.push((async()=>{
-      const body=await read.raw(white);
-      assert(body.includes('<pubDate>'),'missing_feed');
+      await recentActions(read,now);
       return whiteHouseWindow(t);
     })());
   }

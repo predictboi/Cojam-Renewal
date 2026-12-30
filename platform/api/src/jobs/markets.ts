@@ -128,6 +128,28 @@ export async function voidOnChain(ctx: JobContext, id: number, reason: string, a
   return res.hash;
 }
 
+// Two independent markets may wait on sources. The sender still serializes
+// every signed transaction. A failing market never skips the rest of a pass.
+async function checkMarkets<T extends { market_id: number }>(
+  ctx: JobContext, rows: T[], job: string, run: (row: T) => Promise<void>,
+) {
+  let next = 0;
+  const drain = async () => {
+    while (next < rows.length) {
+      const row = rows[next++];
+      try {
+        await run(row);
+      } catch (err) {
+        ctx.log.warn(job + ': market check failed', { marketId: row.market_id, error: (err as Error).message });
+        await ctx.alerts.raise(`check-failed:${row.market_id}`, 'warn',
+          `Market ${row.market_id} needs another check`, 'No outcome was inferred from this error. Review the worker log.')
+          .catch(() => undefined);
+      }
+    }
+  };
+  await Promise.all([drain(), drain()]);
+}
+
 export async function resolutionSweep(ctx: JobContext): Promise<SweepResult> {
   const out: SweepResult = { checked: 0, set: 0, voided: 0, waiting: 0 };
   const now = ctx.now();
@@ -139,16 +161,17 @@ export async function resolutionSweep(ctx: JobContext): Promise<SweepResult> {
     .where('resolves_at', '<=', new Date(now * 1000))
     .orderBy('resolves_at')
     .execute();
-  for (const m of rows) {
+  await checkMarkets(ctx, rows, 'resolution', async m => {
     const resolvesAt = unix(m.resolves_at);
-    if (now >= answerDeadline(m.day_id, resolvesAt)) continue; // expiry sweep's job
+    if (now >= answerDeadline(m.day_id, resolvesAt)) return; // expiry sweep's job
     const onChain = await chainMarket(ctx, m.market_id);
-    if (onChain.outcome !== 0) continue; // set already; the indexer will mirror it
+    if (onChain.outcome !== 0) return; // set already; the indexer will mirror it
     const last = await ctx.db.selectFrom('resolutions').select(sql<Date>`max(created_at)`.as('at')).where('market_id', '=', m.market_id).where('run', 'in', ['1', '2']).executeTakeFirst();
-    if (last?.at && now - unix(last.at) < RETRY_EVERY_SEC) continue;
-    if (!ctx.settings.aiEnabled) continue;
+    if (last?.at && now - unix(last.at) < RETRY_EVERY_SEC) return;
+    if (!ctx.settings.aiEnabled) return;
     out.checked++;
     const d = await resolveMarket(resolveDeps(ctx), m.market_id);
+    if (ctx.now() >= answerDeadline(m.day_id, resolvesAt)) return;
     try {
       if (d.action === 'set') {
         await sendOutcome(ctx, m.market_id, d.outcome, 'answer-setter');
@@ -165,7 +188,7 @@ export async function resolutionSweep(ctx: JobContext): Promise<SweepResult> {
     } catch (e) {
       ctx.log.warn('resolution: send failed', { marketId: m.market_id, error: (e as Error).message });
     }
-  }
+  });
   return out;
 }
 
@@ -180,16 +203,17 @@ export async function correctionCheck(ctx: JobContext): Promise<{ checked: numbe
     .where('outcome', 'in', [1, 2])
     .where('settles_at', '>', new Date(now * 1000))
     .execute();
-  for (const m of rows) {
+  await checkMarkets(ctx, rows, 'correction', async m => {
     // One re-check per answer: a run 3 newer (by id) than the runs that set the answer.
     const ids = await ctx.db
       .selectFrom('resolutions')
       .select([sql<number>`max(id) filter (where run in ('1', '2'))`.as('first'), sql<number>`max(id) filter (where run = '3')`.as('recheck')])
       .where('market_id', '=', m.market_id)
       .executeTakeFirst();
-    if (ids?.recheck && (!ids.first || Number(ids.recheck) > Number(ids.first))) continue;
+    if (ids?.recheck && (!ids.first || Number(ids.recheck) > Number(ids.first))) return;
     out.checked++;
     const d = await recheckMarket(resolveDeps(ctx), m.market_id, m.outcome as 1 | 2);
+    if (ctx.now() >= unix(m.settles_at)) return;
     if (d.action === 'correct') {
       try {
         const res = await ctx.sender.send({ job: 'correction', to: ctx.contracts.predict, abi: cojamPredictAbi, functionName: 'correctOutcome', args: [BigInt(m.market_id), d.outcome] });
@@ -204,7 +228,7 @@ export async function correctionCheck(ctx: JobContext): Promise<{ checked: numbe
       await ctx.alerts.raise(`recheck-disagrees:${m.market_id}`, 'warn', `Re-check disagrees on market ${m.market_id}`, `${d.reason}. The answer stands; review in AD4 before ${new Date(unix(m.settles_at)).toISOString()}.`);
       out.alerts++;
     }
-  }
+  });
   return out;
 }
 

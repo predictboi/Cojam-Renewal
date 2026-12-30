@@ -2,17 +2,21 @@
 // unreachable from the worker. Retain only the dated excerpts and source
 // digests, never network headers, HTML scripts or names from the vote feed.
 import assert from 'node:assert/strict';
+import recess21 from './commons-2026-12-21.json' with {type:'json'};
 import archive from './commons-2026-12-23.json' with {type:'json'};
 import {divisions,recessProof,votes} from './commons.mjs';
 import {reader} from './topics.mjs';
 import {fingerprint} from './archived-round.mjs';
 
 const capturedDigest='63497535584f73490332dc9fd0185e74a5366fb3c346a4fdd9c3c8f92123a24f';
-const target=Date.UTC(2026,11,23);
 
-export async function corroborateCommons(m,now,live=reader(),snapshot=archive){
+
+export async function corroborateCommons(m,now,live=reader(),snapshot){
+  const earlier=m.t===Date.UTC(2026,11,21);
+  const target=earlier?m.t:Date.UTC(2026,11,23);
+  snapshot??=earlier?recess21:archive;
   assert(m.symbol==='commons'&&m.t===target&&m.sourceUrl===votes(target),'wrong_market');
-  assert(fingerprint(snapshot)===capturedDigest,'changed_archive');
+  assert(fingerprint(snapshot)===(earlier?'100daaf1eadf5084027df8378286dc92f40b5431aa7053552d36a5cc084a51bc':capturedDigest),'changed_archive');
   const {sources,records,capturedAt}=snapshot;
   assert(Date.parse(capturedAt)>=m.at&&Date.parse(capturedAt)<=now,'wrong_observation_window');
   const urls=[m.sourceUrl];
@@ -31,7 +35,7 @@ export async function corroborateCommons(m,now,live=reader(),snapshot=archive){
   };
   const {value,detail}=await divisions(target,evidence,urls,true);
   const result={value,at:new Date(now).toISOString(),detail:{...detail,
-    corroboration:'archived-hansard-and-calendar',capturedAt,archiveDigest:capturedDigest},
+    corroboration:'archived-hansard-and-calendar',capturedAt,archiveDigest:fingerprint(snapshot)},
     sources:[...await live.proof(urls.slice(0,2)),...sources.slice(2)]};
   assert(recessProof(target,result),'invalid_recess_proof');
   return result;

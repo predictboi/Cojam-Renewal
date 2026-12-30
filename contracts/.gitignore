@@ -8,3 +8,6 @@ gas-report.txt
 .env
 .env.*
 !.env.example
+
+# Append-only evidence of a platform deployment, including partial transactions.
+deployments/platform.kaia.json.progress

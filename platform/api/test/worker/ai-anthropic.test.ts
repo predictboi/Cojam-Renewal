@@ -8,10 +8,12 @@ import { costOf } from '../../src/ai/provider.ts';
 
 function stubClient(messages: unknown[]) {
   const requests: Record<string, unknown>[] = [];
+  const options: {signal: AbortSignal; maxRetries: number}[] = [];
   const client = {
     beta: {
       messages: {
-        stream: (req: Record<string, unknown>) => {
+        stream: (req: Record<string, unknown>, opts: typeof options[number]) => {
+          options.push(opts);
           requests.push(JSON.parse(JSON.stringify(req)));
           const m = messages.shift();
           return { finalMessage: async () => m };
@@ -19,14 +21,14 @@ function stubClient(messages: unknown[]) {
       },
     },
   } as unknown as Anthropic;
-  return { client, requests };
+  return { client, requests, options };
 }
 
 const usage = (i: number, o: number, s = 0, f = 0) => ({ input_tokens: i, output_tokens: o, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, server_tool_use: { web_search_requests: s, web_fetch_requests: f } });
 
 describe('AnthropicProvider', () => {
   it('sends the decided request shape and parses the structured output', async () => {
-    const { client, requests } = stubClient([
+    const { client, requests, options } = stubClient([
       {
         model: 'claude-opus-5-5',
         stop_reason: 'pause_turn',
@@ -50,6 +52,9 @@ describe('AnthropicProvider', () => {
       webSearch: { allowedDomains: ['binance.com'], maxUses: 4 },
     });
     expect(requests).toHaveLength(2); // pause_turn resumed once
+    expect(options[0].signal).toBeInstanceOf(AbortSignal);
+    expect(options[0].maxRetries).toBe(0);
+    expect(options[1].signal).toBe(options[0].signal);
     const r = requests[0];
     expect(r).toMatchObject({
       model: 'claude-opus-5-5',
