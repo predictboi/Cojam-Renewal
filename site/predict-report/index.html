@@ -60,7 +60,7 @@ html{scroll-padding-top:115px}.nav select{padding-left:10px}
 <div id="loading" role="status"><img src="/favicon.svg" width="48" height="48" alt="COJAM"><h1>COJAM Predict 개발 보고서</h1><p id="state">보고서를 불러오고 있어요.</p><button hidden id="retry">다시 시도</button><noscript>보고서를 보려면 브라우저에서 자바스크립트를 켜 주세요.</noscript></div>
 <script>
 'use strict';
-const packs=[{"name":"pack-0.bin","size":3728095,"start":680,"end":3728095,"plain":5123337},{"name":"pack-1.bin","size":2652809,"start":64,"end":2652809,"plain":3542655},{"name":"pack-2.bin","size":14728741,"start":54,"end":14727392,"plain":14860524},{"name":"pack-3.bin","size":9444129,"start":54,"end":9442706,"plain":9456217},{"name":"pack-4.bin","size":24366073,"start":53,"end":24366073,"plain":24417409},{"name":"pack-5.bin","size":6325260}];
+const packs=[{"name":"pack-0.bin","size":3728095,"start":680,"end":3728095,"plain":5123337},{"name":"pack-1.bin","size":2652809,"start":64,"end":2652809,"plain":3542655},{"name":"pack-2.bin","size":14728741,"start":54,"end":14727392,"plain":14860524},{"name":"pack-3.bin","size":9444129,"start":54,"end":9442706,"plain":9456217},{"name":"pack-4.bin","size":24366073,"start":53,"end":24366073,"plain":24417409},{"name":"pack-5.bin","size":6325244}];
 const qs=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
 const [access,action]=location.hash.slice(1).split('/');
 const pending=new Map();

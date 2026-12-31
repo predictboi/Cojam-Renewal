@@ -23,7 +23,7 @@ function open(dir,name){
 }
 const report=JSON.parse(gunzipSync(open(__dirname,'web.bin')));
 const archive=Buffer.concat(Array.from({length:6},(_,i)=>open(root,'pack-'+i+'.bin')));
-if(sha(archive)!=='daa51ac157a7ee2e680c5ec7c90ccf5e987a02a0671b284b054409affc8a6f1c')throw Error('Unexpected report version');
+if(sha(archive)!=='1a9fd5ea65ac0bf2fe5c25985f4fce6e40a630c5ac60bf9c796056b8be7b2c9d')throw Error('Unexpected report version');
 mkdirSync(join(out,'media'),{recursive:true});
 mkdirSync(join(out,'images'),{recursive:true});
 for(const [file,content] of Object.entries(report)){
