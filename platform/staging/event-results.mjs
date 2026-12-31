@@ -45,9 +45,11 @@ export async function scorers(day,read,archive=false){
   });
 }
 
-async function goals(m,read){
+import {corroborateGoal} from './delayed-epl.mjs';
+async function goals(m,read,{now,urls}={}){
   const g=one(await read.json(m.sourceUrl),x=>String(x.id)===m.gameId);
-  assert(g.finished===true&&g.minutes>=90&&g.started===true&&g.code===m.code&&g.event===m.week&&
+  const late=now>=m.at+1800000&&g.finished===false&&g.finished_provisional===true;
+  assert((g.finished===true||late)&&g.minutes>=90&&g.started===true&&g.code===m.code&&g.event===m.week&&
     g.team_h===m.homeId&&g.team_a===m.awayId&&Date.parse(g.kickoff_time)===m.t,'not_final');
   const stat=id=>one(g.stats,x=>x.identifier===id);
   const goals=stat('goals_scored'),own=stat('own_goals');
@@ -66,7 +68,9 @@ async function goals(m,read){
   const scored=stats.filter(s=>s.identifier==='goals_scored');
   assert(Number.isSafeInteger(minutes)&&minutes>=0&&scored.length<=1&&
     (scored.length?scored[0].value:0)===value,'inconsistent_stats');
-  return {value,detail:{player:m.player,playerId:m.playerId,goals:value,minutes,gameId:m.gameId}};
+  const corroboration=late?await corroborateGoal(m,g,home,minutes,value,read,urls):null;
+  return {value,detail:{player:m.player,playerId:m.playerId,goals:value,minutes,gameId:m.gameId,
+    ...(corroboration?{corroboration}:{})}};
 }
 
 const tse='https://resultados.tse.jus.br/oficial/';

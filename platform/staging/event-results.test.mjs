@@ -110,3 +110,29 @@ test('legacy views cannot be selected in either new publication path',async()=>{
   assert.deepEqual(prepareOptions([m],day,new Set()),[]);
   await assert.rejects(draftTopics([[m]],async()=>({result:{q0:{index:0}}})),/invalid_selection/);
 });
+test('delayed EPL scorer requires provisional full time, player history and independent final scorer agreement',async()=>{
+  const g={id:11,code:123,team_h:1,team_a:2,event:3,kickoff_time:iso(day+H),provisional_start_time:false,started:false,finished:false};
+  const p={id:81,team:2,web_name:'B.Test',element_type:4,status:'a',minutes:180};
+  const data={[fpl]:[g],[fplTeams]:{teams:[{id:1,name:'A'},{id:2,name:'B'}],elements:[p]}};
+  const [m]=await scorers(day,stub(data));
+  Object.assign(g,{started:true,finished_provisional:true,minutes:90,team_h_score:0,team_a_score:1,
+    stats:[{identifier:'goals_scored',h:[],a:[{element:81,value:1}]},{identifier:'own_goals',a:[],h:[]}]});
+  data[m.secondary]={elements:[{id:81,explain:[{fixture:11,stats:[{identifier:'minutes',value:90},{identifier:'goals_scored',value:1}]}]}]};
+  const record={fixture:11,element:81,round:3,kickoff_time:g.kickoff_time,was_home:false,opponent_team:1,team_h_score:0,team_a_score:1,minutes:90,goals_scored:1};
+  data['https://fantasy.premierleague.com/api/element-summary/81/']={history:[record]};
+  const status={type:{completed:true,name:'STATUS_FULL_TIME',state:'post'}};
+  const athlete={shortName:'B. Test',id:'111',team:{id:'b'}};
+  const goal={team:{id:'b'},ownGoal:false,shootout:false,scoreValue:1,scoringPlay:true,athletesInvolved:[athlete]};
+  const comp={status,competitors:[{team:{shortDisplayName:'A',id:'a'},homeAway:'home',score:'0'},
+    {team:{shortDisplayName:'B',id:'b'},homeAway:'away',score:'1'}],details:[goal]};
+  const match={id:'x',date:g.kickoff_time,status,competitions:[comp]};
+  data['https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard?dates=20261025']={leagues:[{slug:'eng.1'}],events:[match]};
+  const later=()=>observe(m,m.at+H,stub(data));
+  await assert.rejects(observe(m,m.at+1799999,stub(data)),/not_final/);
+  const verdict=await later();assert.equal(verdict.value,1);assert.equal(verdict.sources.length,4);
+  assert.deepEqual(verdict.detail.corroboration,{game:'x',scorer:'111'});
+  for(const [obj,key,bad] of [[match,'date',iso(day)],[athlete,'shortName','A. Test'],[status.type,'completed',false],[goal,'ownGoal',true],
+    [record,'goals_scored',0],[record,'opponent_team',3],[g,'finished_provisional',false],[comp.competitors[0],'score','2']]){
+    const value=obj[key];obj[key]=bad;await assert.rejects(later());obj[key]=value;
+  }
+});

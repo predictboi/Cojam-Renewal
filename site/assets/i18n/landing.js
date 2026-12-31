@@ -3,7 +3,7 @@
 // and may hold <br> and <em>; every other key is plain text.
 CJ.dict({
   en: {
-    "bar.text": "Only on cojam.app. Cojam never asks for your seed phrase.",
+    "bar.text": "Swap only at cojam.app. Make predictions at predict.cojam.app. Never share your seed phrase.",
     "hd.connect": "Connect",
     "hd.sections": "Sections",
 
@@ -151,7 +151,7 @@ CJ.dict({
   },
 
   ko: {
-    "bar.text": "공식 사이트는 cojam.app뿐이에요. Cojam은 시드 문구를 절대 묻지 않아요.",
+    "bar.text": "스왑은 cojam.app, 예측은 predict.cojam.app에서 이용하세요. 복구 문구는 절대 공유하지 마세요.",
     "hd.connect": "지갑 연결",
     "hd.sections": "메뉴",
 
@@ -299,7 +299,7 @@ CJ.dict({
   },
 
   ja: {
-    "bar.text": "公式サイトはcojam.appだけです。Cojamがシードフレーズを求めることはありません。",
+    "bar.text": "スワップはcojam.app、予想はpredict.cojam.appで。シードフレーズは誰にも教えないでください。",
     "hd.connect": "接続",
     "hd.sections": "メニュー",
 

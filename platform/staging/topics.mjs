@@ -345,7 +345,7 @@ export async function observe(m,now=Date.now(),read=reader(),{requireRecess=fals
   const urls=[url,...(m.secondary?[m.secondary]:[])];
   if(m.route==='eth')return readChain(m,now);
   if(Object.hasOwn(eventReaders,m.route)){
-    ({value,detail}=await eventReaders[m.route](m,read,{reviewedFinal}));
+    ({value,detail}=await eventReaders[m.route](m,read,{reviewedFinal,now,urls}));
   }else if(m.route==='competition'){
     const other=now>=m.at+1800000 ? await corroborateCompetition(m,read).catch(()=>null) : null;
     try{({value,detail}=await scoreCompetition(m,read))}
