@@ -99,6 +99,14 @@ function notice(text,hold=false){
  box.textContent=text;box.hidden=false;
  if(!hold)toasting=setTimeout(()=>box.hidden=true,4200);
 }
+addEventListener('hashchange',()=>{
+ const [token,target]=location.hash.slice(1).split('/');
+ if(token!==access){location.reload();return}
+ if(target==='zip')qs('.all')?.click();
+ else if(target==='pdf')qs('.pdf')?.click();
+ else if(/^p\d\d$/.test(target))jump(target);
+ else jump('p01');
+});
 function jump(id){
  document.getElementById(id)?.scrollIntoView({block:'start'});
 }
@@ -149,12 +157,30 @@ function wireVideo(v){
  v.ontimeupdate=()=>highlight(v.currentTime);
  v.onended=()=>highlight(-1);
  v.onplay=()=>all('video').forEach(other=>{if(other!==v)other.pause()});
- const load=async()=>{
+ const once=async()=>{
   const data=await extract(i,'video/mp4');
-  const ready=new Promise((resolve,reject)=>{
-   v.onloadedmetadata=resolve;v.onerror=reject;
-  });
-  v.preload='auto';v.src=URL.createObjectURL(data);v.load();await ready;
+  const src=URL.createObjectURL(data);
+  try{
+   await new Promise((resolve,reject)=>{
+    const end=err=>{
+     clearTimeout(timer);v.onloadedmetadata=null;v.onerror=null;
+     if(err)reject(err);else resolve();
+    };
+    const timer=setTimeout(()=>end(Error('timeout')),20000);
+    v.onloadedmetadata=()=>end();
+    v.onerror=()=>end(Error('media'+(v.error?.code||'')));
+    v.preload='auto';v.src=src;
+   });
+  }catch(e){URL.revokeObjectURL(src);throw e}
+ };
+ const load=async()=>{
+  for(let attempt=0;attempt<3;attempt++){
+   try{await once();return}
+   catch(e){
+    if(attempt===2)throw e;
+    await new Promise(resolve=>setTimeout(resolve,350*(attempt+1)));
+   }
+  }
  };
  const go=async(t,scroll)=>{
   offset=t;highlight(offset);
@@ -163,7 +189,7 @@ function wireVideo(v){
    if(job)return;
    launch.disabled=true;tag.textContent='영상을 불러오고 있어요';
    try{job=load();await job;launch.remove()}
-   catch(e){launch.disabled=false;tag.textContent='다시 불러오기';job=null;highlight(-1);v.removeAttribute('src');return}
+   catch(e){launch.disabled=false;tag.textContent='다시 불러오기';job=null;highlight(-1);v.removeAttribute('src');notice('영상을 열 수 없어요. 다시 누르거나 전체 자료에서 MP4를 열어 주세요.');return}
   }
   v.currentTime=offset;
   try{await v.play()}catch(e){if(e.name!=='AbortError')notice('영상의 재생 버튼을 눌러 주세요.')}
