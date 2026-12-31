@@ -135,4 +135,37 @@ test('delayed EPL scorer requires provisional full time, player history and inde
     [record,'goals_scored',0],[record,'opponent_team',3],[g,'finished_provisional',false],[comp.competitors[0],'score','2']]){
     const value=obj[key];obj[key]=bad;await assert.rejects(later());obj[key]=value;
   }
+  const board=Object.keys(data).find(k=>k.includes('espn.com'));
+  const league='https://sdp-prem-prod.premier-league-prod.pulselive.com/api/v2/matches/123';
+  const bbc='https://www.bbc.com/sport/football/scores-fixtures/2026-10-25';
+  const fixture=data[league]={matchId:'123',competition:'Premier League',competitionId:'8',period:'FullTime',resultType:'NormalResult',
+    matchWeek:3,tbc:0,kickoffTimezone:'GMT',kickoff:'2026-10-25 01:00:00',homeTeam:{shortName:'A',score:0},awayTeam:{shortName:'B',score:1}};
+  const scorer={actionType:'goal',playerName:'Bob Test',playerUrn:'p111',actions:[{type:'Goal'}]};
+  const e={id:'game',status:'PostEvent',periodLabel:{value:'FT'},time:{timeCertainty:true},
+    tournament:{urn:'urn:bbc:sportsdata:football:tournament:premier-league'},startDateTime:g.kickoff_time,
+    home:{shortName:'A',actions:[],runningScores:{fulltime:'0'},score:'0'},
+    away:{shortName:'B',actions:[scorer],runningScores:{fulltime:'1'},score:'1'}};
+  const feed={data:{'sport-data-scores-fixtures?day':{data:{eventGroups:[{secondaryGroups:[{events:[e]}]}]}}}};
+  const alt=(blocked=[board])=>observe(m,m.at+H,reader(async url=>{
+    if(blocked.includes(url))throw Error('http_403');
+    if(url===bbc)return '<script>window.__INITIAL_DATA__='+JSON.stringify(JSON.stringify(feed))+';</script>';
+    return JSON.stringify(data[url]);
+  }));
+  const confirmed=await alt();
+  assert.deepEqual(confirmed.sources.map(s=>s.url),[fpl,m.secondary,'https://fantasy.premierleague.com/api/element-summary/81/',league,bbc]);
+  assert.equal(confirmed.detail.corroboration.provider,'BBC Sport');
+  for(const [obj,key,bad] of [[fixture,'period','HalfTime'],[fixture.awayTeam,'score',2],[scorer,'playerName','A Test'],
+    [e,'startDateTime',iso(day)],[scorer.actions[0],'type','OwnGoal'],[e.periodLabel,'value','HT'],[e.away,'score','2']]){
+    const old=obj[key];obj[key]=bad;await assert.rejects(alt());obj[key]=old;
+  }
+  const history='https://fantasy.premierleague.com/api/element-summary/81/';
+  for(const missing of [m.secondary,history]){
+    const proof=await alt([missing]);
+    assert.equal(proof.value,1);assert(!proof.sources.some(x=>x.url===missing));
+  }
+  await assert.rejects(alt([history,m.secondary]),/player_stats_unavailable/);
+  await assert.rejects(alt([board,league]),/league_match_unavailable/);
+  await assert.rejects(alt([board,bbc]),/broadcaster_unavailable/);
+  comp.competitors[0].score='2';
+  await assert.rejects(alt([]),/source_conflict/);
 });

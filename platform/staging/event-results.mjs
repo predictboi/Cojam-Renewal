@@ -1,3 +1,4 @@
+import {bbcScores,plMatches,optional} from './epl-scores.mjs';
 import {scoreHockeyGoal} from './hockey-goals.mjs';
 import assert from 'node:assert/strict';
 import {metric} from './metrics.mjs';
@@ -62,7 +63,15 @@ async function goals(m,read,{now,urls}={}){
   assert((home||m.teamId===g.team_a)&&!goals[home?'a':'h'].some(r=>r.element===m.playerId),'wrong_side');
   const value=goals[home?'h':'a'].find(x=>x.element===m.playerId)?.value??0;
   // A gameweek can contain two fixtures. Use only this match's breakdown.
-  const player=one((await read.json(m.secondary)).elements,x=>x.id===m.playerId);
+  const feed=late?await optional(read.json(m.secondary)):await read.json(m.secondary);
+  if(late&&!feed){
+    const i=urls.indexOf(m.secondary);
+    assert(i>=0,'missing_source');
+    urls.splice(i,1);
+    const corroboration=await corroborateGoal(m,g,home,null,value,read,urls);
+    return {value,detail:{player:m.player,playerId:m.playerId,goals:value,gameId:m.gameId,corroboration}};
+  }
+  const player=one(feed.elements,x=>x.id===m.playerId);
   const {stats}=one(player.explain,x=>String(x.fixture)===m.gameId);
   const minutes=one(stats,s=>s.identifier==='minutes').value;
   const scored=stats.filter(s=>s.identifier==='goals_scored');
@@ -123,7 +132,7 @@ async function elected(m,read){
 
 const vlr='https://www.vlr.gg';
 export const schedule=vlr+'/matches/';
-export const eventHosts=[fpl,calendar,schedule];
+export const eventHosts=[fpl,calendar,schedule,plMatches,bbcScores];
 const plain=s=>s?.replaceAll('&amp;','&').replaceAll('&#039;',"'").trim();
 const qualifier=/qualif|last chance|play.in|relegation|regional final|showmatch|promotion|\blcq\b/i;
 function header(url,html){

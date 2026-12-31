@@ -1,3 +1,4 @@
+import {optional,officialFinal,broadcaster} from './epl-scores.mjs';
 import assert from 'node:assert/strict';
 const name=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/[.\s]+/gu,'');
 function one(rows,test){
@@ -9,15 +10,22 @@ function one(rows,test){
 // Only corroborate positive scorer records. Absence from a feed is never a No.
 export async function corroborateGoal(m,g,home,minutes,value,read,urls){
   assert(g.finished===false&&g.finished_provisional===true&&g.provisional_start_time===false&&
-    minutes>0&&Number.isSafeInteger(m.playerId)&&m.playerId>0&&Number.isSafeInteger(value)&&value>0,'not_final');
+    (minutes===null||minutes>0)&&Number.isSafeInteger(m.playerId)&&m.playerId>0&&Number.isSafeInteger(value)&&value>0,'not_final');
   const date=new Date(m.t).toISOString().slice(0,10).replaceAll('-','');
   const history='https://fantasy.premierleague.com/api/element-summary/'+m.playerId+'/';
   const board='https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard?dates='+date;
-  const [stats,espn]=await Promise.all([read.json(history),read.json(board)]);
-  const record=one(stats.history,x=>String(x.fixture)===m.gameId&&x.element===m.playerId&&x.round===m.week&&
-    x.was_home===home&&x.opponent_team===(home?m.awayId:m.homeId)&&Date.parse(x.kickoff_time)===m.t);
-  assert(record.goals_scored===value&&record.minutes===minutes&&record.team_h_score===g.team_h_score&&
-    record.team_a_score===g.team_a_score,'source_conflict');
+  const [stats,espn]=await Promise.all([optional(read.json(history)),optional(read.json(board))]);
+  assert(stats||minutes!==null,'player_stats_unavailable');
+  if(stats){
+    const record=one(stats.history,x=>String(x.fixture)===m.gameId&&x.element===m.playerId&&x.round===m.week&&
+      x.was_home===home&&x.opponent_team===(home?m.awayId:m.homeId)&&Date.parse(x.kickoff_time)===m.t);
+    assert(record.goals_scored===value&&Number.isSafeInteger(record.minutes)&&record.minutes>0&&
+      (minutes===null||record.minutes===minutes)&&record.team_h_score===g.team_h_score&&
+      record.team_a_score===g.team_a_score,'source_conflict');
+    urls.push(history);
+  }
+  if(!stats||!espn||minutes===null)await officialFinal(m,g,read,urls);
+  if(!espn)return broadcaster(m,g,home,value,read,urls);
   assert(espn.leagues?.length===1&&espn.leagues[0].slug==='eng.1','wrong_league');
   const event=one(espn.events,e=>Date.parse(e.date)===m.t&&e.competitions?.length===1&&
     e.competitions[0].competitors?.some(t=>t.homeAway==='home'&&t.team.shortDisplayName===m.home)&&
@@ -35,6 +43,6 @@ export async function corroborateGoal(m,g,home,minutes,value,read,urls){
   const scorers=plays.filter(d=>d.team.id===(home?a:b).team.id).map(d=>d.athletesInvolved[0])
     .filter(p=>p.id&&name(p.shortName)===name(m.player));
   assert(scorers.length===value&&new Set(scorers.map(p=>p.id)).size===1,'alternate_not_unique');
-  urls.push(history,board);
+  urls.push(board);
   return {game:event.id,scorer:scorers[0].id};
 }
