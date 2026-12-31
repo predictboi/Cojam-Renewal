@@ -23,7 +23,7 @@ function open(dir,name){
 }
 const report=JSON.parse(gunzipSync(open(__dirname,'web.bin')));
 const archive=Buffer.concat(Array.from({length:6},(_,i)=>open(root,'pack-'+i+'.bin')));
-if(sha(archive)!=='4590aebe2bc60ed88e22095bc4fcd36305669248541f4ed6c433dc9aae560f28')throw Error('Unexpected report version');
+if(sha(archive)!=='daa51ac157a7ee2e680c5ec7c90ccf5e987a02a0671b284b054409affc8a6f1c')throw Error('Unexpected report version');
 mkdirSync(join(out,'media'),{recursive:true});
 mkdirSync(join(out,'images'),{recursive:true});
 for(const [file,content] of Object.entries(report)){
@@ -59,7 +59,7 @@ const redirect=`async function useStaticReport(){
   const url=page+'COJAM-Predict-Mainnet-Guide-KO.'+action;
   const box=document.getElementById('state');
   const item=document.createElement('a');
-  item.href=url;item.download='';item.textContent=action==='zip'?'전체 자료 다운로드 (62 MB)':'PDF 다운로드';
+  item.href=url;item.download='';item.textContent=action==='zip'?'전체 자료 다운로드 (61 MB)':'PDF 다운로드';
   const view=document.createElement('a');view.href=page;view.textContent='보고서 열기';
   box.replaceChildren(item,document.createElement('br'),view);
   item.click();
