@@ -14,7 +14,7 @@ import {artwork,illustrationFrame} from '../ui/editorial';
 
 type Comment={n:number;body:string;at:number;mine:boolean;author:string;choice:number;likes:number;liked:boolean};
 export type Detail={id:string;count:number;yes:number;series:[number,number][];comments?:Comment[];
-  opinion:(Localized<string>&{side:'yes'|'no'})|null};
+  opinion:(Localized<string>&{side:'yes'|'no'|'even';yes?:number})|null};
 export type Item=Detail&{text:Localized<QText>;category:Market['category'];symbol:string;source:string;key?:string;coin?:string;c?:string;variant?:number;
   opened:number;picked:number;closes:number;due:number;choice:number|null;reward:number;answer:null|number;amount:number;value?:number;winner?:string;goals?:number;homeScore?:number;awayScore?:number};
 type Feed={extraPolicy?:{limit:number;tiers:number[];enabled:boolean};points:number;now:number;next:number;enabled:boolean;daily:Detail[];items:Item[];

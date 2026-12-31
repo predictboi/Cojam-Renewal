@@ -109,8 +109,8 @@ describe("errors and CORS", () => {
     expect(r.json()).toMatchObject({ error: { code: "NOT_FOUND", retryable: false } });
   });
   test("CORS allows only listed origins", async () => {
-    const ok = await k.app.inject({ method: "OPTIONS", url: "/v1/config", headers: { origin: "https://app.cojam.app", "access-control-request-method": "GET" } });
-    expect(ok.headers["access-control-allow-origin"]).toBe("https://app.cojam.app");
+    const ok = await k.app.inject({ method: "OPTIONS", url: "/v1/config", headers: { origin: "https://predict.cojam.app", "access-control-request-method": "GET" } });
+    expect(ok.headers["access-control-allow-origin"]).toBe("https://predict.cojam.app");
     const bad = await k.app.inject({ method: "OPTIONS", url: "/v1/config", headers: { origin: "https://evil.example", "access-control-request-method": "GET" } });
     expect(bad.headers["access-control-allow-origin"]).toBeUndefined();
   });

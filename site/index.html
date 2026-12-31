@@ -24,6 +24,7 @@
 html:is(:lang(ko),:lang(ja)) .wp-links .wp-en,html:not(:lang(ko)) .wp-links .wp-ko,html:not(:lang(ja)) .wp-links .wp-ja{display:none}
 @media(max-width:460px){.wp-links{font-size:13px;gap:0 14px;justify-content:center}.wp-links a:is(.wp-en,.wp-ja,.wp-ko){width:100%;justify-content:center}}
 </style>
+<link rel="stylesheet" href="assets/pages/predict.css">
 </head>
 <body>
 <a class="skip" href="#main" data-i18n="nav.skip">Skip to content</a>
@@ -93,6 +94,7 @@ html:is(:lang(ko),:lang(ja)) .wp-links .wp-en,html:not(:lang(ko)) .wp-links .wp-
         <a class="btn ghost" href="#how" data-i18n="hero.how">How it works</a>
       </div>
       <div class="wp-links">
+        <a href="https://predict.cojam.app/" translate="no">COJAM Predict ↗</a>
         <a class="wp-en" href="/whitepaper/">Whitepaper ↗</a>
         <a class="wp-ko" href="/whitepaper/kr/">백서 읽기 ↗</a>
         <a class="wp-ja" href="/whitepaper/jp/">ホワイトペーパーを読む ↗</a>
@@ -269,5 +271,12 @@ html:is(:lang(ko),:lang(ja)) .wp-links .wp-en,html:not(:lang(ko)) .wp-links .wp-
 <script src="assets/price.js?v=20261115d"></script>
 <script src="assets/menu.js?v=20261217krjp"></script>
 <script src="assets/pages/landing.js?v=20261115d"></script>
+<aside id="predict-offer" aria-label="COJAM Predict" hidden>
+  <img src="assets/cojam-mark.svg" width="38" height="38" alt="">
+  <div><strong translate="no">COJAM Predict</strong><p></p></div>
+  <a href="https://predict.cojam.app/?src=home"></a>
+  <button type="button" aria-label="Close">×</button>
+</aside>
+<script src="assets/pages/predict.js"></script>
 </body>
 </html>

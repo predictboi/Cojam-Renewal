@@ -3,6 +3,7 @@ import {open,local} from './runtime.mjs';
 import {supervise,markReady} from './supervise.mjs';
 import {launchWorld,snapshot} from '../world.mjs';
 import {view} from '../automation.mjs';
+import {refresh} from '../forecast.mjs';
 import {schedule} from '../extra-engine.mjs';
 import {auditRewards} from '../reward-audit.mjs';
 import {reconcile} from '../ledger.mjs';
@@ -65,6 +66,17 @@ async function run(){
     if(s.order?.length===5)audit();
   },world,jobs);
   schedule(db,active,lookup,jobs);
+  let refreshing=false;
+  const allowed=()=>!jobs.stopping&&current(db).values.drafts;
+  const update=async()=>{
+    if(refreshing||jobs.stopping)return;
+    refreshing=true;
+    try{await refresh(db,active().find(r=>r.id.startsWith('world-')),{allowed})}
+    catch{console.warn('COJAM_FORECAST unavailable')}
+    finally{refreshing=false}
+  };
+  const tick=()=>{if(!jobs.stopping)jobs.track(update())};
+  tick();setInterval(tick,60000);
   launchCheck(pg.checks);
 }
 await supervise('settlement');

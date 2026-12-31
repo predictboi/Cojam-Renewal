@@ -1,3 +1,5 @@
+import {Forecast,useForecast} from './Forecast';
+import {revealAnalysis} from '../ui/revealAnalysis';
 import { PickComparison } from '../ui/PickComparison';
 import { Link } from 'react-router-dom';
 import { Clock3, ExternalLink } from 'lucide-react';
@@ -30,6 +32,16 @@ function TopicDetail({ topic }: { topic: Topics[number] }) {
 export function PreviewBriefing({ topics }: { topics: Topics }) {
   const tr = inlineText(useLang().lang);
   const [lead, ...rest] = topics;
+  const get=useForecast(topics.filter(t=>t.picked).map(t=>t.id).join(','));
+  const analysis=(topic:Topics[number])=>{
+    const data=get(topic.id);
+    if(!data)return <TopicDetail topic={topic}/>;
+    return <><Forecast data={data} id={topic.id} picked={topic.picked}/>
+      <details className="fc-rules" onToggle={e=>{if(e.currentTarget.open)revealAnalysis(e.currentTarget)}}>
+        <summary>{tr('판정 기준과 출처','Rules and source','判定基準と出典','Tiêu chí và nguồn')}</summary>
+        <TopicDetail topic={topic}/>
+      </details></>;
+  };
   const guide = tr('판정 기준 읽는 법','How to read the rules','判定基準の読み方','Cách đọc tiêu chí');
   if (!lead) return <>
     <section className="in-hero in-lead">
@@ -53,17 +65,17 @@ export function PreviewBriefing({ topics }: { topics: Topics }) {
       <div className="in-row"><b>{tr('주목할 문제','What to watch','今日の注目ポイント','Điểm đáng chú ý')}</b><span>{t('cat.'+lead.category)}</span></div>
       <h2>{lead.title}</h2>
       {lead.pick && <PickComparison pick={lead.pick}/>}
-      <TopicDetail topic={lead}/>
+      {analysis(lead)}
     </section>
     {rest.length > 0 && <section className="in-list in-upcoming">
-      <h2>{tr('문제별 판정 기준','What counts for each question','各問題の判定基準','Tiêu chí cho từng câu')}</h2>
-      {rest.map(topic => <details key={topic.id}>
+      <h2>{tr('다른 문제 분석','More questions','他の問題の分析','Phân tích các câu khác')}</h2>
+      {rest.map(topic => <details key={topic.id} onToggle={e=>{if(e.currentTarget.open)revealAnalysis(e.currentTarget)}}>
         <summary>
           <span className="in-meta">{t('cat.'+topic.category)}{topic.picked && !topic.pick && ' · '+tr('참여 완료','Picked','回答済み','Đã dự đoán')}</span>
           <span>{topic.title}</span>
           {topic.pick && <PickComparison pick={topic.pick}/>}
         </summary>
-        <div className="in-body"><TopicDetail topic={topic}/></div>
+        <div className="in-body">{analysis(topic)}</div>
       </details>)}
     </section>}
     <p className="in-note">{tr('공식 발표가 늦어지면 판정 시각이 달라질 수 있어요. 결과는 문제별로 확정되는 대로 알려드려요.',

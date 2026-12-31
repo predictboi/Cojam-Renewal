@@ -8,7 +8,7 @@ Base URL: `https://app-api.cojam.app` (mainnet), Kairos beta to be named at depl
 * Day and week ids follow `platform/shared/src/time.ts`: `dayId = unix / 86400` (the day opens 09:00 KST), `weekId = (dayId + 3) / 7` (Monday 09:00 KST), `marketId = dayId * 5 + slot`. Every market of a day closes at the day's end.
 * Auth. User endpoints: `Authorization: Bearer <Privy access token>` of the player app. Admin endpoints: a token of the separate admin Privy app (email on `admin_users`), or the operations agent service token. Local only (`AUTH_DEV_BYPASS=1`, impossible in production): `X-Dev-User: <name>` and `X-Dev-Admin: <email>`.
 * Optional headers: `X-Device-Id` (a random id the PWA keeps, 8 to 64 of `A-Z a-z 0-9 _ -`; used by the sign up limits), `X-App-Version`.
-* CORS: only `ALLOWED_ORIGINS` (`https://app.cojam.app`, `https://admin.cojam.app`).
+* CORS: only `ALLOWED_ORIGINS` (`https://predict.cojam.app`, `https://admin.cojam.app`).
 * Errors: HTTP status plus
 
 ```json
@@ -306,7 +306,7 @@ From the index (deposits and withdrawals of CT, conversions, airdrops, staking).
 
 ```json
 {
-  "code": "K7M2QXA", "link": "https://app.cojam.app/i/K7M2QXA", "available": true, "referralBps": 1000, "welcomePoints": 100,
+  "code": "K7M2QXA", "link": "https://predict.cojam.app/i/K7M2QXA", "available": true, "referralBps": 1000, "welcomePoints": 100,
   "stats": { "friendsJoined": 3, "friendsFirstDayDone": 2, "bonusLifetime": 145, "bonusThisWeek": 40 },
   "recent": [ { "name": "da****a", "joinedAt": 1795708521, "state": "first_day_done", "bonusPoints": 35 } ],
   "linkedTo": null, "canEnterCode": true, "enterCodeUntil": 1795791321

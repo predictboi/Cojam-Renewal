@@ -104,6 +104,7 @@ function resultFields(raw){
   const {value,detail}=JSON.parse(raw);
   return {value,winner:detail?.winner,goals:detail?.goals,homeScore:detail?.homeScore,awayScore:detail?.awayScore};
 }
+import {forecasts,readForecast} from './forecast.mjs';
 export function interact(db,rounds,user,input,now=Date.now()){
   const {action,roundId,id}=input;
   const v=current(db).values;
@@ -118,6 +119,10 @@ export function interact(db,rounds,user,input,now=Date.now()){
     return action==='friendRoom'?playRoom(db,user,input,now):atomic(db,()=>playRoom(db,user,input,now));
   }
   const round=rounds.find(r=>r.id===roundId);
+  if(action==='forecast'){
+    requireThat(round?.markets?.length===5,409);
+    return readForecast(db,round,user,now);
+  }
   const day=dayKey(now);
   if(['missions','missionVisit','missionClaim'].includes(action))
     return action==='missions'?missions(db,user,input,now):atomic(db,()=>missions(db,user,input,now));
@@ -168,13 +173,18 @@ export function interact(db,rounds,user,input,now=Date.now()){
   const today=rows.filter(x=>x.day===day);
   const history=rows.filter(x=>x.choice);
   const decided=history.filter(x=>x.answer);
+  const estimates=forecasts(db,round);
   const info=(id,ai)=>({id,...trend(db,id),opinion:ai?JSON.parse(ai):null,
     comments:id===input.thread?thread(db,id,user):undefined});
   return {...totals(db,user),now,next:(Math.floor(now/H)+1)*H,enabled:!!db.prepare('SELECT enabled FROM notices WHERE player=?').get(user)?.enabled,
     extraPolicy:{limit:v.extraLimit,tiers:[v.extraFirst,v.extraNext,v.extraTail],enabled:v.play&&v.extra&&participationAllowed(db,user,now)},
     stats:{today:today.length,total:history.length,decided:decided.length,hits:decided.filter(x=>x.amount).length,
       earned:today.reduce((sum,q)=>sum+(q.amount||0),0),nextReward:v.play&&v.extra&&today.length<v.extraLimit?pickReward(today.length+1,v):0},
-    daily:daily.map(key=>info(key,db.prepare('SELECT body FROM opinions WHERE id=?').get(key)?.body)),
+    daily:daily.map((key,i)=>{
+      const ai=estimates[i]?.ai;
+      if(!ai)return info(key,db.prepare('SELECT body FROM opinions WHERE id=?').get(key)?.body);
+      return {...info(key,null),opinion:{...ai,side:ai.yes>50?'yes':ai.yes<50?'no':'even'}};
+    }),
     items:rows.map(q=>{
       const m=JSON.parse(q.market);
       const {category,text,source,symbol,key,coin,c,variant}=m;

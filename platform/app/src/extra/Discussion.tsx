@@ -1,4 +1,5 @@
-import {useState} from 'react';
+import {revealAnalysis} from '../ui/revealAnalysis';
+import {useLayoutEffect,useRef,useState} from 'react';
 import {useLang} from '../i18n';
 import {inlineText} from '../i18n/inline';
 import {Icon} from '../ui/kit';
@@ -36,17 +37,25 @@ export function Discussion({item,focused=false}:{item?:Detail;focused?:boolean})
   const {thread,open,busy,send,failed,retry}=useExtra();
   const {lang}=useLang(),tr=inlineText(lang);
   const [text,setText]=useState('');
+  const panel=useRef<HTMLElement>(null);
+  const requested=useRef(false);
+  const visible=!!item&&thread===item.id;
+  useLayoutEffect(()=>{
+    if(!visible||!requested.current||!panel.current)return;
+    requested.current=false;
+    return revealAnalysis(panel.current);
+  },[visible]);
   if(!item)return null;
-  const visible=thread===item.id;
   const side=(value:number)=>value===2?tr('예','Yes','はい','Có'):tr('아니요','No','いいえ','Không');
-  return <section className="ex-thread">
-    {!focused&&<button className="ex-expand" aria-expanded={visible} onClick={()=>open(visible?'':item.id)}>
+  return <section ref={panel} className="ex-thread">
+    {!focused&&<button className="ex-expand" aria-expanded={visible} onClick={()=>{requested.current=!visible;open(visible?'':item.id)}}>
       <Icon name="chart" size={18}/>{tr('토론과 예측 분석','Discussion & analysis','コメントと分析','Thảo luận và phân tích')}<Icon name="chev" size={16}/>
     </button>}
     {visible&&<div className="ex-body">
       {item.opinion&&<div className="ex-opinion">
         <div className="ex-line"><b><Icon name="spark" size={16}/> {tr('AI 예측','AI pick','AIの予想','Dự đoán của AI')}</b>
-          <span className="ex-lean" data-side={item.opinion.side}>{side(item.opinion.side==='yes'?2:1)}</span>
+          <span className="ex-lean" data-side={item.opinion.side}>{item.opinion.side==='even'?tr('반반','Even','五分五分','Ngang nhau'):side(item.opinion.side==='yes'?2:1)}
+            {item.opinion.yes!=null&&' '+Math.max(item.opinion.yes,100-item.opinion.yes)+'%'}</span>
         </div>
         <p>{item.opinion[lang]}</p>
       </div>}

@@ -1,5 +1,5 @@
 // Only replay idempotent reads. A dropped response never tells us whether a write committed.
-const safe=new Set(['operations','opsAlerts','opsAnalytics','opsMember','opsAppeals','opsIdentity','balance','pointHistory','history']);
+const safe=new Set(['operations','opsAlerts','opsAnalytics','opsMember','opsAppeals','opsIdentity','forecast','balance','pointHistory','history']);
 const listeners=new Set<()=>void>();
 let down=false;
 export const isReconnecting=()=>down;

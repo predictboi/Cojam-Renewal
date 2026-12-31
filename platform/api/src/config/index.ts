@@ -59,8 +59,8 @@ const schema = z.object({
   PREDICT_DEPLOY_BLOCK: int(0),
   STAKING_ADDRESS: optAddress,
   STAKING_DEPLOY_BLOCK: int(0),
-  ALLOWED_ORIGINS: z.string().default("https://app.cojam.app,https://admin.cojam.app"),
-  APP_URL: z.string().default("https://app.cojam.app"),
+  ALLOWED_ORIGINS: z.string().default("https://predict.cojam.app,https://admin.cojam.app"),
+  APP_URL: z.string().default("https://predict.cojam.app"),
   MIN_APP_VERSION: z.string().default("0.0.0"),
   TRUST_PROXY: bool,
 

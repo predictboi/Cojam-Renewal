@@ -44,7 +44,16 @@ function subscribe(notify: () => void) {
 export const useInstall = () => useSyncExternalStore(subscribe, () => state);
 export const canPrompt = () => !!request && !state.busy && !state.installed;
 
+// A first-party display hint only. Never use this cookie for authentication,
+// authorization, or deciding eligibility on the actual installation origin.
+function shareInstallHint(installed:boolean){
+  if(location.origin!=='https://predict.cojam.app'||inNativeApp())return;
+  try{
+    document.cookie='cj_predict_installed=1; Domain=cojam.app; Path=/; SameSite=Lax; Secure; Max-Age='+(installed?2592000:0);
+  }catch{ /* Storage is optional. */ }
+}
 function markInstalled() {
+  shareInstallHint(true);
   generation++;
   request = null;
   remember(appKey, true);
@@ -67,6 +76,7 @@ window.addEventListener('beforeinstallprompt', event => {
   generation++;
   const wasInstalled = state.installed || read(appKey);
   request = event as InstallEvent;
+  shareInstallHint(false);
   if (wasInstalled) {
     remember(appKey, false);
     remember(dismissed, false);

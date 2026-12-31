@@ -187,7 +187,7 @@ export class FakeProvider implements AiProvider {
     if (req.job.startsWith('resolve_')) {
       const id = Number(meta.marketId);
       const outcome = this.answers.get(id) ?? this.defaultAnswer?.(id) ?? 'undeterminable';
-      const url = 'https://www.binance.com/en/trade/BTC_USDT';
+      const url = String(meta.primaryUrl ?? 'https://www.binance.com/en/trade/BTC_USDT');
       const quote = `Final result for market ${id}: ${outcome}`;
       return {
         outcome,

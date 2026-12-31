@@ -1,3 +1,4 @@
+import {corroborateCompetition} from './competitions.mjs';
 import {commonsHosts,divisions,scheduledSitting,votes} from './commons.mjs';
 import {hockeyGoals} from './hockey-goals.mjs';
 import {scoreHosts,requestSpec} from './score-feeds.mjs';
@@ -346,7 +347,16 @@ export async function observe(m,now=Date.now(),read=reader(),{requireRecess=fals
   if(Object.hasOwn(eventReaders,m.route)){
     ({value,detail}=await eventReaders[m.route](m,read,{reviewedFinal}));
   }else if(m.route==='competition'){
-    ({value,detail}=await scoreCompetition(m,read));
+    const other=now>=m.at+1800000 ? await corroborateCompetition(m,read).catch(()=>null) : null;
+    try{({value,detail}=await scoreCompetition(m,read))}
+    catch(e){
+      if(other&&e.message==='not_final')throw Error('alternate_final_primary_pending');
+      throw e;
+    }
+    if(other){
+      assert(other.homeScore===detail.homeScore&&other.awayScore===detail.awayScore,'source_conflict');
+      urls.push(other.url);
+    }
   }else if(m.route==='metric'){
     ({value,detail}=await readMetric(m,read));
   }else if(symbol==='ecb'){

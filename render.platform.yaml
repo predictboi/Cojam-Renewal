@@ -78,9 +78,9 @@ services:
       - key: TRUST_PROXY
         value: "1"
       - key: ALLOWED_ORIGINS
-        value: https://app.cojam.app,https://admin.cojam.app
+        value: https://predict.cojam.app,https://admin.cojam.app
       - key: APP_URL
-        value: https://app.cojam.app
+        value: https://predict.cojam.app
       - key: PRIVY_APP_ID
         sync: false
       - key: PRIVY_APP_SECRET
@@ -145,7 +145,7 @@ services:
       - key: IMAGE_BASE_URL
         value: https://img.cojam.app
 
-  # The installed PWA (app.cojam.app). Static: Vite builds platform/app into dist.
+  # The installed PWA (predict.cojam.app). Static: Vite builds platform/app into dist.
   - type: web
     name: cojam-app
     runtime: static

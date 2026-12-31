@@ -15,7 +15,7 @@ import { answerDeadline, canCreateDay, dayEnd, dayOpensAt, LATE_CREATE_MARGIN_SE
 import { contentHash } from '../ai/contentHash.ts';
 import { draftDay, fillFromReserve, type AiDeps } from '../ai/draft.ts';
 import { prepareImage } from '../ai/images.ts';
-import { recheckMarket, resolveMarket, RETRY_EVERY_SEC, type ResolveDeps } from '../ai/resolve.ts';
+import { recheckMarket, resolveMarket, DELAY_SEC, RETRY_EVERY_SEC, type ResolveDeps } from '../ai/resolve.ts';
 import { audit } from '../db/index.ts';
 import { cojamPredictAbi, readPredictParams, type Address, type PredictParams } from '../worker/chain.ts';
 import { SimulationRevert } from '../worker/sender.ts';
@@ -167,7 +167,8 @@ export async function resolutionSweep(ctx: JobContext): Promise<SweepResult> {
     const onChain = await chainMarket(ctx, m.market_id);
     if (onChain.outcome !== 0) return; // set already; the indexer will mirror it
     const last = await ctx.db.selectFrom('resolutions').select(sql<Date>`max(created_at)`.as('at')).where('market_id', '=', m.market_id).where('run', 'in', ['1', '2']).executeTakeFirst();
-    if (last?.at && now - unix(last.at) < RETRY_EVERY_SEC) return;
+    // Do a first expanded search at +30m. Subsequent retries stay hourly.
+    if (last?.at && now < (unix(last.at)<resolvesAt+DELAY_SEC ? resolvesAt+DELAY_SEC : unix(last.at)+RETRY_EVERY_SEC)) return;
     if (!ctx.settings.aiEnabled) return;
     out.checked++;
     const d = await resolveMarket(resolveDeps(ctx), m.market_id);
@@ -183,7 +184,7 @@ export async function resolutionSweep(ctx: JobContext): Promise<SweepResult> {
         await ctx.alerts.raise(`market-voided:${m.market_id}`, 'warn', `Market ${m.market_id} voided (${d.reason})`, 'No hit points on this market; completion points are unaffected.');
       } else {
         out.waiting++;
-        if (now >= Math.max(dayEnd(m.day_id) + 24 * 3600, resolvesAt + 6 * 3600)) await ctx.alerts.raise(`outcome-missing:${m.market_id}`, 'warn', `Market ${m.market_id} still without an answer`, d.reason);
+        if (now >= resolvesAt + DELAY_SEC) await ctx.alerts.raise(`outcome-missing:${m.market_id}`, 'warn', `Market ${m.market_id} still without an answer`, d.reason);
       }
     } catch (e) {
       ctx.log.warn('resolution: send failed', { marketId: m.market_id, error: (e as Error).message });

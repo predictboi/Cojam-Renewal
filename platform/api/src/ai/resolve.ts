@@ -4,7 +4,7 @@
 //   * Data adapters first where the source is structured; the AI runs are the cross check. No
 //     adapter ships yet (interface only): with none, the two AI runs decide.
 //   * Run 1 reads the primary source first; run 2 is independent, ordered differently and may read
-//     the secondary source first. Tools are limited to the question's source domains.
+//     the secondary source first. After a delay, search a fixed list for corroboration.
 //   * Every evidence quote must appear in text fetched during that run (code checks it); a run
 //     without a verified quote counts as undeterminable.
 //   * Both runs (and the adapter when present) agree with confidence >= 0.9: setOutcome.
@@ -33,6 +33,14 @@ export const VOID_AFTER_DAY_END_SEC = 40 * 3600;
 /** A market without an answer is voided this long before its answer deadline. */
 export const VOID_BEFORE_DEADLINE_SEC = 8 * 3600;
 export const RETRY_EVERY_SEC = 3600;
+export const DELAY_SEC = 30 * 60;
+export function resolutionDomains(pm: ResolvePromptMarket, now: number) {
+  const named = [hostOf(pm.primary.url),hostOf(pm.secondary.url)].filter((h): h is string => !!h);
+  if (!named.length) throw Error('missing_source_domains');
+  const extra = pm.category === 'sports' ? ['espn.com','bbc.com','apnews.com','reuters.com']
+    : ['reuters.com','apnews.com','bbc.com'];
+  return Array.from(new Set(now >= pm.resolvesAt + DELAY_SEC ? [...named,...extra] : named));
+}
 
 export type AB = 'A' | 'B';
 
@@ -108,7 +116,10 @@ export function verifyQuotes(evidence: Resolution['evidence'], fetched: FetchedD
 
 /** For high-impact events, two copies of the same source cannot decide a result. */
 export function verifiedForDecision(pm: ResolvePromptMarket, docs: (FetchedDoc | null)[]): number {
-  const found = docs.filter((doc): doc is FetchedDoc => doc !== null);
+  // Additional publishers can flag a conflict or lead back to a delayed release.
+  // They can never independently replace the sources agreed at publication.
+  const named = [pm.primary.url, pm.secondary.url].map(hostOf);
+  const found = docs.filter((doc): doc is FetchedDoc => !!doc && doc.url.startsWith('https://') && named.includes(hostOf(doc.url)));
   if (!PRESIDENTIAL.test(pm.en.title) && !FOMC.test([pm.en.title, pm.en.rule, pm.criteria].join(' ')) &&
       registrableDomain(pm.primary.url) !== 'federalreserve.gov') return found.length;
   const targets = [pm.primary.url, pm.secondary.url];
@@ -156,7 +167,10 @@ export function supportedBriefing(copy: Resolution['briefing'], quotes: string[]
 
 /** One AI resolution run, stored in `resolutions` and `evidence` (with the fetched text, gzip). */
 export async function runResolution(deps: ResolveDeps, pm: ResolvePromptMarket, run: 1 | 2 | 3): Promise<RunSummary> {
-  const domains = [...new Set([hostOf(pm.primary.url), hostOf(pm.secondary.url)].filter(Boolean) as string[])];
+  const now=deps.now();
+  const domains=resolutionDomains(pm,now);
+  const delayed=now>=pm.resolvesAt+DELAY_SEC;
+  const search=delayed ? `\nDelayed result. Search these additional allowed sites for corroboration: ${domains.join(', ')}. Search for the exact participants, date, time zone, deciding metric and result. Read the fetched articles, not snippets or forecasts. Include verbatim evidence and URL from the named publication. Extra sites are for cross-checking only. Do not replace a specified exchange, time window, game period or fixing. If reports conflict, are incomplete, or no named publication can be verified, return undeterminable.` : '';
   let summary: RunSummary = { outcome: 'undeterminable', confidence: 0, verifiedQuotes: 0, eventCancelled: false };
   let resolution: Resolution | null = null;
   let fetched: FetchedDoc[] = [];
@@ -169,13 +183,13 @@ export async function runResolution(deps: ResolveDeps, pm: ResolvePromptMarket, 
         job: `resolve_${run}`,
         promptVersion: PROMPT_VERSIONS.resolve,
         system: RESOLVE_SYSTEM,
-        user: resolveUser(pm, run, deps.now()),
+        user: resolveUser(pm, run, now)+search,
         schema: resolutionJson,
         effort: 'high',
         maxTokens: 32_000,
         webFetch: { allowedDomains: domains, maxUses: 6 },
         webSearch: { allowedDomains: domains, maxUses: 4 },
-        meta: { marketId: pm.marketId, run },
+        meta: { marketId: pm.marketId, run, primaryUrl: pm.primary.url },
       },
       (x) => resolutionZ.parse(x),
     );
@@ -219,7 +233,7 @@ export async function runResolution(deps: ResolveDeps, pm: ResolvePromptMarket, 
         .insertInto('evidence')
         .values({
           resolution_id: row.id,
-          url: ev.url.slice(0, 2000),
+          url: (docs[i]?.url ?? ev.url).slice(0, 2000),
           quote: ev.quote.slice(0, 2000),
           observed_at: Number.isFinite(observed) ? new Date(observed) : null,
           fetched_text_sha256: doc ? createHash('sha256').update(doc.text).digest('hex') : null,

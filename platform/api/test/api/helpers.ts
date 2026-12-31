@@ -246,7 +246,7 @@ export function testConfig(over: Record<string, string> = {}): Config {
       STAKING_ADDRESS: STAKING,
       EMAIL_HASH_KEY: "test-email-key",
       IP_HASH_SALT: "test-salt",
-      ALLOWED_ORIGINS: "https://app.cojam.app",
+      ALLOWED_ORIGINS: "https://predict.cojam.app",
       ...over,
     },
     "test",

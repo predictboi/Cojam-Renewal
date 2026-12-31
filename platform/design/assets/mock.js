@@ -14,8 +14,8 @@
     krwPerCt: 195,
     token: "0x91cb3B346C80ff965a9667ba6228834dbedD71a2",
     oldToken: "0x7f223b1607171b81ebd68d22f1ca79157fd4a44b",
-    appUrl: "https://app.cojam.app/",
-    qrUrl: "https://app.cojam.app/?src=qr",
+    appUrl: "https://predict.cojam.app/",
+    qrUrl: "https://predict.cojam.app/?src=qr",
     user: {
       name: "minji", email: "minji@naver.com",
       address: "0x7A3fC2b91E5d4086aB17c93D5E0f6A2948bD1C7e",
@@ -151,7 +151,7 @@
        The inviter gets `rate` percent of every point a friend earns, paid at the same moment on top of the friend's points; it converts to CT but is not in the weekly ranking.
        `known` stands for the server lookup on first run; `self` is the new player's own code there (it cannot be used on yourself). Names of friends arrive already masked. */
     invite: {
-      code: "MINJI7Q", link: "https://app.cojam.app/i/MINJI7Q", linkShort: "app.cojam.app/i/MINJI7Q", rate: 10, welcome: 100,
+      code: "MINJI7Q", link: "https://predict.cojam.app/i/MINJI7Q", linkShort: "predict.cojam.app/i/MINJI7Q", rate: 10, welcome: 100,
       joined: 4, week: 85, total: 1240, by: "minji",
       days: { 0: { pts: 15, n: 1 }, 1: { pts: 35, n: 2 }, 2: { pts: 35, n: 2 } },   /* bonus per results day (day index: points, friends who earned) */
       friends: [

@@ -22,7 +22,7 @@ export function isInviteCodeShape(code: string): boolean {
 }
 
 /** Invite link for a code (the Gate route /i/{code}). */
-export function inviteLink(code: string, appUrl = "https://app.cojam.app"): string {
+export function inviteLink(code: string, appUrl = "https://predict.cojam.app"): string {
   return `${appUrl.replace(/\/$/, "")}/i/${code}`;
 }
 

@@ -1,3 +1,4 @@
+import {revealAnalysis} from '../ui/revealAnalysis';
 import {PageSkeleton} from '../ui/PageSkeleton';
 import { inlineText } from '../i18n/inline';
 import { useEffect, useState } from 'react';
@@ -42,7 +43,10 @@ function EvidenceRow({ pick, item, day, expanded }: { day: number; pick: PickRes
   const url = safeUrl(item?.url ?? pick.evidenceUrl);
   const summary = pick.briefing?.[lang] ?? item?.briefing?.[lang] ?? (lang === 'en' ? item?.summary : undefined);
   return <details className="in-prediction" open={expanded}>
-    <summary>
+    <summary onClick={e=>{
+      const panel=e.currentTarget.parentElement as HTMLDetailsElement;
+      if(!panel.open)revealAnalysis(panel);
+    }}>
       <span className="in-meta">{t('cat.' + pick.category)}
         <b data-hit={pick.hit}>{pick.hit ? tr('적중','Correct','的中','Đúng') : tr('미적중','Incorrect','不的中','Sai')}</b>
       </span>
@@ -159,8 +163,9 @@ export default function Insights() {
   const results = useResults();
   const days = results.data?.days ?? [];
   const report = reportFor(days);
-  const preview = !showReport && !report.settled.length;
+  const preview = !showReport;
   const today = useToday(preview);
+  const topics=briefingTopics(today.data,days,lang);
   const loading = usePreset() === 'loading' || (results.isPending && !results.isPaused)
     || (preview && today.isPending && !today.isPaused);
   const unavailable = (results.isError && !results.data) || (preview && today.isError && !today.data);
@@ -178,7 +183,8 @@ export default function Insights() {
     {showReport && QA_ROUND ? <PersonalReport/> : loading ? <PageSkeleton kind="briefing"/>
       : !showReport ? <>
         {!unavailable && <ReadReceipt fromMissions={params.get('from') === 'missions'}/>}
-        {preview ? <PreviewBriefing topics={briefingTopics(today.data, days, lang)}/> : <Briefing report={report}/>}
+        {(topics.length>0||!report.settled.length)&&<PreviewBriefing topics={topics}/>}
+        {report.settled.length>0&&<Briefing report={report}/>}
         {unavailable &&
           <section className="in-list"><p>{tr('최신 자료를 불러오지 못했어요.','Couldn’t load the latest data.','最新情報を取得できませんでした。','Không tải được dữ liệu mới nhất.')}</p>
             <button onClick={() => {void results.refetch(); if (preview) void today.refetch();}}>{t('common.retry')}</button></section>}

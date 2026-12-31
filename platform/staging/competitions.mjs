@@ -83,3 +83,15 @@ export async function competitions(day,read){
   }));
   return results.flatMap(r=>r.status==='fulfilled'?r.value:[]);
 }
+
+// Find the same fixture on the other configured schedule after a publication delay.
+// Different feed IDs are expected. Never substitute this for the published source.
+export async function corroborateCompetition(m,read){
+  const primary=m.feed!=='primary';
+  const url=primary?scoreSource(m.symbol,m.day)[1]:provider(m.symbol,m.day);
+  const games=primary?parseScores(m.symbol,m.day,await read.raw(url),true):parse(m.symbol,await read.json(url),true);
+  const normal=s=>String(s).normalize('NFKC').trim().toLowerCase();
+  const rows=games.filter(g=>g.t===m.t&&normal(g.home)===normal(m.home)&&normal(g.away)===normal(m.away));
+  if(rows.length!==1||![rows[0].a,rows[0].b].every(x=>/^\d{1,3}$/.test(String(x))))return null;
+  return {url,homeScore:Number(rows[0].a),awayScore:Number(rows[0].b)};
+}

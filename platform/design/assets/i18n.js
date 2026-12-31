@@ -62,7 +62,7 @@
     "yes": ["Yes", "예", "はい"], "no": ["No", "아니요", "いいえ"],
 
     /* ---------- G1 gate ---------- */
-    "g.top": ["Only on app.cojam.app. Cojam never asks for your seed phrase.", "공식 주소는 app.cojam.app뿐이에요. Cojam은 시드 문구를 절대 묻지 않아요.", "公式アドレスは app.cojam.app だけです。Cojamがシードフレーズを尋ねることはありません。"],
+    "g.top": ["Only on predict.cojam.app. Cojam never asks for your seed phrase.", "공식 주소는 predict.cojam.app뿐이에요. Cojam은 시드 문구를 절대 묻지 않아요.", "公式アドレスは predict.cojam.app だけです。Cojamがシードフレーズを尋ねることはありません。"],
     "g.h1": ["Predict daily. <em>Earn CT.</em>", "매일 예측하고 <em>CT 받기</em>", "毎日予想して<em>CTをもらおう</em>"],
     "g.lede": ["Five quick predictions every day. Swipe to pick, earn points, turn them into CT.", "매일 다섯 문제, 금방 끝나요. 카드를 밀어 고르고, 모은 포인트를 CT로 바꾸세요.", "毎日5問、すぐに終わります。スワイプで選んでポイントを貯め、CTに交換できます。"],
     "g.example": ["Example", "예시", "サンプル"],
@@ -91,7 +91,7 @@
     "g.inapp.2": ["Tap Open in Safari or Open in browser", "‘Safari로 열기’ 또는 ‘다른 브라우저로 열기’를 눌러요", "「Safariで開く」または「ブラウザで開く」をタップ"],
     "g.desk.h": ["Play on your phone", "휴대폰에서 플레이하세요", "スマートフォンでプレイ"],
     "g.desk.body": ["Scan the code with your phone camera, then add Cojam to your home screen.", "휴대폰 카메라로 코드를 찍은 다음, 홈 화면에 Cojam을 추가하세요.", "スマートフォンのカメラでコードを読み取り、Cojamをホーム画面に追加してください。"],
-    "g.qr.alt": ["QR code for app.cojam.app", "app.cojam.app QR 코드", "app.cojam.app のQRコード"],
+    "g.qr.alt": ["QR code for predict.cojam.app", "predict.cojam.app QR 코드", "predict.cojam.app のQRコード"],
     "g.gen.ios": ["On iPhone", "iPhone에서", "iPhoneの場合"],
     "g.gen.android": ["On Android", "Android에서", "Androidの場合"],
     "g.installed": ["Cojam is installed. Open it from your home screen.", "Cojam을 설치했어요. 홈 화면에서 열어 주세요.", "Cojamをインストールしました。ホーム画面から開いてください。"],

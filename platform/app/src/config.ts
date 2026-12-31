@@ -42,7 +42,7 @@ export const CONFIG = {
   /** Non production builds honour ?standalone=1 (play in a browser tab) and ?state= presets. */
   dev: !QA_ROUND && (!PROD || env.VITE_API_MOCK === '1'),
   supportEmail: 'help@cojam.app',
-  appUrl: QA_ROUND ? location.origin+'/' : 'https://app.cojam.app/',
+  appUrl: QA_ROUND ? location.origin+'/' : 'https://predict.cojam.app/',
   /** Chain defaults until GET /v1/config answers (the server is the source of truth). */
   chain: NET === 'kaia' ? KAIA
     : NET === 'kairos'

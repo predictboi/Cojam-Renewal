@@ -1,0 +1,18 @@
+.fc{margin:14px 0;display:grid;gap:8px;min-width:0}
+.fc .fc-pick,.fc-row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.fc .fc-pick{color:#1451c9;font-size:15px}
+.in-lead .fc-pick{color:#d6ff3d}
+.fc-pick strong{font-size:23px;font-variant-numeric:tabular-nums}
+.fc small{display:block;font-size:12px;line-height:1.45;opacity:.83}
+.fc .fc-compare{display:grid;gap:10px;padding:14px;background:#f2f6ff;color:#152548;border-radius:16px;font-size:13px}
+.fc-compare .fc-row{font-size:13px;line-height:1.4}
+.fc-row>a,.fc-row>span{width:43%;overflow-wrap:anywhere;color:inherit}
+.fc-row>a{display:inline;color:#154cbe;text-decoration:underline;text-underline-offset:3px}
+.fc-row>i,.fc-row>i>i{height:7px;border-radius:8px;background:#d9e4f7;flex:1}
+.fc-row>i>i{display:block;background:#1856d5}
+.fc-row b{text-align:right;min-width:48px;font-variant-numeric:tabular-nums}
+.fc-rules{font-size:13px}
+.fc-rules summary{padding-block:8px;cursor:pointer}
+.in-lead .fc p{margin:0;font-size:15px;line-height:1.6;color:inherit}
+.in-lead .fc{margin:4px 0}
+.in-upcoming .fc-compare .fc-row a{display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:0;max-width:100%}

@@ -19,7 +19,7 @@ describe("invites", () => {
     const b = r.json();
     expect(b.code).toMatch(/^[A-Z2-9]{7}$/);
     expect(b.code).not.toMatch(/[01]/);
-    expect(b.link).toBe(`https://app.cojam.app/i/${b.code}`);
+    expect(b.link).toBe(`https://predict.cojam.app/i/${b.code}`);
     expect(b).toMatchObject({ available: true, referralBps: 1000, welcomePoints: 100, stats: { friendsJoined: 0 }, canEnterCode: true });
   });
 

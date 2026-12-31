@@ -7,7 +7,7 @@ const fields = {
   opsAnalytics:['scope'],opsAlerts:[],opsAck:['id'],opsMember:['ref','before'],opsAppeals:[],
   opsRestrict:['ref','revision','hours','note'],opsReview:['ref','revision','appealId','decision','note'],
   mySupport:[],submitAppeal:['revision','note'],
-  opsIdentity:[],operations:[],opsSave:['revision','note','changes'],balance:[], pointHistory:['before','page','start'], history:[], daily:['slot','side'], join:['answers','thread'], feed:['thread'],
+  opsIdentity:[],operations:[],opsSave:['revision','note','changes'],balance:[],forecast:[], pointHistory:['before','page','start'], history:[], daily:['slot','side'], join:['answers','thread'], feed:['thread'],
   pick:['id','thread','side','expectedReward'], notice:['id','thread','enabled'], comment:['id','thread','text'],
   like:reaction, unlike:reaction, delete:reaction, report:reaction,
   missions:[], missionVisit:['kind'], missionClaim:['key'],
