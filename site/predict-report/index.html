@@ -60,7 +60,7 @@ html{scroll-padding-top:115px}.nav select{padding-left:10px}
 <div id="loading" role="status"><img src="/favicon.svg" width="48" height="48" alt="COJAM"><h1>COJAM Predict 개발 보고서</h1><p id="state">보고서를 불러오고 있어요.</p><button hidden id="retry">다시 시도</button><noscript>보고서를 보려면 브라우저에서 자바스크립트를 켜 주세요.</noscript></div>
 <script>
 'use strict';
-const packs=[{"name":"pack-0.bin","size":3767702,"start":583,"end":3767702,"plain":5171610},{"name":"pack-1.bin","size":2680168,"start":64,"end":2680168,"plain":3571342},{"name":"pack-2.bin","size":21674722,"start":54,"end":21673373,"plain":21908583},{"name":"pack-3.bin","size":9444415,"start":54,"end":9442662,"plain":9455726},{"name":"pack-4.bin","size":24365892,"start":53,"end":24365892,"plain":24417133},{"name":"pack-5.bin","size":2389271}];
+const packs=[{"name":"pack-0.bin","size":3773942,"start":648,"end":3773942,"plain":5182621},{"name":"pack-1.bin","size":2680960,"start":64,"end":2680960,"plain":3574132},{"name":"pack-2.bin","size":14735982,"start":54,"end":14734633,"plain":14868267},{"name":"pack-3.bin","size":9444085,"start":54,"end":9442662,"plain":9455726},{"name":"pack-4.bin","size":24365892,"start":53,"end":24365892,"plain":24417133},{"name":"pack-5.bin","size":6651188}];
 const qs=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
 const [access,action]=location.hash.slice(1).split('/');
 const pending=new Map();
@@ -214,10 +214,11 @@ function initReport(html){
  nav.querySelector('button').remove();
  const pdf=doc.createElement('button'),zip=doc.createElement('button');
  pdf.className='pdf';pdf.textContent='PDF';pdf.setAttribute('aria-label','개발 보고서 PDF 다운로드');
- zip.className='all';zip.textContent='전체 자료 다운로드';zip.title='ZIP · 64 MB';
+ zip.className='all';zip.textContent='전체 자료 다운로드';zip.title='ZIP · 62 MB';
  sel.parentElement.parentElement.append(pdf,zip);
  const main=doc.querySelector('main'),dialog=doc.querySelector('dialog');
  for(const v of main.querySelectorAll('video')){v.dataset.file=v.getAttribute('src');v.removeAttribute('src')}
+ main.querySelector('.film-actions')?.remove();
  const status=doc.createElement('div');status.id='notice';status.hidden=true;status.setAttribute('role','status');
  qs('#loading').replaceWith(nav,main,dialog,status);
  sel.onchange=()=>jump(sel.value);

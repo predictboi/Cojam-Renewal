@@ -23,7 +23,7 @@ function open(dir,name){
 }
 const report=JSON.parse(gunzipSync(open(__dirname,'web.bin')));
 const archive=Buffer.concat(Array.from({length:6},(_,i)=>open(root,'pack-'+i+'.bin')));
-if(sha(archive)!=='753d586232ed6e7ed7e8c737a4bc1d4c3e0bd13531c547d74c414906c5666d05')throw Error('Unexpected report version');
+if(sha(archive)!=='4590aebe2bc60ed88e22095bc4fcd36305669248541f4ed6c433dc9aae560f28')throw Error('Unexpected report version');
 mkdirSync(join(out,'media'),{recursive:true});
 mkdirSync(join(out,'images'),{recursive:true});
 for(const [file,content] of Object.entries(report)){
@@ -37,7 +37,7 @@ while(archive.readUInt32LE(offset)===0x04034b50){
  const nameEnd=offset+30+archive.readUInt16LE(offset+26);
  const name=archive.toString('utf8',offset+30,nameEnd);
  const start=nameEnd+archive.readUInt16LE(offset+28);
- if(/^(?:COJAM-Predict-Mainnet-Guide-KO\.pdf|media\/COJAM-(Guide|Full|Promo)-KO\.(mp4|srt))$/.test(name)){
+ if(/^(?:COJAM-Predict-Mainnet-Guide-KO\.pdf|media\/COJAM-(Guide|Full|Promo|Short)-KO\.(mp4|srt))$/.test(name)){
   if(archive.readUInt16LE(offset+8)!==8)throw Error('Unexpected ZIP method');
   const body=inflateRawSync(archive.subarray(start,start+size),{maxOutputLength:expected});
   if(body.length!==expected)throw Error('Missing bytes');
@@ -46,7 +46,7 @@ while(archive.readUInt32LE(offset)===0x04034b50){
  }
  offset=start+size;
 }
-if(files!==7)throw Error('Incomplete media set');
+if(files!==9)throw Error('Incomplete media set');
 // Support previously shared fragment links without disclosing the new path in the repository.
 const index=join(root,'index.html');
 const page=readFileSync(index,'utf8');
@@ -59,7 +59,7 @@ const redirect=`async function useStaticReport(){
   const url=page+'COJAM-Predict-Mainnet-Guide-KO.'+action;
   const box=document.getElementById('state');
   const item=document.createElement('a');
-  item.href=url;item.download='';item.textContent=action==='zip'?'전체 자료 다운로드 (64 MB)':'PDF 다운로드';
+  item.href=url;item.download='';item.textContent=action==='zip'?'전체 자료 다운로드 (62 MB)':'PDF 다운로드';
   const view=document.createElement('a');view.href=page;view.textContent='보고서 열기';
   box.replaceChildren(item,document.createElement('br'),view);
   item.click();
@@ -69,4 +69,4 @@ const redirect=`async function useStaticReport(){
 useStaticReport().then(ok=>{if(!ok)start()},()=>start());`;
 if(!page.includes('\nstart();\n'))throw Error('Missing fallback');
 writeFileSync(index,page.replace('\nstart();\n',()=>'\n'+redirect+'\n'));
-console.log('Prepared report, ZIP, PDF, three videos and subtitles.');
+console.log('Prepared report, ZIP, PDF, four videos and subtitles.');
