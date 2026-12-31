@@ -82,9 +82,10 @@ async function openPack(i){
 async function extract(i,type){
  const p=packs[i],part=await openPack(i);
  const compressed=part.slice(p.start,p.end);
- const plain=await new Response(compressed.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
- if(plain.size!==p.plain)throw Error('read');
- return plain.slice(0,plain.size,type);
+ const decoder=new DecompressionStream('deflate-raw');
+ const bytes=await new Response(compressed.stream().pipeThrough(decoder)).arrayBuffer();
+ if(bytes.byteLength!==p.plain)throw Error('read');
+ return new Blob([bytes],{type});
 }
 async function fullBundle(update){
  const blocks=[];
@@ -166,10 +167,10 @@ function wireVideo(v){
      clearTimeout(timer);v.onloadedmetadata=null;v.onerror=null;
      if(err)reject(err);else resolve();
     };
-    const timer=setTimeout(()=>end(Error('timeout')),20000);
+    const timer=setTimeout(()=>end(Error('timeout')),16000);
     v.onloadedmetadata=()=>end();
     v.onerror=()=>end(Error('media'+(v.error?.code||'')));
-    v.preload='auto';v.src=src;
+    v.preload='auto';v.src=src;v.load();
    });
   }catch(e){URL.revokeObjectURL(src);throw e}
  };
@@ -178,6 +179,7 @@ function wireVideo(v){
    try{await once();return}
    catch(e){
     if(attempt===2)throw e;
+    if(!/^media/.test(e.message))pending.delete(i);
     await new Promise(resolve=>setTimeout(resolve,350*(attempt+1)));
    }
   }
@@ -189,7 +191,9 @@ function wireVideo(v){
    if(job)return;
    launch.disabled=true;tag.textContent='영상을 불러오고 있어요';
    try{job=load();await job;launch.remove()}
-   catch(e){launch.disabled=false;tag.textContent='다시 불러오기';job=null;highlight(-1);v.removeAttribute('src');notice('영상을 열 수 없어요. 다시 누르거나 전체 자료에서 MP4를 열어 주세요.');return}
+   catch(e){launch.disabled=false;tag.textContent='다시 불러오기';job=null;highlight(-1);v.removeAttribute('src');const reason=/^(media[0-4]|timeout|load|size|read)$/.test(e.message)?e.message:e.name;
+     tag.textContent='다시 불러오기 ('+reason+')';
+     notice('영상을 열 수 없어요. 다시 누르거나 전체 자료에서 MP4를 열어 주세요.');return}
   }
   v.currentTime=offset;
   try{await v.play()}catch(e){if(e.name!=='AbortError')notice('영상의 재생 버튼을 눌러 주세요.')}
