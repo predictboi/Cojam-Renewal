@@ -1,6 +1,6 @@
 // The admin shell, a port of Admin.mount in admin.js: header band (status dot, network badge, who is signed in),
 // side navigation with counts, page head with the update stamp and Refresh, the viewer note, the page body
-// (HTML from the ported builders), the design review states line (mock only), the phone message, toasts and live region.
+// (HTML from the ported builders), the design review states line (mock only), toasts and live region.
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { CONFIG } from './config';
@@ -56,6 +56,7 @@ export function Shell(p: ShellProps) {
   const net = useNet();
   const live = useLiveStatus();
   const auth = useAuth();
+  const nav = useRef<HTMLUListElement>(null);
   const view = useRef<HTMLDivElement>(null);
   X.page = p.page;
   if (me.data) X.role = me.data.role;
@@ -66,6 +67,14 @@ export function Shell(p: ShellProps) {
   useEffect(() => { document.title = p.title + ' · Cojam admin'; }, [p.title]);
   useEffect(() => { tick(); return () => resetTables(); }, []);
   useLayoutEffect(() => { if (view.current && p.after) p.after(view.current); });
+
+  useLayoutEffect(() => {
+    const row = nav.current;
+    const current = row?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (row && current && row.scrollWidth > row.clientWidth) {
+      row.scrollLeft += current.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - current.offsetWidth) / 2;
+    }
+  }, [p.page]);
 
   const st = CONFIG.mock ? mockStatus(p.page) : live.st;
   const calm = st[0] === 'ok';
@@ -80,20 +89,29 @@ export function Shell(p: ShellProps) {
   const stamp = p.loading ? 'Loading' : p.error ? (p.updatedAt ? 'Last updated ' + T.hms(p.updatedAt / 1000) + ' KST' : 'Not updated') : CONFIG.mock ? 'Updated ' + D.now.time + ' KST' : 'Updated ' + T.hms((p.updatedAt || Date.now()) / 1000) + ' KST';
   const mockLoading = CONFIG.mock && X.state === 'loading', mockErr = CONFIG.mock && X.state === 'error';
 
+  const accountInfo = (
+    <div className="side-foot">
+      <span className="top-who"><b>{mail}</b><span>{role} role</span></span>
+      <span>{dayLine}</span>
+      <span>Session ends after 30 minutes without activity.</span>
+      {(CONFIG.mock || CONFIG.devAdmin) && <Link to={href('/hub')}>All screens and states</Link>}
+      <a href={'mailto:' + CONFIG.supportEmail}>{CONFIG.supportEmail}</a>
+    </div>
+  );
   return (
     <>
       <a className="sr" href="#page" data-native="">Skip to content</a>
       <header className="top">
         <Link className="top-logo" to={href('/')}><span className="chip-logo"><img src="/assets/cojam-mark.svg" alt="" />Cojam</span><span className="top-name">Admin</span></Link>
+        <details className="account-menu"><summary>{role} role</summary>{accountInfo}</details>
         <div className="top-end">
           <Link className="top-status" to={href('/system')}><span className="dot" data-s={st[0]}></span>{st[1]}</Link>
           <span className="env" data-env={X.env} title={k ? 'Kairos test network, chain id 1001' : 'Kaia mainnet, chain id 8217'}>{k ? 'Kairos test' : 'Mainnet'}</span>
-          <span className="top-who"><b>{mail}</b><span>{role} role</span></span>
           <a className="top-out" href="/signin" onClick={(e) => { e.preventDefault(); e.stopPropagation(); void auth.signOut(); }}>Sign out</a>
         </div>
       </header>
       <nav className="side" aria-label="Admin screens">
-        <ul className="nav">
+        <ul className="nav" ref={nav}>
           {NAV.map((x) => {
             const c = counts[x[0]];
             return (
@@ -102,7 +120,7 @@ export function Shell(p: ShellProps) {
             );
           })}
         </ul>
-        <div className="side-foot"><span>{dayLine}</span><span>Session ends after 30 minutes without activity.</span>{(CONFIG.mock || CONFIG.devAdmin) && <Link to={href('/hub')}>All screens and states</Link>}<a href={'mailto:' + CONFIG.supportEmail}>{CONFIG.supportEmail}</a></div>
+        {accountInfo}
       </nav>
       <main className="main" id="page" tabIndex={-1}>
         <div className="wrap">
@@ -120,7 +138,6 @@ export function Shell(p: ShellProps) {
           )}
         </div>
       </main>
-      <div className="phone"><h1>Open the admin on a computer</h1><p>The Cojam admin is built for a wide screen. Open admin.cojam.app on a laptop or desktop, at least 1024 pixels wide.</p><p>Is something urgent? Write to <a href={'mailto:' + CONFIG.supportEmail}>{CONFIG.supportEmail}</a>.</p></div>
       <div className="toasts" role="status" aria-live="polite"></div><div className="sr" id="live" aria-live="polite"></div>
     </>
   );

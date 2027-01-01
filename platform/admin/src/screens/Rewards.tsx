@@ -78,8 +78,8 @@ function render(D: any, EDIT: Record<string, string>): string {
 
   function banner() {
     const p = D.pending;
-    const diff = '<table class="tbl tight diff" style="max-width:720px"><caption class="sr">Pending change</caption><thead><tr><th scope="col">Parameter</th><th scope="col" class="num">Now</th><th scope="col" class="num">After</th><th scope="col">Stored in</th></tr></thead><tbody>' +
-      p.items.map((i: any) => '<tr><td><b>' + i.name + '</b></td><td class="num"><del>' + i.from + '</del></td><td class="num"><ins>' + i.to + '</ins></td><td>Prediction contract</td></tr>').join('') + '</tbody></table>';
+    const diff = '<div class="tbl-wrap"><table class="tbl tight diff" style="max-width:720px"><caption class="sr">Pending change</caption><thead><tr><th scope="col">Parameter</th><th scope="col" class="num">Now</th><th scope="col" class="num">After</th><th scope="col">Stored in</th></tr></thead><tbody>' +
+      p.items.map((i: any) => '<tr><td><b>' + i.name + '</b></td><td class="num"><del>' + i.from + '</del></td><td class="num"><ins>' + i.to + '</ins></td><td>Prediction contract</td></tr>').join('') + '</tbody></table></div>';
     const by = CONFIG.mock ? 'Proposed ' + p.proposed + ' by the owner wallet ' + addr(p.by) + ' in ' + tx(p.tx) + '. ' : 'Proposed by the owner wallet ' + addr(p.by) + '. ';
     return '<section class="banner"' + (ready ? ' data-k="ready"' : '') + ' aria-labelledby="pend-h"><div class="stack"><h2 id="pend-h">' + (ready ? 'The pending change can be applied now' : 'A change is announced on chain and waiting out its 48 hours') + '</h2>' + diff +
       '<p>' + by + (ready ? 'The 48 hours ended ' + p.applies + '. It does not apply by itself: the owner wallet signs once more.' : 'Players keep the current values until the owner applies it. No other contract value can be proposed while this one is waiting.') + '</p></div>' +
@@ -94,12 +94,12 @@ function render(D: any, EDIT: Record<string, string>): string {
       '<p class="err" id="e-' + key + '"' + (BAD[key] ? '' : ' hidden') + '>' + ic('warn') + o.err + '</p>';
   }
   function group(g: any) {
-    return '<h3 class="sub">' + g.group + '</h3><table class="tbl ptbl fix"><caption class="sr">' + g.group + '</caption><colgroup><col style="width:31%"><col style="width:13%"><col style="width:20%"><col style="width:17%"><col style="width:19%"></colgroup>' +
+    return '<h3 class="sub">' + g.group + '</h3><div class="tbl-wrap"><table class="tbl ptbl fix"><caption class="sr">' + g.group + '</caption><colgroup><col style="width:31%"><col style="width:13%"><col style="width:20%"><col style="width:17%"><col style="width:19%"></colgroup>' +
       '<thead><tr><th scope="col">Parameter</th><th scope="col">Current</th><th scope="col">New value</th><th scope="col">Bounds</th><th scope="col">Stored in, takes effect</th></tr></thead><tbody>' +
       g.rows.map((r: any) => {
         const store = r.store || g.store;
         return '<tr' + (pend[r.key] ? ' class="pending"' : '') + '><td><span class="t1">' + r.name + '</span>' + (r.help ? '<span class="t2">' + r.help + '</span>' : '') + '</td><td><span class="cur">' + r.cur + '<small>' + r.unit.replace(/ \(Wed.*/, '') + '</small></span></td><td>' + input(r.key, { ...r, gstore: g.store, readonly: !CONFIG.mock && store === 'Server' }) + '</td><td class="dim">' + r.bounds + '</td><td><span class="t1" style="font-weight:600">' + store + '</span><span class="t2">' + (store === 'Server' && !CONFIG.mock ? 'Changed in the server environment' : EFFECT[store]) + '</span></td></tr>';
-      }).join('') + '</tbody></table>';
+      }).join('') + '</tbody></table></div>';
   }
   function split() {
     const cur = EDIT.split ? EDIT.split.split('/').map((x) => num(x)) : D.split;
@@ -111,10 +111,10 @@ function render(D: any, EDIT: Record<string, string>): string {
   function staking() {
     const s = D.stakingRates;
     if (!s.periods.length) return '<h3 class="sub">Staking rates, yearly percent</h3>' + note('', 'The staking contract values are not known yet. The worker writes them every minute once the staking contract is configured.');
-    return '<h3 class="sub">Staking rates, yearly percent</h3><div class="cols cols-7-5"><div><table class="tbl rates"><caption class="sr">Staking rate by lock period and amount tier</caption><thead><tr><th scope="col">Lock period</th>' + s.tiers.map((t: string, i: number) => '<th scope="col">Tier ' + (i + 1) + '<br><span style="font-weight:400">' + t + '</span></th>').join('') + '</tr></thead><tbody>' +
+    return '<h3 class="sub">Staking rates, yearly percent</h3><div class="cols cols-7-5"><div><div class="tbl-wrap"><table class="tbl rates"><caption class="sr">Staking rate by lock period and amount tier</caption><thead><tr><th scope="col">Lock period</th>' + s.tiers.map((t: string, i: number) => '<th scope="col">Tier ' + (i + 1) + '<br><span style="font-weight:400">' + t + '</span></th>').join('') + '</tr></thead><tbody>' +
       s.periods.map((p: any) => '<tr><th scope="row" style="border-bottom:var(--hair);font-size:13.5px;color:var(--ink);font-weight:700;padding:8px 0;vertical-align:middle">' + p[0] + ' days</th>' + p[1].map((r: number, i: number) => { const k = 'rate-' + p[0] + '-' + i, v = EDIT[k]; const ch = v != null && num(v) !== r; return '<td><label class="sr" for="' + k + '">' + p[0] + ' days, tier ' + (i + 1) + '</label><input class="inp num' + (ch ? ' changed' : '') + '" id="' + k + '" data-rate="' + r.toFixed(2) + '" inputmode="decimal" value="' + esc(v != null ? v : r.toFixed(2)) + '"' + (BAD[k] ? ' aria-invalid="true"' : '') + (X.canWrite ? '' : ' disabled') + '><span class="unit">%</span></td>'; }).join('') + '</tr>').join('') +
-      '</tbody></table><p class="hint" style="margin-top:8px">0 to 50, two decimals. Staking contract: a new rate applies to stakes opened after the owner signs. An open stake keeps the rate it started with until it ends.</p></div><div>' +
-      '<table class="tbl ptbl"><caption class="sr">Staking limits</caption><thead><tr><th scope="col">Limit</th><th scope="col">Current</th><th scope="col">New value</th></tr></thead><tbody>' + D.stakingParams.map((r: any) => '<tr><td><span class="t1">' + r.name + '</span><span class="t2">' + r.bounds + '</span></td><td><span class="cur">' + r.cur + '<small>' + r.unit + '</small></span></td><td>' + input(r.key, r) + '</td></tr>').join('') + '</tbody></table></div></div>';
+      '</tbody></table></div><p class="hint" style="margin-top:8px">0 to 50, two decimals. Staking contract: a new rate applies to stakes opened after the owner signs. An open stake keeps the rate it started with until it ends.</p></div><div>' +
+      '<div class="tbl-wrap"><table class="tbl ptbl"><caption class="sr">Staking limits</caption><thead><tr><th scope="col">Limit</th><th scope="col">Current</th><th scope="col">New value</th></tr></thead><tbody>' + D.stakingParams.map((r: any) => '<tr><td><span class="t1">' + r.name + '</span><span class="t2">' + r.bounds + '</span></td><td><span class="cur">' + r.cur + '<small>' + r.unit + '</small></span></td><td>' + input(r.key, r) + '</td></tr>').join('') + '</tbody></table></div></div></div>';
   }
   function treasury() {
     return '<h3 class="sub">Treasury and owner</h3>' + kv([
@@ -313,8 +313,8 @@ export default function Rewards() {
     const eff: Record<string, string> = { 'Prediction contract': CONFIG.mock ? 'Sat 28 Nov, 14:32 KST, then the owner applies' : at48 + ', then the owner applies', 'Staking contract': 'At once, new stakes only', Server: 'At once' };
     const chainN = c.filter((x) => x.store !== 'Server').length;
     const txN = new Set(c.filter((x) => x.store !== 'Server').map((x) => (x.store === 'Prediction contract' ? 'p' : x.key.startsWith('rate-') ? 'r' : /tier/.test(x.key) ? 't' : /min/.test(x.key) ? 'm' : 'c'))).size;
-    const diff = '<table class="tbl tight diff"><caption class="sr">Changes to save</caption><thead><tr><th scope="col">Parameter</th><th scope="col" class="num">Now</th><th scope="col" class="num">New</th><th scope="col">Effective from</th></tr></thead><tbody>' +
-      c.map((x) => '<tr><td><b>' + x.name + '</b><span class="t2">' + x.store + '</span></td><td class="num"><del>' + x.from + '</del></td><td class="num"><ins>' + x.to + '</ins></td><td>' + eff[x.store] + '</td></tr>').join('') + '</tbody></table>';
+    const diff = '<div class="tbl-wrap"><table class="tbl tight diff"><caption class="sr">Changes to save</caption><thead><tr><th scope="col">Parameter</th><th scope="col" class="num">Now</th><th scope="col" class="num">New</th><th scope="col">Effective from</th></tr></thead><tbody>' +
+      c.map((x) => '<tr><td><b>' + x.name + '</b><span class="t2">' + x.store + '</span></td><td class="num"><del>' + x.from + '</del></td><td class="num"><ins>' + x.to + '</ins></td><td>' + eff[x.store] + '</td></tr>').join('') + '</tbody></table></div>';
     const hasPred = c.some((x) => x.store === 'Prediction contract');
     ownerFlow({
       title: 'Review ' + c.length + ' changes', body: diff, owner: VM.owner as Address, chainId, initial,

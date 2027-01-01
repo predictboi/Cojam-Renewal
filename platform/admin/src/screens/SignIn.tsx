@@ -53,7 +53,7 @@ export default function SignIn() {
   }
   async function resend() { if (CONFIG.mock) { go('code'); return; } setSt('sending'); try { await auth.sendCode(mail.trim().toLowerCase()); setLeft(42); setCode(''); setSt('code'); } catch { setSt('failed'); } }
 
-  const foot = <p className="auth-foot">Only emails on the admin allow list can sign in. The list is kept by the Owner role in System. The session ends after 30 minutes without activity.</p>;
+  const foot = <p className="auth-foot">Only emails on the admin allow list can sign in. The list is kept by the Owner role in System. The session ends after 30 minutes without activity. {st !== 'notallowed' && <a href={'mailto:' + CONFIG.supportEmail}>{CONFIG.supportEmail}</a>}</p>;
   return (
     <div className="auth">
       <header className="auth-top"><span className="chip-logo"><img src="/assets/cojam-mark.svg" alt="" />Cojam</span><span className="top-name">Admin</span></header>
@@ -96,7 +96,6 @@ export default function SignIn() {
             </>
           )}
         </div>
-        <div className="phone"><h1>Open the admin on a computer</h1><p>The Cojam admin is built for a wide screen. Open admin.cojam.app on a laptop or desktop, at least 1024 pixels wide.</p><p>Is something urgent? Write to <a href={'mailto:' + CONFIG.supportEmail}>{CONFIG.supportEmail}</a>.</p></div>
       </main>
     </div>
   );

@@ -59,7 +59,7 @@ function render(D: any, qs: URLSearchParams, fixOpen: string | null): string {
 
   function evidence(a: any) {
     const p = a.picks, pc = p[0] + p[1] ? (p[0] / (p[0] + p[1])) * 100 : 50;
-    const ev = a.ev.length ? '<table class="tbl tight vtop"><caption class="sr">Evidence</caption><thead><tr><th scope="col">Source</th><th scope="col">Quoted text</th><th scope="col">Captured value</th><th scope="col">Fetched</th></tr></thead><tbody>' + a.ev.map((e: any) => '<tr><td><a href="' + esc(e.url) + '" target="_blank" rel="noopener">' + esc(e.src) + '</a></td><td><span class="mono">' + esc(e.quote) + '</span></td><td><b>' + esc(e.value) + '</b></td><td class="nowrap">' + e.at + '</td></tr>').join('') + '</tbody></table>' :
+    const ev = a.ev.length ? '<div class="tbl-wrap"><table class="tbl tight vtop"><caption class="sr">Evidence</caption><thead><tr><th scope="col">Source</th><th scope="col">Quoted text</th><th scope="col">Captured value</th><th scope="col">Fetched</th></tr></thead><tbody>' + a.ev.map((e: any) => '<tr><td><a href="' + esc(e.url) + '" target="_blank" rel="noopener">' + esc(e.src) + '</a></td><td><span class="mono">' + esc(e.quote) + '</span></td><td><b>' + esc(e.value) + '</b></td><td class="nowrap">' + e.at + '</td></tr>').join('') + '</tbody></table></div>' :
       '<p class="dim">' + (a.err ? 'No evidence was accepted. ' + esc(a.err) : a.state === 'Cancelled' ? 'No answer: the question was voided.' : 'The AI has not run yet. It runs at the due time and fetches the source then.') + '</p>';
     return '<h3 class="sub">Evidence</h3>' + ev + '<h3 class="sub">Record</h3>' + kv([
       ['Answer rule', esc(a.rule)],
@@ -74,11 +74,11 @@ function render(D: any, qs: URLSearchParams, fixOpen: string | null): string {
   function impact(a: any) {
     const f = a.fix, right = f.right, wrong = right === 'l' ? 'r' : 'l', pay = f.players * HP, inv = f.invited * HP * (D.refPct ?? 10) / 100;
     const invN = f.inviters ?? (CONFIG.mock ? 214 : null);
-    return '<table class="tbl tight"><caption class="sr">What the correction pays</caption><thead><tr><th scope="col">Who</th><th scope="col" class="num">Players</th><th scope="col" class="num">Points</th></tr></thead><tbody>' +
+    return '<div class="tbl-wrap"><table class="tbl tight"><caption class="sr">What the correction pays</caption><thead><tr><th scope="col">Who</th><th scope="col" class="num">Players</th><th scope="col" class="num">Points</th></tr></thead><tbody>' +
       '<tr><td><b>Picked ' + esc(a[right]) + '</b><span class="t2">Get the hit they were owed, +' + HP + ' P each</span></td><td class="num">' + n(f.players) + '</td><td class="num">+' + n(pay) + ' P</td></tr>' +
       '<tr><td><b>Their inviters</b><span class="t2">' + (D.refPct ?? 10) + '% on top, for the ' + n(f.invited) + ' of those players who were invited</span></td><td class="num">' + (invN == null ? '<span class="dim">up to ' + n(f.invited) + '</span>' : n(invN)) + '</td><td class="num">+' + n(CONFIG.mock ? f.invited * 5 : inv) + ' P</td></tr>' +
       '<tr><td><b>Picked ' + esc(a[wrong]) + '</b><span class="t2">Were paid on the wrong answer. They keep their points: no balance is ever lowered</span></td><td class="num">' + n(f.wrongPaid) + '</td><td class="num">0 P</td></tr>' +
-      '</tbody><tfoot><tr><td>New points to mint</td><td class="num">' + (invN == null ? n(f.players) + '+' : n(f.players + invN)) + '</td><td class="num">+' + n(pay + (CONFIG.mock ? f.invited * 5 : inv)) + ' P</td></tr></tfoot></table>' +
+      '</tbody><tfoot><tr><td>New points to mint</td><td class="num">' + (invN == null ? n(f.players) + '+' : n(f.players + invN)) + '</td><td class="num">+' + n(pay + (CONFIG.mock ? f.invited * 5 : inv)) + ' P</td></tr></tfoot></table></div>' +
       '<p class="hint" style="margin-top:8px"><b style="color:var(--ink)">Counts in the week ' + f.week + ' ranking' + (f.weekSent ? ' only if it is not paid out' : '') + '.</b> The question belongs to week ' + f.week + (f.weekSent ? ', which was already paid out, so the ' + HP + ' P count in the current week instead.' : ' and that airdrop has not been sent, so the ' + HP + ' P land there as hit points. Had week ' + f.week + ' already been paid out, they would count in the current week instead.') + (CONFIG.mock ? ' 6 of the current top 10 picked ' + esc(a[right]) + '.' : '') + ' Worth ' + n((pay + (CONFIG.mock ? f.invited * 5 : inv)) / (D.rate ?? 1000), 2) + ' CT at ' + n(D.rate ?? 1000) + ' P = 1 CT.</p>';
   }
 
@@ -231,11 +231,11 @@ export default function Answers() {
 function renderImpact(D: any, a: any) {
   const f = a.fix, right = f.right, wrong = right === 'l' ? 'r' : 'l', pay = f.players * 50, inv = f.invited * 5;
   void D;
-  return '<table class="tbl tight"><caption class="sr">What the correction pays</caption><thead><tr><th scope="col">Who</th><th scope="col" class="num">Players</th><th scope="col" class="num">Points</th></tr></thead><tbody>' +
+  return '<div class="tbl-wrap"><table class="tbl tight"><caption class="sr">What the correction pays</caption><thead><tr><th scope="col">Who</th><th scope="col" class="num">Players</th><th scope="col" class="num">Points</th></tr></thead><tbody>' +
     '<tr><td><b>Picked ' + esc(a[right]) + '</b><span class="t2">Get the hit they were owed, +50 P each</span></td><td class="num">' + n(f.players) + '</td><td class="num">+' + n(pay) + ' P</td></tr>' +
     '<tr><td><b>Their inviters</b><span class="t2">10% on top, for the ' + n(f.invited) + ' of those players who were invited</span></td><td class="num">214</td><td class="num">+' + n(inv) + ' P</td></tr>' +
     '<tr><td><b>Picked ' + esc(a[wrong]) + '</b><span class="t2">Were paid on the wrong answer. They keep their points: no balance is ever lowered</span></td><td class="num">' + n(f.wrongPaid) + '</td><td class="num">0 P</td></tr>' +
-    '</tbody><tfoot><tr><td>New points to mint</td><td class="num">' + n(f.players + 214) + '</td><td class="num">+' + n(pay + inv) + ' P</td></tr></tfoot></table>' +
+    '</tbody><tfoot><tr><td>New points to mint</td><td class="num">' + n(f.players + 214) + '</td><td class="num">+' + n(pay + inv) + ' P</td></tr></tfoot></table></div>' +
     '<p class="hint" style="margin-top:8px"><b style="color:var(--ink)">Counts in the week ' + f.week + ' ranking.</b> The question belongs to week ' + f.week + ' and that airdrop has not been sent, so the 50 P land there as hit points. Had week ' + f.week + ' already been paid out, they would count in the current week instead. 6 of the current top 10 picked ' + esc(a[right]) + '. Worth ' + n((pay + inv) / 1000, 2) + ' CT at 1,000 P = 1 CT.</p>';
 }
 const EMPTY: any = { answers: [], answerAudit: [], fixFor: () => null };

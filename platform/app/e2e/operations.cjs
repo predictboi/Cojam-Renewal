@@ -55,6 +55,7 @@ async function run(){
       await page.route('**/*',route=>{
         const req=route.request(),url=new URL(req.url());
         if(url.origin!==origin)return route.abort();
+        if(url.pathname==='/assets/cojam-mark.svg')return route.fulfill({path:'public/assets/cojam-mark.svg',contentType:'image/svg+xml'});
         if(url.pathname==='/qa/release.json')return route.fulfill({json:{state:'ready',web:'ab12cd34',engine:'de56fa78'}});
         if(url.pathname==='/qa/extra'){
           try{return route.fulfill({json:atomic(db,()=>respond(req.postDataJSON()))})}
@@ -66,6 +67,9 @@ async function run(){
       });
       await page.goto(origin+'/?lang=ko');
       await wait('최근 7일 순발행');await wait('ab12cd34');await capture('overview');
+      await page.waitForFunction(()=>document.querySelector('.ops-brand img')?.naturalWidth>0);
+      assert.equal(await page.locator('.ops-kpis strong').count(),4);
+      assert.equal(await page.locator('.ops nav button').count(),6);
       await page.locator('.ops-release').getByText(/30초마다 확인/).waitFor();
       await page.locator('.ops-release').scrollIntoViewIfNeeded();await capture('release');
       await page.locator('.ops nav button').nth(1).click();

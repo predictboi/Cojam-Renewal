@@ -30,7 +30,19 @@ function render(D: any): string {
         ['', 'Notice', 'Owner change announced: Completion points 100 to 120, Points per hit 50 to 40.', 'Can be applied in ' + cd(D.pending.in) + '.', '/rewards', 'Open Reward settings'],
       ];
     } else list = D.alerts;
-    return '<ul class="alerts" aria-label="Alerts">' + list.map((a) => '<li>' + tag(a[1], a[0]) + '<p>' + a[2] + ' <span>' + a[3] + '</span></p>' + link(a[5], a[4]) + '</li>').join('') + '</ul>';
+    return '<section class="sec action-list"><div class="sec-head"><h2>Alerts</h2><span class="tag">' + list.length + '</span></div><ul class="alerts" aria-label="Alerts">' + list.map((a) => '<li>' + tag(a[1], a[0]) + '<p>' + a[2] + ' <span>' + a[3] + '</span></p>' + link(a[5], a[4]) + '</li>').join('') + '</ul></section>';
+  }
+
+  function metrics() {
+    const p = D.play;
+    if (is('loading')) return '<div class="today-metrics">' + Array.from({length:4}, () =>
+      '<div class="fig"><span class="skel"></span><span class="skel fig-v"></span></div>').join('') + '</div>';
+    return '<div class="today-metrics">' +
+      fig(ic('people',18) + 'Players today', n(p.players), '<b>' + n(p.completed) + '</b> finished all 5 (' + pct(p.players ? p.completed / p.players : 0) + ')') +
+      fig(ic('cards',18) + 'Picks', n(p.picks), 'of ' + n(p.players * 5) + ' possible') +
+      (p.undone == null ? fig(ic('refresh',18) + 'Undo rate', '<span class="dim">n/a</span>', 'Undo happens on the phone before a pick is sent') :
+        fig(ic('refresh',18) + 'Undo rate', pct(p.undone / (p.picks + p.undone)), n(p.undone) + ' picks taken back')) +
+      fig(ic('ok',18) + 'Hits paid', n(p.hitsPaid), (p.settled ?? 2) + ' questions settled today') + '</div>';
   }
 
   function todaySet() {
@@ -48,16 +60,9 @@ function render(D: any): string {
       ],
       sort: [0, 'asc'],
     });
-    const p = D.play;
-    const side = is('loading') ? '<div class="figs rows">' + [0, 1, 2].map(() => '<div class="fig"><span class="skel" style="width:90px"></span><span class="skel fig-v"></span></div>').join('') + '</div>' :
-      '<div class="figs rows">' +
-      fig('Players today', n(p.players), '<b>' + n(p.completed) + '</b> finished all 5 (' + pct(p.players ? p.completed / p.players : 0) + ')', 'l') +
-      '<div class="figs">' + fig('Picks', n(p.picks), 'of ' + n(p.players * 5) + ' possible', 's') +
-      (p.undone == null ? fig('Undo rate', '<span class="dim">n/a</span>', 'Undo happens on the phone before a pick is sent', 's') : fig('Undo rate', pct(p.undone / (p.picks + p.undone)), n(p.undone) + ' picks taken back', 's')) +
-      fig('Hits paid', n(p.hitsPaid), (p.settled ?? 2) + ' questions settled today', 's') + '</div></div>';
     const head = M() ? 'Thursday 26 Nov. All five close together in ' + cd(D.now.dayEndsIn) + ' (Fri 09:00 KST).' : D.now.dayLong + '. All five close together in ' + cd(D.now.dayEndsIn) + ' (' + D.now.dayEndLabel + ' KST).';
     return '<section class="sec"><div class="sec-head"><h2>Today\'s set</h2>' + tag('Live', 'ink') + '<span class="sec-note">' + head + '</span><span class="sec-end">' + link('Questions', href('/questions')) + '</span></div>' +
-      '<div class="cols cols-8-4 split"><div>' + (rows.length || is('loading', 'error') ? t : '<div class="empty"><h3>No questions are live today</h3><p>The day was not published. Open Questions to see why.</p></div>') + '</div><div>' + (is('error') ? '' : side) + '</div></div></section>';
+      (rows.length || is('loading', 'error') ? t : '<div class="empty"><h3>No questions are live today</h3><p>The day was not published. Open Questions to see why.</p></div>') + '</section>';
   }
 
   function players() {
@@ -119,9 +124,9 @@ function render(D: any): string {
       fig('Waiting for review', calm ? 0 : a.review, calm || !a.review ? 'Nothing waiting' : 'Score ' + R.reviewAt + ' to ' + (R.blockAt - 1) + (a.clusters ? ', in ' + a.clusters + ' flagged clusters' : '')) + fig('Blocked this week', a.blockedWeek, '<b>' + (calm ? 0 : a.blockedHour) + '</b> in the last hour') + fig('Blocked in total', a.blocked, pct(D.users.registered ? a.blocked / D.users.registered : 0) + ' of registered players') + '</div></div></div></section>';
   }
 
-  if (is('loading')) return '<div class="alerts"><p class="alerts-ok"><span class="spin"></span>Loading today\'s figures</p></div>' + todaySet();
+  if (is('loading')) return metrics() + '<div class="alerts"><p class="alerts-ok"><span class="spin"></span>Loading today\'s figures</p></div>' + todaySet();
   if (is('error')) return note('down', '<b>The dashboard could not load new figures.</b> ' + (M() ? 'The admin API did not answer in 10 seconds. What you see below is from 14:21:40 KST.' : esc(D.errorText || 'The admin API did not answer.')) + ' Nothing was changed.', '<button type="button" class="link" data-reload>Try again</button>') + '<div style="height:24px"></div>' + todaySet();
-  return alerts() + todaySet() + players() + points() + reserves() + invitesAbuse() +
+  return metrics() + alerts() + todaySet() + players() + points() + reserves() + invitesAbuse() +
     '<section class="sec"><div class="sec-head"><h2>Recent activity</h2><span class="sec-note">The last ' + D.log.length + ' system events</span><span class="sec-end">' + link('Full log', href('/system') + '#log') + '</span></div>' + log(calm ? D.log.filter((l: any) => l.lv === 'info') : D.log) + '</section>';
 }
 

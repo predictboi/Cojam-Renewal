@@ -1,7 +1,9 @@
 import {PageSkeleton} from '../ui/PageSkeleton';
 import { currentLang } from '../i18n';
 import { op, incidentText } from './opsCopy';
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
+import {ArrowLeft, Bell, ChartColumn, ChartPie, Clock3, Coins, History, LayoutDashboard,
+  RefreshCw, Settings2, Users, CircleCheck, TriangleAlert, Server} from 'lucide-react';
 import {Link} from 'react-router-dom';
 import {useQuery,useMutation,useQueryClient} from '@tanstack/react-query';
 import {account,post} from '../api/mock/extraClient';
@@ -29,6 +31,8 @@ const fmt=(v:Value)=>typeof v==='boolean'?(v?op('켜짐'):op('꺼짐')):v.toLoca
 const stamp=(t:number)=>new Date(t+32400000).toISOString().slice(0,19).replace('T',' ');
 const tabs=['운영 현황','알림센터','회원 관리','서비스 분석','시스템 설정','변경 이력'] as const;
 
+const tabIcons=[LayoutDashboard,Bell,Users,ChartColumn,Settings2,History];
+
 function OperatorAccess({accountKey}:{accountKey:string}){
   const [copied,setCopied]=useState(false);
   const demo=accountKey==='demo';
@@ -55,6 +59,7 @@ export default function Operations(){
   const key=useWalletStore(()=>account());
   const client=useQueryClient();
   const [tab,select]=useState<typeof tabs[number]>(tabs[0]);
+  const shell=useRef<HTMLDivElement>(null);
   const [notice,say]=useState('');
   const [dirty,setDirty]=useState(false);
   const canLeave=()=>!dirty||window.confirm(op('저장하지 않은 설정을 버릴까요?'));
@@ -93,13 +98,40 @@ export default function Operations(){
       for(const name of ['opsAlerts','opsAnalytics','opsAppeals','opsRelease'])void client.invalidateQueries({queryKey:[name,key]});
     }
   }
-  return <div className="ops"><main>
-    <header><Link to="/profile" onClick={e=>{if(!canLeave())e.preventDefault()}}>{op("설정으로 돌아가기")}</Link><b>{op("COJAM · 스테이징")}</b></header>
-    <header><h1>{op("운영자 대시보드")}</h1><button disabled={store.isPending||q.isFetching} onClick={()=>void refresh()}>{op("새로고침")}</button></header>
+  const loaded=!!d&&!denied;
+  useEffect(()=>{
+    const root=shell.current;
+    if(!root)return;
+    root.scrollTop=0;
+    const nav=root.querySelector('nav');
+    const current=nav?.querySelector('button[aria-pressed=true]');
+    if(nav&&current&&nav.scrollWidth>nav.clientWidth){
+      nav.scrollLeft+=current.getBoundingClientRect().left-nav.getBoundingClientRect().left-(nav.clientWidth-current.clientWidth)/2;
+    }
+  },[tab,loaded]);
+  return <div className="ops" ref={shell}>
+    <aside className="ops-side">
+      <div className="ops-brand">
+        <img src="/assets/cojam-mark.svg" width="28" height="28" alt=""/>
+        <b>{op("COJAM · 스테이징")}</b>
+      </div>
+      <Link to="/profile" onClick={e=>{if(!canLeave())e.preventDefault()}}><ArrowLeft/>{op("설정으로 돌아가기")}</Link>
+      {loaded&&<nav aria-label={op("운영자 대시보드")}>{tabs.map((t,i)=>{
+        const Icon=tabIcons[i];
+        return <button key={t} disabled={store.isPending} aria-pressed={tab===t}
+          onClick={()=>{select(t);say('')}}><Icon/>{op(t)}
+          {t==='알림센터'&&unread>0&&<span className="ops-count">{unread}</span>}
+        </button>;
+      })}</nav>}
+    </aside>
+    <main>
+    <header className="ops-head">
+      <div><h1>{op("운영자 대시보드")}</h1>{loaded&&<span>{op(tab)}</span>}</div>
+      <button disabled={store.isPending||q.isFetching} onClick={()=>void refresh()}><RefreshCw/>{op("새로고침")}</button>
+      {loaded&&<p><b>{d.access==='owner'?op('관리자'):op('조회 전용')}</b> {op("· 버전")} {d.revision} · {stamp(d.now)} KST</p>}
+    </header>
     {q.isError&&!(denied && key==='demo')&&<p role="alert">{denied?op('접근 권한이 없습니다.'):d?op('새로고침에 실패해 이전 자료를 표시합니다.'):op('현황을 불러오지 못했습니다.')}</p>}
     {denied?<OperatorAccess key={key} accountKey={key}/>:!d?q.isError?null:<PageSkeleton kind="access" label={op("접근 권한 확인 중…")}/>:<>
-      <p>{d.access==='owner'?op('관리자'):op('조회 전용')} {op("· 버전")} {d.revision} · {stamp(d.now)} KST</p>
-      <nav>{tabs.map(t=><button key={t} disabled={store.isPending} aria-pressed={tab===t} onClick={()=>{select(t);say('')}}>{op(t)}{t==='알림센터'&&unread>0&&<span className="ops-count">{unread}</span>}</button>)}</nav>
       <div role="status">{notice}</div>
       {tab===tabs[0]&&<Overview d={d} accountKey={key}/>}
       {alerts.isError&&<p role="alert">{op("알림센터 연결이 끊겼어요. 30초마다 다시 연결합니다.")}</p>}
@@ -133,7 +165,7 @@ function ReleaseStatus({accountKey}:{accountKey:string}){
     }});
   const release=q.data;
   return <section className="ops-release">
-    <header><h2>{op("배포 상태")}</h2>
+    <header><h2><Server/>{op("배포 상태")}</h2>
       {release&&!q.isError&&<span data-state={release.state}>{op(releaseLabels[release.state])}</span>}
     </header>
     {q.isError?<p role="alert">{op("배포 상태를 확인할 수 없어요. 30초 뒤에 다시 확인해요.")}</p>:!release?<PageSkeleton kind="access" label={op("배포 상태 확인 중…")}/>:<>
@@ -150,22 +182,36 @@ function Overview({d,accountKey}:{d:Snapshot;accountKey:string}){
   const warnings=[...(d.ledgerIssues??[]).map(incidentText),...d.blocked.map(r=>r+op(' 정산 보류')),...d.marketIssues.map(r=>incidentText(r)+op(' 지급 불일치')),
     ...d.daily.filter(r=>r.supply>=Number(d.values.warnPoints)).map(r=>r.date+op(' 순발행 기준 도달'))];
   if(d.unsettled.late)warnings.push(op('추가 문제 관측 지연 ')+d.unsettled.late+op('건'));
+  const metrics=[
+    {Icon:Coins,label:op('오늘 순발행'),value:today?fmt(today.supply)+'P':'—',
+      detail:today&&<>{op('발행')} {fmt(today.issued)}P · {op('소진')} {fmt(today.spent)}P</>},
+    {Icon:Users,label:op('예측 참여자'),value:today?fmt(today.users)+op('명'):'—',
+      detail:today&&<>{op('예측 수')} {fmt(today.picks)}{op('건')}</>},
+    {Icon:ChartPie,label:op('데일리 완료율'),value:today?.participants?Math.round(today.completed/today.participants*100)+'%':'—',
+      detail:today&&<>{op('5개 완료')} {fmt(today.completed)} / {fmt(today.participants)}</>},
+    {Icon:Clock3,label:op('추가 문제 대기'),value:d.unsettled.waiting+op('건'),
+      detail:<>{op('추가 문제 관측 지연 ')}{d.unsettled.late}{op('건')}</>},
+  ];
   return <>
-    <div className="ops-kpis">
-      {[[op('오늘 순발행'),today?fmt(today.supply)+'P':'—'],[op('예측 참여자'),today?fmt(today.users)+op('명'):'—'],
-        [op('데일리 완료율'),today?.participants?Math.round(today.completed/today.participants*100)+'%':'—'],
-        [op('추가 문제 대기'),d.unsettled.waiting+op('건')]].map(([label,value])=><section key={label}>{label}<strong>{value}</strong></section>)}
+    <div className="ops-kpis ops-today">
+      {metrics.map(({Icon,label,value,detail})=><section key={label}>
+        <div><Icon/>{label}</div><strong>{value}</strong>{detail&&<small>{detail}</small>}
+      </section>)}
     </div>
-    <section><h2>{op("확인할 항목 ·")} {warnings.length}</h2>
-      {warnings.length?warnings.map(w=><p className="ops-danger" key={w}>{w}</p>):<p>{op("현재 집계에서 경보 기준에 해당하는 항목이 없어요.")}</p>}
-      {d.coachReady===false&&<p>{op("AI 제공자 연결이 필요해요. 연결 전에는 집계 기반 리포트만 제공돼요.")}</p>}
-      <p>{op("오늘 AI 리포트 요청")} {d.ai.used} / {d.values.aiDailyCap}{op("건 · 생성")} {d.ai.generated}{op("건")}</p>
-    </section>
-    <ReleaseStatus accountKey={accountKey}/>
-    <section><h2>{op("최근 7일 순발행")}</h2>
+    <div className="ops-board">
+      <section className="ops-review">
+        <h2>{warnings.length?<TriangleAlert/>:<CircleCheck/>}{op("확인할 항목 ·")} {warnings.length}</h2>
+        {warnings.length?<ul>{warnings.map((w,i)=><li key={i}>{w}</li>)}</ul>:<p>{op("현재 집계에서 경보 기준에 해당하는 항목이 없어요.")}</p>}
+        {d.coachReady===false&&<p>{op("AI 제공자 연결이 필요해요. 연결 전에는 집계 기반 리포트만 제공돼요.")}</p>}
+        <p>{op("오늘 AI 리포트 요청")} {d.ai.used} / {d.values.aiDailyCap}{op("건 · 생성")} {d.ai.generated}{op("건")}</p>
+        {Number(d.values.aiDailyCap)>0&&<progress aria-label={op("오늘 AI 리포트 요청")} value={d.ai.used} max={Number(d.values.aiDailyCap)}/>}
+      </section>
+    <section className="ops-chart"><h2>{op("최근 7일 순발행")}</h2>
       <p>{op("하루 주의 기준")} {fmt(d.values.warnPoints)}{op("P · 오늘은 현재 시각까지 집계합니다.")}</p>
       {today?<NetTrend rows={d.daily} limit={Number(d.values.warnPoints)}/>:<p>{op("집계할 기록이 없어요.")}</p>}
     </section>
+      <ReleaseStatus accountKey={accountKey}/>
+    </div>
     <section><h2>{op("최근 7일 포인트와 참여")}</h2>
       <div className="ops-scroll" role="region" tabIndex={0} aria-label={op("7일 포인트와 참여 내역, 가로로 스크롤 가능")}><table><thead><tr>{[op('날짜'),op('참여자'),op('예측 수'),op('완료 / 데일리 참여'),op('입금 P'),op('출금 P'),op('잔액 증감 P'),op('플래시 잔액 증감 P'),op('순발행 P'),op('별도 미션 P')].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
         <tbody>{d.daily.map(r=><tr key={r.date}><td>{currentLang()==='vi'?r.date.slice(8)+'/'+r.date.slice(5,7):r.date.slice(5)}</td><td>{fmt(r.users)}</td><td>{fmt(r.picks)}</td><td>{fmt(r.completed)} / {fmt(r.participants)}</td>
