@@ -3,7 +3,7 @@
 const asset = ['asset','amount','requestId','revision'];
 const reaction = ['id','thread','n'];
 const fields = {
-  performance:['lang'],weeklyCoach:['lang'],friendRoom:[],friendCreate:[],friendJoin:['code'],friendLeave:[],
+  participation:['lang'],performance:['lang'],weeklyCoach:['lang'],friendRoom:[],friendCreate:[],friendJoin:['code'],friendLeave:[],
   opsAnalytics:['scope'],opsAlerts:[],opsAck:['id'],opsMember:['ref','before'],opsAppeals:[],
   opsRestrict:['ref','revision','hours','note'],opsReview:['ref','revision','appealId','decision','note'],
   mySupport:[],submitAppeal:['revision','note'],

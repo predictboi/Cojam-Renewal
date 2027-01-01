@@ -1,4 +1,5 @@
 import {ensureParticipation,participationAllowed,memberAction} from './ops-members.mjs';
+import {participation} from './participation.mjs';
 import {readAnalytics} from './ops-analytics-reader.mjs';
 import {recordActive} from './ops-analytics.mjs';
 import {readAlerts,acknowledge} from './ops-alerts.mjs';
@@ -201,7 +202,7 @@ export function interact(db,rounds,user,input,now=Date.now()){
     })};
 }
 const limits=new Map();
-export async function extraRequest(db,rounds,req,reply,flash,push,archive=()=>[]){
+export async function extraRequest(db,rounds,req,reply,flash,push,archive=()=>[],range){
   const json=(code,body)=>reply(code,JSON.stringify(body),'application/json');
   if(!db)return json(503,{error:'unavailable'});
   if(req.url==='/qa/extra/status'&&req.method==='GET')return json(200,{...(db.postgres?db.snapshot(()=>status(db)):status(db)),auth:authentication()});
@@ -222,6 +223,12 @@ export async function extraRequest(db,rounds,req,reply,flash,push,archive=()=>[]
     const addr=String(req.headers['x-forwarded-for']??req.socket.remoteAddress).split(',').at(-1);
     const hits=(limits.get(addr)??0)+1;
     limits.set(addr,hits);requireThat(hits<=300,429);
+    if(input.action==='participation'){
+      if(!range)return json(503,{error:'unavailable'});
+      const user=req.headers.authorization===undefined&&input.token===undefined
+        ?null:await identify(req.headers.authorization,input.token);
+      return json(200,participation(db,range,user,input.lang));
+    }
     const user=await identify(req.headers.authorization,input.token);
     if(input.action==='balance'){
       // An unavailable analytics table must not make a player's balance unavailable.

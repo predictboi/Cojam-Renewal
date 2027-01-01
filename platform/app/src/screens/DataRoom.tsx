@@ -4,6 +4,8 @@
 // section per closed day with one easy line per question ("62% Yes", and "7 points above Polymarket" where a market is
 // linked). Everything else (players, top players, the outside price, the answer) sits behind a tap on the row.
 // Rows are not framed: an ink frame means a pressable control, and a row is a line of the paper.
+import Participation from './Participation';
+import {QA_ROUND} from '../api/mock/qaRound';
 import { useEffect, useRef, useState } from 'react';
 import { useWalletStore } from '../wallet/wallet';
 import { api, useDataRoom } from '../api';
@@ -35,6 +37,9 @@ function barHtml(v: SplitView): string {
 }
 
 export default function DataRoom({ inApp }: { inApp: boolean }) {
+  return QA_ROUND?<Participation inApp={inApp}/>:<DataArchive inApp={inApp}/>;
+}
+function DataArchive({inApp}:{inApp:boolean}){
   useLang();
   const signedIn = useWalletStore(s => s.authenticated);
   const st = usePreset();

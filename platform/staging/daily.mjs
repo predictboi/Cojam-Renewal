@@ -29,6 +29,7 @@ export function journal(path){
   const decode=row=>row&&JSON.parse(row.body);
   const recent=(where='')=>decode(db.prepare('SELECT body FROM rounds '+where+' ORDER BY rowid DESC LIMIT 1').get());
   return {
+    range:(first,last)=>db.prepare('SELECT body FROM rounds WHERE id BETWEEN ? AND ? ORDER BY id DESC LIMIT 30').all(first,last).map(decode),
     find:id=>decode(db.prepare('SELECT body FROM rounds WHERE id=?').get(id)),
     last:()=>recent(),
     audit:()=>recent("WHERE json_extract(body,'$.status')='settled'"),

@@ -122,7 +122,7 @@ const server=createServer({headersTimeout:15000,requestTimeout:30000,connections
   if(policyCheck&&req.method==='GET'&&req.url==='/qa/daily/policy')return reply(200,JSON.stringify(policyCheck),'application/json');
   if(dailyCheck&&req.method==='GET'&&req.url==='/qa/daily/verification')return reply(200,JSON.stringify(dailyCheck()),'application/json');
   if(liveCheck&&req.method==='GET'&&req.url==='/qa/extra/verification')return reply(200,JSON.stringify(liveCheck()),'application/json');
-  if(req.url==='/qa/extra'||req.url==='/qa/extra/status')return extraRequest(extra,activeRounds,req,reply,flash,push,monitoredRounds)
+  if(req.url==='/qa/extra'||req.url==='/qa/extra/status')return extraRequest(extra,activeRounds,req,reply,flash,push,monitoredRounds,world?.range)
     .catch(()=>res.headersSent?res.destroy():reply(503));
   if(!['GET','HEAD'].includes(req.method))return reply(405);
   if(req.url.startsWith('/.well-known/'))return associations.serve(req,reply);
