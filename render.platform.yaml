@@ -32,7 +32,7 @@ envVarGroups:
       - key: KAIA_RPC_URL
         value: https://public-en.node.kaia.io
       # Contract addresses and deploy blocks come from platform/shared/addresses/kaia.json (CT_ADDRESS,
-      # PREDICT_ADDRESS, STAKING_ADDRESS and the *_DEPLOY_BLOCK names override them when set on a service).
+      # PREDICT_ADDRESS, STAKING_ADDRESS and *_DEPLOY_BLOCK must match it if set on a service).
       - key: MAX_GAS_PRICE_GKEI
         value: "50"
       - key: RISK_BLOCK_SCORE

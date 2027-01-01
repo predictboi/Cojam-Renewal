@@ -7,6 +7,7 @@ import { ApiError } from "../server/errors.ts";
 import { LimitHit, takeSlots, utcHour } from "../server/limits.ts";
 import { emailHash } from "../server/hash.ts";
 import { GAS_CAPS } from "../feeDelegation/policy.ts";
+import { CURSOR_NAME } from "../indexer/indexer.ts";
 import { chainTry, predictParams } from "./common.ts";
 import { normaliseEmail, splitEmail, type EmailRule } from "../../../shared/src/email.ts";
 import { currentDayId, dayEnd, dayOpensAt, weekOf } from "../../../shared/src/time.ts";
@@ -183,10 +184,13 @@ export function registerPublicRoutes(app: FastifyInstance, kit: RouteKit): void 
     const feeAddr = deps.feePayer?.address ?? null;
     const bal = feeAddr ? await chainTry(() => deps.chain.kaiaBalance(feeAddr)) : null;
     const low = bal !== null && bal < kaiaToWei(env.MIN_FEE_PAYER_BALANCE_KAIA);
-    const idx = db ? await getState<{ block?: number }>(deps.db, STATE_KEYS.indexer).catch(() => null) : null;
-    const idxBlock = idx?.value?.block ?? null;
+    // The monitor snapshot is a minute old between runs. A 30-block readiness
+    // threshold needs the current committed cursor, including during a rebuild.
+    const idx = db ? await deps.db.selectFrom("chain_cursor").select("block").where("name", "=", CURSOR_NAME)
+      .executeTakeFirst().catch(() => undefined) : undefined;
+    const idxBlock = idx?.block ?? null;
     const body: HealthResponse = {
-      ok: db && (!strict || (blockNumber !== null && !low)),
+      ok: db && (!strict || (blockNumber !== null && bal !== null && !low && idxBlock !== null)),
       db,
       rpc: blockNumber !== null,
       blockNumber,

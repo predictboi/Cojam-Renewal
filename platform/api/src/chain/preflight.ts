@@ -50,6 +50,7 @@ export async function verifyPlatformContracts(cfg: Config, client: PublicClient)
   const env = cfg.env;
   if (env.OPERATOR_PRIVATE_KEY) {
     const operator = privateKeyToAccount(env.OPERATOR_PRIVATE_KEY as Hex).address;
+    if (cfg.network === "kaia") requireMatch(operator.toLowerCase() === addresses.kaia.operator?.toLowerCase(), "worker operator identity");
     requireMatch(await hasOperatorRole(operator), "worker is missing OPERATOR_ROLE");
   }
   if (cfg.network !== "kaia") return;
@@ -70,6 +71,22 @@ export async function verifyPlatformContracts(cfg: Config, client: PublicClient)
     client.readContract({ ...s, functionName: "treasury" }),
   ]);
   const manifest = addresses.kaia;
+  const { predictLogic, operator, pauser } = manifest;
+  requireMatch(!!(predictLogic && operator && pauser), "missing deployment roles or library");
+  const [, predictPause, stakePause, approvedOperator] = await Promise.all([
+    verifyCode(client, predictLogic),
+    client.readContract({ ...p, functionName: "PAUSER_ROLE" }),
+    client.readContract({ ...s, functionName: "PAUSER_ROLE" }),
+    hasOperatorRole(operator),
+  ]);
+  const [canPausePredict, canPauseStaking, payerPredict, payerStaking] = await Promise.all([
+    client.readContract({ ...p, functionName: "hasRole", args: [predictPause, operator] }),
+    client.readContract({ ...s, functionName: "hasRole", args: [stakePause, pauser] }),
+    client.readContract({ ...p, functionName: "hasRole", args: [predictPause, payer] }),
+    client.readContract({ ...s, functionName: "hasRole", args: [stakePause, payer] }),
+  ]);
+  requireMatch(approvedOperator && canPausePredict && canPauseStaking, "operator or pauser permissions");
+  requireMatch(!payerPredict && !payerStaking, "fee payer has pause permissions");
   requireMatch(ownerP === ownerS && ownerP.toLowerCase() === manifest.owner?.toLowerCase(), "mainnet admin");
   requireMatch(treasury === params.treasury && treasury.toLowerCase() === manifest.treasury?.toLowerCase(), "mainnet treasury");
   requireMatch(!(await hasOperatorRole(ownerP)) && ownerP.toLowerCase() !== payer, "admin and hot wallets must be separate");
