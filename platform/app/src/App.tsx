@@ -161,7 +161,8 @@ export function App() {
     function hit(event:MouseEvent){
       const target=event.target;
       if(!(target instanceof HTMLElement) || !target.matches('.app>main'))return;
-      const offset=event.clientY-target.getBoundingClientRect().top+target.scrollTop;
+      const inset=parseFloat(getComputedStyle(target).paddingTop)||0;
+      const offset=event.clientY-target.getBoundingClientRect().top+target.scrollTop-inset;
       if(offset<0 || offset>25)return;
       const now=performance.now();
       count=now-last<950?count+1:1;
