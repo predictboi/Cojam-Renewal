@@ -153,6 +153,24 @@ export function App() {
       try{sessionStorage.setItem('cjp.browser-login','1')}catch{}
     }
   },[loc.pathname]);
+  // Inside an installed staging app external links may open a separate
+  // browser profile. Five taps on the test banner keep QA in this window.
+  useEffect(()=>{
+    if(!QA_ROUND || !qaRoundId || loc.pathname==='/operations')return;
+    let count=0, last=0;
+    function hit(event:MouseEvent){
+      const target=event.target;
+      if(!(target instanceof HTMLElement) || !target.matches('.app>main'))return;
+      const offset=event.clientY-target.getBoundingClientRect().top+target.scrollTop;
+      if(offset<0 || offset>25)return;
+      const now=performance.now();
+      count=now-last<950?count+1:1;
+      last=now;
+      if(count===5)location.assign('/system/maintenance?topics=1&measure=1');
+    }
+    document.addEventListener('pointerup',hit);
+    return ()=>document.removeEventListener('pointerup',hit);
+  },[loc.pathname]);
   const sa = QA_ROUND || isStandalone() || webLogin || loc.pathname==='/login';
   const bootRound=QA_ROUND&&!qaRoundId&&!['/operations','/login'].includes(loc.pathname);
   useEffect(()=>{if(bootRound)location.reload()},[bootRound]);

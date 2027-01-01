@@ -1,3 +1,4 @@
+import {diagnostic, measure} from './deviceCheck';
 import {useEffect, useRef} from 'react';
 import {Hand} from 'lucide-react';
 import {currentLang} from '../i18n';
@@ -167,6 +168,7 @@ export default function Construction(){
   const tr=inlineText(currentLang());
   useEffect(()=>{
     const button=scene.current!;
+    const meter=diagnostic?measure(button):null;
     const motion=matchMedia('(prefers-reduced-motion: reduce)');
     const one=(key:string)=>button.querySelector<SVGElement>('[data-'+key+']')!;
     const all=(key:string)=>Array.from(button.querySelectorAll<SVGElement>('[data-'+key+']'));
@@ -200,6 +202,7 @@ export default function Construction(){
       clip.src=idleUrl;
       button.setAttribute('data-3d','');
       button.setAttribute('data-clip','');
+      meter?.draw('WebP');
     }
     function prepareClips(){
       if(preparing || failed || motion.matches || !site ||
@@ -267,8 +270,10 @@ export default function Construction(){
       const clock=still?0:now/1000;
       if(site){
         site.paint(elapsed,clock,first,still);
+        meter?.draw('WebGL');
         return;
       }
+      meter?.draw('SVG');
       const wave=Math.sin(clock*1.12);
       const focus=ease(t/.85)-ease((t-3.75)/1.14);
       const impact=Math.max(0,t-.48);
@@ -439,6 +444,7 @@ export default function Construction(){
     return ()=>{
       cancelAnimationFrame(frame);
       stopped=true;
+      meter?.close();
       clearTimeout(timer);
       clip.removeEventListener('error',clipError);
       observer?.disconnect();
@@ -450,10 +456,15 @@ export default function Construction(){
       button.removeEventListener('click',begin);
     };
   },[]);
-  return <button type="button" ref={scene} className="build-scene">
+  return <><button type="button" ref={scene} className="build-scene">
     <Scene/>
     <canvas aria-hidden="true" width="406" height="301"/>
     <img alt="" aria-hidden="true" width="356" height="264"/>
     <span><Hand size={16} aria-hidden="true"/>{tr('COJAM 글자를 톡 눌러 보세요','Tap the COJAM letters','COJAMの文字をタップしてみてね','Chạm vào chữ COJAM thử nhé')}</span>
-  </button>;
+  </button>
+  {diagnostic && <section data-readout="" style={{margin:'0 0 10px',background:'#fff',color:'#101a37',padding:'12px 14px',borderRadius:16}}>
+    <strong style={{fontSize:15}}>3D 성능 측정</strong>
+    <output style={{display:'block',fontSize:13,lineHeight:1.6,whiteSpace:'pre-line',fontVariantNumeric:'tabular-nums'}}/>
+    <button type="button" hidden style={{border:0,background:'#164bc2',color:'white',padding:'12px 18px',borderRadius:12,marginTop:6,fontWeight:700}}>결과 복사</button>
+  </section>}</>;
 }
