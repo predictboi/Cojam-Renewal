@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src data: 'self' blob:; media-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<title>COJAM Predict 개발 보고서</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+html,body{margin:0;background:#e8edf5;color:#0b1736}
+#loading{font:16px/1.6 system-ui,sans-serif;text-align:center;max-width:430px;word-break:keep-all;margin:auto;padding:25vh 20px 50px}
+#loading h1{letter-spacing:-.045em;font-size:24px}
+#loading p{color:#3d526f}
+#loading button{background:#134ccb;color:white;padding:13px 18px;border:none;border-radius:12px;font:inherit;cursor:pointer}
+</style>
+<style id="report"></style>
+<style>
+@media screen {
+.nav{position:sticky;top:0;z-index:8;gap:10px;padding:10px max(12px,calc((100% - 1000px) / 2))}
+.nav>div{min-width:0}.nav>div:last-child{flex:1;justify-content:flex-end;gap:8px}
+.nav .brand{flex-shrink:0}
+.nav .box-select{position:relative;min-width:0}
+.nav select{appearance:none;display:block;max-width:100%;width:100%;padding:10px 32px 10px 12px;text-overflow:ellipsis}
+.nav .box-select:after{content:"";width:7px;height:7px;position:absolute;top:calc(50% - 6px);right:14px;transform:rotate(45deg);border:solid white;border-width:0 1.7px 1.7px 0;pointer-events:none}
+.nav .pdf,.nav .all,.nav a,.nav select{display:flex;align-items:center;min-height:44px;font-size:14px;white-space:nowrap;line-height:1.3}
+.nav select{display:block}
+.nav .all{font-weight:700;background:#d8ff3d;color:#0b1736}
+.nav .pdf,.nav a{color:white;background:#22395e}
+.nav :focus-visible,.nav a:hover,.nav button:hover{outline:2px solid white;outline-offset:1px}
+#notice{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:15;box-sizing:border-box;background:#0b1736;color:white;padding:14px 20px;border-radius:16px;max-width:95vw;width:max-content;text-align:center;box-shadow:0 4px 30px #041c542b}
+.movie{position:relative;isolation:isolate}
+.play{border:0;position:absolute;inset:0;width:100%;background:linear-gradient(transparent 60%,#0817406e);display:flex;justify-content:center;align-items:end;padding:0 8px 16px;border-radius:16px}
+.play span{display:inline-flex;gap:8px;align-items:center;border-radius:40px;font-size:15px;padding:12px 19px;background:#fff;color:#0b1736;font-weight:700;box-shadow:0 2px 12px #0002}
+.play span:before{content:'';border-block:6px solid transparent;border-left:10px solid #134ccb}
+.play:disabled span:before{box-sizing:border-box;width:14px;height:14px;border-radius:50%;border:2px solid #cbd6e8;border-top-color:#144dcc;animation:spin .75s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.film .entry[role]{min-height:44px}
+dialog img{max-height:88vh;max-height:88dvh}
+body:has(dialog[open]){overflow:hidden}
+@media(max-width:824px){
+.nav{padding:8px 10px;gap:8px}.nav>div:last-child{gap:6px}.nav .box-select{flex:1}
+.nav .brand img{width:27px;height:27px}
+.nav .pdf,.nav .all,.nav a{padding-inline:10px}
+}
+@media(max-width:655px){
+.nav{flex-wrap:wrap;padding:8px 12px 10px}.nav .brand{font-size:16px;gap:7px}.nav>div:last-child{display:contents}
+.nav .all{order:1;min-height:40px;padding:9px 12px}.nav .box-select{order:2;flex:1 0 51%;max-width:calc(100% - 135px)}
+.nav a{order:3}.nav .pdf{order:4}.nav a,.nav .pdf{padding:8px 11px}
+html{scroll-padding-top:115px}.nav select{padding-left:10px}
+}
+@media(max-width:360px){.nav{padding:7px 8px;gap:6px}.nav .brand{font-size:14px}.nav .all{padding-inline:9px}.nav .box-select{max-width:calc(100% - 130px)}.nav a,.nav .pdf{padding-inline:9px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.play:disabled span:before{animation:none}}
+}
+@media print{#notice,.play{display:none!important}}
+</style>
+</head>
+<body>
+<div id="loading" role="status"><img src="/favicon.svg" width="48" height="48" alt="COJAM"><h1>COJAM Predict 개발 보고서</h1><p id="state">보고서를 불러오고 있어요.</p><button hidden id="retry">다시 시도</button><noscript>보고서를 보려면 브라우저에서 자바스크립트를 켜 주세요.</noscript></div>
+<script>
+'use strict';
+const packs=[{"name":"pack-0.bin","size":3728095,"start":680,"end":3728095,"plain":5123337},{"name":"pack-1.bin","size":2652809,"start":64,"end":2652809,"plain":3542655},{"name":"pack-2.bin","size":14728741,"start":54,"end":14727392,"plain":14860524},{"name":"pack-3.bin","size":9444129,"start":54,"end":9442706,"plain":9456217},{"name":"pack-4.bin","size":24366073,"start":53,"end":24366073,"plain":24417409},{"name":"pack-5.bin","size":6325244}];
+const qs=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
+const [access,action]=location.hash.slice(1).split('/');
+const pending=new Map();
+let secret;
+async function openPack(i){
+ if(pending.has(i))return pending.get(i);
+ const {name,size}=packs[i];
+ const request=(async()=>{
+  const r=await fetch('/predict-report/'+name,{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
+  if(!r.ok)throw Error('load');
+  const raw=new Uint8Array(await r.arrayBuffer());
+  if(raw.length!==size+28)throw Error('size');
+  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.subarray(0,12),additionalData:new TextEncoder().encode(name)},secret,raw.subarray(12));
+  return new Blob([data]);
+ })();
+ pending.set(i,request);
+ try{return await request}catch(e){pending.delete(i);throw e}
+}
+async function extract(i,type){
+ const p=packs[i],part=await openPack(i);
+ const compressed=part.slice(p.start,p.end);
+ const decoder=new DecompressionStream('deflate-raw');
+ const bytes=await new Response(compressed.stream().pipeThrough(decoder)).arrayBuffer();
+ if(bytes.byteLength!==p.plain)throw Error('read');
+ return new Blob([bytes],{type});
+}
+async function fullBundle(update){
+ const blocks=[];
+ for(let n=0;n<packs.length;n++){
+  update(n);blocks.push(await openPack(n));
+ }
+ return new Blob(blocks,{type:'application/zip'});
+}
+let toasting;
+function notice(text,hold=false){
+ const box=qs('#notice');clearTimeout(toasting);
+ box.textContent=text;box.hidden=false;
+ if(!hold)toasting=setTimeout(()=>box.hidden=true,4200);
+}
+addEventListener('hashchange',()=>{
+ const [token,target]=location.hash.slice(1).split('/');
+ if(token!==access){location.reload();return}
+ if(target==='zip')qs('.all')?.click();
+ else if(target==='pdf')qs('.pdf')?.click();
+ else if(/^p\d\d$/.test(target))jump(target);
+ else jump('p01');
+});
+function jump(id){
+ document.getElementById(id)?.scrollIntoView({block:'start'});
+}
+function wireDownloads(){
+ const downloads=new Map();
+ function bind(node,kind){
+  const isZip=kind==='zip';
+  const label=node.textContent;
+  const filename=isZip?'COJAM-Predict-Mainnet-Guide-KO.zip':'COJAM-Predict-Mainnet-Guide-KO.pdf';
+  node.onclick=async()=>{
+   if(node.disabled)return;
+   const save=()=>{
+    const a=document.createElement('a');
+    a.href=downloads.get(kind);a.download=filename;a.rel='noopener';document.body.append(a);a.click();a.remove();
+   };
+   if(downloads.has(kind)){save();return}
+   node.disabled=true;
+   try{
+    node.textContent=isZip?'ZIP 준비 중':'준비 중';
+    const file=isZip?await fullBundle(n=>notice('전체 자료를 준비하고 있어요.  '+(n+1)+' / 6',true)):await extract(1,'application/pdf');
+    downloads.set(kind,URL.createObjectURL(file));save();
+    node.textContent=isZip?'ZIP 다시 받기':label;
+    notice('저장이 시작되지 않으면 '+(isZip?'‘ZIP 다시 받기’':'‘PDF’')+'를 눌러 주세요.');
+   }catch(e){
+    notice('파일을 받지 못했어요. 잠시 후 다시 눌러 주세요.');node.textContent=label;
+   }finally{node.disabled=false}
+  };
+ }
+ bind(qs('.all'),'zip');bind(qs('.pdf'),'pdf');
+}
+function wireVideo(v){
+ const name=v.dataset.file;
+ const i=name.includes('Guide')?2:name.includes('Promo')?3:4;
+ const title=v.getAttribute('aria-label');
+ const box=document.createElement('div');box.className='movie';
+ v.replaceWith(box);box.append(v);
+ const launch=document.createElement('button');
+ launch.className='play';launch.type='button';
+ launch.setAttribute('aria-label',title+' 재생');
+ const tag=document.createElement('span');tag.textContent='재생';launch.append(tag);box.append(launch);
+ let job=null,offset=0;
+ const chapters=Array.from(v.closest('section').querySelectorAll('.entry'));
+ const times=chapters.map(el=>{const [m,s]=el.querySelector('b').textContent.split(':').map(Number);return m*60+s});
+ function highlight(t){
+  const n=times.reduce((r,x,k)=>x<=t+0.02?k:r,-1);
+  chapters.forEach((entry,j)=>entry.classList.toggle('playing',j===n));
+ }
+ v.ontimeupdate=()=>highlight(v.currentTime);
+ v.onended=()=>highlight(-1);
+ v.onplay=()=>all('video').forEach(other=>{if(other!==v)other.pause()});
+ const once=async()=>{
+  const data=await extract(i,'video/mp4');
+  const src=URL.createObjectURL(data);
+  try{
+   await new Promise((resolve,reject)=>{
+    const end=err=>{
+     clearTimeout(timer);v.onloadedmetadata=null;v.onerror=null;
+     if(err)reject(err);else resolve();
+    };
+    const timer=setTimeout(()=>end(Error('timeout')),16000);
+    v.onloadedmetadata=()=>end();
+    v.onerror=()=>end(Error('media'+(v.error?.code||'')));
+    v.preload='auto';v.src=src;v.load();
+   });
+  }catch(e){URL.revokeObjectURL(src);throw e}
+ };
+ const load=async()=>{
+  for(let attempt=0;attempt<3;attempt++){
+   try{await once();return}
+   catch(e){
+    if(attempt===2)throw e;
+    if(!/^media/.test(e.message))pending.delete(i);
+    await new Promise(resolve=>setTimeout(resolve,350*(attempt+1)));
+   }
+  }
+ };
+ const go=async(t,scroll)=>{
+  offset=t;highlight(offset);
+  if(scroll)box.scrollIntoView({block:'center'});
+  if(!v.src||!v.readyState){
+   if(job)return;
+   launch.disabled=true;tag.textContent='영상을 불러오고 있어요';
+   try{job=load();await job;launch.remove()}
+   catch(e){launch.disabled=false;tag.textContent='다시 불러오기';job=null;highlight(-1);v.removeAttribute('src');const reason=/^(media[0-4]|timeout|load|size|read)$/.test(e.message)?e.message:e.name;
+     tag.textContent='다시 불러오기 ('+reason+')';
+     notice('영상을 열 수 없어요. 다시 누르거나 전체 자료에서 MP4를 열어 주세요.');return}
+  }
+  v.currentTime=offset;
+  try{await v.play()}catch(e){if(e.name!=='AbortError')notice('영상의 재생 버튼을 눌러 주세요.')}
+ };
+ launch.onclick=()=>go(offset,false);
+ chapters.forEach((entry,n)=>{
+  entry.tabIndex=0;entry.role='button';
+  entry.onclick=()=>go(times[n],true);
+  entry.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();entry.click()}};
+ });
+}
+function initReport(html){
+ const doc=new DOMParser().parseFromString(html,'text/html');
+ qs('#report').textContent=doc.querySelector('style').textContent;
+ const nav=doc.querySelector('.nav'),sel=nav.querySelector('select');
+ const wrapper=doc.createElement('div');wrapper.className='box-select';
+ sel.replaceWith(wrapper);wrapper.append(sel);
+ nav.querySelector('button').remove();
+ const pdf=doc.createElement('button'),zip=doc.createElement('button');
+ pdf.className='pdf';pdf.textContent='PDF';pdf.setAttribute('aria-label','개발 보고서 PDF 다운로드');
+ zip.className='all';zip.textContent='전체 자료 다운로드';zip.title='ZIP · 61 MB';
+ sel.parentElement.parentElement.append(pdf,zip);
+ const main=doc.querySelector('main'),dialog=doc.querySelector('dialog');
+ for(const v of main.querySelectorAll('video')){v.dataset.file=v.getAttribute('src');v.removeAttribute('src')}
+ main.querySelector('.film-actions')?.remove();
+ const status=doc.createElement('div');status.id='notice';status.hidden=true;status.setAttribute('role','status');
+ qs('#loading').replaceWith(nav,main,dialog,status);
+ sel.onchange=()=>jump(sel.value);
+ const mark=()=>{for(const a of all('.page')){const r=a.getBoundingClientRect();if(r.top<=innerHeight/2&&r.bottom>innerHeight/2){sel.value=a.id;break}}};
+ addEventListener('scroll',mark,{passive:true});
+ for(const link of all('a[href^="#"]')){
+  const id=link.getAttribute('href').slice(1);
+  link.setAttribute('href','#'+access+'/'+id);
+  link.onclick=e=>{e.preventDefault();jump(id)};
+ }
+ for(const link of all('a[href^="https:"]')){link.rel='noopener noreferrer';link.target='_blank'}
+ for(const pic of all('figure img')){
+  pic.tabIndex=0;pic.role='button';pic.onclick=()=>{dialog.querySelector('img').src=pic.src;dialog.querySelector('img').alt=pic.alt;dialog.showModal()};
+  pic.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pic.click()}};
+ }
+ dialog.onclick=()=>dialog.close();
+ all('video').forEach(wireVideo);wireDownloads();
+ if(action==='zip')zip.click();
+ else if(action==='pdf')pdf.click();
+ else if(/^p\d\d$/.test(action))requestAnimationFrame(()=>jump(action));
+}
+async function start(){
+ const state=qs('#state');
+ if(!/^[\w-]{43}$/.test(access)){state.textContent='공유받은 링크 전체를 열어 주세요.';return}
+ if(!window.crypto?.subtle||!window.DecompressionStream){state.textContent='최신 버전의 Safari, Chrome 또는 Edge에서 열어 주세요.';return}
+ try{
+  const raw=Uint8Array.from(atob(access.replaceAll('-','+').replaceAll('_','/')+'='),s=>s.charCodeAt(0));
+  secret=await crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['decrypt']);
+  const index=await extract(0,'text/html');
+  initReport(await index.text());
+ }catch(e){
+  state.textContent=e.name==='OperationError'?'공유받은 링크가 올바른지 확인해 주세요.':'보고서를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';
+  const retry=qs('#retry');if(retry){retry.hidden=false;retry.onclick=()=>location.reload()}
+ }
+}
+start();
+</script>
+</body>
+</html>
