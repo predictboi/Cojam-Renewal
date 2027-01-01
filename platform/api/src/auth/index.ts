@@ -103,16 +103,23 @@ export function makeAdminAuth(deps: Deps) {
       const token = bearer(req);
       if (!token) throw new ApiError("UNAUTHORIZED");
       if (!deps.adminAuth) throw new ApiError("NOT_CONFIGURED", "PRIVY_ADMIN_APP_ID is not configured");
-      const u = await verifyWith(deps.adminAuth, token);
+      const u = await verifyWith(deps.adminAuth, token, true);
       identity = { privyUserId: u.privyUserId, email: u.email?.toLowerCase() ?? null };
     }
     let row = await deps.db.selectFrom("admin_users").selectAll().where("privy_user_id", "=", identity.privyUserId).executeTakeFirst();
     if (!row && identity.email) {
-      row = await deps.db.selectFrom("admin_users").selectAll().where("email", "=", identity.email).executeTakeFirst();
-      // First login binds the seeded placeholder id ('email:<address>') to the real Privy id.
-      if (row && row.privy_user_id.startsWith("email:") && !dev) {
-        await deps.db.updateTable("admin_users").set({ privy_user_id: identity.privyUserId }).where("email", "=", row.email).execute();
-        row = { ...row, privy_user_id: identity.privyUserId };
+      // Only unclaimed invitations can be bound. A second request by the same
+      // subject can still succeed after a concurrent first sign-in.
+      if (dev) {
+        row = await deps.db.selectFrom("admin_users").selectAll().where("email", "=", identity.email).executeTakeFirst();
+      } else {
+        row = await deps.db.updateTable("admin_users")
+          .set({ privy_user_id: identity.privyUserId })
+          .where("privy_user_id", "=", "email:" + identity.email)
+          .where("email", "=", identity.email)
+          .returningAll().executeTakeFirst();
+        if (!row) row = await deps.db.selectFrom("admin_users").selectAll()
+          .where("privy_user_id", "=", identity.privyUserId).executeTakeFirst();
       }
     }
     if (!row) throw new ApiError("FORBIDDEN", "This account is not on the admin allow list");

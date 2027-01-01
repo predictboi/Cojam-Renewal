@@ -32,3 +32,11 @@ test('Privy verifies a disposable player token and rejects expired or cross-app 
   await expect(player.verify(await token('test-admin', now + 60))).rejects.toThrow(AuthFailed);
   await expect(player.verify(await token('test-player', now - 1))).rejects.toThrow(AuthFailed);
 });
+
+test('only a verified email is eligible for an invitation', () => {
+  const email = {type:'email',address:'operator@example.org'};
+  expect(profile(email).email).toBeNull();
+  expect(profile({...email,verified_at:0}).email).toBeNull();
+  expect(profile({...email,first_verified_at:42}).email).toBe(email.address);
+  expect(profile(email,{...email,address:'other@example.org',verified_at:50}).email).toBe('other@example.org');
+});

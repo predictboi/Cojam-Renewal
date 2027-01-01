@@ -129,12 +129,26 @@ export function createFlash(db,feed=prices.feed,clock=Date.now){
     });
   }
   const finish=db.prepare('UPDATE flash_rounds SET settled=?,net=?,body=? WHERE id=? AND settled IS NULL');
+  // Re-read open rounds under the ledger lock. Only rows transitioned by this
+  // transaction can create a credit. A credit collision rolls back the entire batch.
+  const openBatch=db.postgres&&db.prepare(`SELECT id,body FROM flash_rounds
+    WHERE settled IS NULL AND id IN (SELECT json_array_elements_text(?::json)) FOR UPDATE`);
+  const settleBatch=db.postgres&&db.prepare(`WITH changes AS (
+    SELECT * FROM json_to_recordset(?::json) AS x(id text,net bigint,body text,payout bigint,event text)
+  ), finished AS (
+    UPDATE flash_rounds f SET settled=?,net=x.net,body=x.body FROM changes x
+    WHERE f.id=x.id AND f.settled IS NULL RETURNING f.player,x.event,x.payout
+  ) INSERT INTO credits(player,id,amount,at)
+    SELECT player,event,payout,? FROM finished WHERE payout>0`);
   // Freeze the observation before yielding. A price arriving later cannot replace it.
   function due(t){
     const ready=[],keep=new Map();
     for(const {id,asset,ends} of active.all()){
       const a=market(asset);
-      const sample=t>=ends?feed.sampleAtOrAfter(a.symbol,ends,windowMs):null;
+      const quote=t>=ends?feed.sampleAtOrAfter(a.symbol,ends,windowMs):null;
+      const price=typeof quote?.price==='string'?Number(quote.price):quote?.price;
+      const sample=Number.isFinite(price)&&price>0&&Number.isSafeInteger(quote.at)
+        &&quote.at>=ends&&quote.at<=t&&quote.at<=ends+windowMs?{...quote,price}:null;
       if(!sample&&t<=ends+windowMs){keep.set(a,ends);continue}
       ready.push({id,sample});
     }
@@ -144,15 +158,20 @@ export function createFlash(db,feed=prices.feed,clock=Date.now){
   function finishBatch(rows,t){
     if(!rows.length)return;
     atomic(db,()=>{
+      const open=openBatch&&new Map(openBatch.all(JSON.stringify(rows.map(r=>r.id))).map(r=>[r.id,r]));
+      const changes=[];
       for(const {id,sample} of rows){
-        const row=byId.get(id);
+        const row=open?open.get(id):byId.get(id);
         if(!row)continue;
         const r=JSON.parse(row.body);
         Object.assign(r,outcome(r,sample),{settledAt:iso(t),settlePrice:sample?Number(sample.price):null,
           settleSource:sample?.source,settleAt:sample?iso(sample.at):null});
-        finish.run(t,r.payout-r.initialStake,JSON.stringify(r),id);
-        if(r.payout)post.run(row.player,'flash/'+(r.status==='WON'?'payout/':'refund/')+id,r.payout,t);
+        const net=r.payout-r.initialStake,body=JSON.stringify(r);
+        const event='flash/'+(r.status==='WON'?'payout/':'refund/')+id;
+        if(settleBatch)changes.push({id,net,body,payout:r.payout,event});
+        else if(finish.run(t,net,body,id).changes&&r.payout)post.run(row.player,event,r.payout,t);
       }
+      if(changes.length)settleBatch.run(JSON.stringify(changes),t,t);
     });
   }
   function tick(){

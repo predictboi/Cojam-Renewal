@@ -242,3 +242,15 @@ describe("params, ranking, system", () => {
     expect(err(await k.app.inject({ method: "DELETE", url: "/admin/v1/admins/founder@gmail.com", headers: auth(owner) }))).toBe("CONFLICT");
   });
 });
+
+test("one invitation binds exactly one identity, including concurrent first visits", async () => {
+  const email = "invite@example.org";
+  const people = [k.addUser("inviteA", email), k.addUser("inviteB", email)];
+  await k.db.insertInto("admin_users").values({privy_user_id:"email:" + email,email,role:"viewer",added_by:"test"}).execute();
+  const me = (u: TestUser) => k.app.inject({method:"GET",url:"/admin/v1/me",headers:auth(u)});
+  const responses = await Promise.all(people.map(me));
+  expect(responses.map(r => r.statusCode).sort()).toEqual([200,403]);
+  const i = responses.findIndex(r => r.statusCode === 200);
+  expect((await me(people[i]!)).statusCode).toBe(200);
+  expect((await me(people[1-i]!)).statusCode).toBe(403);
+});

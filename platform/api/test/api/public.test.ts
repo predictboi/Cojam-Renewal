@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { CURSOR_NAME } from "../../src/indexer/indexer.ts";
+import { setState, STATE_KEYS } from "../../src/db/index.ts";
 import { buildTestApp, type TestKit } from "./helpers.ts";
 
 let k: TestKit;
@@ -27,6 +29,32 @@ describe("GET /v1/health", () => {
     const r = await k.app.inject({ method: "GET", url: "/v1/health" });
     expect(r.statusCode).toBe(200);
     expect(r.json()).toMatchObject({ ok: true, db: true, rpc: true, blockNumber: 1000 });
+  });
+  test("strict health requires a live cursor and a known balance, without changing liveness", async () => {
+    const check = () => k.app.inject({ method: "GET", url: "/v1/health?strict=1" });
+    await setState(k.db, STATE_KEYS.indexer, { block: 1000 });
+    const missing = await check();
+    expect(missing.statusCode).toBe(503);
+    expect(missing.json().indexer.block).toBeNull();
+    await k.db.insertInto("chain_cursor").values({ name: CURSOR_NAME, block: 969 }).execute();
+    expect((await check()).statusCode).toBe(503);
+    await k.db.updateTable("chain_cursor").set({ block: 970 }).where("name", "=", CURSOR_NAME).execute();
+    const ready = await check();
+    expect(ready.statusCode).toBe(200);
+    expect(ready.json().indexer.lagBlocks).toBe(30);
+    await k.db.updateTable("chain_cursor").set({ block: 1001 }).where("name", "=", CURSOR_NAME).execute();
+    expect((await check()).statusCode).toBe(503);
+    await k.db.updateTable("chain_cursor").set({ block: 1000 }).where("name", "=", CURSOR_NAME).execute();
+    const balance = k.chain.kaiaBalance;
+    try {
+      k.chain.kaiaBalance = async () => { throw Error("balance read failed"); };
+      const unknown = await check();
+      expect(unknown.statusCode).toBe(503);
+      expect(unknown.json().feePayer.balanceWei).toBeNull();
+      expect((await k.app.inject({ method: "GET", url: "/v1/health" })).statusCode).toBe(200);
+    } finally {
+      k.chain.kaiaBalance = balance;
+    }
   });
   test("strict mode fails when the RPC is down", async () => {
     k.chain.fail = true;

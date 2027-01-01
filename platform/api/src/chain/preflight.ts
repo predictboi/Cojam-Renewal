@@ -50,6 +50,7 @@ export async function verifyPlatformContracts(cfg: Config, client: PublicClient)
   const env = cfg.env;
   if (env.OPERATOR_PRIVATE_KEY) {
     const operator = privateKeyToAccount(env.OPERATOR_PRIVATE_KEY as Hex).address;
+    if (cfg.network === "kaia") requireMatch(operator.toLowerCase() === addresses.kaia.operator?.toLowerCase(), "worker operator identity");
     requireMatch(await hasOperatorRole(operator), "worker is missing OPERATOR_ROLE");
   }
   if (cfg.network !== "kaia") return;
@@ -64,12 +65,31 @@ export async function verifyPlatformContracts(cfg: Config, client: PublicClient)
   if (env.APP_FEE_PAYER_PRIVATE_KEY) {
     requireMatch(privateKeyToAccount(env.APP_FEE_PAYER_PRIVATE_KEY as Hex).address.toLowerCase() === payer, "fee payer identity");
   }
+  const remainingLocks = await Promise.all([1n, 2n, 3n].map(index =>
+    client.readContract({ ...s, functionName: "lockDuration", args: [index] })));
+  requireMatch(remainingLocks.every((v, i) => v === [90n, 180n, 365n][i]! * 86400n), "staking lock schedule");
   const [ownerP, ownerS, treasury] = await Promise.all([
     client.readContract({ ...p, functionName: "owner" }),
     client.readContract({ ...s, functionName: "owner" }),
     client.readContract({ ...s, functionName: "treasury" }),
   ]);
   const manifest = addresses.kaia;
+  const { predictLogic, operator, pauser } = manifest;
+  requireMatch(!!(predictLogic && operator && pauser), "missing deployment roles or library");
+  const [, predictPause, stakePause, approvedOperator] = await Promise.all([
+    verifyCode(client, predictLogic),
+    client.readContract({ ...p, functionName: "PAUSER_ROLE" }),
+    client.readContract({ ...s, functionName: "PAUSER_ROLE" }),
+    hasOperatorRole(operator),
+  ]);
+  const [canPausePredict, canPauseStaking, payerPredict, payerStaking] = await Promise.all([
+    client.readContract({ ...p, functionName: "hasRole", args: [predictPause, operator] }),
+    client.readContract({ ...s, functionName: "hasRole", args: [stakePause, pauser] }),
+    client.readContract({ ...p, functionName: "hasRole", args: [predictPause, payer] }),
+    client.readContract({ ...s, functionName: "hasRole", args: [stakePause, payer] }),
+  ]);
+  requireMatch(approvedOperator && canPausePredict && canPauseStaking, "operator or pauser permissions");
+  requireMatch(!payerPredict && !payerStaking, "fee payer has pause permissions");
   requireMatch(ownerP === ownerS && ownerP.toLowerCase() === manifest.owner?.toLowerCase(), "mainnet admin");
   requireMatch(treasury === params.treasury && treasury.toLowerCase() === manifest.treasury?.toLowerCase(), "mainnet treasury");
   requireMatch(!(await hasOperatorRole(ownerP)) && ownerP.toLowerCase() !== payer, "admin and hot wallets must be separate");
@@ -82,7 +102,7 @@ export async function verifyProductionRpc(cfg: Config) {
     try {
       const client = createPublicClient({ transport: http(url, { timeout: 8_000, retryCount: 1 }) });
       requireMatch(await client.getChainId() === cfg.chainId, "RPC chain ID");
-      if (cfg.rpcUrls.includes(url)) await verifyPlatformContracts(cfg, client);
+      if (cfg.network === "kaia" || cfg.rpcUrls.includes(url)) await verifyPlatformContracts(cfg, client);
     } catch (err) {
       if (err instanceof ConfigError) throw err;
       // Provider errors can contain credentials or entire URLs.

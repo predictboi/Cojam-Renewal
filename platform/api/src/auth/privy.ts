@@ -26,7 +26,8 @@ export class AuthFailed extends Error {}
 /** Picks the verified email and the Privy embedded Ethereum wallet from a Privy user record. */
 export function profileFromPrivyUser(user: { linked_accounts?: any[] }): PrivyProfile {
   const accounts = Array.isArray(user?.linked_accounts) ? user.linked_accounts : [];
-  const email = accounts.find((a) => a?.type === "email" && typeof a.address === "string")?.address ?? null;
+  const email = accounts.find(a => a?.type === "email" && typeof a.address === "string" &&
+    [a.verified_at, a.first_verified_at, a.latest_verified_at].some(t => Number.isSafeInteger(t) && t > 0))?.address ?? null;
   const embedded = accounts.find(
     (a) => a?.type === "wallet" && a.chain_type === "ethereum" && (a.wallet_client_type === "privy" || a.connector_type === "embedded"),
   );

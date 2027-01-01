@@ -1,5 +1,6 @@
 // Environment parsing for the API and the worker (DEV-PLAN 9.3 plus the few names this package adds).
 // No secret has a default. `.env.example` lists every name. Call loadConfig(process.env, "api" | "worker").
+import { kaiaReleaseIssue } from "../../../shared/addresses/kaiaRelease.ts";
 import { z } from "zod";
 import { addresses as sharedAddresses, CHAIN_IDS } from "../../../shared/addresses/index.ts";
 
@@ -249,7 +250,7 @@ export function loadConfig(raw: Record<string, string | undefined> = process.env
     }
   }
 
-  // Addresses default to platform/shared/addresses/<network>.json; env values win.
+  // Mainnet overrides must exactly match a complete deployment record.
   const shared = env.NETWORK === "local" ? undefined : sharedAddresses[env.NETWORK];
   const lc = (a: string | null | undefined) => (a ? (a.toLowerCase() as `0x${string}`) : undefined);
   const addresses = {
@@ -276,8 +277,13 @@ export function loadConfig(raw: Record<string, string | undefined> = process.env
       throw new ConfigError("Positive PREDICT_DEPLOY_BLOCK and STAKING_DEPLOY_BLOCK required");
     }
     if (env.NETWORK === "kaia" && shared) {
+      const issue = kaiaReleaseIssue(shared, env.APP_FEE_PAYER_ADDRESS);
+      if (issue) throw new ConfigError("Invalid Kaia release manifest: " + issue);
+      if (deployBlocks.predict !== shared.predictDeployBlock || deployBlocks.staking !== shared.stakingDeployBlock) {
+        throw new ConfigError("Mainnet deployment blocks must match the release manifest");
+      }
       for (const field of ["ct", "predict", "staking"] as const) {
-        if (shared[field] && addresses[field] !== lc(shared[field])) {
+        if (addresses[field] !== lc(shared[field])) {
           throw new ConfigError("Mainnet address does not match the release manifest: " + field);
         }
       }

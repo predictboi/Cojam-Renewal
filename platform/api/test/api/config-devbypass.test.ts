@@ -57,7 +57,19 @@ describe("config", () => {
       PREDICT_ADDRESS: "0x" + "11".repeat(20), STAKING_ADDRESS: "0x" + "22".repeat(20),
       PREDICT_DEPLOY_BLOCK: "123", STAKING_DEPLOY_BLOCK: "125",
     };
-    expect(loadConfig(main).addresses.ct).toBe(sharedAddresses.kaia.ct.toLowerCase());
+    const original = sharedAddresses.kaia;
+    try {
+      sharedAddresses.kaia = { ...original, predict: null };
+      expect(() => loadConfig(main)).toThrow(/manifest/);
+      sharedAddresses.kaia = { ...original, predict: main.PREDICT_ADDRESS as `0x${string}`,
+        staking: main.STAKING_ADDRESS as `0x${string}`, predictLogic: "0x3333333333333333333333333333333333333333",
+        operator: "0x4444444444444444444444444444444444444444", pauser: "0x5555555555555555555555555555555555555555",
+        predictDeployBlock: 123, stakingDeployBlock: 125 };
+      expect(loadConfig(main).addresses.ct).toBe(original.ct.toLowerCase());
+      expect(() => loadConfig({...main, STAKING_DEPLOY_BLOCK:"127"})).toThrow(/manifest/);
+      expect(() => loadConfig({...main, PREDICT_ADDRESS:sharedAddresses.kairos.predict!})).toThrow(/manifest/);
+      expect(() => loadConfig({...main, APP_FEE_PAYER_ADDRESS:sharedAddresses.kaia.pauser!})).toThrow(/fee payer/);
+    } finally { sharedAddresses.kaia = original; }
     expect(() => loadConfig({ ...main, CT_ADDRESS: sharedAddresses.kairos.ct })).toThrow(/manifest/);
     expect(() => loadConfig({ ...main, PRIVY_ADMIN_APP_ID: main.PRIVY_APP_ID })).toThrow(/distinct Privy/);
     expect(() => loadConfig({ ...main, PRIVY_ADMIN_APP_SECRET: "" })).toThrow(/PRIVY_ADMIN_APP_SECRET/);
@@ -100,7 +112,7 @@ describe("shared helpers", () => {
     const p = profileFromPrivyUser({
       linked_accounts: [
         { type: "wallet", chain_type: "ethereum", wallet_client_type: "metamask", address: "0x1111111111111111111111111111111111111111" },
-        { type: "email", address: "a@gmail.com" },
+        { type: "email", address: "a@gmail.com", verified_at: 42 },
         { type: "wallet", chain_type: "ethereum", wallet_client_type: "privy", connector_type: "embedded", address: "0xAbCdEf0000000000000000000000000000000001" },
       ],
     });

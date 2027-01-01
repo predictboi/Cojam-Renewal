@@ -1,7 +1,7 @@
 // The adapter maps the API's wire types (platform/shared/src/api.ts) to the screens' view models: the fields added
 // for the PWA (config extras, Results badge, inviter name, resolve times, invite friends, last week's prize, pending
 // hit landing, conversion pause, paid out on closed stakes) must reach the screens.
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type * as W from '../../shared/src/api.ts';
 
 let A: typeof import('../src/api/adapt');
@@ -100,14 +100,30 @@ describe('play and money reads', () => {
 });
 
 import { checkKaiaConfig } from '../src/api/release';
-import { addressesFor } from '../../shared/addresses/index.ts';
+import { addresses, addressesFor } from '../../shared/addresses/index.ts';
 describe('Kaia release config before display defaults',()=>{
   const known = addressesFor('kaia');
   const c = {
     network:'kaia',chainId:8217,rpcUrl:'https://public-en.node.kaia.io',explorerUrl:'https://kaiascan.io',
-    privyAppId:'app', contracts:{ct:known.ct,predict:known.predict ?? '0x'+'1'.repeat(40),staking:known.staking ?? '0x'+'2'.repeat(40)},
+    privyAppId:'app', contracts:{ct:known.ct,predict:'0x'+'1'.repeat(40),staking:'0x'+'2'.repeat(40)},
     params:{completionPoints:75,hitPoints:40,settleDelaySeconds:3600,pointsPerCT:1000},
   } as W.ConfigResponse;
+  beforeEach(()=>{
+    const original=addresses.kaia;
+    const addr=(n:string)=>('0x'+n.repeat(40)) as `0x${string}`;
+    addresses.kaia={...original,predict:addr('1'),staking:addr('2'),predictLogic:addr('3'),operator:addr('4'),pauser:addr('4'),
+      predictDeployBlock:100,stakingDeployBlock:101};
+    return ()=>{addresses.kaia=original};
+  });
+  it('refuses an incomplete release even when an API supplies valid-looking addresses',()=>{
+    for(const key of ['predict','staking','predictLogic','operator','pauser','owner','treasury','predictDeployBlock','stakingDeployBlock'] as const){
+      const complete=addresses.kaia;
+      addresses.kaia={...complete,[key]:null};
+      expect(()=>checkKaiaConfig(c,'app')).toThrow(/manifest/);
+      addresses.kaia=complete;
+    }
+    expect(()=>checkKaiaConfig({...c,contracts:{...c.contracts,predict:'0x9999999999999999999999999999999999999999'}},'app')).toThrow(/contract/);
+  });
   it('allows the launch policy and permits maintenance without a live policy read',()=>{
     checkKaiaConfig(c,'app');
     checkKaiaConfig({...c,params:null,maintenance:{on:true} as W.ConfigResponse['maintenance']},'app');

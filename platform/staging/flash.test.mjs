@@ -18,7 +18,7 @@ function setup(){
   const init=()=>createFlash(db,feed,()=>time);
   const f=init();
   const input=(assets=['btc'],stake=25)=>({requestId:randomUUID(),picks:assets.map(asset=>({asset,direction:'UP'})),stake});
-  return {f,player,db,init,fund,input,start:x=>f.start(player,x),wallet:()=>statement(db,player,null,time),
+  return {f,feed,player,db,init,fund,input,start:x=>f.start(player,x),wallet:()=>statement(db,player,null,time),
     rounds:()=>f.state(player).rounds,advance:(ms,p=price,d=0)=>{time+=ms;price=p;delay=d}};
 }
 test('daily gate, ownership, concurrent retries, no partial debit and no CT conversion credit',async()=>{
@@ -164,4 +164,16 @@ test('a quiet stream falls back to a shared chart-only snapshot and cleans up',a
   t.mock.timers.tick(20000);
   assert.equal(reads,1);
   assert.equal(closed,1);
+});
+test('invalid prices and observation times cannot decide a round or prevent the timeout refund',async()=>{
+  const {start,input,fund,wallet,rounds,advance,f,feed}=setup();
+  fund();await start(input());advance(60000);
+  for(const [price,offset] of [[-1,0],[Infinity,0],[NaN,0],[90,-1],[90,1],[90,NaN]]){
+    feed.sampleAtOrAfter=(_,end)=>({price,at:end+offset});
+    f.tick();assert.equal(rounds()[0].status,'OPEN');
+  }
+  feed.sampleAtOrAfter=(_,end)=>({price:120,at:end+60001});
+  advance(60002);f.tick();f.tick();
+  assert.equal(rounds()[0].status,'REFUNDED');
+  assert.equal(wallet().points,100);
 });
