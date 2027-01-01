@@ -479,3 +479,25 @@ th.num .th-sort { flex-direction: row-reverse; }
   .phone h1 { font-family: var(--font-display); font-stretch: var(--wide); font-weight: 900; font-size: 24px; line-height: 1.1; text-transform: uppercase; letter-spacing: -0.02em; }
   .phone p { color: var(--ink-2); font-size: 15px; }
 }
+
+/* Make the first keyboard stop visible above the fixed toolbar. */
+a.sr:focus {
+  position:fixed; inset:8px auto auto 12px; z-index:100;
+  width:auto; height:auto; clip-path:none; overflow:visible;
+  background:var(--snow); color:var(--ink); padding:10px 16px; font-weight:700;
+}
+.top .top-out,.side-foot a,.states a,.hub-list a,.hint a[href^="mailto:"] {
+  display:inline-flex; align-items:center; min-height:32px;
+}
+.top .top-out { padding-inline:10px; border-radius:var(--r-s); }
+.top a:focus-visible { outline-color:var(--snow); }
+.top .top-out:is(:hover,:focus-visible) { background:#ffffff24; }
+.side-foot a { width:fit-content; max-width:100%; overflow-wrap:anywhere; }
+.tbl td a:not(.btn),.main a[href*="/tx/"],.main a[href*="/address/"] {
+  display:inline-block; min-height:24px; line-height:24px; max-width:100%; overflow-wrap:anywhere;
+}
+.tbl td a.t1 { display:block; }
+.main :is(a,button,summary,input,textarea,select):focus-visible { scroll-margin-block:80px; }
+.addr > a { display:inline-flex; align-items:center; min-height:28px; min-width:0; max-width:100%; }
+.states a,.hub-list .st a { min-width:32px; justify-content:center; }
+.qcell input[type=radio] { width:24px; height:24px; flex:none; accent-color:var(--brand); }

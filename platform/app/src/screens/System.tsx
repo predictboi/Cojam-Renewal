@@ -1,3 +1,4 @@
+import Construction from './Construction';
 // SYS full screen states (platform/design-variants/paper/system.html): maintenance, update required, offline, not found,
 // each the one notice under the nameplate, and the full explanation of an account on hold.
 import { useEffect, useLayoutEffect, useRef } from 'react';
@@ -47,14 +48,14 @@ export default function System({ kind }: { kind?: string }) {
       '<a class="sys-link" href="' + back + '">' + t('sys.blocked.btn') + '</a></section></div>';
   } else {
     const v = V[S] || V.notfound;
-    raw = '<div class="sys sys--center">' + '<span class="studio-symbol">' + icon(v.icon,28) + '</span>' + '<h1>' + t(v.h) + '</h1><p>' + t(v.b) + '</p>' + (v.extra || '') +
+    raw = '<div class="sys sys--center">' + (S==='maintenance' ? '' : '<span class="studio-symbol">' + icon(v.icon,28) + '</span>') + '<h1>' + t(v.h) + '</h1><p>' + t(v.b) + '</p>' + (v.extra || '') +
       btn(t(v.btn), { kind: 'primary', href: v.href, id: 'act' }) + (v.foot ? '<p class="sys-fee">' + v.foot + '</p>' : '') + '</div>';
   }
-  raw = '<div class="auth">' + top + raw + '</div>';
+  if (S !== 'maintenance') raw = '<div class="auth">' + top + raw + '</div>';
   const nav = useNavigate();
   // the nameplate gives way to the mark when the bar is too narrow (the "On hold" tag beside it at 320 px), as in the masthead
   const plateRef = useRef<HTMLElement | null>(null);
-  useLayoutEffect(() => { plateRef.current = document.querySelector('.auth > .gate-bar .plate'); });
+  useLayoutEffect(() => { plateRef.current = document.querySelector('.auth .gate-bar .plate'); });
   usePlateFit(plateRef, '.tag', [S]);
   const onClick = (e: React.MouseEvent) => {
     // Back returns to where the player came from (Home, Wallet, Staking); the fixed parent is the fallback for a direct visit
@@ -68,5 +69,10 @@ export default function System({ kind }: { kind?: string }) {
       void navigator.serviceWorker.getRegistration().then(r => r?.update()).then(reload,reload);
     } else location.reload();
   };
-  return <Shell bare docTitle={t((V[S] || { h: 'sys.blocked.h' }).h)} raw={<Html as="div" style={{ display: 'contents' }} html={raw} onClick={onClick} />} />;
+  return <Shell bare docTitle={t((V[S] || { h: 'sys.blocked.h' }).h)} raw={S==='maintenance' ?
+    <div className="auth build-site">
+      <Html as="div" style={{display:'contents'}} html={top}/>
+      <Construction/>
+      <Html as="div" style={{display:'contents'}} html={raw} onClick={onClick}/>
+    </div> : <Html as="div" style={{ display: 'contents' }} html={raw} onClick={onClick} />} />;
 }
