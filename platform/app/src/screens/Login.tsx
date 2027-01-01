@@ -275,7 +275,7 @@ export default function Login() {
   }
   return (
     <Shell bare docTitle={headline} raw={
-      <div className="auth login-main">
+      <div className="auth login-main" data-launch-ready={ready && !authed && step==='email' ? '' : undefined}>
         <div className="login-cover">
           <Html as="header" className="gate-bar" html={(QA_ROUND ? '<a data-rr="" class="to-landing" href="/launch/?lang='+lang+'">'+plate()+'</a>' : plate()) + langSelect(currentLang(), ENABLED_LANG_NAMES)} />
           <div className="login-title">

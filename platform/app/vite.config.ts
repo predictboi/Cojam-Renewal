@@ -1,5 +1,6 @@
 import { defineConfig, type ResolvedConfig } from 'vite';
 import { cardArt } from './scripts/card-art.mjs';
+import { build as bundle } from 'esbuild';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { readFileSync } from 'node:fs';
@@ -21,6 +22,8 @@ function shellFiles(outDir: string): Set<string> {
 }
 // A multi-environment build can override --outDir. Read its manifest, never a stale dist.
 let outputDir: string;
+let launchFile: string;
+let earlyQA = false;
 
 // Workbox retains the response headers together with the HTML. A change to
 // X-Frame-Options or CSP must replace cached navigation responses as well.
@@ -35,6 +38,41 @@ function shellRevision(revision: string | null | undefined) {
 export default defineConfig({
   plugins: [
     react(),
+    // An external classic script respects script-src 'self'. Hint it before
+    // the main module, and include the exact same file in the offline shell.
+    {
+      name: 'cojam-early-launch',
+      apply: 'build',
+      async buildStart(this: import('rollup').PluginContext) {
+        const result=await bundle({
+          entryPoints:[resolve(__dirname,'src/pwa/launch.ts')], platform:'browser',
+          target:'es2022', write:false, bundle:true, format:'iife', minify:true,
+          define:{'import.meta.env.VITE_QA_ROUND':JSON.stringify(earlyQA?'1':'0')}
+        });
+        const source=result.outputFiles[0].contents;
+        launchFile='assets/launch-'+createHash('sha256').update(source).digest('hex').slice(0,12)+'.js';
+        this.emitFile({type:'asset', fileName:launchFile, source});
+      },
+      configResolved({mode,env}: ResolvedConfig) {
+        earlyQA=mode==='mock' && env.VITE_API_MOCK==='1' && env.VITE_QA_ROUND==='1';
+      },
+      transformIndexHtml: {
+        order:'post',
+        handler(html:string) {
+          const css=readFileSync(resolve(__dirname,'src/pwa/launch.css'),'utf8');
+          // Preload the app styles as usual, but place the render-blocking
+          // stylesheet after the independently styled brand. No inline JS.
+          const styles:string[]=[];
+          const page=html.replace(/<link rel="stylesheet"[^>]*>/g, link=>{
+            styles.push(link);
+            return link.replace('rel="stylesheet"', 'rel="preload" as="style"');
+          });
+          return page.replace('<head>', '<head>\n<link rel="preload" href="/'+launchFile+'" as="script" fetchpriority="high">')
+            .replace('</head>', '<style>'+css+'</style>\n</head>')
+            .replace('<div id="root"></div>', '<div id="root"></div>\n<script async fetchpriority="high" src="/'+launchFile+'"></script>\n'+styles.join('\n'));
+        }
+      }
+    },
     cardArt(resolve(__dirname, 'public/assets/pop')),
     { name: 'cojam-release-settings', configResolved({ mode, command, env }: ResolvedConfig) {
       if (mode !== 'production' || command !== 'build') return;
@@ -77,6 +115,7 @@ export default defineConfig({
         // keep the shell: entry chunk and its static imports (and every non JS file the patterns matched)
         manifestTransforms: [async (entries) => {
           const shell = shellFiles(outputDir);
+          shell.add(launchFile);
           const manifest = entries.filter((e) => !/^assets\/.*\.(js|css)$/.test(e.url) || shell.has(e.url));
           return { manifest: manifest.map(e => e.url === 'index.html' ? {...e, revision: shellRevision(e.revision)} : e), warnings: [] };
         }],

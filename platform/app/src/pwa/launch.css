@@ -8,7 +8,9 @@
   background:#fdfdff;
   -webkit-tap-highlight-color:transparent;
   user-select:none;
-  animation:cojam-depart 340ms 2280ms ease-in-out both;
+}
+#brand-launch.leaving:not([hidden]) {
+  animation:cojam-depart 170ms ease-out both;
 }
 .launch-brand {
   display:flex;
@@ -36,7 +38,7 @@
   inset:auto .03em -.12em;
   height:.13em;
   background:radial-gradient(ellipse,#12347625,transparent 68%);
-  animation:cojam-shadow 620ms 1370ms ease-out both;
+  animation:cojam-shadow 470ms 1370ms ease-out both;
 }
 .launch-brand strong {
   font:900 .64em/1 'Pretendard Variable',system-ui,sans-serif;

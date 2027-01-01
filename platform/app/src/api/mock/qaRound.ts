@@ -1,4 +1,5 @@
 import { displayQuestions } from '../../i18n/questionText';
+import {initialRound} from '../../pwa/earlyRound';
 import {fetchRound,temporary} from './availability';
 import { roundRewards, reducedRewards } from '../../../../shared/src/rewardPolicy.ts';
 // Daily snapshots are read-only. Optional extra predictions use a separate sandbox ledger.
@@ -26,7 +27,7 @@ function readRound(signal:AbortSignal){
   return fetchRound(endpoint,signal);
 }
 export async function connectRound(){
-  const res=await readRound(AbortSignal.timeout(10000));
+  const res=await initialRound(endpoint);
   const r=await res.json();
   if(res.status===202)return String(r.status);
   const start=Date.parse(r.openedAt),close=Date.parse(r.closesAt),end=Date.parse(r.resolvesAt);
@@ -40,7 +41,7 @@ export async function connectRound(){
   last=parseSnapshot(r);readAt=Date.now();
   // Start the lead illustration during account bootstrap, without delaying the round.
   const first=last[0];
-  if(first && !archived && typeof Image!=='undefined' && location.pathname==='/' && getHomeView()==='card'){
+  if(first && !archived && typeof Image!=='undefined' && ['/','/login'].includes(location.pathname) && getHomeView()==='card'){
     const frame=illustrationFrame(artwork(first.category??'crypto',first));
     if(frame){const img=new Image();img.fetchPriority='high';img.src=frame.src;}
   }

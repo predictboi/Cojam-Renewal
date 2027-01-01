@@ -301,7 +301,7 @@ export default function HomeCards() {
     <Shell tab="home" cls={'is-home' + (offline ? ' is-offline' : '')} docTitle={t('h.title')} badges={{ home: 5 - count && !hold ? 'dot' : 0 }}
       head={<HomeHead live={homeLive({ loading, none, fin: finRef.current && deckCards.length === 0, endsAt })} view="card" count={count} segs={segs} loading={loading} />}
       pin={hasDeck ? <PickBar held={held} items={dayItems} slots={slots} count={count} offline={offline} onUndo={undo} focusUndo={focusUndo} sendingPreset={st === 'syncing' ? (confirmed.includes(3) ? 0 : 3) : st === 'slow' ? 2 : 0} /> : undefined}>
-      <div style={{ display: 'contents' }} onClick={onClick}>{body}</div>
+      <div style={{ display: 'contents' }} data-launch-ready={loading ? undefined : ''} onClick={onClick}>{body}</div>
     </Shell>
   );
 }

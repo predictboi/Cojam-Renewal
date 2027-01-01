@@ -178,7 +178,7 @@ export default function HomeList() {
   return (
     <Shell tab="home" cls="is-list" docTitle={t('h.title')} badges={{ home: fin || hold ? 0 : 'dot' }}
       head={<HomeHead live={homeLive({ loading, none, fin, endsAt })} view="term" count={count} segs={rows.map((r) => r.seg)} loading={loading} />}>
-      <div style={{ display: 'contents' }} onClick={onClick}>
+      <div style={{ display: 'contents' }} data-launch-ready={loading ? undefined : ''} onClick={onClick}>
         {showList ? (
           <>
             {!!(offline || playBannerHtml(bannerState, slow)) && <Html as="div" style={{ display: 'contents' }} html={(offline ? note('warn', t('h.offline')) : '') + playBannerHtml(bannerState, slow)} />}
