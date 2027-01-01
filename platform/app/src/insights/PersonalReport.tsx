@@ -1,3 +1,4 @@
+import {Link} from 'react-router-dom';
 import {PageSkeleton} from '../ui/PageSkeleton';
 import {useState} from 'react';
 import {useMutation,useQueryClient} from '@tanstack/react-query';
@@ -78,11 +79,16 @@ export function PersonalReport(){
           aria-pressed={days===n} onClick={()=>setDays(n)}>
           {tr(n+'일',n+' days',n+'日',n+' ngày')}</button>)}</div>
       </div>
-      <div className="in-summary"><strong>{rate(hits,count)}</strong>
+      {count>0 ? <><div className="in-summary"><strong>{rate(hits,count)}</strong>
         <div><b>{hits} / {count}</b><p>{tr('데일리와 추가 예측','Daily and extra picks','デイリーと追加予想','Dự đoán hằng ngày và bổ sung')}</p></div>
       </div>
-      {count?<p>{tr('현재 연속 적중','Current streak','現在の連続的中','Chuỗi đúng hiện tại')} {run} · {tr('최고 기록','Best','最長','Kỷ lục')} {best}</p>
-        :<p>{tr('결과가 확정되면 여기에 표시돼요.','Your stats will appear after results are confirmed.','結果が確定すると表示されます。','Thống kê sẽ hiện khi có kết quả chính thức.')}</p>}
+      <p>{tr('현재 연속 적중','Current streak','現在の連続的中','Chuỗi đúng hiện tại')} {run} · {tr('최고 기록','Best','最長','Kỷ lục')} {best}</p>
+      </> : <div className="studio-report">
+        <h3>{tr('이 기간에 확정된 결과가 없어요','No confirmed results for this period','この期間の確定結果はありません','Chưa có kết quả chính thức trong khoảng thời gian này')}</h3>
+        <p>{tr('결과가 나오면 적중률과 연속 적중 기록을 보여 드려요.','Once results are in, you’ll see your accuracy and streak here.','結果が確定すると、的中率と連続的中記録が表示されます。','Khi có kết quả, bạn sẽ thấy tỷ lệ đúng và chuỗi dự đoán đúng tại đây.')}</p>
+        {report.pending>0 ? <Link to="/results">{tr('예측 내역 보기','View history','予想履歴を見る','Xem lịch sử dự đoán')}</Link>
+          : <Link to="/">{tr('오늘의 예측 보기','See today’s picks','今日の予想を見る','Xem dự đoán hôm nay')}</Link>}
+      </div>}
     </section>
     {count>0&&<>
       <Trend key={days+report.today} points={trend}/>

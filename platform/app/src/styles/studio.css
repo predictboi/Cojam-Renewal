@@ -1,0 +1,104 @@
+/* Preserve the existing bottom sheet and gesture area. Group destinations by task. */
+#sheet:has(.studio-menu){max-height:94dvh;gap:8px;overscroll-behavior:contain}
+#sheet:has(.studio-menu) .menu-title{position:sticky;top:0;background:var(--sheet);z-index:1}
+#sheet .studio-menu{grid-template-columns:minmax(0,1fr);gap:8px}
+.studio-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#sheet .studio-group h3{grid-column:1/-1;font:inherit;font-weight:700;font-size:14px;color:var(--ink-2);margin:8px 2px 2px}
+#sheet .studio-menu :is(a,button){grid-column:auto;min-height:46px;gap:8px;padding:10px 12px;background:var(--paper-2,#f2f5fb);font-size:15px;line-height:1.38;overflow-wrap:anywhere;text-align:start}
+#sheet .studio-menu svg{flex:none}
+#sheet .studio-menu a[href="/profile"] svg:last-child{margin-left:auto}
+#sheet .studio-menu .menu-logout{background:none;color:var(--ink-2);margin:0}
+#sheet .studio-menu a:is(:hover,:active,:focus-visible){background:var(--accent-tint)}
+#sheet .studio-menu a[aria-current]{background:var(--ink);color:white}
+#sheet .studio-menu a[aria-current] svg{color:var(--lime,#dcff39)}
+#sheet :is(a,button,summary):focus-visible,.studio-empty :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#sheet .studio-menu a{scroll-margin-block:58px 12px}
+@media(max-width:370px){
+  #sheet .studio-menu :is(a,button){padding:8px;gap:6px;font-size:14px}
+}
+@media(max-width:290px){.studio-group{grid-template-columns:minmax(0,1fr)}}
+
+/* A single recovery path for empty and unavailable views. */
+.app .studio-empty,.app .auth .sys--center,.app.sc-results .empty,.app .dr-page .empty{
+  display:grid;justify-items:center;align-content:start;text-align:center;
+  margin:clamp(12px,5svh,44px) auto 12px;padding:clamp(16px,5vw,28px);
+  width:100%;max-width:440px;gap:12px;background:white;border:0;border-radius:22px;
+  box-shadow:0 6px 26px #162c5409;overflow-wrap:anywhere
+}
+.app .studio-symbol{width:58px;height:58px;background:var(--accent-tint);border-radius:50%;display:grid;place-items:center;color:var(--accent);margin:0 auto 6px}
+.app :is(.studio-empty,.auth .sys,.dr-page .empty,.sc-results .empty) :is(h1,h2):first-of-type{margin:0;line-height:1.34;text-wrap:balance}
+.app :is(.studio-empty,.auth .sys--center,.dr-page .empty) :is(h1,h2),.app.sc-results .empty h2{font-size:clamp(20px,5.6vw,24px);letter-spacing:-.025em;font-weight:800}
+.app :is(.studio-empty,.auth .sys--center) > p{color:var(--ink-2);font-size:15px;line-height:1.62;margin:0;text-wrap:pretty}
+.app :is(.studio-empty,.auth .sys--center) > :is(.btn,.or-action):last-of-type,.app.sc-results .empty .btn,.app .dr-page .empty .btn{
+  background:var(--ink);color:white;width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;
+  padding:11px 14px;border:0;border-radius:14px;box-shadow:none;margin-top:8px;font-weight:700;text-decoration:none
+}
+.app .studio-empty strong{color:var(--accent)}
+.app .studio-report{margin-top:20px;display:grid;gap:10px}
+.app .studio-report h3{font-size:19px;line-height:1.42;color:white;margin:0}
+.app .studio-report a{display:flex;justify-content:center;align-items:center;min-height:46px;color:var(--ink);background:var(--lime,#dcff39);font-weight:700;border-radius:14px;margin-top:6px;padding:10px}
+.app .auth:has(.sys) .oxford{display:none}
+.app .auth .sys-box{width:100%;min-width:0;border:0;border-radius:16px;background:var(--paper-2,#f2f5fb);padding:16px;line-height:1.56;overflow-wrap:anywhere}
+.app .auth .sys-box li svg{color:var(--accent);flex:none}
+.app .auth .sys-box .sys-fee{margin:0}
+.app .auth .sys-box .addr-chip{max-width:100%}
+.qa-connect.round-boot{white-space:pre-line}
+.qa-connect.round-boot p{margin:0}
+.qa-connect.round-boot p:first-line{color:var(--accent);font-size:14px;line-height:2.3}
+.qa-connect.round-boot button[hidden]{display:none}
+.app .legal{gap:20px;margin-inline:auto}
+.app .legal .legal-draft{align-items:start;gap:10px;background:var(--accent-tint);color:var(--ink);border:0;padding:14px;border-radius:14px;line-height:1.6}
+.app .legal .legal-draft svg{margin-top:3px;flex:none;color:var(--accent)}
+.app .legal .legal-date{margin-top:-10px}
+.app .legal section{border:0;padding:0}
+.app .legal section h2{line-height:1.4;margin-bottom:6px}
+.app .legal section p{font-size:15px;color:var(--ink-2);line-height:1.75;overflow-wrap:anywhere}
+.app .legal .legal-other{border:0;padding:0}
+.app .legal .legal-other a{display:flex;align-items:center;min-height:48px;justify-content:center;border-radius:14px;background:var(--paper-2,#f2f5fb)}
+
+/* One question per surface. Keep the choice, answer and status together. */
+.app.is-insights .in-upcoming{gap:10px}
+.app.is-insights .in-upcoming>details{border:0;background:white;padding-inline:14px;border-radius:16px;box-shadow:0 2px 14px #172c5410}
+.app.is-insights .in-upcoming>details+details::before{content:none}
+.app.is-insights .in-upcoming>details>summary{gap:6px;padding-block:14px;line-height:1.48}
+.app.is-insights .in-upcoming>details>summary .in-meta{font-size:13px;color:var(--accent)}
+.app.is-insights .in-upcoming>details[open]{box-shadow:0 0 0 1px #c5d9fb,0 4px 18px #12346d0a}
+.app.is-insights .in-upcoming .in-body{padding-bottom:12px}
+.app.is-insights .in-upcoming .fc{margin:2px 0 6px}
+.app.is-insights .in-upcoming .fc-rules{background:none;border:0;padding:0}
+.app.is-insights .fc-rules>summary{min-height:44px;padding-block:11px;line-height:1.55}
+.app.is-insights .in-window button,.app.is-insights .fc-compare .fc-row>a{min-height:44px}
+.app.is-insights .in-links>a:only-child{grid-column:1/-1}
+.app.is-insights .in-lead .fc{gap:13px}
+.app.sc-results .rs-day>header{background:var(--paper-2);padding:10px 14px;border-radius:13px}
+.app.sc-results .rs-day .rrow[aria-expanded=true]{background-image:none}
+.app.sc-results .rs-day .rrow[aria-expanded=true] .rrow-q{color:var(--accent)}
+.app.sc-results .rs-answer{gap:8px;line-height:1.48}
+.app.sc-results .rs-note{font-size:14px}
+.app .pick-comparison b{padding:4px 9px;font-size:15px}
+.app .pick-comparison{gap:6px 14px}
+.app.sc-rank a[href*="/tx/"]{display:inline-flex;align-items:center;min-height:44px;padding-inline:6px;vertical-align:middle}
+.app.plan-shop .plan-terms #term-label{position:static;clip-path:none;width:auto;height:auto;overflow:visible;line-height:1.35}
+.app.is-wallet .se-balances .wrow,.app.is-wallet .inv-row{min-height:48px}
+.app.is-wallet .se-wallet #available{border-radius:16px}
+.app.is-wallet .se-wallet #available:active{background:var(--accent-tint)}
+.app :is(.plan-card,.fm-record,.se-wallet,.rs-answer,.rs-totals){font-variant-numeric:tabular-nums}
+@media(max-width:359px){
+  .app .pick-comparison b{padding:4px 7px;font-size:14px}
+  .app .pick-comparison{column-gap:9px}
+  .app.is-insights .in-upcoming>details{padding-inline:11px}
+}
+
+/* Help lives in a second-level sheet, outside .app. */
+#sheet .list:has(.help--row){
+  background:var(--paper-2,#f2f5fb);padding:0 14px;border:0;border-radius:16px
+}
+#sheet .list:has(.help--row) :is(.rowlink,.help--row,.help--row summary){
+  border:0;background-image:none;text-decoration:none;line-height:1.5
+}
+#sheet .list:has(.help--row) :is(.rowlink,.help--row):not(:last-child){
+  background:linear-gradient(#dfe6f0,#dfe6f0) center bottom/calc(100% - 20px) 1px no-repeat
+}
+#sheet .list:has(.help--row) svg{color:var(--accent);flex:none}
+#sheet .list:has(.help--row) .help-body{padding:0 0 14px;line-height:1.65}
+#sheet:has(.help--row) .sheet-acts .btn{background:var(--ink);color:white;border:0;border-radius:15px;box-shadow:none}

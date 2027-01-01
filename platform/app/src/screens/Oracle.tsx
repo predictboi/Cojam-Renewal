@@ -47,8 +47,11 @@ export default function Oracle() {
         </select>
       </label>}
       {id && (!CONFIG.mockApi || pick) ? <Review key={key} id={id} storage={key} row={pick?.row}/> :
-        <section className="or-block"><h2>{t('확인할 예측이 없어요','No predictions to review','対象の予想がありません','Chưa có dự đoán để xem lại')}</h2>
-          <Link className="or-action" to="/">{t('오늘의 예측 보기','See today’s predictions','今日の予想を見る','Xem dự đoán hôm nay')}</Link></section>}
+        <section className="studio-empty">
+          <span className="studio-symbol"><BookOpen size={26} aria-hidden="true"/></span>
+          <h2>{picks.length ? t('위에서 예측을 선택해 주세요','Choose a prediction above','上から予想を選んでください','Chọn một dự đoán ở trên') : t('확인할 예측이 없어요','No predictions to review','対象の予想がありません','Chưa có dự đoán để xem lại')}</h2>
+          <p>{t('참여한 예측의 판정 기준과 출처를 여기서 확인할 수 있어요.','See the rules and sources used to settle your predictions here.','参加した予想の判定基準と出典をここで確認できます。','Bạn có thể xem tiêu chí và nguồn xác định kết quả cho các dự đoán của mình tại đây.')}</p>
+          {!picks.length && <Link className="or-action" to="/">{t('오늘의 예측 보기','See today’s predictions','今日の予想を見る','Xem dự đoán hôm nay')}</Link>}</section>}
     </>}
   </Shell>;
 }

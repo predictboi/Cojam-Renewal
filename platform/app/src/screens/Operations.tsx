@@ -96,7 +96,7 @@ export default function Operations(){
   return <div className="ops"><main>
     <header><Link to="/profile" onClick={e=>{if(!canLeave())e.preventDefault()}}>{op("설정으로 돌아가기")}</Link><b>{op("COJAM · 스테이징")}</b></header>
     <header><h1>{op("운영자 대시보드")}</h1><button disabled={store.isPending||q.isFetching} onClick={()=>void refresh()}>{op("새로고침")}</button></header>
-    {q.isError&&<p role="alert">{denied?op('접근 권한이 없습니다.'):d?op('새로고침에 실패해 이전 자료를 표시합니다.'):op('현황을 불러오지 못했습니다.')}</p>}
+    {q.isError&&!(denied && key==='demo')&&<p role="alert">{denied?op('접근 권한이 없습니다.'):d?op('새로고침에 실패해 이전 자료를 표시합니다.'):op('현황을 불러오지 못했습니다.')}</p>}
     {denied?<OperatorAccess key={key} accountKey={key}/>:!d?q.isError?null:<PageSkeleton kind="access" label={op("접근 권한 확인 중…")}/>:<>
       <p>{d.access==='owner'?op('관리자'):op('조회 전용')} {op("· 버전")} {d.revision} · {stamp(d.now)} KST</p>
       <nav>{tabs.map(t=><button key={t} disabled={store.isPending} aria-pressed={tab===t} onClick={()=>{select(t);say('')}}>{op(t)}{t==='알림센터'&&unread>0&&<span className="ops-count">{unread}</span>}</button>)}</nav>

@@ -1,3 +1,4 @@
+import {useHasShareableDay} from '../insights/usePerformance';
 import {revealAnalysis} from '../ui/revealAnalysis';
 import {PageSkeleton} from '../ui/PageSkeleton';
 import { inlineText } from '../i18n/inline';
@@ -162,6 +163,7 @@ export default function Insights() {
   const showReport = params.get('view') === 'report';
   const results = useResults();
   const days = results.data?.days ?? [];
+  const canShare = useHasShareableDay(days,showReport);
   const report = reportFor(days);
   const preview = !showReport;
   const today = useToday(preview);
@@ -192,7 +194,7 @@ export default function Insights() {
       : !report.settled.length ? <section className="in-list"><h2>{tr('아직 확정된 결과가 없어요','No results yet','確定した結果はまだありません','Chưa có kết quả chính thức')}</h2><p>{tr('참여한 예측의 결과가 나오면 여기서 확인할 수 있어요.','You’ll see your results here as soon as they’re confirmed.','予想の結果が確定すると、ここで確認できます。','Bạn có thể xem kết quả dự đoán tại đây sau khi có kết quả chính thức.')}</p><Link to="/">{tr('오늘의 예측','Today’s picks','今日の予想','Dự đoán hôm nay')}</Link></section>
       : <Performance report={report}/>}
     <nav className="in-links" aria-label={tr('더 보기','Explore','もっと見る','Xem thêm')}>
-      {(showReport ? [['/share',tr('결과 공유','Share results','結果をシェア','Chia sẻ kết quả')],['/friends',tr('친구 순위','Friends leaderboard','友だちランキング','Xếp hạng bạn bè')]] : [['/oracle',tr('AI 오라클','AI oracle','AIオラクル','Oracle AI')],['/data',tr('참여 통계','Participation stats','参加データ','Số liệu tham gia')]]).map(([url,label]) => <Link to={url} key={url}>{label}</Link>)}
+      {(showReport ? [...(canShare ? [['/share',tr('결과 공유','Share results','結果をシェア','Chia sẻ kết quả')]] : []),['/friends',tr('친구 순위','Friends leaderboard','友だちランキング','Xếp hạng bạn bè')]] : [['/oracle',tr('AI 오라클','AI oracle','AIオラクル','Oracle AI')],['/data',tr('참여 통계','Participation stats','参加データ','Số liệu tham gia')]]).map(([url,label]) => <Link to={url} key={url}>{label}</Link>)}
     </nav>
   </Shell>;
 }

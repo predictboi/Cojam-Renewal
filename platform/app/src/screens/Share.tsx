@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useInvite, useResults } from '../api';
 import { useLang } from '../i18n';
-import { Btn, Seg, Shell } from '../ui/kit';
+import { Icon, Btn, Seg, Shell } from '../ui/kit';
 import { CONFIG } from '../config';
 import { useHold, usePreset } from '../state/app';
 import { QA_ROUND } from '../api/mock/qaRound';
@@ -39,10 +39,12 @@ export default function Share() {
         <div className="cs15-load" role="status" aria-label={tr('결과 불러오는 중','Loading results','結果を読み込み中','Đang tải kết quả')}>
           <div className="skel"/><div className="skel"/><div className="skel"/>
         </div> :
-        !days.length || preset === 'empty' || preset === 'noset' ? <>
+        !days.length || preset === 'empty' || preset === 'noset' ? <div className="studio-empty">
+          <span className="studio-symbol"><Icon name="share" size={27}/></span>
+          <h2>{tr('아직 공유할 결과가 없어요','No results to share yet','シェアできる結果はまだありません','Chưa có kết quả để chia sẻ')}</h2>
           <p>{tr('결과가 나온 예측이 하나라도 있으면 공유 카드를 만들 수 있어요.','You can create a card when at least one result is confirmed.','予想結果が1件以上あれば共有用のカードを作成できます。','Bạn có thể tạo thẻ chia sẻ ngay khi có ít nhất một kết quả dự đoán.')}</p>
           <Btn to="/results" block>{tr('결과 확인하기','View results','結果を見る','Xem kết quả')}</Btn>
-        </> : <>
+        </div> : <>
           {from === 'done' && days[0].id !== (QA_ROUND ? Date.parse(query.data?.report.today||'')/86400000 : classic.data?.days[0]?.dayId) &&
             <p>{tr('오늘의 예측 결과는 아직 나오지 않았어요. 이전 결과를 공유할 수 있어요.','Today’s predictions are pending. You can share an earlier result below.','今日の予想はまだ判定前です。過去の結果をシェアできます。','Dự đoán hôm nay chưa có kết quả. Bạn có thể chia sẻ kết quả trước đó.')}</p>}
           <Maker days={days} initial={Number(params.get('day'))}/>

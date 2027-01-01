@@ -143,19 +143,37 @@ export type PtsState = '' | 'loading' | 'pending' | 'hits' | 'stale';
 function AppMenu() {
   const signedIn = useWalletStore(s=>s.authenticated) && !(QA_ROUND && CONFIG.mockWallet);
   const stake = useStakeTab();
-  const links = [
-    ['/profile','user','hd.profile'],['/results','list','daily.history'],
-    ['/friends','podium','battle.title'],['/invite','share','inv.title'],
-    [stake.href,'lock','tab.stake'],['/oracle','shield','daily.verify'],
+  const loc = useLocation();
+  const tr = inlineText(currentLang());
+  const groups = [
+    { heading:tr('예측과 기록','Predictions','予想と記録','Dự đoán và kết quả'), links:[
+      ['/results','list',t('daily.history')],
+      ['/insights?view=report','chartRing',tr('내 성적표','My report','成績表','Thành tích')],
+      ['/oracle','shield',t('daily.verify')], ['/data','chart',tr('참여 통계','Participation stats','参加データ','Số liệu tham gia')],
+    ]},
+    { heading:tr('참여와 보상','Activities and rewards','参加と報酬','Hoạt động và thưởng'), links:[
+      ...(FLASH_ENABLED ? [['/live','bolt',t('flash.title')]] : []),
+      ['/missions','check',t('tab.missions')], [stake.href,'lock',t('tab.stake')],
+      ['/rewards','coin',tr('매일 받는 포인트','Daily rewards','毎日の報酬','Điểm mỗi ngày')],
+      ['/friends','podium',t('battle.title')], ['/invite','share',t('inv.title')],
+    ]},
   ];
+  const current = loc.pathname + (loc.pathname==='/insights' && new URLSearchParams(loc.search).get('view')==='report' ? '?view=report' : '');
   return <>
     <div className="menu-title"><h2>{t('hd.menu')}</h2>
       <button type="button" aria-label={t('common.close')} onClick={()=>sheet.close()}><Icon name="x" size={22}/></button>
     </div>
-    <nav className="quick-menu" aria-label={t('hd.menu')}>
-      {QA_ROUND && CONFIG.mockWallet && <a href="/login?topics=1" data-rr="" onClick={requestPasskey}><Icon name="lock" size={22}/>{inlineText(currentLang())('로그인','Sign in','ログイン','Đăng nhập')}</a>}
-      {FLASH_ENABLED&&<Link to="/live" onClick={()=>sheet.close()}><Icon name="bolt" size={22}/>{t('flash.title')}</Link>}
-      {links.map(([href,icon,key])=><Link key={href} to={href} onClick={()=>sheet.close()}><Icon name={icon} size={22}/>{t(key)}</Link>)}
+    <nav className="quick-menu studio-menu" aria-label={t('hd.menu')}>
+      {QA_ROUND && CONFIG.mockWallet && <a href="/login?topics=1" data-rr="" onClick={requestPasskey}><Icon name="lock" size={20}/>{tr('로그인','Sign in','ログイン','Đăng nhập')}</a>}
+      <Link to="/profile" onClick={()=>sheet.close()} aria-current={current==='/profile'?'page':undefined}>
+        <Icon name="user" size={20}/>{t('hd.profile')}<Icon name="chev" size={18}/>
+      </Link>
+      {groups.map(({heading,links})=><div key={heading} className="studio-group">
+        <h3>{heading}</h3>
+        {links.map(([href,icon,label])=><Link key={href} to={href} aria-current={current===href?'page':undefined} onClick={()=>sheet.close()}>
+          <Icon name={icon} size={19}/>{label}
+        </Link>)}
+      </div>)}
       {signedIn && <button type="button" className="menu-logout" onClick={confirmLogout}>
         <LogOut size={20} aria-hidden="true"/>{t('p.logout')}
       </button>}
@@ -420,14 +438,23 @@ export function SheetRoot() {
   const ref = useRef<HTMLDivElement>(null);
   const grip = useSheetGrip(ref, s?.seq);
   const lastFocus = useRef<Element | null>(null);
+  useLayoutEffect(() => {
+    if (!ref.current) return;
+    ref.current.inert = !s;
+    if (s) ref.current.scrollTop = 0;
+  }, [s?.seq]);
   useEffect(() => {
     const app = document.querySelector('.app');
     if (s) {
-      if (!shown) { lastFocus.current = document.activeElement; setTimeout(() => ref.current?.focus(), 50); }
+      if (!shown || !ref.current?.contains(document.activeElement)) lastFocus.current = document.activeElement;
       setShown(s); app?.setAttribute('inert', '');
+      const focus = requestAnimationFrame(() => {
+        if (!ref.current?.contains(document.activeElement)) ref.current?.focus({preventScroll:true});
+      });
+      return () => cancelAnimationFrame(focus);
     } else {
       app?.removeAttribute('inert');
-      if (shown) { (lastFocus.current as HTMLElement | null)?.focus?.(); const tm = setTimeout(() => setShown(null), 260); return () => clearTimeout(tm); }
+      if (shown) { if (lastFocus.current instanceof HTMLElement && lastFocus.current.isConnected) lastFocus.current.focus({preventScroll:true}); const tm = setTimeout(() => setShown(null), 260); return () => clearTimeout(tm); }
     }
   }, [s]);
   useLayoutEffect(() => {

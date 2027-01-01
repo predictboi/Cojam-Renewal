@@ -1,3 +1,4 @@
+import {revealAnalysis} from '../ui/revealAnalysis';
 import {ExtraArchive} from '../extra/Extra';
 import { QA_ROUND, qaRewards, qaRoundId, qaSource } from '../api/mock/qaRound';
 import { QaArchive } from '../api/mock/QaStage';
@@ -17,7 +18,7 @@ import { saysText, shareText, splitView, topView } from '../lib/dataLine';
 
 import {ChevronDown, ExternalLink} from 'lucide-react';
 import {inlineText} from '../i18n/inline';
-import {usePerformance} from '../insights/usePerformance';
+import {usePerformance,useHasShareableDay} from '../insights/usePerformance';
 import {evidenceLink,resultKind} from '../insights/resultView';
 import {resolvedPick} from '../insights/report';
 import {PickComparison} from '../ui/PickComparison';
@@ -28,6 +29,13 @@ import '../styles/results.css';
 function ResultItem({row,points,dayId,canVerify,expanded}:{row:ResultRow;points:number;dayId:number;canVerify:boolean;expanded:boolean}){
   const [open, toggle]=useState(expanded);
   const id=useId();
+  const rowRef=useRef<HTMLLIElement>(null);
+  const wasOpen=useRef(open);
+  useEffect(()=>{
+    const opening=open && !wasOpen.current;
+    wasOpen.current=open;
+    if(opening && rowRef.current) return revealAnalysis(rowRef.current);
+  },[open]);
   const lang=currentLang(), tr=inlineText(lang);
   const tx=row.text[lang] || row.text.en;
   const words={l:tx.left,r:tx.right};
@@ -60,7 +68,7 @@ function ResultItem({row,points,dayId,canVerify,expanded}:{row:ResultRow;points:
     </span>
     {more&&<ChevronDown size={17} aria-hidden/>}
   </>;
-  return <li data-out={waiting?'wait':kind==='other'?'other':'set'}>
+  return <li ref={rowRef} data-out={waiting?'wait':kind==='other'?'other':'set'}>
     {more?<button type="button" className="rrow" data-row aria-expanded={open} aria-controls={id} onClick={()=>toggle(v=>!v)}>{inner}</button>
       : <div className="rrow">{inner}</div>}
     {more&&<div className="rs-more" hidden={!open} id={id}>
@@ -110,6 +118,7 @@ type Filter = 'all' | 'wait' | 'set';
 export default function Results() {
   const st = usePreset();
   const q = useResults();
+  const canShare = useHasShareableDay(q.data?.days);
   const hitPoints = useConfig().data?.params.hitPoints ?? qaRewards().hitPoints;
   const today = useToday(!QA_ROUND);
   const [filter, setFilter] = useState<Filter>(st === 'nowaiting' ? 'wait' : st === 'noset' ? 'set' : 'all');
@@ -170,7 +179,7 @@ export default function Results() {
   const error=st==='error'||q.isError&&!q.data;
   return (
     <Shell tab="insights" back="/insights" title={t('daily.history')} cls="sc-results"
-      headerAction={<Link className="history-share" to="/share?from=results" aria-label={t('daily.share')}><Icon name="share" size={18}/><span>{t('daily.share')}</span></Link>}
+      headerAction={canShare && !loading && !error ? <Link className="history-share" to="/share?from=results" aria-label={t('daily.share')}><Icon name="share" size={18}/><span>{t('daily.share')}</span></Link> : undefined}
       badges={{ results: 0 }}>
       {!QA_ROUND && !!next && <Html className="history-next" html={countCell('d.next',next)} />}
       {error?<Html as="div" html={errorNote()}/>:loading?<PageSkeleton kind="report"/>:

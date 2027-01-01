@@ -10,7 +10,7 @@ import { api, useDataRoom } from '../api';
 import { currentLang, t, useLang } from '../i18n';
 import { esc, F, reduceMotion } from '../lib/fmt';
 import { gapText, outsideGap, outsideShare, shareText, sideWord, splitView, topView, type SplitView, type Words } from '../lib/dataLine';
-import { empty, errorNote, icon, qbtn, skel } from '../ui/h';
+import { btn, empty, errorNote, icon, qbtn, skel } from '../ui/h';
 import { Html, Shell } from '../ui/kit';
 import { usePreset } from '../state/app';
 import type { DataDay, DataMarket } from '../api/types';
@@ -79,7 +79,8 @@ export default function DataRoom({ inApp }: { inApp: boolean }) {
   else {
     const r = q.data!;
     const days = [...r.days, ...more];
-    if (!days.length) body = empty({ icon: 'clock', title: t('dr.empty.h') });
+    if (!days.length) body = empty({ icon: 'clock', title: t('dr.empty.h'),
+      action: inApp && signedIn ? btn(t('tab.insights'),{href:'/insights',kind:'primary'}) : undefined });
     else {
       const c = r.crowd;
       const crowd = c.rightPercent === null ? '' : '<p class="dr-crowd" aria-label="' + esc(t('dr.crowd.sr', { p: c.rightPercent, n: F.int(c.questions) })) + '"><span class="dr-crowd-l" aria-hidden="true">' + t('dr.crowd') + '</span>' +

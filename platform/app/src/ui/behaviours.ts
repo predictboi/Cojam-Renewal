@@ -272,8 +272,9 @@ export function installBehaviours() {
       else { const vb = $<HTMLButtonElement>('#sheet [data-tx="cancel"], #sheet [data-tx="hide"]'); vb?.click(); }
     }
     if (e.key === 'Tab' && open) {
-      const f = $$<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select', $('#sheet')!);
-      if (!f.length) return;
+      const f = $$<HTMLElement>('a[href], button:not([disabled]), input, select, textarea, summary, [tabindex]', $('#sheet')!)
+        .filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[hidden],[inert]') && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+      if (!f.length) { e.preventDefault(); return; }
       const first = f[0], last = f[f.length - 1];
       if (e.shiftKey && (document.activeElement === first || document.activeElement === $('#sheet'))) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }

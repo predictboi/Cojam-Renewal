@@ -15,6 +15,7 @@ import './styles/v15.css';
 import './styles/header.css';
 import './styles/motion.css';
 import './styles/sections.css';
+import './styles/studio.css';
 import { CONFIG } from './config';
 import { queryClient } from './api';
 import { App, isStandalone } from './App';
@@ -50,11 +51,17 @@ async function boot() {
   if(QA_ROUND&&location.pathname!=='/operations'){
     const el=document.getElementById('root')!;
     const msg=document.createElement('p');
-    msg.className='qa-connect';
+    const panel=document.createElement('div');
+    panel.className='qa-connect boot-login round-boot';
     msg.setAttribute('role','status');
-    el.replaceChildren(msg);
     const tr = inlineText(currentLang());
+    const retry=document.createElement('button');
+    retry.type='button';
+    retry.textContent=tr('지금 다시 시도','Retry now','今すぐ再試行','Thử lại ngay');
+    panel.append(msg,retry);
+    el.replaceChildren(panel);
     for(;;){
+      retry.hidden=true;
       msg.textContent='COJAM · DAILY\n'+tr('테스트 라운드를 불러오고 있어요.','Loading the test round…','テストラウンドを読み込んでいます…','Đang tải vòng dự đoán thử nghiệm…');
       let phase='offline';
       try{phase=await connectRound()}catch{/* retry an interrupted cold start */}
@@ -64,7 +71,18 @@ async function boot() {
         : phase==='offline'
           ? tr('서버에 다시 연결하고 있어요.','Reconnecting to the server…','サーバーに再接続しています…','Đang kết nối lại với máy chủ…')
           : tr('새 예측 문제를 준비하고 있어요.','Preparing new questions…','次の問題を準備しています…','Đang chuẩn bị câu hỏi mới…'));
-      await new Promise(resolve=>setTimeout(resolve,5000));
+      retry.hidden=false;
+      await new Promise<void>(resolve=>{
+        const resume=()=>{
+          clearTimeout(timer);
+          window.removeEventListener('online',resume);
+          retry.removeEventListener('click',resume);
+          resolve();
+        };
+        const timer=window.setTimeout(resume,5000);
+        retry.addEventListener('click',resume);
+        window.addEventListener('online',resume);
+      });
     }
     stagingCopy();
     watchRollover();

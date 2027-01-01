@@ -1,3 +1,4 @@
+import {useHasShareableDay} from '../insights/usePerformance';
 import { QA_ROUND, qaRewards, roundKind } from '../api/mock/qaRound';
 import { readyForTrends } from '../insights/trendStats';
 import { useWarmExtra } from '../extra/useExtra';
@@ -80,12 +81,14 @@ export default function Done() {
   const [timedOut, setTimedOut] = useState(false);
   const pending = dayItems.some(i=>['held','queued','signing','sent'].includes(i.state));
   const missing = !demo && !!today.data && !pending && !today.data.completed && mode!=='undo';
+  const saved=today.data?.markets.filter(m=>m.choice.chain).length;
+  const unfinished=missing && !momentReq && !allMined && saved!=null && saved<5 && !today.isError && today.isFetchedAfterMount;
   useEffect(() => {
-    if (!confirming || timedOut) return;
+    if (!confirming || timedOut || unfinished) return;
     const poll = setInterval(()=>void today.refetch({cancelRefetch:false}),1200);
     const deadline = setTimeout(()=>setTimedOut(true),missing ? 2500 : 12000);
     return ()=>{clearInterval(poll);clearTimeout(deadline);};
-  },[confirming,timedOut,missing,today.refetch]);
+  },[confirming,timedOut,missing,unfinished,today.refetch]);
 
   // the picks actually made today (chain choices, or held and sent picks)
   const sample = [2, 2, 1, 2, 2]; // the prototype's sample picks when a preset is opened on its own
@@ -208,7 +211,7 @@ export default function Done() {
     ? '<p class="done-st" id="reward"><span>' + t('h.end.in', { n: '<b id="fin-n">' + Math.max(1, Math.ceil(undoLeft / 1000)) + '</b>' }) + '</span></p>'
     : shownPhase === 'saving' ? '<p class="done-st" id="reward">' + t('d.saving.st') + '</p>'
       : '<span class="seal" id="seal" aria-hidden="true">' + rstamp('hit', t('pp.paid')) + '</span>' + (wel ? '<p class="done-st" id="reward">' + t('d.wel.st', { n: reward + W }) + '</p>' : '<p class="sr-only" id="reward">' + t('toast.paid',{n:reward}) + '</p>');
-  const statusTitle=!demo&&shownPhase!=='paid'
+  const statusTitle=shownPhase!=='paid'
     ? tr('오늘의 예측을 저장하고 있어요','Saving today’s picks','今日の予想を保存しています','Đang lưu dự đoán hôm nay') : t('d.h1');
   const segs = shownPhase === 'paid' ? ['done', 'done', 'done', 'done', 'done'] : ['done', 'done', 'done', 'done', 'pend'];
   const heroCls = 'done-hero' + (animate ? ' is-moment' : '') + (shownPhase !== 'paid' ? ' is-saving' : '') + (animate && shownPhase === 'paid' ? ' is-paid' : '') + (mode === 'settled' && animate ? ' is-settled' : '');
@@ -226,8 +229,8 @@ export default function Done() {
       </div>
       <div className="extra" id="extra"><span className="extra-run" aria-hidden="true" /><p className="extra-ink"><b>{t('pp.extra')}</b></p></div>
       <h1 aria-label={statusTitle} dangerouslySetInnerHTML={{ __html: letters(statusTitle) }} />
-      {(demo || shownPhase==='paid') && <div className="done-figs">
-        <p className={'done-fig' + (shownPhase !== 'paid' ? ' is-wait' : '')} id="done-fig" data-dg="" aria-hidden="true" ref={figRef} dangerouslySetInnerHTML={{ __html: figInit }} />
+      {shownPhase==='paid' && <div className="done-figs">
+        <p className="done-fig" id="done-fig" data-dg="" aria-hidden="true" ref={figRef} dangerouslySetInnerHTML={{ __html: figInit }} />
         {wel && <p className="done-wel" id="done-wel" aria-hidden="true"><b>+{W}P</b><span>{t('d.wel.tag')}</span></p>}
       </div>}
       <Html className="done-row" aria-live="polite" id="reward-wrap" html={row} />
@@ -235,8 +238,9 @@ export default function Done() {
     </section>
   );
   // while the last pick can be undone the primary action is "Finish now"; then it gives its place to the way on
+  const hasHistory=useHasShareableDay(undefined,QA_ROUND && shownPhase==='paid');
   const body = '<div id="done-act">' + (mode === 'undo' ? btn(t('pp.finishnow'), { kind: 'primary', block: true, id: 'fin-btn' }) : btn(t('d.rank'), { kind: 'primary', block: true, href: '/ranking', id: 'rank-btn' })) + '</div>' +
-    (shownPhase === 'paid' ? '<div class="done-more"><a href="/missions">'+t('tab.missions')+'</a><a href="/share?from=done">'+t('daily.past')+'</a></div>' : '') +
+    (shownPhase === 'paid' ? '<div class="done-more"><a href="/missions">'+t('tab.missions')+'</a>'+(!QA_ROUND || hasHistory ? '<a href="/share?from=done">'+t('daily.past')+'</a>' : '<a href="/insights">'+t('tab.insights')+'</a>')+'</div>' : '') +
     (wel ? '<p class="done-welnote">' + t('d.wel.note', { name: '<b translate="no">' + esc(td?.inviterName || meQ.data?.referrer?.name || (CONFIG.mockApi ? DESIGN.invite.by : '')) + '</b>', w: W }) + '</p>' : '') +
     '<section class="sec sec-rule"><div class="sh"><h2>' + t('d.picks') + '</h2><a class="linkish" href="/results">' + t('d.results') + '</a></div>' +
     (waiting ? '<p class="done-wait-n">' + t('d.waitn', { n: waiting }) + qbtn('hits', t('h.ai.h')) + '</p>' : '') +
@@ -252,10 +256,10 @@ export default function Done() {
     return datelineInner(countCell(k, nextAt, 'dl-flip').replace('id="dl-flip"', 'id="dl-flip" data-k="' + k + '"'));
   }, [nextAt, st]); // eslint-disable-line
   // the masthead: count up the completion reward when paid. Mock presets add it locally; on chain the wallet read already has it
-  const pts = (wallet.data ?? latest<WalletInfo>('wallet'))?.points ?? 0;
+  const pts = (wallet.data ?? (QA_ROUND ? undefined : latest<WalletInfo>('wallet')))?.points;
   const paidShown = shownPhase === 'paid';
   const mockCredit = CONFIG.mockApi && !td?.completed ? (preset && st !== 'saving' ? reward + (wel ? W : 0) : simPaid ? reward : 0) : 0;
-  const shownPts = animate && !paidShown ? pts + mockCredit - (paidNow ? (mockCredit ? mockCredit : reward) : 0) : pts + mockCredit;
+  const shownPts = pts === undefined ? undefined : animate && !paidShown ? pts + mockCredit - (paidNow ? (mockCredit ? mockCredit : reward) : 0) : pts + mockCredit;
   const lastQ = td?.markets.find((m) => m.marketId === undoQ);
   const lq = lastQ ? qOf(lastQ) : null, ldir: 'l' | 'r' | null = heldLast ? (heldLast.choice === 1 ? 'l' : 'r') : null;
   const undoBar = mode === 'undo' ? (
@@ -267,18 +271,18 @@ export default function Done() {
       </button>
     </div>
   ) : undefined;
-  if (timedOut && confirming && mode!=='undo') {
-    const label=tr('저장 상태를 확인해 주세요','Check your saved picks','保存状況をご確認ください','Kiểm tra dự đoán đã lưu');
-    const saved=today.data?.markets.filter(m=>m.choice.chain).length;
+  if ((timedOut || unfinished) && confirming && mode!=='undo') {
+    const label=unfinished ? tr('오늘의 예측을 이어서 풀어 보세요','Continue today’s picks','今日の予想を続けましょう','Tiếp tục dự đoán hôm nay') : tr('저장 상태를 확인해 주세요','Check your saved picks','保存状況をご確認ください','Kiểm tra dự đoán đã lưu');
     return <Shell tab="home" docTitle={label}>
-      <section className="stack" style={{margin:'48px var(--gutter)'}} role="status">
+      <section className="studio-empty" role="status">
+        <span className="studio-symbol"><Icon name="list" size={26}/></span>
         <h1>{label}</h1>
         {saved!=null&&<strong>{tr('서버에서 확인한 답','Confirmed picks','保存済みの回答','Đã lưu trên máy chủ')} · {saved}/5</strong>}
         <p>{missing ? tr('오늘의 예측에서 남은 문제를 풀어 주세요.','Finish the remaining questions in today’s picks.','今日の予想に戻り、残りの問題に回答してください。','Quay lại để trả lời các câu còn lại hôm nay.') :
           tr('저장 확인이 늦어지고 있어요. 다시 확인해도 답을 중복 제출하지 않아요.','Confirmation is taking longer than usual. Checking again won’t resubmit your picks.','保存の確認に時間がかかっています。再確認しても二重には送信されません。','Quá trình xác nhận đang mất nhiều thời gian. Kiểm tra lại sẽ không gửi đáp án lần nữa.')}</p>
-        <button className="btn btn-primary btn-block" type="button" disabled={today.isFetching} onClick={()=>void today.refetch({cancelRefetch:false})}>
+        {!unfinished && <button className="btn btn-primary btn-block" type="button" disabled={today.isFetching} onClick={()=>void today.refetch({cancelRefetch:false})}>
           {tr('저장 상태 다시 확인','Check again','保存状況を再確認','Kiểm tra lại')}
-        </button>
+        </button>}
         <button className="btn btn-block" type="button" onClick={()=>nav('/',{replace:true})}>{tr('오늘의 예측으로 돌아가기','Back to daily picks','今日の予想に戻る','Quay lại dự đoán hôm nay')}</button>
       </section>
     </Shell>;
