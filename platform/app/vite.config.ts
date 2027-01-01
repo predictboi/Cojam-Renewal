@@ -1,13 +1,13 @@
 import { defineConfig, type ResolvedConfig } from 'vite';
+import { cardArt } from './scripts/card-art.mjs';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 
-/* The service worker precaches the app shell only: index.html, the entry chunk and everything it imports statically,
-   its CSS, the icons and the category images. Privy (a dynamic import with ~250 optional chunks) is not precached: its
-   chunks load on first use and are kept by a CacheFirst runtime route (hashed, immutable file names). */
+/* Offline application shell. Keep the login bridge and its static dependencies
+   with the entry that names them. Optional wallet SDK chunks stay lazy. */
 type Chunk = { file: string; css?: string[]; imports?: string[]; isEntry?: boolean };
 function shellFiles(outDir: string): Set<string> {
   const m: Record<string, Chunk> = JSON.parse(readFileSync(outDir + '/.vite/manifest.json', 'utf8'));
@@ -16,7 +16,7 @@ function shellFiles(outDir: string): Set<string> {
     const c = m[key]; if (!c || keep.has(c.file)) return;
     keep.add(c.file); (c.css || []).forEach((f) => keep.add(f)); (c.imports || []).forEach(walk);
   };
-  Object.keys(m).filter((k) => m[k].isEntry).forEach(walk);
+  Object.keys(m).filter(k => m[k].isEntry || /^assets\/PrivyBridge-[\w-]+\.js$/.test(m[k].file)).forEach(walk);
   return keep;
 }
 // A multi-environment build can override --outDir. Read its manifest, never a stale dist.
@@ -35,6 +35,7 @@ function shellRevision(revision: string | null | undefined) {
 export default defineConfig({
   plugins: [
     react(),
+    cardArt(resolve(__dirname, 'public/assets/pop')),
     { name: 'cojam-release-settings', configResolved({ mode, command, env }: ResolvedConfig) {
       if (mode !== 'production' || command !== 'build') return;
       if (env.VITE_API_MOCK === '1' || env.VITE_WALLET_MOCK === '1' || env.VITE_QA_ROUND === '1' || env.VITE_DEV_USER)
@@ -83,6 +84,8 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/(qa|topics)(\/|$)/, /^\/(healthz|round\.json|status\.json|audit\.json|history\.json)(\?|$)/, /^\/launch(\/|$)/, /^\/v1\//, /^\/admin\//, /^\/dev\//],
         runtimeCaching: [
+          { urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/cards\/[a-f0-9]+-(p2|v1)-\d+-\d+\.webp$/.test(url.pathname),
+            handler: 'CacheFirst', options: { cacheName: 'cojam-card-art', cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 48, maxAgeSeconds: 7 * 86400 } } },
           // API and chain answers are never cached (fresh balances, picks and receipts): network only
           { urlPattern: ({ url }) => /\/(v1|admin\/v1|dev\/rpc)(\/|$)/.test(url.pathname) || /(^|\.)kaia\.io$|kaiascan\.io$/.test(url.hostname), handler: 'NetworkOnly' },
           // lazy chunks (Privy, its optional screens, the Korean and Japanese font sheets): fetched on first use, then served from the cache

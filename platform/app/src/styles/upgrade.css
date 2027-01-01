@@ -177,6 +177,8 @@
 @container (height < 60px){.pop-league{display:none}}
 
 /* Three columns and four rows of 2:1 scenes. Use a bleed at internal cuts. */
+.daily-scene.pop-scene img.pop-single{width:max(104cqw,208cqh);--panel-x:-50%;--panel-y:-50%}
+.daily-scene.pop-scene img.pop-single.pop-legacy{width:max(102.5cqw,230.625cqh)}
 .daily-scene.pop-scene img.pop-wide{width:max(312cqw,624cqh)}
 .pop-frame-0,.pop-frame-3,.pop-frame-6,.pop-frame-9{--panel-x:-16.66667%}
 .pop-frame-1,.pop-frame-4,.pop-frame-7,.pop-frame-10{--panel-x:-50%}

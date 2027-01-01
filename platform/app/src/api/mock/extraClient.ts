@@ -37,8 +37,21 @@ export function applyBalance(key:string,value:Journal){
   records.set(key,{...value,referral:value.referral??old?.referral});
   return old?.referral?.inviter!==value.referral?.inviter||old?.revision!==value.revision||old.answers.join()!==value.answers.join();
 }
+// Join overlapping dashboard reads only. No settled response is reused.
+// A consumer unmounting must not abort a sibling's read. post supplies the deadline.
+let reading: { key:string; round:string; request:Promise<Balance> } | undefined;
+export function readBalance(key:string){
+  if(key!==account()||key==='pending')return Promise.reject(Error('unauthorized'));
+  if(reading?.key===key&&reading.round===qaRoundId)return reading.request;
+  const request=post<Balance>(key,{action:'balance'}).finally(()=>{
+    if(reading?.request===request)reading=undefined;
+  });
+  reading={key,round:qaRoundId,request};
+  return request;
+}
 export async function post<T>(key:string,body:Record<string,unknown>,signal?:AbortSignal):Promise<T>{
   if(key!==account()||key==='pending')throw Error('unauthorized');
+  if(body.action!=='balance')reading=undefined;
   const headers:Record<string,string>={'content-type':'application/json','x-cojam-extra':'1'};
   const payload={...body,roundId:qaRoundId,...(key==='demo'?{token:credential()}:{})};
   if(key!=='demo'){
@@ -54,11 +67,12 @@ export async function post<T>(key:string,body:Record<string,unknown>,signal?:Abo
       signal:deadline,headers,body:JSON.stringify(payload)});
   },deadline,String(body.action));
   if(account()!==key)throw Error('Account changed');
+  if(body.action!=='balance')reading=undefined;
   if(!res.ok)throw Error(String(res.status));
   return res.json();
 }
-export async function syncJournal(action:Record<string,unknown>={action:'balance'}){
-  const key=account(),data=await post<Journal>(key,action);
+export async function syncJournal(action:Record<string,unknown>={action:'balance'}, joinRead=false){
+  const key=account(),data=joinRead&&action.action==='balance'?await readBalance(key):await post<Journal>(key,action);
   if(data.verified!==(key!=='demo'))throw Error('401');
   applyBalance(key,data);
   return data;

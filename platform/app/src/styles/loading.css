@@ -32,3 +32,10 @@
     animation:wait-reveal 150ms ease-out 130ms backwards
   }
 }
+
+.qa-connect.boot-login{inset:clamp(24px,18svh,190px) 16px auto;max-width:380px;background:#fff;color:#0b1834;box-shadow:0 8px 30px #1337700c;line-height:1.55;word-break:keep-all}
+.boot-login img{display:block;margin:auto}
+.boot-login p{margin:16px 0 0}
+.boot-login button{width:100%;min-height:48px;margin-top:20px;padding:10px;border:0;border-radius:14px;background:#124cc4;color:#fff;font:inherit;cursor:pointer}
+.boot-login button[hidden]{display:none}
+.boot-login button:disabled{opacity:.75}

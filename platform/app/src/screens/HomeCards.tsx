@@ -140,7 +140,7 @@ const endRing = (id?: string) => '<div class="end-mark" aria-hidden="true">' + i
 
 /* ---------- the deck: React renders the cards once, the engine moves them ---------- */
 const Cards = memo(function Cards({ cards, failed, offline, noimgN }: { cards: Q[]; failed: number[]; offline: boolean; noimgN?: number }) {
-  return <Html as="div" style={{ display: 'contents' }} html={cards.map((q) => qcard(q, { failed: failed.includes(q.n), disabled: offline, noimg: noimgN === q.n, final: true })).join('')} />;
+  return <Html as="div" style={{ display: 'contents' }} html={cards.map((q, pos) => qcard(q, { pos, failed: failed.includes(q.n), disabled: offline, noimg: noimgN === q.n, final: true })).join('')} />;
 });
 
 /** the fifth pick: day done opens with the Undo of that pick for what is left of its window */

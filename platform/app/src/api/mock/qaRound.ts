@@ -2,7 +2,8 @@ import { displayQuestions } from '../../i18n/questionText';
 import {fetchRound,temporary} from './availability';
 import { roundRewards, reducedRewards } from '../../../../shared/src/rewardPolicy.ts';
 // Daily snapshots are read-only. Optional extra predictions use a separate sandbox ledger.
-import {artwork} from '../../ui/editorial';
+import {getHomeView} from '../../state/homeView';
+import {artwork,illustrationFrame} from '../../ui/editorial';
 import type { DataMarket, DataRoom, DataSplit, Lang, Localized, Market, QText, ResultRow, Results, Today } from '../types';
 import { DATA_MIN_PLAYERS } from '../../../../shared/src/dataRoom.ts';
 import { displayMetric } from '../../../../staging/metric-copy.mjs';
@@ -37,6 +38,12 @@ export async function connectRound(){
   ROUND_DAY=Math.floor(close/86400000);
   CACHE_ID='cojam.qa.'+OPEN;
   last=parseSnapshot(r);readAt=Date.now();
+  // Start the lead illustration during account bootstrap, without delaying the round.
+  const first=last[0];
+  if(first && !archived && typeof Image!=='undefined' && location.pathname==='/' && getHomeView()==='card'){
+    const frame=illustrationFrame(artwork(first.category??'crypto',first));
+    if(frame){const img=new Image();img.fetchPriority='high';img.src=frame.src;}
+  }
   return 'connected';
 }
 const symbols = ['BTC', 'ETH', 'SOL', 'XRP', 'DOGE'] as const;

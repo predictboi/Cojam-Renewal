@@ -29,7 +29,7 @@ export function qcard(q: Q, o: { disabled?: boolean; static?: boolean; failed?: 
   return '<article class="qcard" data-q="' + q.n + '" data-id="' + esc(q.id) + '" data-pos="' + (o.pos || 0) + '" aria-label="' + esc(t('h.qn.sr', { n: q.n }) + ': ' + q.title) + '">' +
     '<div class="qcard-top"><span class="qkick">' + t('cat.' + q.cat) + '</span><span class="qno" aria-hidden="true">' + t('pp.no', { n: q.n }) + '</span></div>' +
     '<div class="qcard-body"><h2' + (xlong ? ' class="is-xlong"' : long ? ' class="is-long"' : '') + '>' + esc(q.title) + '</h2>' +
-    (o.final ? scene(q.cat, img, q.title, stamp('l') + stamp('r')) : '') +
+    (o.final ? scene(q.cat, img, q.title, stamp('l') + stamp('r'), !o.pos) : '') +
     (o.failed ? '<p class="qcard-note">' + icon('warn', 16) + t('h.notsaved') + '</p>' : '') +
     (o.static ? '<div class="qmeta">' + meta + '</div>' : '<button type="button" class="qmeta" data-ai-info="' + esc(q.id) + '" aria-haspopup="dialog">' + meta + '<span class="qmeta-go">' + icon('shield', 16) + t('pp.rule') + '</span></button>') +
     '<div class="choices' + (wordy ? ' is-wordy' : '') + '">' + choice('l') + choice('r') + '</div>' +

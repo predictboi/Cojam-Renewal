@@ -97,11 +97,11 @@ export default function HomeList() {
       const saving = s.seg === 'pend' && !isHeld;
       // a sent answer says plainly that it is final
       return '<li class="trow is-done">' + num + '<div><p class="trow-q">' + esc(q.title) + '</p><div class="trow-foot"><span class="trow-state">' +
-        (saving ? '<span class="spin"></span><span class="sr-only">' + t('common.saving') + '</span>' : undo ? '' : icon('check', 16)) + t('h.t.chose', { choice: pick(dir, esc(q[dir])) }) + '</span>' + (undo || (!saving ? tag(t('pp.final'), '', 'lock') : '')) + '</div>' + crowdLine(s.m) + '</div>' + thumb(q.img, q.cat) + '</li>';
+        (saving ? '<span class="spin"></span><span class="sr-only">' + t('common.saving') + '</span>' : undo ? '' : icon('check', 16)) + t('h.t.chose', { choice: pick(dir, esc(q[dir])) }) + '</span>' + (undo || (!saving ? tag(t('pp.final'), '', 'lock') : '')) + '</div>' + crowdLine(s.m) + '</div>' + thumb(q.img?.startsWith('editorial:') ? null : q.img, q.cat) + '</li>';
     }
     if (n === cur) {
       return '<li class="trow is-open' + (failed ? ' is-fail' : '') + '">' + num + '<div><div class="trow-qw"><span class="trow-kick">' + t('cat.' + q.cat) + '</span><h2 class="trow-q" tabindex="-1" id="open-q">' + esc(q.title) + '</h2></div>' +
-        (failed ? '<div class="trow-foot"><span class="trow-state">' + icon('warn', 16) + t('h.t.notsaved') + '</span></div>' : '') + '</div>' + thumb(q.img, q.cat) +
+        (failed ? '<div class="trow-foot"><span class="trow-state">' + icon('warn', 16) + t('h.t.notsaved') + '</span></div>' : '') + '</div>' + thumb(q.img?.startsWith('editorial:') ? null : q.img, q.cat) +
         '<div class="trow-body"><button type="button" class="qmeta" data-ai-info="' + esc(q.id) + '" aria-haspopup="dialog"><span class="qmeta-t"><span>' + t('h.answer', { rule: esc(q.rule) }) + '</span><span>' + t('h.ai', { time: esc(q.settle) }) + '</span></span><span class="qmeta-go">' + icon('shield', 16) + t('pp.rule') + '</span></button>' +
         '<div class="choices">' + (['l', 'r'] as const).map((d) => '<button type="button" class="choice" data-pick="' + n + '" data-dir="' + d + '"' + (offline ? ' aria-disabled="true"' : '') + ' aria-label="' + esc(t('h.pick.aria', { choice: q[d], q: q.title })) + '">' + '<span>' + esc(q[d]) + '</span>' + '</button>').join('') + '</div>' +
         '<p class="qcard-final">' + (offline ? t('h.offline') : t('h.final')) + '</p></div></li>';
@@ -111,7 +111,7 @@ export default function HomeList() {
       '</span></span><span class="next-expand" aria-hidden="true">+</span></button></li>';
     return '<li class="trow is-fail">' + num + '<div><div class="trow-qw"><span class="trow-kick">' + t('cat.' + q.cat) + '</span><p class="trow-q">' + esc(q.title) + '</p></div><div class="trow-foot">' +
       '<span class="trow-state">' + icon('warn', 16) + t('h.t.notsaved') + '</span>' +
-      btn(t('h.t.again'), { sm: true, attrs: 'data-open="' + n + '"' }) + '</div>' + '</div>' + thumb(q.img, q.cat) + '</li>';
+      btn(t('h.t.again'), { sm: true, attrs: 'data-open="' + n + '"' }) + '</div>' + '</div>' + thumb(q.img?.startsWith('editorial:') ? null : q.img, q.cat) + '</li>';
   }
 
   // under the list once all five are picked: "Finishing in 3" with "Finish now", then "Saving", on a finished day the link

@@ -1,3 +1,4 @@
+import { loadLogin } from './pwa/startup';
 import { startLaunch } from './pwa/launch';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -37,6 +38,10 @@ installBehaviours();
 installTxHandlers();
 
 async function boot() {
+  // Fetch the login module alongside the round. loadLogin handles any failure
+  // once the round status no longer owns the startup screen.
+  const bridge = CONFIG.mockWallet ? null : import('./wallet/PrivyBridge');
+  void bridge?.catch(() => undefined);
   // Operators must be able to inspect a held or missing round before it is playable.
   if(QA_ROUND&&location.pathname!=='/operations'){
     const el=document.getElementById('root')!;
@@ -61,11 +66,12 @@ async function boot() {
     watchRollover();
   }
   let Wrap: (p: { children: React.ReactNode }) => React.ReactNode = ({ children }) => children;
-  if (CONFIG.mockWallet) installMockWallet();
+  if (!bridge) installMockWallet();
   else {
     // Privy loads only when it is used (mock builds never download it)
-    const { PrivyRoot } = await import('./wallet/PrivyBridge');
-    Wrap = PrivyRoot;
+    const login = await loadLogin(document.getElementById('root')!, currentLang(), () => bridge);
+    if (!login) return;
+    Wrap = login.PrivyRoot;
   }
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

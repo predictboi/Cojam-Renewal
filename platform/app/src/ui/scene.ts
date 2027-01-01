@@ -1,9 +1,9 @@
 import {illustration} from './editorial';
 import { cryptoScene, cryptoSubject } from './cryptoScene';
 
-// Editorial artwork, never a price chart or a prediction. Local sheets are shared across cards.
-export function scene(cat:string, img:string|null, title = '', overlay = '') {
-  const pop=illustration(img,overlay);
+// Editorial artwork, never a price chart or a prediction.
+export function scene(cat:string, img:string|null, title = '', overlay = '', lead = true) {
+  const pop=illustration(img,overlay,lead);
   if(pop)return pop;
   const art:Record<string,string>={
     world:'<circle cx="160" cy="52" r="44" fill="#85ccff"/><ellipse cx="160" cy="52" rx="21" ry="44"/><path d="M116 52h88m-81-24q37 11 74 0m-74 48q37-11 74 0M160 8v88"/><path d="M85 42Q20 113 193 60Q284 29 215 21" stroke="#124cc4" stroke-width="5"/><circle cx="220" cy="48" r="10" fill="#d6ff3d"/>',

@@ -4,7 +4,7 @@ import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import type {Localized,Market,QText,Today} from '../api/types';
 import {useWalletStore} from '../wallet/wallet';
-import {account,applyBalance,post,journal,type Balance} from '../api/mock/extraClient';
+import {account,applyBalance,post,readBalance,journal,type Balance} from '../api/mock/extraClient';
 import {qaRoundId,archived} from '../api/mock/qaRound';
 import {useLang} from '../i18n';
 import {inlineText} from '../i18n/inline';
@@ -25,7 +25,7 @@ type Feed={extraPolicy?:{limit:number;tiers:number[];enabled:boolean};points:num
 export function useQAInfo(){
   const key=useWalletStore(()=>account());
   return useQuery<Balance>({queryKey:['extraBalance',key],enabled:false,
-    queryFn:({signal})=>post<Balance>(key,{action:'balance'},signal)}).data;
+    queryFn:()=>readBalance(key)}).data;
 }
 export function ExtraSync(){
   const auth=useWalletStore(s=>s.authenticated);
@@ -55,7 +55,7 @@ export function ExtraSync(){
   },[client,down]);
   const last=useRef<{key:string;at:number}>();
   const {data}=useQuery({queryKey:['extraBalance',key],enabled:auth&&key!=='pending',
-    queryFn:({signal})=>post<Balance>(key,{action:'balance'},signal),refetchInterval:30000,retry:1});
+    queryFn:()=>readBalance(key),refetchInterval:30000,retry:1});
   useEffect(()=>{
     if(!data)return;
     if(applyBalance(key,data))for(const n of ['me','wallet','extraHistory','today','results'])void client.invalidateQueries({queryKey:[n]});

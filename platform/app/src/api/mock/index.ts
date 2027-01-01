@@ -319,8 +319,8 @@ function dataRoom(page: 0 | 1): DataRoom {
 const MAIN: Record<string, RegExp> = { data: /^\/data/, today: /^\/(list)?$/, results: /^\/results/, ranking: /^\/ranking/, positions: /^\/stakes/, invite: /^\/invite/, wallet: /^\/(staking|convert|withdraw|deposit)$/ };
 function gate<T>(name: string, v: () => T, ms?: number): Promise<T> {
   if (QA_ROUND && ['today','results','data','wallet','me'].includes(name)) return getRound().then(async()=>{
-    if(account()!=='pending'&&(!journal()?.referral||(name==='today'&&account()!=='demo')))await syncJournal();
-    return wait(v(),ms);
+    if(account()!=='pending'&&(!journal()?.referral||(name==='today'&&account()!=='demo')))await syncJournal(undefined,true);
+    return v();
   });
   const w = where();
   if (w.st === 'loading' && (MAIN[name]?.test(w.path) || name === 'wallet' && w.path !== '/profile')) return never();

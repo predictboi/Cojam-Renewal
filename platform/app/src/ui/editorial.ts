@@ -161,13 +161,15 @@ export function illustrationFrame(image:string|null){
   const count=legacy?6:12;
   const page=(legacy?'v1-':'p2-')+Math.floor(index/count);
   const badge=badges[inventory[n]];
+  const rev=import.meta.env.CARD_ART_REV;
+  if(rev)return {src:'/assets/cards/'+rev+'-'+page+'-'+index%count+'.webp',cell:legacy?'pop-single pop-legacy':'pop-single',badge};
   const cell=(legacy?'pop-cell-':'pop-wide pop-frame-')+index%count;
   return {src:'/assets/pop/'+page+'.webp',cell,badge};
 }
-export function illustration(image:string|null, overlay=''){
+export function illustration(image:string|null, overlay='', lead=true){
   const frame=illustrationFrame(image);
   if(!frame)return;
   const {src,cell,badge}=frame;
   const label=badge?'<span class="pop-league" translate="no">'+badge+'</span>':'';
-  return '<div class="daily-scene pop-scene" aria-hidden="true"><img class="'+cell+'" src="'+src+'" alt="" decoding="async" draggable="false">'+label+overlay+'</div>';
+  return '<div class="daily-scene pop-scene" aria-hidden="true"><img class="'+cell+'" fetchpriority="'+(lead?'high':'low')+'" src="'+src+'" alt="" decoding="async" draggable="false">'+label+overlay+'</div>';
 }
