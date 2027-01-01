@@ -6,7 +6,7 @@
   background:transparent;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent
 }
 .build-scene:focus-visible{outline:3px solid var(--accent);outline-offset:-5px;border-radius:18px}
-.build-site .build-scene>svg{width:100%;height:auto;max-height:min(39svh,320px);display:block;overflow:visible}
+.build-site .build-scene>svg{width:100%;height:auto;max-height:min(43svh,356px);display:block;overflow:hidden}
 .build-scene>span{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;line-height:1.45;padding:6px 12px}
 .build-scene[data-working]>span{opacity:.6}
 .app .auth.build-site .sys--center{margin:0 auto auto;width:100%;background:none;box-shadow:none;padding:6px 0 16px}
@@ -14,19 +14,14 @@
 .app .build-site .sys--center .sys-box{background:#fff}
 .app .build-site .sys--center .sys-fee{font-size:13px}
 .app .build-site .sys--center h1{font-size:clamp(22px,6.3vw,28px)}
-.build-scene:not([data-working]) [data-hook]{animation:cjHook 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 0}
-.build-scene:not([data-working]) [data-builder] [data-body]{animation:cjNod 3s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}
-.build-scene>svg>g:nth-last-child(even) [data-body]{animation-delay:-1.2s}
 .build-scene .build-light{animation:cjLight 2.2s ease-in-out infinite}
-@keyframes cjHook{0%,100%{rotate:7deg}50%{rotate:-7deg}}
-@keyframes cjNod{0%,45%,100%{translate:0 0}55%{translate:0 2px}68%{translate:0 -2px}}
 @keyframes cjLight{0%,100%{opacity:.5}55%{opacity:1}}
 @media(max-height:600px){
   .app .auth.build-site .gate-bar{min-height:44px}
   .app .auth.build-site .sys--center{padding:0;gap:8px}
   .build-site .build-scene{padding-bottom:8px}
-  .build-site .build-scene>svg{max-height:33svh}
+  .build-site .build-scene>svg{max-height:35svh}
 }
 @media(prefers-reduced-motion:reduce){
-  .build-scene .build-light,.build-scene:not([data-working]) [data-hook],.build-scene:not([data-working]) [data-builder] [data-body]{animation:none}
+  .build-scene .build-light{animation:none}
 }
