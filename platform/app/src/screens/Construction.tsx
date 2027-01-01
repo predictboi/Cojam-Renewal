@@ -178,12 +178,35 @@ export default function Construction(){
         arms:person.querySelectorAll('[data-arm]'),tool:part('tool')};
     });
     const move=(node:Element,value:string)=>node.setAttribute('transform',value);
+    const canvas=button.querySelector('canvas')!;
+    const svg=button.querySelector('svg')!;
+    let site:ReturnType<typeof import('./siteCrew').createSite>=null;
+    let stopped=false;
+    function fallback(){
+      site?.dispose();
+      site=null;
+      button.removeAttribute('data-3d');
+      resume();
+    }
+    canvas.addEventListener('webglcontextlost',fallback);
+    import('./siteCrew').then(({createSite})=>{
+      if(stopped)return;
+      site=createSite(canvas);
+      if(site){
+        site.paint(10,motion.matches?0:performance.now()/1000,2,motion.matches);
+        button.setAttribute('data-3d','');
+      }
+    }).catch(()=>{if(!stopped)fallback()});
     let frame=0, started:number|null=null, first=2, last=0;
     function paint(now:number){
       const still=motion.matches;
       const elapsed=started===null?10:Math.max(0,(now-started)/1000);
       const t=still?10:elapsed;
       const clock=still?0:now/1000;
+      if(site){
+        site.paint(elapsed,clock,first,still);
+        return;
+      }
       const wave=Math.sin(clock*1.12);
       const focus=ease(t/.85)-ease((t-3.75)/1.14);
       const impact=Math.max(0,t-.48);
@@ -295,7 +318,7 @@ export default function Construction(){
     }
     function begin(e:MouseEvent){
       if(started!==null)return;
-      const rect=button.querySelector('svg')!.getBoundingClientRect();
+      const rect=(site?canvas:svg).getBoundingClientRect();
       first=e.detail?Math.max(0,Math.min(4,Math.floor((e.clientX-rect.left)*5/rect.width))):2;
       started=performance.now();
       button.setAttribute('data-working','');
@@ -307,12 +330,16 @@ export default function Construction(){
     resume();
     return ()=>{
       cancelAnimationFrame(frame);
+      stopped=true;
+      site?.dispose();
+      canvas.removeEventListener('webglcontextlost',fallback);
       motion.removeEventListener('change',resume);
       button.removeEventListener('click',begin);
     };
   },[]);
   return <button type="button" ref={scene} className="build-scene">
     <Scene/>
+    <canvas aria-hidden="true" width="812" height="602"/>
     <span><Hand size={16} aria-hidden="true"/>{tr('COJAM 글자를 톡 눌러 보세요','Tap the COJAM letters','COJAMの文字をタップしてみてね','Chạm vào chữ COJAM thử nhé')}</span>
   </button>;
 }
