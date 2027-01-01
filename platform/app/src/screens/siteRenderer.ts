@@ -91,7 +91,7 @@ export function frame(m:Frame,x:number,y:number,z:number,rx=0,ry=0,rz=0):Frame{
 }
 
 export function renderer(canvas:HTMLCanvasElement){
-  const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true});
+  const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true,powerPreference:'low-power'});
   if(!gl)return null;
   const program=gl.createProgram()!;
   for(const [kind,code] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]] as const){
@@ -106,7 +106,7 @@ export function renderer(canvas:HTMLCanvasElement){
   gl.useProgram(program);
   const camera=gl.getUniformLocation(program,'camera'),eye=gl.getUniformLocation(program,'eye');
   const buffers:WebGLBuffer[]=[];
-  function batch({vertices,indices}:Mesh){
+  function batch({vertices,indices}:Mesh,capacity=1){
     const vao=gl!.createVertexArray();
     gl!.bindVertexArray(vao);
     function buffer(target:number){
@@ -129,20 +129,36 @@ export function renderer(canvas:HTMLCanvasElement){
       gl!.vertexAttribPointer(i,4,gl!.FLOAT,false,80,(i-2)*16);
       gl!.vertexAttribDivisor(i,1);
     }
-    return {vao,instances,count:indices.length,data:[] as number[]};
+    const data=new Float32Array(capacity*20);
+    gl!.bufferData(gl!.ARRAY_BUFFER,data.byteLength,gl!.DYNAMIC_DRAW);
+    return {vao,instances,count:indices.length,data,used:0};
   }
   const shapes={
-    ball:batch(sphere()),block:batch(box()),
-    rod:batch(lathe([[0,-1],[1,-1],[1,-.98],[1,.98],[1,1],[0,1]],10)),
-    hat:batch(lathe([[0,0],[.98,0],[1,.08],[.96,.42],[.84,.72],[.57,.91],[.3,.98],[0,1]],28)),
+    ball:batch(sphere(),160),block:batch(box(),64),
+    rod:batch(lathe([[0,-1],[1,-1],[1,1],[0,1]],6),224),
+    hat:batch(lathe([[0,0],[.98,0],[1,.08],[.96,.42],[.84,.72],[.57,.91],[.3,.98],[0,1]],16),8),
 
-    shadow:batch({vertices:[-1,0,-1,0,1,0,1,0,-1,0,1,0,1,0,1,0,1,0,-1,0,1,0,1,0],indices:[0,1,2,0,2,3]})
+    shadow:batch({vertices:[-1,0,-1,0,1,0,1,0,-1,0,1,0,1,0,1,0,1,0,-1,0,1,0,1,0],indices:[0,1,2,0,2,3]},40)
   };
   const batches=[...[0,1,2,3,4].map(i=>batch(letter(i))),...Object.values(shapes)];
   function draw(kind:'ball'|'block'|'rod'|'hat'|'shadow'|number,p:Frame,x:number,y:number,z:number,color:number,gloss=0){
     const shape=typeof kind==='number'?batches[kind]:shapes[kind];
-    shape.data.push(p[0]*x,p[1]*x,p[2]*x,0,p[3]*y,p[4]*y,p[5]*y,0,p[6]*z,p[7]*z,p[8]*z,0,
-      p[9],p[10],p[11],1,(color>>16)/255,((color>>8)&255)/255,(color&255)/255,gloss);
+    const i=shape.used;
+    if(i===shape.data.length){
+      const larger=new Float32Array(i*2);
+      larger.set(shape.data);
+      shape.data=larger;
+      gl!.bindBuffer(gl!.ARRAY_BUFFER,shape.instances);
+      gl!.bufferData(gl!.ARRAY_BUFFER,larger.byteLength,gl!.DYNAMIC_DRAW);
+    }
+    const a=shape.data;
+    for(let k=0;k<3;k++){
+      a[i+k]=p[k]*x;a[i+4+k]=p[3+k]*y;a[i+8+k]=p[6+k]*z;a[i+12+k]=p[9+k];
+    }
+    a[i+15]=1;
+    a[i+16]=(color>>16)/255;a[i+17]=((color>>8)&255)/255;
+    a[i+18]=(color&255)/255;a[i+19]=gloss;
+    shape.used+=20;
   }
   gl.enable(gl.DEPTH_TEST);
   gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
@@ -153,13 +169,13 @@ export function renderer(canvas:HTMLCanvasElement){
     g.uniform3f(camera,yaw,pitch,shake);
     g.uniform3f(eye,1250*Math.sin(yaw)*Math.cos(pitch),102+1250*Math.sin(pitch),15+1250*Math.cos(yaw)*Math.cos(pitch));
     for(const b of batches){
-      if(!b.data.length)continue;
+      if(!b.used)continue;
       if(b===shapes.shadow){g.enable(g.BLEND);g.depthMask(false)}
       g.bindVertexArray(b.vao);
       g.bindBuffer(g.ARRAY_BUFFER,b.instances);
-      g.bufferData(g.ARRAY_BUFFER,new Float32Array(b.data),g.STREAM_DRAW);
-      g.drawElementsInstanced(g.TRIANGLES,b.count,g.UNSIGNED_SHORT,0,b.data.length/20);
-      b.data.length=0;
+      g.bufferSubData(g.ARRAY_BUFFER,0,b.data,0,b.used);
+      g.drawElementsInstanced(g.TRIANGLES,b.count,g.UNSIGNED_SHORT,0,b.used/20);
+      b.used=0;
     }
     g.depthMask(true);g.disable(g.BLEND);
   }

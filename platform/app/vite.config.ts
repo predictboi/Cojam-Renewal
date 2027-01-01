@@ -17,7 +17,9 @@ function shellFiles(outDir: string): Set<string> {
     const c = m[key]; if (!c || keep.has(c.file)) return;
     keep.add(c.file); (c.css || []).forEach((f) => keep.add(f)); (c.imports || []).forEach(walk);
   };
-  Object.keys(m).filter(k => m[k].isEntry || /^assets\/PrivyBridge-[\w-]+\.js$/.test(m[k].file)).forEach(walk);
+  // Keep the small, hashed maintenance renderer with its matching shell.
+  // It stays a dynamic import and is executed only on the maintenance route.
+  Object.keys(m).filter(k => m[k].isEntry || k === 'src/screens/siteCrew.ts' || /^assets\/PrivyBridge-[\w-]+\.js$/.test(m[k].file)).forEach(walk);
   return keep;
 }
 // A multi-environment build can override --outDir. Read its manifest, never a stale dist.
@@ -129,6 +131,9 @@ export default defineConfig({
           { urlPattern: ({ url }) => /\/(v1|admin\/v1|dev\/rpc)(\/|$)/.test(url.pathname) || /(^|\.)kaia\.io$|kaiascan\.io$/.test(url.hostname), handler: 'NetworkOnly' },
           // lazy chunks (Privy, its optional screens, the Korean and Japanese font sheets): fetched on first use, then served from the cache
           { urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/.+\.(js|css)$/.test(url.pathname), handler: 'CacheFirst', options: { cacheName: 'cojam-lazy-chunks', expiration: { maxEntries: 400, maxAgeSeconds: 60 * 24 * 3600 } } },
+          // Fetch animated 3D renders only on slow devices, then reuse the hashed pair.
+          { urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/site(Idle|Lift)-[\w-]+\.webp$/.test(url.pathname),
+            handler: 'CacheFirst', options: { cacheName: 'cojam-site-frames', expiration: { maxEntries: 4, maxAgeSeconds: 30 * 86400 } } },
           // self hosted font subsets (hashed, immutable): fetched the first time a page needs them, then served from the cache
           { urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/.+\.woff2$/.test(url.pathname), handler: 'CacheFirst', options: { cacheName: 'cojam-fonts', expiration: { maxEntries: 500, maxAgeSeconds: 365 * 24 * 3600 } } },
         ],

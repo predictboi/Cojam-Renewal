@@ -19,10 +19,10 @@ export function lathe(profile:number[][],steps=20) {
 }
 
 export function sphere(){
-  return lathe(Array.from({length:15},(_,i)=>{
-    const a=i*Math.PI/14;
+  return lathe(Array.from({length:9},(_,i)=>{
+    const a=i*Math.PI/8;
     return [Math.sin(a),-Math.cos(a)];
-  }));
+  }),12);
 }
 
 export function box(){
@@ -63,14 +63,19 @@ function stroke(id:number,x:number,y:number){
 // Surface nets extract a rounded, solid letter. The superellipse profile
 // leaves broad reflective faces and soft shoulders even around the counters.
 export function letter(id:number):Mesh {
-  const step=3.2, nx=41,ny=41,nz=17,layer=nx*ny;
+  // Each letter is only ~70 CSS pixels wide. Cache the depth function
+  // per slice instead of raising two values to a power at every voxel.
+  const step=4.8, nx=27,ny=27,nz=11,layer=nx*ny;
+  const half=(nx-1)/2,mid=(nz-1)/2;
+  const depth=Array.from({length:nz},(_,i)=>Math.abs((i-mid)*step/18)**2.65);
   const field=new Float32Array(layer*nz), cells=new Int32Array(field.length);
   const m=mesh(), strides=[1,nx,layer];
   const width=id===3?14:15.5;
   for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){
-    const distance=stroke(id,(x-20)*step,(y-20)*step);
+    const distance=stroke(id,(x-half)*step,(y-half)*step);
+    const surface=(Math.abs(distance)/width)**2.65-1;
     for(let z=0;z<nz;z++)
-      field[x+y*nx+z*layer]=(distance/width)**2.65+Math.abs((z-8)*step/18)**2.65-1;
+      field[x+y*nx+z*layer]=surface+depth[z];
   }
   const corners=[0,1,nx,nx+1,layer,layer+1,layer+nx,layer+nx+1];
   for(let z=0;z<nz-1;z++)for(let y=0;y<ny-1;y++)for(let x=0;x<nx-1;x++){
@@ -86,11 +91,11 @@ export function letter(id:number):Mesh {
       px+=(i&1)+(a===0?t:0);py+=((i>>1)&1)+(a===1?t:0);pz+=(i>>2)+(a===2?t:0);
       count++;
     }
-    const X=(x-20+px/count)*step,Y=(y-20+py/count)*step,Z=(z-8+pz/count)*step;
+    const X=(x-half+px/count)*step,Y=(y-half+py/count)*step,Z=(z-mid+pz/count)*step;
     const d=stroke(id,X,Y);
     const dx=(stroke(id,X+.3,Y)-stroke(id,X-.3,Y))/.6;
     const dy=(stroke(id,X,Y+.3)-stroke(id,X,Y-.3))/.6;
-    const slope=(d/width)**1.65/width;
+    const slope=Math.sign(d)*(Math.abs(d)/width)**1.65/width;
     const nz0=Math.sign(Z)*(Math.abs(Z)/18)**1.65/18;
     const len=Math.hypot(slope*dx,slope*dy,nz0)||1;
     const index=cells[k]=m.vertices.length/6;

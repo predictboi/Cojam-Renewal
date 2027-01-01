@@ -3,6 +3,8 @@ import {Hand} from 'lucide-react';
 import {currentLang} from '../i18n';
 import {inlineText} from '../i18n/inline';
 import './construction.css';
+import idleUrl from './siteIdle.webp';
+import liftUrl from './siteLift.webp';
 
 // Local coordinates put the foot of each letter on the ground at y=265.
 const type = [
@@ -181,8 +183,67 @@ export default function Construction(){
     const canvas=button.querySelector('canvas')!;
     const svg=button.querySelector('svg')!;
     let site:ReturnType<typeof import('./siteCrew').createSite>=null;
-    let stopped=false;
+    let stopped=false,visible=true;
+    // Software WebGL may take hundreds of ms per frame. On persistent stalls
+    // only, switch to an animated render of this same scene between gestures.
+    const clip=button.querySelector('img')!;
+    let cached=false,preparing=false,failed=false,ready=false;
+    let idle:HTMLImageElement|undefined,lift:HTMLImageElement|undefined;
+    let timer=0;
+    function switchToClip(){
+      if(!ready || stopped || failed || cached || started!==null || motion.matches ||
+         !visible || document.hidden || !idle?.naturalWidth || !lift?.naturalWidth)return;
+      cached=true;
+      site?.dispose();
+      site=null;
+      cancelAnimationFrame(frame);
+      clip.src=idleUrl;
+      button.setAttribute('data-3d','');
+      button.setAttribute('data-clip','');
+    }
+    function prepareClips(){
+      if(preparing || failed || motion.matches || !site ||
+         (navigator as Navigator & {connection?:{saveData?:boolean}}).connection?.saveData)return;
+      preparing=true;
+      idle=new Image();
+      lift=new Image();
+      idle.src=idleUrl;
+      lift.src=liftUrl;
+      Promise.all([idle.decode(),lift.decode()]).then(()=>{
+        ready=true;
+        switchToClip();
+      }).catch(()=>{failed=true});
+    }
+    function resetClip(){
+      clearTimeout(timer);
+      button.removeAttribute('data-working');
+      if(cached && !stopped)clip.src=idleUrl;
+    }
+    function clipError(){
+      failed=true;
+      cached=false;
+      resetClip();
+      button.removeAttribute('data-clip');
+      fallback();
+    }
+    clip.addEventListener('error',clipError);
+    let level=0, slow=0, samples=0,previous=0,stalls=0;
+    // Cap retina cost, then step down only after sustained missed frames.
+    // Use the actual visible area, including short landscape screens.
+    function sizeCanvas(){
+      const rect=(site?canvas:svg).getBoundingClientRect();
+      const width=Math.min(rect.width,rect.height*58/43);
+      if(width<=0)return;
+      const density=Math.min(window.devicePixelRatio||1,1.65);
+      const pixels=Math.round(Math.min(700,width*density)*[1,.82,.68][level]);
+      if(pixels!==canvas.width){
+        canvas.width=pixels;
+        canvas.height=Math.round(pixels*43/58);
+      }
+    }
     function fallback(){
+      if(cached)return;
+      failed=true;
       site?.dispose();
       site=null;
       button.removeAttribute('data-3d');
@@ -191,9 +252,10 @@ export default function Construction(){
     canvas.addEventListener('webglcontextlost',fallback);
     import('./siteCrew').then(({createSite})=>{
       if(stopped)return;
+      sizeCanvas();
       site=createSite(canvas);
       if(site){
-        site.paint(10,motion.matches?0:performance.now()/1000,2,motion.matches);
+        paint(performance.now());
         button.setAttribute('data-3d','');
       }
     }).catch(()=>{if(!stopped)fallback()});
@@ -302,11 +364,32 @@ export default function Construction(){
     }
     function tick(now:number){
       frame=0;
+      if(stopped||document.hidden||!visible||cached)return;
       if(started!==null && now-started>=(motion.matches?260:5250)){
         started=null;
         button.removeAttribute('data-working');
+        switchToClip();
+        if(cached)return;
       }
-      if(now-last>=30 || motion.matches){
+      if(now-last>=30 || motion.matches || last===0){
+        if(site && !motion.matches && !preparing){
+          // A severely stalled renderer should not need 30 frames to recover.
+          stalls=previous && now-previous>105?stalls+1:0;
+          if(stalls===4 && level<2){
+            level=2;
+            sizeCanvas();
+            prepareClips();
+          }
+          if(previous && now-previous>(level===2?72:48))slow++;
+          previous=now;
+          if(++samples===10){
+            if(slow>=6){
+              if(level<2){level++;sizeCanvas()}
+              else prepareClips();
+            }
+            samples=slow=0;
+          }
+        }
         paint(now);
         last=now;
       }
@@ -314,9 +397,34 @@ export default function Construction(){
     }
     function resume(){
       cancelAnimationFrame(frame);
-      frame=requestAnimationFrame(tick);
+      stalls=previous=last=0;
+      if(cached && motion.matches){
+        cached=false;
+        resetClip();
+        clip.removeAttribute('src');
+        button.removeAttribute('data-clip');
+        button.removeAttribute('data-3d');
+      }
+      switchToClip();
+      if(cached)return;
+      if(!stopped && !document.hidden && visible)frame=requestAnimationFrame(tick);
     }
+    const observer=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(([entry])=>{
+      visible=entry.isIntersecting;
+      resume();
+    });
+    observer?.observe(button);
+    const resize=()=>{if(!cached)sizeCanvas();resume()};
+    window.addEventListener('resize',resize);
+    document.addEventListener('visibilitychange',resume);
     function begin(e:MouseEvent){
+      if(cached){
+        if(button.hasAttribute('data-working'))return;
+        button.setAttribute('data-working','');
+        clip.src=liftUrl;
+        timer=window.setTimeout(resetClip,5250);
+        return;
+      }
       if(started!==null)return;
       const rect=(site?canvas:svg).getBoundingClientRect();
       first=e.detail?Math.max(0,Math.min(4,Math.floor((e.clientX-rect.left)*5/rect.width))):2;
@@ -331,6 +439,11 @@ export default function Construction(){
     return ()=>{
       cancelAnimationFrame(frame);
       stopped=true;
+      clearTimeout(timer);
+      clip.removeEventListener('error',clipError);
+      observer?.disconnect();
+      document.removeEventListener('visibilitychange',resume);
+      window.removeEventListener('resize',resize);
       site?.dispose();
       canvas.removeEventListener('webglcontextlost',fallback);
       motion.removeEventListener('change',resume);
@@ -339,7 +452,8 @@ export default function Construction(){
   },[]);
   return <button type="button" ref={scene} className="build-scene">
     <Scene/>
-    <canvas aria-hidden="true" width="812" height="602"/>
+    <canvas aria-hidden="true" width="406" height="301"/>
+    <img alt="" aria-hidden="true" width="356" height="264"/>
     <span><Hand size={16} aria-hidden="true"/>{tr('COJAM 글자를 톡 눌러 보세요','Tap the COJAM letters','COJAMの文字をタップしてみてね','Chạm vào chữ COJAM thử nhé')}</span>
   </button>;
 }
