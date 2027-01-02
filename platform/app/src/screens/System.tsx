@@ -49,7 +49,7 @@ export default function System({ kind }: { kind?: string }) {
   } else {
     const v = V[S] || V.notfound;
     raw = '<div class="sys sys--center">' + (S==='maintenance' ? '' : '<span class="studio-symbol">' + icon(v.icon,28) + '</span>') + '<h1>' + t(v.h) + '</h1><p>' + t(v.b) + '</p>' + (v.extra || '') +
-      btn(t(v.btn), { kind: 'primary', href: v.href, id: 'act' }) + (v.foot ? '<p class="sys-fee">' + v.foot + '</p>' : '') + '</div>';
+      btn(t(v.btn), S==='maintenance' ? { icon:'refresh', cls:'maintenance-retry', id:'act' } : { kind: 'primary', href: v.href, id: 'act' }) + (v.foot ? '<p class="sys-fee">' + v.foot + '</p>' : '') + '</div>';
   }
   if (S !== 'maintenance') raw = '<div class="auth">' + top + raw + '</div>';
   const nav = useNavigate();

@@ -1,3 +1,4 @@
+import { registerActivity } from "../routes/activity.ts";
 import { registerBriefingRoutes } from "../routes/briefing.ts";
 import { registerOracleRoutes } from "../routes/oracle.ts";
 import { registerFriendRoutes } from "../routes/friends.ts";
@@ -81,6 +82,7 @@ export async function buildApp(deps: Deps, opts: { logger?: boolean | object } =
   registerOracleRoutes(app, kit);
   registerFriendRoutes(app, kit);
   registerMissionRoutes(app, kit);
+  registerActivity(app, kit);
   registerTxRoutes(app, kit);
   registerAdminRoutes(app, kit);
   registerDataRoutes(app, kit);

@@ -14,8 +14,10 @@ import { ApiError } from '../errors';
 export const QA_ROUND = import.meta.env.MODE === 'mock' && import.meta.env.VITE_API_MOCK === '1' && import.meta.env.VITE_QA_ROUND === '1';
 const params=new URLSearchParams(typeof location==='undefined'?'':location.search);
 const archive=params.get('round')||'';
-export const archived=/^(world|replay)-\d{4}-\d{2}-\d{2}$/.test(archive);
-export const FLASH_ENABLED=QA_ROUND && !archived;
+export const archived=QA_ROUND && /^(world|replay)-\d{4}-\d{2}-\d{2}$/.test(archive);
+export const ACTIVITY_ENABLED=!QA_ROUND && import.meta.env.VITE_API_MOCK!=='1' &&
+  import.meta.env.VITE_WALLET_MOCK!=='1' && import.meta.env.VITE_ACTIVITY_ENABLED==='1';
+export const FLASH_ENABLED=(QA_ROUND && !archived)||ACTIVITY_ENABLED;
 const endpoint=archived?'/topics/round/'+archive+'.json':params.has('topics')?'/topics/round.json':'/round.json';
 export let qaRoundId='';
 export const qaRewards=()=>qaRoundId || import.meta.env.VITE_API_MOCK === '1' ? roundRewards(qaRoundId) : reducedRewards;

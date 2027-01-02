@@ -1,0 +1,9 @@
+.play-points{background:var(--surface-2,#eff4ff);border-radius:18px;padding:16px;margin:12px 0;display:grid;gap:8px}
+.play-points div,.activity-link{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;font-weight:700}
+.play-points b{font-size:19px;color:var(--accent);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.play-points small{font-size:13px;line-height:1.55;color:var(--ink-2)}
+.play-points nav{display:flex;gap:8px}
+.play-points nav a,.activity-link{padding:12px;min-height:44px;background:white;border-radius:12px;color:var(--accent);text-decoration:none}
+.play-points nav a{flex:1;text-align:center;font-weight:700}
+.activity-link{margin:10px 0;background:#edf3ff}
+.play-points.is-compact{padding:9px 14px;margin:4px 0 12px}

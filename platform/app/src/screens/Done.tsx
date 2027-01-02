@@ -1,5 +1,5 @@
 import {useHasShareableDay} from '../insights/usePerformance';
-import { QA_ROUND, qaRewards, roundKind } from '../api/mock/qaRound';
+import { ACTIVITY_ENABLED, QA_ROUND, qaRewards, roundKind } from '../api/mock/qaRound';
 import { readyForTrends } from '../insights/trendStats';
 import { useWarmExtra } from '../extra/useExtra';
 import { homePath } from '../state/homeView';
@@ -239,7 +239,9 @@ export default function Done() {
   );
   // while the last pick can be undone the primary action is "Finish now"; then it gives its place to the way on
   const hasHistory=useHasShareableDay(undefined,QA_ROUND && shownPhase==='paid');
-  const body = '<div id="done-act">' + (mode === 'undo' ? btn(t('pp.finishnow'), { kind: 'primary', block: true, id: 'fin-btn' }) : btn(t('d.rank'), { kind: 'primary', block: true, href: '/ranking', id: 'rank-btn' })) + '</div>' +
+  const body = '<div id="done-act">' + (ACTIVITY_ENABLED && shownPhase==='paid' && td?.completed
+    ? btn(tr('추가 예측 풀기','Try extra picks','追加予想に挑戦','Dự đoán thêm'),{kind:'primary',block:true,href:'/extra'})+btn(t('d.rank'),{href:'/ranking'})
+    : mode === 'undo' ? btn(t('pp.finishnow'), { kind: 'primary', block: true, id: 'fin-btn' }) : btn(t('d.rank'), { kind: 'primary', block: true, href: '/ranking', id: 'rank-btn' })) + '</div>' +
     (shownPhase === 'paid' ? '<div class="done-more"><a href="/missions">'+t('tab.missions')+'</a>'+(!QA_ROUND || hasHistory ? '<a href="/share?from=done">'+t('daily.past')+'</a>' : '<a href="/insights">'+t('tab.insights')+'</a>')+'</div>' : '') +
     (wel ? '<p class="done-welnote">' + t('d.wel.note', { name: '<b translate="no">' + esc(td?.inviterName || meQ.data?.referrer?.name || (CONFIG.mockApi ? DESIGN.invite.by : '')) + '</b>', w: W }) + '</p>' : '') +
     '<section class="sec sec-rule"><div class="sh"><h2>' + t('d.picks') + '</h2><a class="linkish" href="/results">' + t('d.results') + '</a></div>' +

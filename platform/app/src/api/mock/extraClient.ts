@@ -1,6 +1,6 @@
 import {requestWithRecovery} from './availability';
 import {useWalletStore,walletApi} from '../../wallet/wallet';
-import {qaRoundId,marketId} from './qaRound';
+import {QA_ROUND,ACTIVITY_ENABLED,qaRoundId,marketId} from './qaRound';
 
 // The embedded address scopes the React cache only. The server keys a signed-in
 // player's journal exclusively by the verified Privy subject.
@@ -52,6 +52,20 @@ export function readBalance(key:string){
 export async function post<T>(key:string,body:Record<string,unknown>,signal?:AbortSignal):Promise<T>{
   if(key!==account()||key==='pending')throw Error('unauthorized');
   if(body.action!=='balance')reading=undefined;
+  if(!QA_ROUND){
+    if(!ACTIVITY_ENABLED||key==='demo')throw Error('401');
+    const {call}=await import('../client');
+    const deadline=AbortSignal.timeout(12000);
+    if(account()!==key)throw Error('401');
+    try{
+      const data=await call<T>('POST','/v1/activity',body,true,signal?AbortSignal.any([deadline,signal]):deadline);
+      if(account()!==key)throw Error('401');
+      return data;
+    }catch(error){
+      if(error instanceof Error && 'status' in error) throw Error(String(error.status));
+      throw error;
+    }
+  }
   const headers:Record<string,string>={'content-type':'application/json','x-cojam-extra':'1'};
   const payload={...body,roundId:qaRoundId,...(key==='demo'?{token:credential()}:{})};
   if(key!=='demo'){

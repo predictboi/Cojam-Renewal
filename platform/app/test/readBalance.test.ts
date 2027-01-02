@@ -5,7 +5,7 @@ const state=vi.hoisted(()=>({address:'0xa',kind:'privy',authenticated:true}));
 vi.mock('../src/wallet/wallet',()=>({
   useWalletStore:{getState:()=>state},walletApi:()=>({getAccessToken:async()=>'test-only'})
 }));
-vi.mock('../src/api/mock/qaRound',()=>({qaRoundId:'today',marketId:String}));
+vi.mock('../src/api/mock/qaRound',()=>({QA_ROUND:true,ACTIVITY_ENABLED:false,qaRoundId:'today',marketId:String}));
 function stub(){
   const fetcher=vi.fn(async()=>Response.json({verified:true,revision:1,points:3,answers:[]}));
   vi.stubGlobal('fetch',fetcher);

@@ -47,7 +47,7 @@ function deviceId(): string | null {
   } catch { return null; }
 }
 
-export async function call<T>(method: string, path: string, body?: unknown, auth = true): Promise<T> {
+export async function call<T>(method: string, path: string, body?: unknown, auth = true, signal?: AbortSignal): Promise<T> {
   const headers: Record<string, string> = { accept: 'application/json', 'x-app-version': CONFIG.appVersion };
   const dev = deviceId(); if (dev) headers['x-device-id'] = dev;
   if (body !== undefined) headers['content-type'] = 'application/json';
@@ -55,7 +55,7 @@ export async function call<T>(method: string, path: string, body?: unknown, auth
   else if (auth) { const tok = await tokenFn().catch(() => null); if (tok) headers.authorization = 'Bearer ' + tok; }
   let res: Response;
   try {
-    res = await fetch(CONFIG.apiUrl + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    res = await fetch(CONFIG.apiUrl + path, { method, headers, ...(signal ? {signal,cache:'no-store',redirect:'error'} as const : {}), body: body === undefined ? undefined : JSON.stringify(body) });
   } catch (e) {
     throw new ApiError('NETWORK', (e as Error).message, 0);
   }

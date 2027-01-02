@@ -4,6 +4,12 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 if(process.env.VITE_QA_ROUND==='1' && process.env.RENDER==='true'){
   const here=fileURLToPath(new URL('.',import.meta.url));
+  if(process.env.COJAM_ROLE==='settlement'){
+    // Staging settlement also runs a fixture-only probe of the release code.
+    execFileSync('npm',['ci','--omit=dev','--ignore-scripts','--no-audit','--no-fund'],{
+      cwd:fileURLToPath(new URL('../api/',import.meta.url)),stdio:'inherit',env
+    });
+  }
   const contracts=fileURLToPath(new URL('../../contracts/',import.meta.url));
   const env=childEnv();
   for(const cwd of [here,contracts])execFileSync('npm',['ci','--include=dev','--ignore-scripts','--no-audit','--no-fund'],{cwd,stdio:'inherit',env});

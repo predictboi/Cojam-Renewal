@@ -1,3 +1,7 @@
+import {lazy,Suspense} from 'react';
+import {ACTIVITY_ENABLED} from './api/mock/qaRound';
+import {liveEarnEnabled} from './wallet/earnGate';
+import {ActivityExtra} from './extra/Activity';
 import {PageSkeleton} from './ui/PageSkeleton';
 import InstallOffer from './screens/InstallOffer';
 import {PushSync} from './push/PushSettings';
@@ -101,6 +105,8 @@ function Wiring() {
   return null;
 }
 
+const VaultPage=lazy(()=>import('./wallet/SuperEarnLive').then(m=>({default:m.SuperEarnLive})));
+const VaultPreview=lazy(()=>import('./wallet/SuperEarnDemo').then(m=>({default:m.SuperEarnDemo})));
 // Login, the PWA start URL and links from missions all enter through the root.
 function HomeEntry() {
   const {search, hash, state} = useLocation();
@@ -215,7 +221,10 @@ export function App() {
       <Route path="/staking" element={<Guard><Staking /></Guard>} />
       <Route path="/stakes" element={<Guard><Stakes /></Guard>} />
       <Route path="/wallet" element={<Guard><Wallet /></Guard>} />
-      {QA_ROUND&&<Route path="/wallet/earn" element={<Guard><SuperEarn /></Guard>} />}
+      {ACTIVITY_ENABLED&&<Route path="/extra" element={<Guard><ActivityExtra/></Guard>} />}
+      {liveEarnEnabled&&<Route path="/wallet/earn" element={<Guard><Suspense fallback={<PageSkeleton kind="wallet"/>}><VaultPage/></Suspense></Guard>} />}
+      {QA_ROUND&&<Route path="/wallet/earn-preview" element={<Suspense fallback={<PageSkeleton kind="wallet"/>}><VaultPreview/></Suspense>} />}
+      {QA_ROUND&&<Route path="/wallet/earn"  element={<Guard><SuperEarn /></Guard>} />}
       {QA_ROUND&&<Route path="/wallet/send/:asset" element={<Guard><AssetSend /></Guard>} />}
       <Route path="/convert" element={<Guard>{QA_ROUND ? <Navigate to="/wallet" replace/> : <Convert />}</Guard>} />
       <Route path="/deposit" element={<Guard>{QA_ROUND ? <Navigate to="/wallet" replace/> : <Deposit />}</Guard>} />

@@ -1,0 +1,83 @@
+import {describe,it,expect,vi,afterEach} from 'vitest';
+import {getAddress,maxUint256,decodeFunctionData,erc20Abi} from 'viem';
+import {profile,amountOf,capacity,minimum,holdings,fill,review,withdrawals,sameOrder,plan,activeVault,withdrawal} from '../src/wallet/earnProtocol';
+import {simulator,demoOwner as owner} from '../src/wallet/earnSimulator';
+
+afterEach(()=>vi.unstubAllGlobals());
+describe('EarnUSDT execution in isolation',()=>{
+  it('uses six-place integer amounts, nonzero minimums and conservative capacity',()=>{
+    expect(amountOf('43,000001')).toBe(43000001n);
+    expect(amountOf('100000000000.000001')).toBe(100000000000000001n);
+    for(const s of ['1e6','0.0000001','-1','1.2.3','1,234.5',' 10'])expect(amountOf(s)).toBe(0n);
+    expect(minimum(101n)).toBe(100n);
+    expect(()=>minimum(1n)).toThrow();
+    expect(capacity(10000n)).toBe(9950n);
+    expect(capacity(maxUint256)).toBe(maxUint256);
+    expect(()=>plan('redeem',200n,200n,210n,210n,199n)).toThrow('capacity');
+    expect(()=>plan('deposit',200n,200n,210n,190n,220n)).toThrow('balance');
+  });
+  it('resets nonzero allowance before exact approval and requires a new review after changes',async()=>{
+    const reset=plan('deposit',200n,120n,210n,210n,199n);
+    expect(reset.step).toBe('reset');
+    expect(decodeFunctionData({abi:erc20Abi,data:reset.data}).args).toEqual([getAddress(profile.router),0n]);
+    const {client,source}=simulator();
+    const o=await review(client,owner,{action:'deposit',n:5000000n},source);
+    expect(decodeFunctionData({abi:erc20Abi,data:o.data}).args).toEqual([getAddress(profile.router),5000000n]);
+    expect(sameOrder(o,{...o,output:o.output-1n})).toBe(false);
+    expect(sameOrder(o,{...o,gasWei:o.gasWei*2n})).toBe(false);
+    expect(sameOrder(o,{...o,data:'0x1234'})).toBe(false);
+    expect(sameOrder(o,{...o,to:profile.vault})).toBe(false);
+  });
+  it('stops on an invalid network, insufficient KAIA, inactive or partial product data',async()=>{
+    const {client,source}=simulator();
+    const deposit={action:'deposit' as const,n:1000000n};
+    vi.spyOn(client,'getChainId').mockResolvedValueOnce(1001);
+    await expect(review(client,owner,deposit,source)).rejects.toThrow('profile');
+    vi.spyOn(client,'getBalance').mockResolvedValueOnce(0n);
+    await expect(review(client,owner,deposit,source)).rejects.toThrow('gas');
+    const v=await source('vaults/x');
+    expect(activeVault({...v,meta:{quality:{status:'partial'}}})).toBe(false);
+    expect(activeVault({...v,data:[{...v.data[0],status:'inactive'}]})).toBe(false);
+    await expect(review(client,owner,deposit,async()=>({}))).rejects.toThrow('inactive');
+  });
+  it('exercises exact approvals, deposit, request evidence, FIFO and confirmed claim without a network',async()=>{
+    const bad=vi.fn(()=>{throw Error('network')});
+    vi.stubGlobal('fetch',bad);
+    const {client,source,send}=simulator();
+    const deposit={action:'deposit' as const,n:10500000n};
+    const redeem={action:'redeem' as const,n:10000000n};
+    const sign=async(intent:typeof deposit|typeof redeem,step:string)=>{
+      const o=await review(client,owner,intent,source);
+      expect(o.step).toBe(step);
+      const r=await client.getTransactionReceipt({hash:await send(o)});
+      return fill(r,owner,o.step);
+    };
+    await sign(deposit,'approve');
+    expect(await sign(deposit,'deposit')).toBe(10000000n);
+    expect((await holdings(client,owner)).assets).toBe(89500000n);
+    await sign(redeem,'approve');
+    expect(await sign(redeem,'redeem')).toBe(10000000n);
+    const req=(await withdrawals(owner,'',source)).rows[0];
+    expect(req.ready).toBe(true);
+    expect((await holdings(client,owner)).assets).toBe(89500000n);
+    const page=await source('accounts/x/redemptions');
+    const record=page.data[0];
+    expect(()=>withdrawal({...record,queueId:'wrong'},owner)).toThrow('evidence');
+    expect(()=>withdrawal({...record,account:profile.router},owner)).toThrow('evidence');
+    expect(withdrawal({...record,claimability:null,cooldownEndsAt:'2000-01-01'},owner).ready).toBe(false);
+    const intent={action:'claim' as const,request:req,cursor:''};
+    await expect(review(client,owner,intent,async path=>path.startsWith('vaults/')?source(path):({...page,data:[{...record,claimability:null}]}))).rejects.toThrow('funding');
+    const claim=await review(client,owner,intent,source);
+    const hash=await send(claim);
+    const r=await client.getTransactionReceipt({hash});
+    expect(fill(r,owner,'claim')).toBe(10500000n);
+    expect(()=>fill({...r,status:'reverted'},owner,'claim')).toThrow();
+    expect(()=>fill({...r,logs:[]},owner,'claim')).toThrow();
+    const paid=(await withdrawals(owner,'',source)).rows[0];
+    expect(paid.paid).toBe(10500000n);
+    expect(paid.payment).toBe(hash);
+    expect((await holdings(client,owner)).assets).toBe(100000000n);
+    await expect(review(client,owner,intent,source)).rejects.toThrow('funding');
+    expect(bad).not.toHaveBeenCalled();
+  });
+});

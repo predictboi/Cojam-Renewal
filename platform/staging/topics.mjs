@@ -442,9 +442,9 @@ export async function judgeTopics(markets,evidence,call=messages){
 }
 
 // Reuse the same allow-listed, structured data adapters for the hourly sandbox.
-export async function hourlyCandidates(now){
+export async function hourlyCandidates(now,{includeChain=true}={}){
   const read=reader(), midnight=Math.floor(now/D)*D;
-  const tasks=[chainOptions(now)];
+  const tasks=includeChain?[chainOptions(now)]:[];
   const start=(Math.floor(now/H)+3)*H;
   for(const id of ['quake','flare'])tasks.push(nature(id,start,read,now),nature(id,start+6*H,read,now));
   for(const t of [midnight,midnight+D]){

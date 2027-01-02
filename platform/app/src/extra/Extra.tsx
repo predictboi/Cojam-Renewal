@@ -11,6 +11,7 @@ import {Icon,Seg} from '../ui/kit';
 import {artwork} from '../ui/editorial';
 import {scene} from '../ui/scene';
 import {useWalletStore} from '../wallet/wallet';
+import {QA_ROUND} from '../api/mock/qaRound';
 import {account,post} from '../api/mock/extraClient';
 import {useExtra,type Item} from './useExtra';
 import {SwipeCard} from './SwipeCard';
@@ -233,6 +234,10 @@ export function Extra(){
         <span>{tr('오늘 참여','Today','今日の参加','Hôm nay')} <b>{stats.today}/{limit}</b>{stats.earned>0&&' · +'+stats.earned+'P'}</span>
       </div>
     </div>
+    {!QA_ROUND&&<small>{tr('추가 예측으로 받은 참여 포인트는 CT로 바꿀 수 없어요.',
+      'Activity points from extra picks can’t be converted to CT.',
+      '追加予想で獲得した参加ポイントはCTに交換できません。',
+      'Điểm tham gia nhận được từ dự đoán thêm không thể đổi sang CT.')}</small>}
     <Seg<'open'|'mine'> label={title} value={page} onChange={v=>{setPage(v);open('')}} items={[
       {value:'open',label:tr('참여 가능','Open','受付中','Đang mở')+' '+available.length},
       {value:'mine',label:tr('내 기록','My picks','履歴','Lịch sử')+' '+history.length}]}/>
@@ -246,19 +251,24 @@ export function Extra(){
     </>:questions||<p className="ex-empty">{!enabled?tr('지금은 새 예측을 받지 않아요.','New picks are paused.','新規の受付を停止中です。','Tạm dừng nhận dự đoán mới.'):stats.today>=limit?tr('오늘 참여할 수 있는 문제를 모두 풀었어요.','You’ve reached today’s limit.','本日の参加上限に達しました。','Bạn đã đạt giới hạn hôm nay.'):
       tr('지금은 풀 문제가 없어요. 매시 정각에 새 문제가 있는지 확인해요.','No questions are open right now. We check for new ones every hour.','今は回答できる問題がありません。毎時0分に新しい問題を確認します。','Hiện chưa có câu hỏi nào. Hệ thống kiểm tra câu mới vào đầu mỗi giờ.')}</p>}
     <details className="ex-more">
-      <summary>{tr('새 문제 알림과 보상','Alerts and rewards','新着通知と報酬','Thông báo và phần thưởng')}</summary>
-      <button className="ex-alert" role="switch" aria-checked={feed.enabled} disabled={busy} onClick={()=>void send('notice',{enabled:!feed.enabled})}>
+      <summary>{QA_ROUND?tr('새 문제 알림과 보상','Alerts and rewards','新着通知と報酬','Thông báo và phần thưởng'):
+        tr('참여 포인트와 마감 시간','Activity points and timing','参加ポイントと締切','Điểm tham gia và thời hạn')}</summary>
+      {QA_ROUND&&<button className="ex-alert" role="switch" aria-checked={feed.enabled} disabled={busy} onClick={()=>void send('notice',{enabled:!feed.enabled})}>
         {alertLabel}<span/>
-      </button>
+      </button>}
       <div className="ex-line ex-next">
         <span><Icon name="clock" size={16}/>{tr('다음 확인','Next check','次の更新','Cập nhật sau')} <b>{remaining(feed.next)}</b></span>
       </div>
       <p>{tr('오늘 참여 순서에 따른 적중 보상','Reward per correct pick in the order played today','本日の回答順に応じた的中報酬','Thưởng đoán đúng theo thứ tự tham gia hôm nay')}</p>
       {bands.map(b=><p key={b}>{b}</p>)}
-      <p>{tr('매일 자정에 참여 횟수가 초기화돼요. 판정 예정 시각에서 24시간이 지나도 결과를 확인할 수 없으면 해당 문제는 무효가 돼요.',
+      <p>{QA_ROUND?tr('매일 자정에 참여 횟수가 초기화돼요. 판정 예정 시각에서 24시간이 지나도 결과를 확인할 수 없으면 해당 문제는 무효가 돼요.',
         'Resets at midnight KST. A question is void if still unverified 24 hours after its expected result.',
         '参加回数は毎日午前0時（韓国時間）にリセットされます。判定予定時刻から24時間たっても結果を確認できない問題は無効になります。',
-        'Số lượt được đặt lại lúc 0 giờ mỗi ngày (giờ Hàn Quốc). Nếu sau giờ dự kiến 24 tiếng vẫn chưa xác định được kết quả, câu đó sẽ bị hủy.')}</p>
+        'Số lượt được đặt lại lúc 0 giờ mỗi ngày (giờ Hàn Quốc). Nếu sau giờ dự kiến 24 tiếng vẫn chưa xác định được kết quả, câu đó sẽ bị hủy.'):
+        tr('매일 한국 시간 오전 9시에 참여 횟수가 초기화돼요. 판정 예정 시각부터 24시간 안에 결과를 확인할 수 없으면 그 문제는 무효예요.',
+          'Your daily limit resets at 00:00 UTC. Questions are void if the result can’t be verified within 24 hours of the expected time.',
+          '参加回数は毎日午前9時（日本時間）にリセットされます。判定予定時刻から24時間以内に結果を確認できなかった問題は無効になります。',
+          'Số lượt tham gia được đặt lại lúc 7 giờ sáng hằng ngày (giờ Việt Nam). Câu hỏi sẽ bị hủy nếu sau 24 giờ kể từ thời điểm dự kiến vẫn chưa xác minh được kết quả.')}</p>
     </details>
   </section>;
 }

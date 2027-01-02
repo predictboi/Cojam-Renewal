@@ -1,6 +1,5 @@
 import {diagnostic, measure} from './deviceCheck';
 import {useEffect, useRef} from 'react';
-import {Hand} from 'lucide-react';
 import {currentLang} from '../i18n';
 import {inlineText} from '../i18n/inline';
 import './construction.css';
@@ -456,11 +455,10 @@ export default function Construction(){
       button.removeEventListener('click',begin);
     };
   },[]);
-  return <><button type="button" ref={scene} className="build-scene">
+  return <><button type="button" ref={scene} className="build-scene" aria-label={tr('COJAM 공사장 애니메이션 재생','Play the COJAM construction animation','COJAMの工事現場アニメーションを再生','Phát hoạt cảnh công trường COJAM')}>
     <Scene/>
     <canvas aria-hidden="true" width="406" height="301"/>
     <img alt="" aria-hidden="true" width="356" height="264"/>
-    <span><Hand size={16} aria-hidden="true"/>{tr('COJAM 글자를 톡 눌러 보세요','Tap the COJAM letters','COJAMの文字をタップしてみてね','Chạm vào chữ COJAM thử nhé')}</span>
   </button>
   {diagnostic && <section data-readout="" style={{margin:'0 0 10px',background:'#fff',color:'#101a37',padding:'12px 14px',borderRadius:16}}>
     <strong style={{fontSize:15}}>3D 성능 측정</strong>

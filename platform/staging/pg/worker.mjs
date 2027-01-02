@@ -1,3 +1,5 @@
+import {execFile} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {randomUUID} from 'node:crypto';
 import {open,local} from './runtime.mjs';
 import {supervise,markReady} from './supervise.mjs';
@@ -54,6 +56,15 @@ async function run(){
     }catch{console.error('COJAM_REWARD_CHECK unavailable')}
   };
   audit();
+  // One isolated fixture after leadership transfer, with no signing credentials.
+  const {PATH,RENDER,RENDER_GIT_BRANCH,COJAM_ROLE,DATABASE_URL}=process.env;
+  execFile(process.execPath,['--import','tsx','scripts/staging-activity.mjs'],{
+    cwd:fileURLToPath(new URL('../../api/',import.meta.url)),timeout:30000,
+    env:{PATH,RENDER,RENDER_GIT_BRANCH,COJAM_ROLE,DATABASE_URL}
+  },(err,out)=>{
+    if(err)console.error('COJAM_ACTIVITY check failed',err.code);
+    else console.log(out.trim());
+  });
   setInterval(audit,15*60000);
   const flash=createFlash(db);
   const push=createPush(db,active);

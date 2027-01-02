@@ -1,3 +1,5 @@
+import {ACTIVITY_ENABLED} from '../api/mock/qaRound';
+import {ActivityPoints} from '../extra/Activity';
 import {PageSkeleton} from '../ui/PageSkeleton';
 import {RecentRows} from '../ui/RecentRows';
 import { WinSettingsButton } from './WinSettings';
@@ -207,6 +209,7 @@ export default function Flash(){
         <h1><Zap size={16}/>{translate('tab.flash')}{game.config && ' · '+game.config.durationSec+'s'}</h1>
         <WinSettingsButton assets={config?.assets ?? []}/>
       </div>
+      {ACTIVITY_ENABLED&&<ActivityPoints compact amount={game.balance}/>}
       <div className="fm-tabs">{[t.tabPlay,t.multi,t.tabRanking].map((title,i)=>
         <button key={i} aria-pressed={tab===i} onClick={()=>{setTab(i);game.clearFailure()}}>{title}</button>)}</div>
       {error&&<button role="alert" className="fm-error" onClick={()=>{game.clearFailure();void game.retry()}}>{error} · {t.retry}</button>}

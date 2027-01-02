@@ -9,7 +9,9 @@ import { Kysely, PostgresDialect } from 'kysely';
 import { PgBoss } from 'pg-boss';
 import { privateKeyToAccount } from 'viem/accounts';
 import { loadConfig, kaiaToWei } from '../config/index.ts';
-import { createPool } from '../db/index.ts';
+import { createPool, type Db } from '../db/index.ts';
+import { createFlash } from '../flash.ts';
+import { createExtra } from '../extra.ts';
 import { migrate } from '../db/migrate.ts';
 import { AnthropicProvider } from '../ai/anthropic.ts';
 import { FakeProvider } from '../ai/fake.ts';
@@ -212,6 +214,18 @@ async function main() {
     };
     setTimeout(tick, 0);
   };
+  const activityJobs = new Set<Promise<void>>();
+  const trackActivity = async (task: () => Promise<void>) => {
+    const work = task();
+    activityJobs.add(work);
+    try { await work; } finally { activityJobs.delete(work); }
+  };
+  // Drain open positions even when the API no longer accepts new entries.
+  const activityDb = db as unknown as Db;
+  const flash = createFlash(activityDb);
+  const extras = createExtra(activityDb, { publish: cfg.env.ACTIVITY_ENABLED && !cfg.env.ACTIVITY_PAUSED });
+  loop('flash', 500, () => trackActivity(flash.sweep));
+  loop('extra', 30_000, () => trackActivity(extras.sweep));
   loop('indexer', LOOPS.indexerMs, () => indexer.catchUp(50));
   loop('registration', LOOPS.registrationMs, async () => {
     const r = await processRegistrations(ctx);
@@ -226,6 +240,8 @@ async function main() {
     stopping = true;
     log.info('worker stopping', { signal: sig });
     await boss.stop({ graceful: true, timeout: 30_000 }).catch(() => undefined);
+    await Promise.allSettled([...activityJobs]);
+    flash.close();
     await lockClient.query('SELECT pg_advisory_unlock($1)', [WORKER_LOCK_ID]).catch(() => undefined);
     lockClient.release();
     await db.destroy().catch(() => undefined);

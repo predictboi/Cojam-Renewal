@@ -30,7 +30,7 @@ export function measure(button:HTMLButtonElement){
       '화면 진입 '+ms(start)+' · '+(first?'3D 준비 +'+ms(first-start):'3D 미확인'),
       '표시 '+({WebGL:'실시간 3D',WebP:'경량 3D',SVG:'기본 애니메이션'})[mode]+(reduced.matches?' · 동작 줄이기':'')];
     if(interrupt)lines.push('화면을 벗어났어요. 다시 측정해 주세요.');
-    else if(!end)lines.push(tapped?'애니메이션 측정 중…':'글자를 한 번 눌러 주세요.');
+    else if(!end){if(tapped)lines.push('애니메이션 측정 중…')}
     else {
       lines.push('터치 후 '+tapMode+' · 복구 '+ms(end-tappedAt));
       if(!reduced.matches){

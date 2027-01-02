@@ -1,3 +1,7 @@
+import {ACTIVITY_ENABLED} from '../api/mock/qaRound';
+import {liveEarnEnabled} from '../wallet/earnGate';
+import {Link} from 'react-router-dom';
+import {ActivityPoints} from '../extra/Activity';
 import {PageSkeleton} from '../ui/PageSkeleton';
 import {WalletAssets} from '../wallet/WalletAssets';
 import {useWalletStore} from '../wallet/wallet';
@@ -63,6 +67,8 @@ export default function Wallet() {
       {QA_ROUND && (loading || q.data) && <WalletAssets key={owner} ct={loading ? undefined : q.data?.ct} offline={offline}/>}
       {loading && <PageSkeleton kind={QA_ROUND ? 'balances' : 'wallet'}/>}
       <Html as="div" style={{ display: 'contents' }} html={body} />
+      {liveEarnEnabled&&<Link to="/wallet/earn" className="activity-link">SUPEREARN · USDT <span aria-hidden="true">›</span></Link>}
+      {ACTIVITY_ENABLED&&<ActivityPoints/>}
       {QA_ROUND&&<PointJournal/>}
     </Shell>
   );

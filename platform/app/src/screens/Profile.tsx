@@ -248,12 +248,12 @@ export default function Profile() {
         {FLASH_ENABLED && <details className="profile-options">
           <summary>
             <Bell size={19} aria-hidden="true"/>
-            {inNativeApp()
+            {(!QA_ROUND || inNativeApp())
               ? inlineText(lang)('플래시 적중 효과','Flash win effects','フラッシュ的中時の演出','Hiệu ứng khi thắng Flash')
               : inlineText(lang)('알림과 효과','Notifications and effects','通知と演出','Thông báo và hiệu ứng')}
             <ChevronDown size={18} aria-hidden="true"/>
           </summary>
-          {!inNativeApp() && <PushSettings />}
+          {QA_ROUND && !inNativeApp() && <PushSettings />}
           <div className="sec"><WinSettings /></div>
         </details>}
         <section className="sec">
